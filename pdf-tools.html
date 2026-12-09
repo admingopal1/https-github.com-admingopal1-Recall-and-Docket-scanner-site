@@ -149,6 +149,94 @@
         </div>
 
     <!-- ================================================================
+         0. PROFESSIONAL PDF READER & DOCUMENT NAVIGATOR
+         ================================================================ -->
+    <section id="panel-reader" class="stack pdf-panel hidden" style="gap:14px;">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Professional PDF Reader &amp; Navigator</h2>
+            <p class="panel-sub">Fast worker-rendered viewing with Single &amp; Continuous scroll, Fit-Width/Fit-Page zoom, full-text search &amp; highlight, selectable copyable text, page thumbnails, bookmarks outline, rotation, and presentation mode.</p>
+          </div>
+          <div class="action-row">
+            <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
+              <span>Open PDF</span>
+              <input id="rdrFileInput" type="file" accept="application/pdf,.pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+            </label>
+          </div>
+        </div>
+
+        <div id="rdrDropzone" class="dropzone">
+          <div class="dropzone-ico">
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <div class="dropzone-title">Drop a PDF here to open in Reader</div>
+          <div id="rdrFileMeta" class="dropzone-sub">Thumbnails render lazily on demand for large documents. Select text directly on the page or search across all pages.</div>
+          <input id="rdrDropInput" type="file" accept="application/pdf,.pdf">
+        </div>
+
+        <div id="rdrPwPrompt" class="panel panel-tight hidden" style="margin-top:12px;">
+          <div class="action-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;">
+            <div class="field" style="flex:1;min-width:200px;">
+              <label class="field-label" for="rdrPwInput">This PDF is password-protected</label>
+              <input id="rdrPwInput" type="password" class="input" placeholder="Enter password to view this PDF">
+            </div>
+            <button id="rdrPwSubmitBtn" type="button" class="btn btn-primary btn-sm">Open Protected PDF</button>
+          </div>
+        </div>
+
+        <div id="rdrScanBanner" class="notice hidden" style="margin-top:12px;"></div>
+
+        <div id="rdrWorkspace" class="hidden" style="margin-top:12px;">
+          <div class="reader-toolbar">
+            <div class="reader-toolbar-group">
+              <button id="rdrToggleDrawerBtn" type="button" class="btn btn-sm" title="Toggle Thumbnails & Bookmarks">Sidebar</button>
+              <button id="rdrPrevBtn" type="button" class="btn btn-sm">Prev</button>
+              <input id="rdrPageInput" type="number" min="1" value="1" class="input input-sm mono" style="width:62px;text-align:center;" aria-label="Current page number">
+              <span class="mono field-hint">/ <span id="rdrPageTotal">1</span></span>
+              <button id="rdrNextBtn" type="button" class="btn btn-sm">Next</button>
+            </div>
+
+            <div class="reader-toolbar-group">
+              <div class="segmented" id="rdrViewModeSeg">
+                <button type="button" class="seg-btn active" data-rmode="single">Single</button>
+                <button type="button" class="seg-btn" data-rmode="continuous">Continuous</button>
+              </div>
+              <button id="rdrZoomOutBtn" type="button" class="btn btn-sm" title="Zoom out">−</button>
+              <span id="rdrZoomVal" class="mono" style="font-size:12px;font-weight:700;min-width:44px;text-align:center;">100%</span>
+              <button id="rdrZoomInBtn" type="button" class="btn btn-sm" title="Zoom in">+</button>
+              <button id="rdrFitWidthBtn" type="button" class="btn btn-sm">Fit Width</button>
+              <button id="rdrFitPageBtn" type="button" class="btn btn-sm">Fit Page</button>
+              <button id="rdrRotateBtn" type="button" class="btn btn-sm" title="Rotate view 90°">Rotate 90°</button>
+              <button id="rdrFullscreenBtn" type="button" class="btn btn-sm" title="Presentation fullscreen">Present</button>
+            </div>
+
+            <div class="reader-toolbar-group">
+              <input id="rdrSearchInput" type="search" class="input input-sm" style="width:180px;" placeholder="Find in PDF..." aria-label="Find text in PDF">
+              <button id="rdrSearchPrevBtn" type="button" class="btn btn-sm" title="Previous match">↑</button>
+              <button id="rdrSearchNextBtn" type="button" class="btn btn-sm" title="Next match">↓</button>
+              <span id="rdrSearchCount" class="mono field-hint" style="min-width:54px;">0 / 0</span>
+              <button id="rdrCopyPageBtn" type="button" class="btn btn-sm" title="Copy current page text">Copy Page</button>
+            </div>
+          </div>
+
+          <div id="rdrBody" class="reader-body">
+            <aside class="reader-drawer" aria-label="Document thumbnails and bookmarks">
+              <div class="segmented" id="rdrDrawerSeg" style="width:100%;">
+                <button type="button" class="seg-btn active" data-rdrawer="thumbs" style="flex:1;">Pages</button>
+                <button type="button" class="seg-btn" data-rdrawer="outline" style="flex:1;">Bookmarks</button>
+              </div>
+              <div id="rdrThumbsMount" class="reader-thumb-list"></div>
+              <div id="rdrOutlineMount" class="reader-outline-list hidden"></div>
+            </aside>
+
+            <div id="rdrViewport" class="reader-viewport" tabindex="0" aria-label="PDF page viewport"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
          1. ORGANIZE, PREVIEW, ROTATE, REVERSE, NORMALIZE, DUPLICATES, CROP
          ================================================================ -->
     <section id="panel-organize" class="stack pdf-panel" style="gap:16px;">
@@ -188,6 +276,8 @@
               <button id="orgDetectDupBtn" type="button" class="btn btn-sm">Detect Duplicates</button>
               <button id="orgNormA4Btn" type="button" class="btn btn-sm">Normalize A4</button>
               <button id="orgNormLetterBtn" type="button" class="btn btn-sm">Normalize Letter</button>
+              <button id="orgNormLegalBtn" type="button" class="btn btn-sm">Normalize Legal</button>
+              <button id="orgBookletBtn" type="button" class="btn btn-sm" title="Create saddle-stitch 2-up folded booklet PDF">Booklet 2-Up</button>
             </div>
             <div class="action-row">
               <button id="orgExtractSelBtn" type="button" class="btn btn-sm">Extract Selected</button>
@@ -390,7 +480,9 @@
           <select id="officeDirection" class="select">
             <option value="pdf_to_docx">Text-based PDF → Editable DOCX</option>
             <option value="pdf_to_xlsx">Table extraction from PDF → XLSX</option>
+            <option value="pdf_to_pptx">Text-based PDF → Editable PPTX (.pptx)</option>
             <option value="pdf_to_html">Text-based PDF → Clean HTML (.html)</option>
+            <option value="pdf_to_txt">Text-based PDF → Plain Text (.txt)</option>
             <option value="docx_to_pdf">DOCX → PDF (Headings, lists &amp; tables)</option>
             <option value="xlsx_to_pdf">Excel (.xlsx / .xls) → PDF Tables</option>
             <option value="pptx_to_pdf">Text &amp; supported content from PPTX → PDF</option>
@@ -435,8 +527,8 @@
       <div id="editAnnotateWrap" class="hidden" style="margin-top:14px;">
         <div class="notice is-warning" style="margin-bottom:12px;">
           <div class="notice-body">
-            <div class="notice-title">Visual Drawn Signature vs Cryptographic Digital Signature</div>
-            <div>This editor places a visual drawn signature or stamp directly onto the PDF page. It does not apply an X.509 cryptographic PKI certificate or legally certified e-signature audit trail.</div>
+            <div class="notice-title">Honest Scope: Annotation Overlay Studio &amp; Visual Drawn Signatures</div>
+            <div>Text, shapes, stamps, and drawings are added as <strong>new vector PDF overlays</strong> — this does not rewrite existing embedded PDF font streams in-place. Drawn signatures are <strong>visual images</strong>, not X.509 cryptographic PKI digital certificates.</div>
           </div>
         </div>
 
@@ -444,6 +536,7 @@
           <button type="button" class="btn btn-sm active" data-edtool="pen">Pen</button>
           <button type="button" class="btn btn-sm" data-edtool="highlight">Highlight</button>
           <button type="button" class="btn btn-sm" data-edtool="underline">Underline</button>
+          <button type="button" class="btn btn-sm" data-edtool="strike">Strike-through</button>
           <button type="button" class="btn btn-sm" data-edtool="rect">Rect</button>
           <button type="button" class="btn btn-sm" data-edtool="circle">Circle</button>
           <button type="button" class="btn btn-sm" data-edtool="line">Line</button>
@@ -453,6 +546,17 @@
           <button type="button" class="btn btn-sm" data-edtool="sign">Drawn Signature</button>
           <button type="button" class="btn btn-sm" data-edtool="image">Add Image</button>
           <input id="edColor" type="color" value="#1d4ed8" class="color-swatch" title="Annotation color" style="width:32px;height:30px;">
+          <select id="edFontFamily" class="select select-sm" style="width:auto;" title="Text font family">
+            <option value="helvetica" selected>Helvetica</option>
+            <option value="times">Times Serif</option>
+            <option value="courier">Courier Mono</option>
+          </select>
+          <input id="edFontSize" type="number" min="8" max="48" value="14" class="input input-sm mono" style="width:64px;" title="Text font size (pt)">
+          <select id="edTextAlign" class="select select-sm" style="width:auto;" title="Text alignment">
+            <option value="left" selected>Align Left</option>
+            <option value="center">Align Center</option>
+            <option value="right">Align Right</option>
+          </select>
           <select id="edStampChoice" class="select select-sm" style="width:auto;">
             <option value="APPROVED">APPROVED</option>
             <option value="CONFIDENTIAL">CONFIDENTIAL</option>
@@ -485,6 +589,7 @@
           </div>
           <div class="action-row">
             <button id="edUndoBtn" type="button" class="btn btn-sm">Undo</button>
+            <button id="edRedoBtn" type="button" class="btn btn-sm" disabled>Redo</button>
             <button id="edClearPageBtn" type="button" class="btn btn-sm btn-danger">Clear Page</button>
             <button id="edExportBtn" type="button" class="btn btn-primary btn-sm">Export Edited PDF</button>
           </div>
@@ -516,9 +621,9 @@
             <h3 class="panel-title" style="margin-bottom:10px;">Add Basic Fillable Form Field</h3>
             <div class="form-grid">
               <div class="field"><label class="field-label" for="nfName">Field Name</label><input id="nfName" type="text" class="input" placeholder="e.g. signer_name"></div>
-              <div class="field"><label class="field-label" for="nfType">Field Type</label><select id="nfType" class="select"><option value="text">Text Input</option><option value="checkbox">Checkbox</option></select></div>
+              <div class="field"><label class="field-label" for="nfType">Field Type</label><select id="nfType" class="select"><option value="text">Text Input</option><option value="checkbox">Checkbox</option><option value="dropdown">Dropdown Select</option></select></div>
               <div class="field"><label class="field-label" for="nfPage">Page #</label><input id="nfPage" type="number" min="1" value="1" class="input mono"></div>
-              <div class="field"><label class="field-label" for="nfDefault">Default Value</label><input id="nfDefault" type="text" class="input" placeholder="Optional"></div>
+              <div class="field"><label class="field-label" for="nfDefault">Default Value / Dropdown Options (comma-separated)</label><input id="nfDefault" type="text" class="input" placeholder="e.g. Approved, Pending, Rejected"></div>
               <div class="field"><label class="field-label" for="nfX">X from Left (pt)</label><input id="nfX" type="number" min="12" value="60" class="input mono"></div>
               <div class="field"><label class="field-label" for="nfY">Y from Top (pt)</label><input id="nfY" type="number" min="12" value="120" class="input mono"></div>
             </div>
@@ -552,14 +657,15 @@
       </div>
 
       <div id="ocrStatusBanner" class="notice hidden" style="margin-bottom:12px;"></div>
+      <div id="ocrScanDetectBanner" class="notice hidden" style="margin-bottom:12px;"></div>
 
       <div id="ocrDropzone" class="dropzone">
         <div class="dropzone-title">Drop a scanned PDF or image (PNG / JPG / WebP)</div>
-        <div id="ocrFileMeta" class="dropzone-sub">Large PDFs are processed page-by-page to keep memory usage low.</div>
+        <div id="ocrFileMeta" class="dropzone-sub">Automatically detects whether a PDF is scanned or already contains selectable text. Large PDFs process page-by-page.</div>
         <input id="ocrFileInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp">
       </div>
 
-      <div class="form-grid-3" style="margin-top:14px;">
+      <div class="form-grid" style="margin-top:14px;">
         <div class="field">
           <label class="field-label" for="ocrLang">OCR Language</label>
           <select id="ocrLang" class="select">
@@ -577,6 +683,14 @@
           </select>
         </div>
         <div class="field">
+          <label class="field-label" for="ocrPreprocess">Scan Image Preprocessing</label>
+          <select id="ocrPreprocess" class="select">
+            <option value="contrast" selected>Grayscale + Auto-Contrast (Recommended)</option>
+            <option value="binarize">Otsu Adaptive Binarization (Best for faded scans)</option>
+            <option value="none">None (Raw rendered page)</option>
+          </select>
+        </div>
+        <div class="field">
           <label class="field-label" for="ocrPageRange">PDF Page Range (blank = all pages)</label>
           <input id="ocrPageRange" type="text" class="input mono" placeholder="e.g. 1-5 (blank = all)">
         </div>
@@ -591,6 +705,7 @@
       </div>
 
       <div id="ocrResultWrap" class="hidden" style="margin-top:14px;">
+        <div id="ocrConfidenceBanner" class="notice hidden" style="margin-bottom:10px;"></div>
         <div class="action-row-spread" style="margin-bottom:8px;">
           <span id="ocrStatsMeta" class="field-hint mono"></span>
           <div class="action-row">
@@ -675,6 +790,7 @@
           <button type="button" class="seg-btn active" data-sec="protect">Protect</button>
           <button type="button" class="seg-btn" data-sec="unlock">Unlock</button>
           <button type="button" class="seg-btn" data-sec="redact">Permanent Redact</button>
+          <button type="button" class="seg-btn" data-sec="audit">Audit &amp; Sanitize</button>
         </div>
       </div>
 
@@ -694,10 +810,12 @@
           <input id="secOwnerPw" type="password" class="input" placeholder="Defaults to open password">
         </div>
         <div class="field form-full">
-          <div class="action-row" style="gap:18px;">
+          <div class="action-row" style="gap:16px;flex-wrap:wrap;">
             <label class="check-inline"><input id="secAllowPrint" type="checkbox" checked><span>Allow Printing</span></label>
             <label class="check-inline"><input id="secAllowCopy" type="checkbox"><span>Allow Copying Text</span></label>
             <label class="check-inline"><input id="secAllowModify" type="checkbox"><span>Allow Modifying</span></label>
+            <label class="check-inline"><input id="secAllowAnnotate" type="checkbox"><span>Allow Annotating</span></label>
+            <label class="check-inline"><input id="secAllowForms" type="checkbox" checked><span>Allow Filling Forms</span></label>
           </div>
         </div>
       </div>
@@ -707,6 +825,28 @@
           <label class="field-label" for="secUnlockPw">Current PDF Password</label>
           <input id="secUnlockPw" type="password" class="input" placeholder="Enter the valid password for this PDF">
           <span class="field-hint">Only unlock PDFs you own or have legal permission to decrypt.</span>
+        </div>
+      </div>
+
+      <!-- Deep Security & Privacy Audit + Sanitize Sub-panel -->
+      <div id="secAuditFields" class="hidden" style="margin-top:14px;">
+        <div id="secAuditEmpty" class="field-hint">Drop a PDF above to inspect JavaScript actions, embedded attachments, external links, digital signature fields, forms, annotations, and metadata.</div>
+        <div id="secAuditResults" class="hidden stack" style="gap:12px;">
+          <div id="secAuditList" class="audit-list"></div>
+          <div class="panel panel-tight">
+            <div class="field-label" style="margin-bottom:8px;">Deep Privacy Sanitization &amp; Flattening</div>
+            <div class="action-row" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+              <label class="check-inline"><input id="sanMeta" type="checkbox" checked><span>Strip Info &amp; XMP Metadata</span></label>
+              <label class="check-inline"><input id="sanAttach" type="checkbox" checked><span>Remove Embedded Attachments</span></label>
+              <label class="check-inline"><input id="sanJs" type="checkbox" checked><span>Strip JavaScript &amp; OpenAction/AA</span></label>
+              <label class="check-inline"><input id="sanAnnots" type="checkbox" checked><span>Strip Annotations &amp; Links</span></label>
+              <label class="check-inline"><input id="sanForms" type="checkbox" checked><span>Flatten AcroForm Fields</span></label>
+            </div>
+            <div class="action-row">
+              <button id="secSanitizeRunBtn" type="button" class="btn btn-primary btn-sm">Sanitize, Verify &amp; Download Clean PDF</button>
+            </div>
+          </div>
+          <div id="secSanitizeBanner" class="notice hidden"></div>
         </div>
       </div>
 
@@ -846,6 +986,7 @@
           <button type="button" class="seg-btn" data-ins="images">Images</button>
           <button type="button" class="seg-btn" data-ins="meta">Metadata &amp; Scrub</button>
           <button type="button" class="seg-btn" data-ins="attach">Attachments</button>
+          <button type="button" class="seg-btn" data-ins="props">Properties &amp; Accessibility</button>
         </div>
       </div>
 
@@ -891,6 +1032,18 @@
       <div id="insView-attach" class="hidden" style="margin-top:14px;">
         <div id="attachListMount" class="file-list"></div>
       </div>
+
+      <div id="insView-props" class="hidden stack" style="margin-top:14px;gap:14px;">
+        <div class="stat-strip" id="propsSummaryStrip"></div>
+        <div>
+          <div class="field-label" style="margin-bottom:6px;">PDF/UA Accessibility &amp; Structure Inspection</div>
+          <div id="propsAccessList" class="audit-list"></div>
+        </div>
+        <div>
+          <div class="field-label" style="margin-bottom:6px;">Document Fonts &amp; Page Dimensions</div>
+          <table class="meta-table" id="propsFontsTable"></table>
+        </div>
+      </div>
     </section>
 
     <!-- 13. COMPARE TWO PDFs, REPAIR, BATES NUMBERING & CONTACT SHEET -->
@@ -930,12 +1083,13 @@
           <span id="cmpDiffSummary" class="mono field-hint"></span>
         </div>
         <div id="cmpWorkspace" class="hidden stack" style="gap:12px;">
-          <div class="cmp-grid">
+          <div class="cmp-grid-3">
             <div class="cmp-pane"><span class="field-label" id="cmpLabelA">PDF A</span><canvas id="cmpCanvasA"></canvas></div>
             <div class="cmp-pane"><span class="field-label" id="cmpLabelB">PDF B</span><canvas id="cmpCanvasB"></canvas></div>
+            <div class="cmp-pane"><span class="field-label">Visual Diff Heatmap (Crimson = Changed)</span><canvas id="cmpCanvasDiff"></canvas></div>
           </div>
           <div>
-            <span class="field-label">Page Text Diff</span>
+            <span class="field-label">Order-Preserving LCS Text Diff</span>
             <div id="cmpTextDiff" class="diff-box"></div>
           </div>
         </div>
@@ -1035,12 +1189,19 @@
       formatHistoryTime,
     } from '/tools/tool-common.js';
     import {
+      validatePdfHeader,
       parsePageRanges,
+      releaseCanvas,
+      normalizePdfError,
+      computeFitZoom,
+      extractFlatOutline,
+      searchPageTextItems,
       mergePdfBuffers,
       splitPdfBuffer,
       buildOrganizedPdf,
       reversePdfPages,
       resizePdfPages,
+      createBookletPdf,
       imagesToPdfBytes,
       addWatermarkToPdf,
       addPageNumbersToPdf,
@@ -1049,6 +1210,7 @@
       addTextOverlayToPdf,
       applyVisualAnnotationsToPdf,
       inspectPdfRemnants,
+      sanitizePdfDocument,
       verifyRedactedCanvasBoxes,
       applyPermanentRasterRedaction,
       verifyRedactedPdfOutput,
@@ -1068,10 +1230,17 @@
       tableRowsFromTextItems,
       extractStructuredBlocksFromPdfItems,
       buildDocxFromPdfPages,
+      buildPptxFromPdfPages,
       xlsxToPdfBytes,
       parsePptxXmlSlides,
       pptxSlidesToPdfBytes,
+      detectScannedPdfPages,
+      preprocessRgbaForOcr,
+      summarizeOcrConfidence,
       buildSearchablePdfFromOcr,
+      inspectPdfValidationAndAccessibility,
+      comparePdfTextLines,
+      computeVisualDiffRgba,
     } from '/tools/pdf-logic.js';
     import { structuredTextToPdfBytes, buildStandaloneHtmlDocument } from '/tools/converter-logic.js';
 
@@ -1145,29 +1314,32 @@
 
     const TOOLS = [
       // A. Organize PDF
-      { id: 'organize', panel: 'organize', cat: 'organize', name: 'Organize & Preview', desc: 'Thumbnails, reorder, rotate, reverse, normalize A4/Letter, duplicates & crop margins.' },
+      { id: 'reader', panel: 'reader', cat: 'organize', name: 'PDF Reader & Search', desc: 'Single/continuous viewing, Fit-Width/Page, full-text search & highlight, copyable text, lazy thumbnails & bookmarks.' },
+      { id: 'organize', panel: 'organize', cat: 'organize', name: 'Organize & Booklet', desc: 'Thumbnails, reorder, rotate, reverse, normalize A4/Letter/Legal, saddle-stitch 2-up booklet, duplicates & crop.' },
       { id: 'merge', panel: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDF documents in custom drag-and-drop order.' },
       { id: 'split', panel: 'split', cat: 'organize', name: 'Split PDF', desc: 'Split by custom page ranges, every N pages, or extract individual pages as ZIP.' },
       { id: 'compress', panel: 'compress', cat: 'organize', name: 'Compress PDF', desc: 'Lossless cleanup, image-only optimization, or visual raster compression with verified byte check.' },
       // B. Convert PDF
-      { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, XLSX, or HTML — or DOCX, XLSX, PPTX, HTML & TXT to PDF.' },
+      { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, PPTX, XLSX, HTML, or TXT — or DOCX, XLSX, PPTX, HTML & TXT to PDF.' },
       { id: 'pdf2img', panel: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to high-resolution JPG, PNG, or WebP images.' },
       { id: 'img2pdf', panel: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Combine JPG, PNG, and WebP images into a clean A4, Letter, or exact-fit PDF.' },
       // C. Edit & Annotate
-      { id: 'edit', panel: 'edit', cat: 'edit', name: 'Visual Editor & Sign', desc: 'Draw with pen, highlight, underline, shapes, text, comments, stamps, images, and drawn signatures.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'annotate' },
+      { id: 'edit', panel: 'edit', cat: 'edit', name: 'Visual Editor & Sign', desc: 'Draw with pen, highlight, underline, strike-through, shapes, custom font text, comments, stamps, images & drawn signatures.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'annotate' },
       { id: 'stamp', panel: 'stamp', cat: 'edit', name: 'Watermark & Stamp', desc: 'Apply vector text/logo watermarks, page numbers, headers/footers, or precise text overlays.' },
       // D. OCR & Extract
-      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'OCR & Searchable PDF', desc: 'Run local Tesseract.js OCR on scanned PDFs/images and export verified searchable PDFs.' },
+      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'OCR & Searchable PDF', desc: 'Auto-detect scanned PDFs, preprocess contrast/Otsu binarize, report confidence, and export verified searchable PDFs.' },
       { id: 'inspect', panel: 'inspect', cat: 'ocr', name: 'Extract Text & Images', desc: 'Extract selectable text layers and embedded raster images from any PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'text' },
       { id: 'extract_attach', panel: 'inspect', cat: 'ocr', name: 'Extract Attachments', desc: 'Inspect and download embedded file attachments stored inside a PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'attach' },
       // E. Protect & Secure
-      { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and print/copy/modify permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
+      { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and granular print/copy/modify/annotate/form permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
       { id: 'sec_unlock', panel: 'security', cat: 'security', name: 'Unlock PDF', desc: 'Remove password protection from PDFs you own using the valid password.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'unlock' },
-      { id: 'sec_redact', panel: 'security', cat: 'security', name: 'Permanent Redaction', desc: 'Permanently burn black redaction boxes into 216-DPI pages and strip metadata/remnants.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'redact' },
+      { id: 'sec_redact', panel: 'security', cat: 'security', name: 'Permanent Redaction', desc: 'Permanently burn black redaction boxes into 216-DPI pages and strip metadata/remnants/JS.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'redact' },
+      { id: 'sec_audit', panel: 'security', cat: 'security', name: 'Security Audit & Sanitize', desc: 'Inspect JavaScript, unsafe actions, links, attachments & signature fields, and deep-sanitize PDFs.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'audit' },
       { id: 'sec_meta', panel: 'inspect', cat: 'security', name: 'Metadata & Privacy Scrub', desc: 'Inspect, edit, or completely scrub PDF title, author, subject, and XMP metadata.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'meta' },
-      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Fill & Create Forms', desc: 'Inspect, fill, flatten, or add new AcroForm text inputs and checkboxes.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
+      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Fill & Create Forms', desc: 'Inspect, fill, flatten, or add new AcroForm text inputs, checkboxes, and dropdowns.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
       // F. Compare & Repair
-      { id: 'enterprise', panel: 'enterprise', cat: 'compare', name: 'Compare 2 PDFs', desc: 'Side-by-side visual page rendering and line-by-line text diff between two PDF versions.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
+      { id: 'enterprise', panel: 'enterprise', cat: 'compare', name: 'Compare 2 PDFs', desc: 'Side-by-side visual pages, crimson pixel diff heatmap, and order-preserving LCS text diff.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
+      { id: 'ent_props', panel: 'inspect', cat: 'compare', name: 'Properties & Accessibility', desc: 'Inspect PDF version, mixed page sizes, embedded fonts, and PDF/UA accessibility indicators.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'props' },
       { id: 'ent_repair', panel: 'enterprise', cat: 'compare', name: 'Repair PDF', desc: 'Tolerantly rebuild damaged or non-standard PDFs with a clean xref structure.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'repair' },
       { id: 'ent_bates', panel: 'enterprise', cat: 'compare', name: 'Bates Numbering', desc: 'Apply sequential legal/compliance Bates identifiers (e.g. CASE-000001) across pages.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'bates' },
       { id: 'ent_contact', panel: 'enterprise', cat: 'compare', name: 'Contact Sheet PDF', desc: 'Generate N-up 2×2, 3×3, or 4×4 thumbnail contact sheet PDFs.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'contact' },
@@ -1323,6 +1495,426 @@
         const target = window.innerWidth <= 960 ? $('pdfMobileSearch') : $('pdfToolSearch');
         if (target) target.focus();
       }
+    });
+
+    // =========================================================================
+    // 0. PROFESSIONAL PDF READER & NAVIGATOR
+    // =========================================================================
+    let rdrState = {
+      name: '',
+      bytes: null,
+      pdfJsDoc: null,
+      pageNum: 1,
+      total: 0,
+      zoom: 1.0,
+      rotation: 0,
+      viewMode: 'single',
+      drawerMode: 'thumbs',
+      pagesTextCache: [],
+      matches: [],
+      matchCursor: -1,
+      thumbObserver: null,
+      pageObserver: null,
+      renderSeq: 0,
+    };
+
+    function disposeReaderObservers() {
+      if (rdrState.thumbObserver) { rdrState.thumbObserver.disconnect(); rdrState.thumbObserver = null; }
+      if (rdrState.pageObserver) { rdrState.pageObserver.disconnect(); rdrState.pageObserver = null; }
+    }
+
+    async function openReaderPdf(fileOrBytes, fileName = '', password = '') {
+      let raw, name;
+      if (fileOrBytes instanceof Uint8Array) {
+        raw = fileOrBytes;
+        name = fileName || rdrState.name || 'document.pdf';
+      } else {
+        const f = fileOrBytes;
+        if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Please select a valid PDF file.', 'danger');
+        const chk = validateFileSize(f, 150);
+        if (!chk.ok) return notify(chk.error, 'danger');
+        raw = new Uint8Array(await f.arrayBuffer());
+        name = f.name;
+      }
+
+      const hdr = validatePdfHeader(raw);
+      if (!hdr.ok) return notify(hdr.error, 'danger');
+
+      try {
+        setProgress(15, `Opening ${name} in PDF Reader...`);
+        const pdfJs = await getPdfJs();
+        const loadTask = pdfJs.getDocument({ data: raw.slice(), password: password || undefined });
+        const pdfJsDoc = await loadTask.promise;
+
+        disposeReaderObservers();
+        if (rdrState.pdfJsDoc && typeof rdrState.pdfJsDoc.destroy === 'function') {
+          try { await rdrState.pdfJsDoc.destroy(); } catch {}
+        }
+
+        rdrState = {
+          name,
+          bytes: raw,
+          pdfJsDoc,
+          pageNum: 1,
+          total: pdfJsDoc.numPages,
+          zoom: 1.0,
+          rotation: 0,
+          viewMode: rdrState.viewMode || 'single',
+          drawerMode: 'thumbs',
+          pagesTextCache: [],
+          matches: [],
+          matchCursor: -1,
+          thumbObserver: null,
+          pageObserver: null,
+          renderSeq: 0,
+        };
+
+        $('rdrPwPrompt').classList.add('hidden');
+        $('rdrPwInput').value = '';
+        $('rdrDropzone').classList.add('hidden');
+        $('rdrWorkspace').classList.remove('hidden');
+        $('rdrPageTotal').textContent = String(pdfJsDoc.numPages);
+        $('rdrPageInput').max = String(pdfJsDoc.numPages);
+        $('rdrPageInput').value = '1';
+        $('rdrSearchInput').value = '';
+        $('rdrSearchCount').textContent = '0 / 0';
+        $('rdrFileMeta').textContent = `${name} · ${pdfJsDoc.numPages} page(s) · PDF ${hdr.version} · ${formatBytes(raw.byteLength)}`;
+
+        // Auto fit-width on open for crisp first impression
+        const p1 = await pdfJsDoc.getPage(1);
+        const vp1 = p1.getViewport({ scale: 1 });
+        const vpBox = $('rdrViewport').getBoundingClientRect();
+        rdrState.zoom = computeFitZoom(vpBox.width || 720, vpBox.height || 640, vp1.width, vp1.height, 'fit-width', 44);
+        if (typeof p1.cleanup === 'function') p1.cleanup();
+        $('rdrZoomVal').textContent = `${Math.round(rdrState.zoom * 100)}%`;
+
+        // Build lazy thumbnails & extract bookmarks in parallel
+        buildReaderThumbnails();
+        extractFlatOutline(pdfJsDoc).then(renderReaderOutline).catch(() => {});
+
+        // Automatic scanned-PDF detection on first sample pages
+        detectScannedPdfPages(pdfJs, pdfJsDoc, { maxSamplePages: 8 }).then((det) => {
+          if (det.isLikelyScanned) {
+            showStatusBanner(
+              $('rdrScanBanner'),
+              `Detected ${det.scannedPages.length} image-only/scanned page(s) out of ${det.sampledPages} sampled. Text search & copy will be empty until OCR is run — switch to "OCR & Searchable PDF" in the left sidebar to make this PDF searchable.`,
+              'warning',
+              'Scanned / Image-Only PDF Detected'
+            );
+          } else {
+            showStatusBanner($('rdrScanBanner'), '');
+          }
+        }).catch(() => {});
+
+        await renderReaderViewport();
+        setProgress(null);
+        logHistory('PDF Reader', `${name} (${pdfJsDoc.numPages}p)`);
+        notify(`Opened ${name} (${pdfJsDoc.numPages} pages).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        if (err && (err.name === 'PasswordException' || /password/i.test(String(err.message || '')))) {
+          rdrState.bytes = raw;
+          rdrState.name = name;
+          $('rdrPwPrompt').classList.remove('hidden');
+          $('rdrPwInput').focus();
+          notify(password ? 'Incorrect PDF password. Please try again.' : 'This PDF is password-protected. Enter the password below to open it.', 'warning');
+          return;
+        }
+        notify(normalizePdfError(err), 'danger');
+      }
+    }
+
+    function buildReaderThumbnails() {
+      const mount = $('rdrThumbsMount');
+      mount.innerHTML = '';
+      if (!rdrState.pdfJsDoc) return;
+      if (rdrState.thumbObserver) rdrState.thumbObserver.disconnect();
+
+      const frag = document.createDocumentFragment();
+      for (let p = 1; p <= rdrState.total; p++) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `reader-thumb-item${p === rdrState.pageNum ? ' active' : ''}`;
+        item.dataset.rpage = String(p);
+        item.innerHTML = `<canvas width="110" height="142"></canvas><span>Page ${p}</span>`;
+        frag.appendChild(item);
+      }
+      mount.appendChild(frag);
+
+      const docRef = rdrState.pdfJsDoc;
+      rdrState.thumbObserver = new IntersectionObserver((entries) => {
+        entries.forEach(async (ent) => {
+          if (!ent.isIntersecting || ent.target.dataset.rendered === '1' || rdrState.pdfJsDoc !== docRef) return;
+          ent.target.dataset.rendered = '1';
+          const pNo = Number(ent.target.dataset.rpage);
+          try {
+            const page = await docRef.getPage(pNo);
+            const vp = page.getViewport({ scale: 0.22 });
+            const canvas = ent.target.querySelector('canvas');
+            if (!canvas) return;
+            canvas.width = Math.max(1, Math.round(vp.width));
+            canvas.height = Math.max(1, Math.round(vp.height));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            if (typeof page.cleanup === 'function') page.cleanup();
+          } catch {}
+        });
+      }, { root: mount, rootMargin: '120px' });
+
+      mount.querySelectorAll('.reader-thumb-item').forEach((el) => rdrState.thumbObserver.observe(el));
+    }
+
+    function renderReaderOutline(items) {
+      const mount = $('rdrOutlineMount');
+      if (!items || !items.length) {
+        mount.innerHTML = `<div class="field-hint" style="padding:10px 6px;">This PDF does not contain an outline / bookmarks tree.</div>`;
+        return;
+      }
+      mount.innerHTML = items.map((it) =>
+        `<button type="button" class="reader-outline-btn" style="padding-left:${8 + (it.depth || 0) * 12}px;" data-rjump="${it.pageNumber || ''}" ${it.pageNumber ? '' : 'disabled'}>` +
+          `<span>${escHtml(it.title)}</span>${it.pageNumber ? `<span class="mono field-hint" style="margin-left:6px;">p.${it.pageNumber}</span>` : ''}` +
+        `</button>`
+      ).join('');
+    }
+
+    function syncReaderActiveThumb() {
+      $('rdrPageInput').value = String(rdrState.pageNum);
+      $('rdrThumbsMount').querySelectorAll('.reader-thumb-item').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.rpage) === rdrState.pageNum);
+      });
+    }
+
+    async function renderReaderSinglePageBox(boxEl, pNo, docRef, seq) {
+      if (!boxEl || rdrState.pdfJsDoc !== docRef || rdrState.renderSeq !== seq) return;
+      const pdfJs = await getPdfJs();
+      const page = await docRef.getPage(pNo);
+      const vp = page.getViewport({ scale: rdrState.zoom, rotation: (page.rotate + rdrState.rotation) % 360 });
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+      boxEl.style.width = `${Math.round(vp.width)}px`;
+      boxEl.style.height = `${Math.round(vp.height)}px`;
+
+      let canvas = boxEl.querySelector('canvas');
+      if (!canvas) { canvas = document.createElement('canvas'); boxEl.appendChild(canvas); }
+      canvas.width = Math.max(1, Math.round(vp.width * dpr));
+      canvas.height = Math.max(1, Math.round(vp.height * dpr));
+      canvas.style.width = `${Math.round(vp.width)}px`;
+      canvas.style.height = `${Math.round(vp.height)}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, vp.width, vp.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      // Build selectable text layer + search match highlights
+      let textLayer = boxEl.querySelector('.reader-text-layer');
+      if (!textLayer) { textLayer = document.createElement('div'); textLayer.className = 'reader-text-layer'; boxEl.appendChild(textLayer); }
+      textLayer.innerHTML = '';
+
+      const tc = await page.getTextContent();
+      const pageMatches = rdrState.matches.filter((m) => m.pageNumber === pNo);
+      const activeMatch = rdrState.matchCursor >= 0 ? rdrState.matches[rdrState.matchCursor] : null;
+      const frag = document.createDocumentFragment();
+
+      tc.items.forEach((item, itemIdx) => {
+        if (!item.str) return;
+        const tx = pdfJs.Util.transform(vp.transform, item.transform);
+        const fontHeight = Math.max(8, Math.hypot(tx[2], tx[3]));
+        const span = document.createElement('span');
+        span.textContent = item.str;
+        span.style.left = `${tx[4]}px`;
+        span.style.top = `${tx[5] - fontHeight}px`;
+        span.style.fontSize = `${fontHeight}px`;
+        if (item.width && item.str.length) {
+          const scaledW = item.width * rdrState.zoom;
+          if (scaledW > 4) span.style.width = `${scaledW}px`;
+        }
+        const hit = pageMatches.find((m) => m.itemIdx === itemIdx);
+        if (hit) {
+          span.classList.add('search-hit');
+          if (activeMatch && activeMatch.pageNumber === pNo && activeMatch.itemIdx === itemIdx) {
+            span.classList.add('current-hit');
+          }
+        }
+        frag.appendChild(span);
+      });
+      textLayer.appendChild(frag);
+      if (typeof page.cleanup === 'function') page.cleanup();
+    }
+
+    async function renderReaderViewport() {
+      const vpEl = $('rdrViewport');
+      if (!rdrState.pdfJsDoc) return;
+      if (rdrState.pageObserver) { rdrState.pageObserver.disconnect(); rdrState.pageObserver = null; }
+      rdrState.renderSeq++;
+      const seq = rdrState.renderSeq;
+      const docRef = rdrState.pdfJsDoc;
+      $('rdrZoomVal').textContent = `${Math.round(rdrState.zoom * 100)}%`;
+      syncReaderActiveThumb();
+      vpEl.innerHTML = '';
+
+      if (rdrState.viewMode === 'single') {
+        const box = document.createElement('div');
+        box.className = 'reader-page-box';
+        box.dataset.vpage = String(rdrState.pageNum);
+        vpEl.appendChild(box);
+        await renderReaderSinglePageBox(box, rdrState.pageNum, docRef, seq);
+      } else {
+        // Continuous scroll with lazy IntersectionObserver page rendering
+        const p1 = await docRef.getPage(1);
+        const baseVp = p1.getViewport({ scale: rdrState.zoom, rotation: (p1.rotate + rdrState.rotation) % 360 });
+        if (typeof p1.cleanup === 'function') p1.cleanup();
+        const frag = document.createDocumentFragment();
+        for (let p = 1; p <= rdrState.total; p++) {
+          const box = document.createElement('div');
+          box.className = 'reader-page-box';
+          box.dataset.vpage = String(p);
+          box.style.width = `${Math.round(baseVp.width)}px`;
+          box.style.height = `${Math.round(baseVp.height)}px`;
+          frag.appendChild(box);
+        }
+        vpEl.appendChild(frag);
+
+        rdrState.pageObserver = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            const pNo = Number(ent.target.dataset.vpage);
+            if (ent.isIntersecting) {
+              if (ent.target.dataset.rendered !== '1') {
+                ent.target.dataset.rendered = '1';
+                renderReaderSinglePageBox(ent.target, pNo, docRef, seq).catch(() => {});
+              }
+              if (ent.intersectionRatio > 0.35 && rdrState.pageNum !== pNo) {
+                rdrState.pageNum = pNo;
+                syncReaderActiveThumb();
+              }
+            }
+          });
+        }, { root: vpEl, rootMargin: '250px', threshold: [0.05, 0.4] });
+
+        vpEl.querySelectorAll('.reader-page-box').forEach((b) => rdrState.pageObserver.observe(b));
+        const targetBox = vpEl.querySelector(`[data-vpage="${rdrState.pageNum}"]`);
+        if (targetBox) targetBox.scrollIntoView({ block: 'start' });
+      }
+    }
+
+    async function ensureReaderTextCache() {
+      if (!rdrState.pdfJsDoc) return;
+      if (rdrState.pagesTextCache.length === rdrState.total) return;
+      rdrState.pagesTextCache = [];
+      for (let p = 1; p <= rdrState.total; p++) {
+        const page = await rdrState.pdfJsDoc.getPage(p);
+        const tc = await page.getTextContent();
+        rdrState.pagesTextCache.push({ pageNumber: p, items: tc.items });
+        if (typeof page.cleanup === 'function') page.cleanup();
+        if (p % 8 === 0) await yieldToBrowser();
+      }
+    }
+
+    async function runReaderSearch() {
+      const q = $('rdrSearchInput').value.trim();
+      if (!rdrState.pdfJsDoc || !q) {
+        rdrState.matches = [];
+        rdrState.matchCursor = -1;
+        $('rdrSearchCount').textContent = '0 / 0';
+        await renderReaderViewport();
+        return;
+      }
+      await ensureReaderTextCache();
+      rdrState.matches = searchPageTextItems(rdrState.pagesTextCache, q);
+      rdrState.matchCursor = rdrState.matches.length ? 0 : -1;
+      $('rdrSearchCount').textContent = rdrState.matches.length ? `1 / ${rdrState.matches.length}` : '0 / 0';
+      if (rdrState.matches.length) {
+        rdrState.pageNum = rdrState.matches[0].pageNumber;
+      }
+      await renderReaderViewport();
+    }
+
+    async function stepReaderMatch(delta) {
+      if (!rdrState.matches.length) return;
+      rdrState.matchCursor = (rdrState.matchCursor + delta + rdrState.matches.length) % rdrState.matches.length;
+      $('rdrSearchCount').textContent = `${rdrState.matchCursor + 1} / ${rdrState.matches.length}`;
+      rdrState.pageNum = rdrState.matches[rdrState.matchCursor].pageNumber;
+      await renderReaderViewport();
+    }
+
+    wireDropzone($('rdrDropzone'), $('rdrDropInput'), (files) => openReaderPdf(files[0]));
+    $('rdrFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) openReaderPdf(e.target.files[0]); e.target.value = ''; });
+    $('rdrPwSubmitBtn').addEventListener('click', () => { if (rdrState.bytes) openReaderPdf(rdrState.bytes, rdrState.name, $('rdrPwInput').value); });
+    $('rdrPwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && rdrState.bytes) openReaderPdf(rdrState.bytes, rdrState.name, $('rdrPwInput').value); });
+    $('rdrToggleDrawerBtn').addEventListener('click', () => $('rdrBody').classList.toggle('drawer-hidden'));
+    $('rdrDrawerSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rdrawer]'); if (!btn) return;
+      rdrState.drawerMode = btn.dataset.rdrawer;
+      $('rdrDrawerSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      $('rdrThumbsMount').classList.toggle('hidden', rdrState.drawerMode !== 'thumbs');
+      $('rdrOutlineMount').classList.toggle('hidden', rdrState.drawerMode !== 'outline');
+    });
+    $('rdrThumbsMount').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rpage]'); if (!btn) return;
+      rdrState.pageNum = Number(btn.dataset.rpage);
+      renderReaderViewport();
+    });
+    $('rdrOutlineMount').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rjump]'); if (!btn || !btn.dataset.rjump) return;
+      rdrState.pageNum = Number(btn.dataset.rjump);
+      renderReaderViewport();
+    });
+    $('rdrPrevBtn').addEventListener('click', () => { if (rdrState.pageNum > 1) { rdrState.pageNum--; renderReaderViewport(); } });
+    $('rdrNextBtn').addEventListener('click', () => { if (rdrState.pageNum < rdrState.total) { rdrState.pageNum++; renderReaderViewport(); } });
+    $('rdrPageInput').addEventListener('change', () => {
+      const n = Math.max(1, Math.min(rdrState.total || 1, Number($('rdrPageInput').value) || 1));
+      rdrState.pageNum = n;
+      renderReaderViewport();
+    });
+    $('rdrViewModeSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rmode]'); if (!btn) return;
+      rdrState.viewMode = btn.dataset.rmode;
+      $('rdrViewModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderReaderViewport();
+    });
+    $('rdrZoomInBtn').addEventListener('click', () => { rdrState.zoom = Math.min(3.0, Number((rdrState.zoom + 0.2).toFixed(2))); renderReaderViewport(); });
+    $('rdrZoomOutBtn').addEventListener('click', () => { rdrState.zoom = Math.max(0.4, Number((rdrState.zoom - 0.2).toFixed(2))); renderReaderViewport(); });
+    async function applyReaderFit(mode) {
+      if (!rdrState.pdfJsDoc) return;
+      const p = await rdrState.pdfJsDoc.getPage(rdrState.pageNum);
+      const vp = p.getViewport({ scale: 1, rotation: (p.rotate + rdrState.rotation) % 360 });
+      if (typeof p.cleanup === 'function') p.cleanup();
+      const rect = $('rdrViewport').getBoundingClientRect();
+      rdrState.zoom = computeFitZoom(rect.width || 720, rect.height || 640, vp.width, vp.height, mode, 44);
+      await renderReaderViewport();
+    }
+    $('rdrFitWidthBtn').addEventListener('click', () => applyReaderFit('fit-width'));
+    $('rdrFitPageBtn').addEventListener('click', () => applyReaderFit('fit-page'));
+    $('rdrRotateBtn').addEventListener('click', () => { rdrState.rotation = (rdrState.rotation + 90) % 360; renderReaderViewport(); });
+    $('rdrFullscreenBtn').addEventListener('click', () => {
+      const el = $('rdrWorkspace');
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else el.requestFullscreen?.().catch(() => notify('Fullscreen mode is blocked by browser settings.', 'warning'));
+    });
+    let rdrSearchTimer = null;
+    $('rdrSearchInput').addEventListener('input', () => {
+      clearTimeout(rdrSearchTimer);
+      rdrSearchTimer = setTimeout(() => runReaderSearch(), 220);
+    });
+    $('rdrSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); if (rdrState.matches.length) stepReaderMatch(e.shiftKey ? -1 : 1); else runReaderSearch(); }
+    });
+    $('rdrSearchPrevBtn').addEventListener('click', () => stepReaderMatch(-1));
+    $('rdrSearchNextBtn').addEventListener('click', () => stepReaderMatch(1));
+    $('rdrCopyPageBtn').addEventListener('click', async () => {
+      if (!rdrState.pdfJsDoc) return;
+      try {
+        const page = await rdrState.pdfJsDoc.getPage(rdrState.pageNum);
+        const tc = await page.getTextContent();
+        if (typeof page.cleanup === 'function') page.cleanup();
+        const txt = tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
+        if (!txt) return notify('No selectable text on this page. Use Browser OCR for scanned pages.', 'warning');
+        await navigator.clipboard.writeText(txt);
+        notify(`Copied ${txt.length.toLocaleString()} character(s) from Page ${rdrState.pageNum}.`, 'success');
+      } catch (err) { notify(normalizePdfError(err), 'danger'); }
     });
 
     // =========================================================================
@@ -1482,6 +2074,20 @@
     }
     $('orgNormA4Btn').addEventListener('click', () => normalizeOrgPdf('A4'));
     $('orgNormLetterBtn').addEventListener('click', () => normalizeOrgPdf('Letter'));
+    $('orgNormLegalBtn').addEventListener('click', () => normalizeOrgPdf('Legal'));
+    $('orgBookletBtn').addEventListener('click', async () => {
+      if (!orgState.bytes) return;
+      try {
+        setProgress(40, 'Imposing saddle-stitch 2-up booklet spreads...');
+        const pdfLib = await getPdfLib();
+        const built = await buildOrganizedPdf(pdfLib, orgState.bytes, orgState.pages, readCropValues());
+        const { bytes, sourcePages, paddedPages, sheetCount } = await createBookletPdf(pdfLib, built.bytes, { sheetSize: 'A4' });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-booklet-2up.pdf`);
+        logHistory('Booklet 2-Up', `${orgState.name} (${sourcePages}p → ${sheetCount} landscape spreads)`);
+        setProgress(null);
+        notify(`Created saddle-stitch 2-up booklet (${sourcePages} pages padded to ${paddedPages}, ${sheetCount} A4 landscape spreads). Print double-sided flip on short edge.`, 'success');
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
+    });
 
     const readCropValues = () => ({ top: Number($('cropTop').value) || 0, right: Number($('cropRight').value) || 0, bottom: Number($('cropBottom').value) || 0, left: Number($('cropLeft').value) || 0 });
     $('orgExtractSelBtn').addEventListener('click', async () => {
@@ -1704,8 +2310,10 @@
     let officeFile = null;
     const OFFICE_HINTS = {
       pdf_to_docx: 'Extracts headings, paragraphs, page breaks, and recoverable embedded images from text-based PDFs into an editable .docx file.',
+      pdf_to_pptx: 'Converts each PDF page into a standards-compliant OpenXML PowerPoint (.pptx) slide with extracted title, bullets, and primary embedded image.',
       pdf_to_xlsx: 'Uses coordinate-based column clustering and numeric parsing to extract tabular text from PDFs into multi-sheet Excel (.xlsx).',
       pdf_to_html: 'Converts text-based PDF pages into a clean standalone HTML file.',
+      pdf_to_txt: 'Extracts clean structured plain text (.txt) across all PDF pages.',
       docx_to_pdf: 'Converts Word (.docx) headings, paragraphs, bullet lists, and tables into a paginated A4 PDF (complex floating layouts may reflow).',
       xlsx_to_pdf: 'Renders Excel (.xlsx / .xls) sheets as crisp landscape PDF tables.',
       pptx_to_pdf: 'Extracts slide order, titles, text, tables, and supported PNG/JPEG images from .pptx into a 16:9 PDF (charts, SmartArt & animations are not rendered).',
@@ -1713,6 +2321,7 @@
     };
     const OFFICE_LIMITATIONS = {
       pdf_to_docx: 'Best for text-based PDFs. Multi-column magazine layouts, vector drawings, and scanned image-only pages will not replicate original desktop-publishing positioning (run Browser OCR first for scanned PDFs).',
+      pdf_to_pptx: 'Generates editable 16:9 OpenXML slides with extracted titles, text blocks, and primary page image. Complex vector diagrams, charts, and exact magazine layouts are simplified.',
       pdf_to_xlsx: 'Works on selectable text tables. Merged cells, rotated headers, or scanned image tables may require manual cleanup in Excel.',
       docx_to_pdf: 'Preserves headings, paragraphs, lists, and tables via Mammoth + PDF-Lib. Custom fonts, floating text boxes, headers/footers, and track changes are not preserved.',
       pptx_to_pdf: 'Preserves slide order, titles, bullets, tables, and embedded PNG/JPEG images. Slide themes, animations, SmartArt, charts, and vector diagrams are omitted.',
@@ -1789,7 +2398,7 @@
       let pdfDoc = null;
       try {
         setProgress(20, 'Converting document locally...');
-        if (dir === 'pdf_to_docx' || dir === 'pdf_to_xlsx' || dir === 'pdf_to_html') {
+        if (dir === 'pdf_to_docx' || dir === 'pdf_to_pptx' || dir === 'pdf_to_xlsx' || dir === 'pdf_to_html' || dir === 'pdf_to_txt') {
           const pdfJs = await getPdfJs();
           pdfDoc = await pdfJs.getDocument({ data: new Uint8Array(await officeFile.arrayBuffer()) }).promise;
           if (dir === 'pdf_to_docx') {
@@ -1811,6 +2420,28 @@
             const outBytes = await buildDocxFromPdfPages(docxLib, pagesData, base);
             downloadBlob(new Blob([outBytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${base}.docx`);
             notify(`Converted text-based PDF to editable DOCX (${totalBlocks} structured block(s), ${totalImages} image(s)).`, 'success');
+          } else if (dir === 'pdf_to_pptx') {
+            const slidesData = [];
+            let totalBlocks = 0;
+            for (let p = 1; p <= pdfDoc.numPages; p++) {
+              const page = await pdfDoc.getPage(p);
+              const tc = await page.getTextContent();
+              const blocks = extractStructuredBlocksFromPdfItems(tc.items);
+              const images = await extractPageRasterImages(pdfJs, page, 1);
+              totalBlocks += blocks.length;
+              slidesData.push({
+                blocks,
+                imageBytes: images[0]?.bytes || null,
+                imageMime: 'image/png',
+                fallbackText: tc.items.map((it) => it.str).join(' ').trim().slice(0, 600),
+              });
+              if (typeof page.cleanup === 'function') page.cleanup();
+              setProgress(Math.round((p / pdfDoc.numPages) * 80), `Building PPTX slide ${p}/${pdfDoc.numPages}...`);
+            }
+            const JSZip = await getJsZip();
+            const { bytes, slideCount } = await buildPptxFromPdfPages(JSZip, slidesData, base);
+            downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${base}.pptx`);
+            notify(`Converted PDF to editable PowerPoint (.pptx) with ${slideCount} slide(s) and ${totalBlocks} text block(s).`, 'success');
           } else if (dir === 'pdf_to_xlsx') {
             const XLSX = await getXlsx();
             const wb = XLSX.utils.book_new();
@@ -1836,6 +2467,22 @@
             const xlsxBytes = new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
             downloadBlob(new Blob([xlsxBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${base}-tables.xlsx`);
             notify(`Extracted ${totalRows} table row(s) across ${pdfDoc.numPages} page(s) to XLSX.`, 'success');
+          } else if (dir === 'pdf_to_txt') {
+            const txtPages = [];
+            for (let p = 1; p <= pdfDoc.numPages; p++) {
+              const page = await pdfDoc.getPage(p);
+              const tc = await page.getTextContent();
+              const blocks = extractStructuredBlocksFromPdfItems(tc.items);
+              const content = blocks.length
+                ? blocks.map((b) => (b.type === 'list' ? `• ${b.text}` : b.text)).join('\n')
+                : tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
+              txtPages.push(`=== Page ${p} ===\n${content}`);
+              if (typeof page.cleanup === 'function') page.cleanup();
+              setProgress(Math.round((p / pdfDoc.numPages) * 85), `Extracting text page ${p}/${pdfDoc.numPages}...`);
+            }
+            const fullTxt = txtPages.join('\n\n');
+            downloadText(fullTxt, `${base}.txt`);
+            notify(`Exported ${pdfDoc.numPages} page(s) (${fullTxt.length.toLocaleString()} chars) to TXT.`, 'success');
           } else {
             const sections = [];
             for (let p = 1; p <= pdfDoc.numPages; p++) {
@@ -1899,7 +2546,7 @@
     // 7. INTERACTIVE PDF EDITING STUDIO & FORMS
     // =========================================================================
     let edMode = 'annotate';
-    let edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], tool: 'pen', pendingImg: null };
+    let edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], redoStack: [], tool: 'pen', pendingImg: null };
     let edDrawing = false, edStartPt = null, edCurrentPts = [];
 
     $('editModeSeg').addEventListener('click', (e) => {
@@ -1920,12 +2567,12 @@
         setProgress(20, 'Opening PDF editor...');
         const bytes = new Uint8Array(await f.arrayBuffer());
         const pdfJsDoc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
-        edState = { name: f.name, bytes, pdfJsDoc, pageIdx: 0, total: pdfJsDoc.numPages, annotations: [], tool: edState.tool, pendingImg: null };
+        edState = { name: f.name, bytes, pdfJsDoc, pageIdx: 0, total: pdfJsDoc.numPages, annotations: [], redoStack: [], tool: edState.tool, pendingImg: null };
         $('editFileMeta').textContent = `${f.name} · ${pdfJsDoc.numPages} pages · ${formatBytes(f.size)}`;
         syncEditModeVisibility();
         await renderEditorPage();
         setProgress(null);
-      } catch (err) { setProgress(null); notify(err.message || 'Could not open PDF in editor.', 'danger'); }
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
     });
 
     $('edToolPalette').addEventListener('click', (e) => {
@@ -2012,6 +2659,8 @@
       const list = edState.annotations.filter((a) => a.pageIndex === edState.pageIdx);
       if (previewItem) list.push(previewItem);
       $('edAnnCount').textContent = `${edState.annotations.length} annotation(s) total`;
+      if ($('edUndoBtn')) $('edUndoBtn').disabled = edState.annotations.length === 0;
+      if ($('edRedoBtn')) $('edRedoBtn').disabled = edState.redoStack.length === 0;
 
       for (const a of list) {
         const px = (a.x || 0) * ov.width, py = (a.y || 0) * ov.height, pw = (a.w || 0) * ov.width, ph = (a.h || 0) * ov.height;
@@ -2022,9 +2671,15 @@
         if (a.type === 'highlight') { ctx.globalAlpha = 0.35; ctx.fillRect(px, py, pw, ph); }
         else if (a.type === 'rect') { ctx.strokeRect(px, py, pw, ph); }
         else if (a.type === 'circle') { ctx.beginPath(); ctx.ellipse(px + pw / 2, py + ph / 2, Math.abs(pw / 2), Math.abs(ph / 2), 0, 0, Math.PI * 2); ctx.stroke(); }
-        else if (a.type === 'line' || a.type === 'underline') { ctx.beginPath(); ctx.moveTo((a.x1 ?? a.x) * ov.width, (a.y1 ?? a.y) * ov.height); ctx.lineTo((a.x2 ?? (a.x + a.w)) * ov.width, (a.y2 ?? a.y) * ov.height); ctx.stroke(); }
+        else if (a.type === 'line' || a.type === 'underline' || a.type === 'strike') { ctx.beginPath(); ctx.moveTo((a.x1 ?? a.x) * ov.width, (a.y1 ?? a.y) * ov.height); ctx.lineTo((a.x2 ?? (a.x + a.w)) * ov.width, (a.y2 ?? a.y) * ov.height); ctx.stroke(); }
         else if (a.type === 'path' && a.points?.length > 1) { ctx.beginPath(); ctx.moveTo(a.points[0].x * ov.width, a.points[0].y * ov.height); for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i].x * ov.width, a.points[i].y * ov.height); ctx.stroke(); }
-        else if (a.type === 'text') { ctx.font = '600 16px sans-serif'; ctx.fillText(a.text || 'Text', px, py + 16); }
+        else if (a.type === 'text') {
+          const cssFam = a.fontFamily === 'times' ? 'Georgia,serif' : a.fontFamily === 'courier' ? '"JetBrains Mono",monospace' : 'Inter,sans-serif';
+          const szPx = Math.round((Number(a.fontSize) || 14) * 1.25);
+          ctx.font = `600 ${szPx}px ${cssFam}`;
+          ctx.textAlign = a.align || 'left';
+          ctx.fillText(a.text || 'Text', px, py + szPx);
+        }
         else if (a.type === 'comment') { ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#ca8a04'; ctx.fillRect(px, py, 160, 28); ctx.strokeRect(px, py, 160, 28); ctx.fillStyle = '#713f12'; ctx.font = '600 12px sans-serif'; ctx.fillText((a.text || 'Comment').slice(0, 26), px + 8, py + 18); }
         else if (a.type === 'stamp') { ctx.lineWidth = 2.5; ctx.strokeRect(px, py, 138, 32); ctx.font = '800 15px sans-serif'; ctx.fillText(a.text || 'APPROVED', px + 12, py + 22); }
         else if (a.type === 'image' && a._imgEl) { ctx.drawImage(a._imgEl, px, py, pw, ph); }
@@ -2047,13 +2702,16 @@
       const pt = getNormPt(edOv, e);
       const color = $('edColor').value;
       if (edState.tool === 'text' || edState.tool === 'comment' || edState.tool === 'stamp') {
+        edState.redoStack = [];
         edState.annotations.push({
           pageIndex: edState.pageIdx,
           type: edState.tool,
           x: pt.x, y: pt.y,
           text: edState.tool === 'stamp' ? $('edStampChoice').value : ($('edTextVal').value.trim() || 'Note'),
           color: edState.tool === 'stamp' ? '#dc2626' : color,
-          fontSize: 14,
+          fontSize: Math.max(8, Math.min(48, Number($('edFontSize')?.value) || 14)),
+          fontFamily: $('edFontFamily')?.value || 'helvetica',
+          align: $('edTextAlign')?.value || 'left',
         });
         redrawEditorOverlay();
         return;
@@ -2062,6 +2720,7 @@
         if (!edState.pendingImg) return notify('Choose an image or click "Use Signature on Page" first.', 'warning');
         const w = 0.24;
         const h = (w * edOv.width) / (edState.pendingImg.aspect * edOv.height);
+        edState.redoStack = [];
         edState.annotations.push({ pageIndex: edState.pageIdx, type: 'image', x: pt.x, y: pt.y, w, h, imageBytes: edState.pendingImg.bytes, imageMime: edState.pendingImg.mime, _imgEl: edState.pendingImg.img });
         redrawEditorOverlay();
         return;
@@ -2074,12 +2733,13 @@
       if (!edDrawing || !edStartPt || e.pointerId !== edActivePointerId) return;
       e.preventDefault();
       const pt = getNormPt(edOv, e);
-      const color = edState.tool === 'highlight' ? '#facc15' : $('edColor').value;
+      const color = edState.tool === 'highlight' ? '#facc15' : edState.tool === 'strike' ? '#dc2626' : $('edColor').value;
       if (edState.tool === 'pen') {
         edCurrentPts.push(pt);
         redrawEditorOverlay({ pageIndex: edState.pageIdx, type: 'path', points: edCurrentPts, color });
-      } else if (edState.tool === 'line' || edState.tool === 'underline') {
-        redrawEditorOverlay({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: edState.tool === 'underline' ? edStartPt.y : pt.y, color });
+      } else if (edState.tool === 'line' || edState.tool === 'underline' || edState.tool === 'strike') {
+        const horiz = edState.tool === 'underline' || edState.tool === 'strike';
+        redrawEditorOverlay({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: horiz ? edStartPt.y : pt.y, color });
       } else {
         redrawEditorOverlay({ pageIndex: edState.pageIdx, type: edState.tool, x: Math.min(edStartPt.x, pt.x), y: Math.min(edStartPt.y, pt.y), w: Math.abs(pt.x - edStartPt.x), h: Math.abs(pt.y - edStartPt.y), color });
       }
@@ -2090,12 +2750,16 @@
       edActivePointerId = null;
       edDrawing = false;
       const pt = getNormPt(edOv, e);
-      const color = edState.tool === 'highlight' ? '#facc15' : $('edColor').value;
+      const color = edState.tool === 'highlight' ? '#facc15' : edState.tool === 'strike' ? '#dc2626' : $('edColor').value;
       if (edState.tool === 'pen' && edCurrentPts.length > 1) {
+        edState.redoStack = [];
         edState.annotations.push({ pageIndex: edState.pageIdx, type: 'path', points: edCurrentPts.slice(), color });
-      } else if (edState.tool === 'line' || edState.tool === 'underline') {
-        edState.annotations.push({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: edState.tool === 'underline' ? edStartPt.y : pt.y, color });
+      } else if (edState.tool === 'line' || edState.tool === 'underline' || edState.tool === 'strike') {
+        const horiz = edState.tool === 'underline' || edState.tool === 'strike';
+        edState.redoStack = [];
+        edState.annotations.push({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: horiz ? edStartPt.y : pt.y, color });
       } else if (Math.abs(pt.x - edStartPt.x) > 0.005 || Math.abs(pt.y - edStartPt.y) > 0.005) {
+        edState.redoStack = [];
         edState.annotations.push({ pageIndex: edState.pageIdx, type: edState.tool, x: Math.min(edStartPt.x, pt.x), y: Math.min(edStartPt.y, pt.y), w: Math.abs(pt.x - edStartPt.x), h: Math.abs(pt.y - edStartPt.y), color });
       }
       edStartPt = null; edCurrentPts = [];
@@ -2110,8 +2774,21 @@
 
     $('edPrevPageBtn').addEventListener('click', () => { if (edState.pageIdx > 0) { edState.pageIdx--; renderEditorPage(); } });
     $('edNextPageBtn').addEventListener('click', () => { if (edState.pageIdx < edState.total - 1) { edState.pageIdx++; renderEditorPage(); } });
-    $('edUndoBtn').addEventListener('click', () => { edState.annotations.pop(); redrawEditorOverlay(); });
-    $('edClearPageBtn').addEventListener('click', () => { edState.annotations = edState.annotations.filter((a) => a.pageIndex !== edState.pageIdx); redrawEditorOverlay(); });
+    $('edUndoBtn').addEventListener('click', () => {
+      const popped = edState.annotations.pop();
+      if (popped) edState.redoStack.push(popped);
+      redrawEditorOverlay();
+    });
+    $('edRedoBtn').addEventListener('click', () => {
+      const restored = edState.redoStack.pop();
+      if (restored) edState.annotations.push(restored);
+      redrawEditorOverlay();
+    });
+    $('edClearPageBtn').addEventListener('click', () => {
+      edState.redoStack = [];
+      edState.annotations = edState.annotations.filter((a) => a.pageIndex !== edState.pageIdx);
+      redrawEditorOverlay();
+    });
     $('edExportBtn').addEventListener('click', async () => {
       if (!edState.bytes) return;
       try {
@@ -2121,7 +2798,7 @@
         logHistory('Visual Edit PDF', `${edState.name} (${edState.annotations.length} annotations)`);
         setProgress(null);
         notify(`Exported PDF with ${edState.annotations.length} annotation(s).`, 'success');
-      } catch (err) { setProgress(null); notify(err.message || 'Export failed.', 'danger'); }
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
     });
 
     // Forms sub-panel
@@ -2131,19 +2808,22 @@
       const mount = $('formFieldsMount');
       try {
         detectedFormFields = await getPdfFormFields(await getPdfLib(), edState.bytes);
-        $('formSaveFilledBtn').disabled = detectedFormFields.length === 0;
+        $('formSaveFilledBtn').disabled = detectedFormFields.filter((f) => f.type !== 'signature').length === 0;
         if (!detectedFormFields.length) {
           mount.innerHTML = `<div class="field-hint">This PDF has no existing AcroForm fields. You can add a new fillable field on the right.</div>`;
           return;
         }
         mount.innerHTML = detectedFormFields.map((f, idx) => {
+          if (f.type === 'signature') {
+            return `<div class="field"><label class="field-label">${escHtml(f.name)} <span class="mono field-hint">(Digital Signature Field)</span></label><input type="text" class="input" value="${escHtml(f.value)}" disabled></div>`;
+          }
           if (f.type === 'checkbox') {
-            return `<label class="check-inline"><input type="checkbox" data-ff-idx="${idx}" ${f.value ? 'checked' : ''}><span>${escHtml(f.name)}</span></label>`;
+            return `<label class="check-inline"><input type="checkbox" data-ff-idx="${idx}" ${f.value ? 'checked' : ''} ${f.readOnly ? 'disabled' : ''}><span>${escHtml(f.name)}</span></label>`;
           }
           if ((f.type === 'select' || f.type === 'radio') && f.options.length) {
-            return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><select class="select" data-ff-idx="${idx}">${f.options.map((o) => `<option value="${escHtml(o)}"${o === f.value ? ' selected' : ''}>${escHtml(o)}</option>`).join('')}</select></div>`;
+            return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><select class="select" data-ff-idx="${idx}" ${f.readOnly ? 'disabled' : ''}>${f.options.map((o) => `<option value="${escHtml(o)}"${o === f.value ? ' selected' : ''}>${escHtml(o)}</option>`).join('')}</select></div>`;
           }
-          return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><input type="text" class="input" data-ff-idx="${idx}" value="${escHtml(f.value)}"></div>`;
+          return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><input type="text" class="input" data-ff-idx="${idx}" value="${escHtml(f.value)}" ${f.readOnly ? 'readonly' : ''}></div>`;
         }).join('');
       } catch (err) { mount.innerHTML = `<div class="field-hint">Could not inspect form fields: ${escHtml(err.message)}</div>`; }
     }
@@ -2153,23 +2833,25 @@
         const vals = {};
         $('formFieldsMount').querySelectorAll('[data-ff-idx]').forEach((el) => {
           const f = detectedFormFields[Number(el.dataset.ffIdx)];
-          if (f) vals[f.name] = el.type === 'checkbox' ? el.checked : el.value;
+          if (f && f.type !== 'signature') vals[f.name] = el.type === 'checkbox' ? el.checked : el.value;
         });
         const flatten = $('formFlattenChk').checked;
         const out = await fillAndOptionallyFlattenForm(await getPdfLib(), edState.bytes, vals, flatten);
         downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(edState.name)}-${flatten ? 'flattened' : 'filled'}.pdf`);
         logHistory('Fill PDF Form', `${edState.name} (${Object.keys(vals).length} fields${flatten ? ', flattened' : ''})`);
         notify(`Saved ${flatten ? 'flattened' : 'filled'} PDF form.`, 'success');
-      } catch (err) { notify(err.message || 'Could not save form.', 'danger'); }
+      } catch (err) { notify(normalizePdfError(err), 'danger'); }
     });
     $('nfAddBtn').addEventListener('click', async () => {
       if (!edState.bytes) return;
       try {
+        const fType = $('nfType').value;
         const out = await addBasicFormField(await getPdfLib(), edState.bytes, {
           name: $('nfName').value,
-          fieldType: $('nfType').value,
+          fieldType: fType,
           pageNum: Number($('nfPage').value),
           defaultValue: $('nfDefault').value,
+          options: fType === 'dropdown' ? $('nfDefault').value : undefined,
           x: Number($('nfX').value),
           yFromTop: Number($('nfY').value),
         });
@@ -2177,8 +2859,8 @@
         downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(edState.name)}-with-field.pdf`);
         await loadFormFieldsUI();
         logHistory('Add Form Field', `${edState.name} (+${$('nfName').value})`);
-        notify(`Added fillable field "${$('nfName').value}" to PDF.`, 'success');
-      } catch (err) { notify(err.message || 'Could not add form field.', 'danger'); }
+        notify(`Added fillable ${fType} field "${$('nfName').value}" to PDF.`, 'success');
+      } catch (err) { notify(normalizePdfError(err), 'danger'); }
     });
 
     // =========================================================================
@@ -2186,7 +2868,7 @@
     // =========================================================================
     const OCR_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0_fast';
     let ocrFile = null, ocrCancelled = false, ocrPageEntries = [], activeOcrWorker = null;
-    wireDropzone($('ocrDropzone'), $('ocrFileInput'), (files) => {
+    wireDropzone($('ocrDropzone'), $('ocrFileInput'), async (files) => {
       const f = files[0]; if (!f) return;
       const chk = validateFileSize(f, 150);
       if (!chk.ok) return notify(chk.error, 'danger');
@@ -2196,7 +2878,43 @@
       $('ocrRetryBtn').classList.add('hidden');
       $('ocrResultWrap').classList.add('hidden');
       showStatusBanner($('ocrStatusBanner'), '');
+      showStatusBanner($('ocrScanDetectBanner'), '');
+      showStatusBanner($('ocrConfidenceBanner'), '');
       showStatusBanner($('ocrSearchableVerifyBanner'), '');
+
+      // Automatic scanned-PDF detection
+      if (f.name.toLowerCase().endsWith('.pdf')) {
+        let probeDoc = null;
+        try {
+          const pdfJs = await getPdfJs();
+          probeDoc = await pdfJs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+          const det = await detectScannedPdfPages(pdfJs, probeDoc, { maxSamplePages: 12 });
+          if (det.classification === 'scanned') {
+            showStatusBanner(
+              $('ocrScanDetectBanner'),
+              `Scanned image-only PDF detected (${det.scannedPages.length}/${det.sampledPages} sampled pages have no selectable text). OCR is recommended — Grayscale + Auto-Contrast or Otsu Binarization will boost recognition accuracy.`,
+              'warning',
+              'Auto-Scan Detection: Scanned PDF'
+            );
+          } else if (det.classification === 'mixed') {
+            showStatusBanner(
+              $('ocrScanDetectBanner'),
+              `Mixed PDF detected: ${det.scannedPages.length} scanned page(s) (e.g. page ${det.scannedPages.slice(0, 5).join(', ')}) and ${det.textPages.length} digital text page(s). You can target only scanned pages using Page Range.`,
+              'info',
+              'Auto-Scan Detection: Mixed Scanned & Digital PDF'
+            );
+          } else {
+            showStatusBanner(
+              $('ocrScanDetectBanner'),
+              `This PDF already contains selectable digital text on all ${det.sampledPages} sampled page(s). You can extract text instantly in "Extract Text & Images" without running OCR, or proceed with OCR if you want to re-recognize embedded graphics.`,
+              'success',
+              'Auto-Scan Detection: Digital Text Already Present'
+            );
+          }
+        } catch {} finally {
+          if (probeDoc && typeof probeDoc.destroy === 'function') { try { await probeDoc.destroy(); } catch {} }
+        }
+      }
     });
 
     async function terminateActiveOcrWorker() {
@@ -2258,6 +2976,22 @@
           if (indices.length > 20 && !rng) {
             showStatusBanner($('ocrStatusBanner'), `Processing ${indices.length} pages one-by-one. You can click Cancel at any time to stop and keep completed pages.`, 'warning', 'Large PDF Page-by-Page OCR');
           }
+          const prepMode = $('ocrPreprocess')?.value || 'contrast';
+          const buildPreprocessedCanvas = (srcCanvas) => {
+            if (prepMode === 'none') return srcCanvas;
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = srcCanvas.width; pCanvas.height = srcCanvas.height;
+            const pCtx = pCanvas.getContext('2d', { willReadFrequently: true });
+            pCtx.drawImage(srcCanvas, 0, 0);
+            const imgData = pCtx.getImageData(0, 0, pCanvas.width, pCanvas.height);
+            const { rgba } = preprocessRgbaForOcr(imgData.data, pCanvas.width, pCanvas.height, {
+              binarize: prepMode === 'binarize',
+              contrastBoost: true,
+            });
+            pCtx.putImageData(new ImageData(rgba, pCanvas.width, pCanvas.height), 0, 0);
+            return pCanvas;
+          };
+
           const scale = Number($('ocrScale').value) || 2.25;
           for (let k = 0; k < indices.length; k++) {
             if (ocrCancelled || !activeOcrWorker) break;
@@ -2270,35 +3004,87 @@
             const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
             await page.render({ canvasContext: ctx, viewport: vp }).promise;
             if (typeof page.cleanup === 'function') page.cleanup();
-            if (ocrCancelled || !activeOcrWorker) { c.width = 0; c.height = 0; break; }
-            const { data } = await activeOcrWorker.recognize(c);
+            if (ocrCancelled || !activeOcrWorker) { releaseCanvas(c); break; }
+            const ocrTarget = buildPreprocessedCanvas(c);
+            const { data } = await activeOcrWorker.recognize(ocrTarget);
+            if (ocrTarget !== c) releaseCanvas(ocrTarget);
             const jpgBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
             const wPx = c.width, hPx = c.height;
-            c.width = 0; c.height = 0; // Release canvas backing store immediately
-            const words = (data.words || []).map((w) => ({ text: w.text, x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0 }));
-            ocrPageEntries.push({ imageBytes: new Uint8Array(await jpgBlob.arrayBuffer()), imageMime: 'image/jpeg', widthPt: baseVp.width, heightPt: baseVp.height, imageWidthPx: wPx, imageHeightPx: hPx, words, text: data.text });
+            releaseCanvas(c);
+            const words = (data.words || []).map((w) => ({
+              text: w.text,
+              confidence: Number(w.confidence),
+              x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0,
+            }));
+            ocrPageEntries.push({
+              pageNumber: pNo,
+              confidence: Number(data.confidence),
+              imageBytes: new Uint8Array(await jpgBlob.arrayBuffer()),
+              imageMime: 'image/jpeg',
+              widthPt: baseVp.width, heightPt: baseVp.height,
+              imageWidthPx: wPx, imageHeightPx: hPx,
+              words, text: data.text,
+            });
             allText.push(`--- Page ${pNo} ---\n${(data.text || '').trim()}`);
             await yieldToBrowser();
           }
         } else {
+          const prepMode = $('ocrPreprocess')?.value || 'contrast';
           const bmp = await createImageBitmap(ocrFile);
           const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
           c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
-          if (ocrCancelled || !activeOcrWorker) { c.width = 0; c.height = 0; throw new Error('OCR cancelled by user.'); }
-          const { data } = await activeOcrWorker.recognize(c);
+          if (ocrCancelled || !activeOcrWorker) { releaseCanvas(c); throw new Error('OCR cancelled by user.'); }
+          let ocrTarget = c;
+          if (prepMode !== 'none') {
+            ocrTarget = document.createElement('canvas'); ocrTarget.width = c.width; ocrTarget.height = c.height;
+            const pCtx = ocrTarget.getContext('2d', { willReadFrequently: true });
+            pCtx.drawImage(c, 0, 0);
+            const imgData = pCtx.getImageData(0, 0, ocrTarget.width, ocrTarget.height);
+            const { rgba } = preprocessRgbaForOcr(imgData.data, ocrTarget.width, ocrTarget.height, {
+              binarize: prepMode === 'binarize',
+              contrastBoost: true,
+            });
+            pCtx.putImageData(new ImageData(rgba, ocrTarget.width, ocrTarget.height), 0, 0);
+          }
+          const { data } = await activeOcrWorker.recognize(ocrTarget);
+          if (ocrTarget !== c) releaseCanvas(ocrTarget);
           const pngBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
           const wPx = c.width, hPx = c.height;
-          c.width = 0; c.height = 0;
-          const words = (data.words || []).map((w) => ({ text: w.text, x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0 }));
-          ocrPageEntries.push({ imageBytes: new Uint8Array(await pngBlob.arrayBuffer()), imageMime: 'image/png', widthPt: wPx * 0.75, heightPt: hPx * 0.75, imageWidthPx: wPx, imageHeightPx: hPx, words, text: data.text });
+          releaseCanvas(c);
+          const words = (data.words || []).map((w) => ({
+            text: w.text,
+            confidence: Number(w.confidence),
+            x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0,
+          }));
+          ocrPageEntries.push({
+            pageNumber: 1,
+            confidence: Number(data.confidence),
+            imageBytes: new Uint8Array(await pngBlob.arrayBuffer()),
+            imageMime: 'image/png',
+            widthPt: wPx * 0.75, heightPt: hPx * 0.75,
+            imageWidthPx: wPx, imageHeightPx: hPx,
+            words, text: data.text,
+          });
           allText.push((data.text || '').trim());
         }
 
         const outStr = allText.join('\n\n');
         $('ocrTextOut').value = outStr;
-        $('ocrStatsMeta').textContent = `${ocrPageEntries.length} page(s) processed · ${outStr.length.toLocaleString()} characters${ocrCancelled ? ' (stopped early)' : ''}`;
-        if (ocrPageEntries.length > 0) $('ocrResultWrap').classList.remove('hidden');
-        logHistory('Browser OCR', `${ocrFile.name} (${ocrPageEntries.length}p, ${lang})`);
+        const confReport = summarizeOcrConfidence(ocrPageEntries);
+        $('ocrStatsMeta').textContent = `${ocrPageEntries.length} page(s) processed · ${outStr.length.toLocaleString()} characters${confReport.avgConfidence !== null ? ` · Avg confidence ${confReport.avgConfidence}%` : ''}${ocrCancelled ? ' (stopped early)' : ''}`;
+        if (ocrPageEntries.length > 0) {
+          $('ocrResultWrap').classList.remove('hidden');
+          if (confReport.avgConfidence !== null) {
+            const perPage = confReport.pageBreakdown.slice(0, 12).map((b) => `P${b.pageNumber}: ${b.confidence ?? '—'}%`).join(' · ');
+            showStatusBanner(
+              $('ocrConfidenceBanner'),
+              `Average OCR confidence: ${confReport.avgConfidence}% (${confReport.rating.toUpperCase()}) across ${confReport.totalWords} word(s); ${confReport.lowConfidenceWords} low-confidence word(s) (<65%) may need manual proofreading. ${perPage}`,
+              confReport.rating === 'high' ? 'success' : confReport.rating === 'moderate' ? 'info' : 'warning',
+              'OCR Confidence Report'
+            );
+          }
+        }
+        logHistory('Browser OCR', `${ocrFile.name} (${ocrPageEntries.length}p, ${lang}${confReport.avgConfidence !== null ? `, ${confReport.avgConfidence}% conf` : ''})`);
         if (ocrCancelled) {
           showStatusBanner($('ocrStatusBanner'), ocrPageEntries.length ? `OCR cancelled early. ${ocrPageEntries.length} completed page(s) were preserved and worker memory was released.` : 'OCR cancelled and worker terminated.', 'warning', 'OCR Cancelled');
           $('ocrRetryBtn').classList.remove('hidden');
@@ -2531,8 +3317,10 @@
       $('secProtectFields').classList.toggle('hidden', secMode !== 'protect');
       $('secUnlockFields').classList.toggle('hidden', secMode !== 'unlock');
       $('secRedactFields').classList.toggle('hidden', secMode !== 'redact');
-      $('secActionRow').classList.toggle('hidden', secMode === 'redact');
+      $('secAuditFields').classList.toggle('hidden', secMode !== 'audit');
+      $('secActionRow').classList.toggle('hidden', secMode === 'redact' || secMode === 'audit');
       if (secMode === 'redact' && secState) initRedactViewer();
+      if (secMode === 'audit' && secState) runSecurityAudit();
     });
 
     wireDropzone($('secDropzone'), $('secFileInput'), async (files) => {
@@ -2543,6 +3331,90 @@
       $('secFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
       $('secRunBtn').disabled = false;
       if (secMode === 'redact') await initRedactViewer();
+      if (secMode === 'audit') await runSecurityAudit();
+    });
+
+    async function runSecurityAudit() {
+      if (!secState) return;
+      try {
+        setProgress(35, 'Inspecting PDF JavaScript, actions, attachments, signatures & metadata...');
+        const rem = await inspectPdfRemnants(await getPdfLib(), secState.bytes);
+        const rows = [
+          {
+            label: 'Embedded JavaScript & Auto-Run Actions (/JS, /OpenAction, /AA)',
+            status: rem.javascriptCount > 0 || rem.hasOpenAction ? 'fail' : 'pass',
+            detail: rem.javascriptCount > 0 || rem.hasOpenAction
+              ? `Found ${rem.javascriptCount} JavaScript object(s)${rem.hasOpenAction ? ' and catalog /OpenAction or /AA trigger' : ''}. Sanitize before sharing.`
+              : 'No embedded JavaScript or automatic open/page actions detected.',
+          },
+          {
+            label: 'Unsafe External Actions (/Launch, /SubmitForm, /GoToR)',
+            status: rem.unsafeActionCount > 0 ? 'fail' : 'pass',
+            detail: rem.unsafeActionCount > 0
+              ? `Detected ${rem.unsafeActionCount} external action(s): ${rem.unsafeActions.join(', ')}.`
+              : 'No /Launch, /SubmitForm, or cross-document actions detected.',
+          },
+          {
+            label: 'Embedded File Attachments (/EmbeddedFiles)',
+            status: rem.attachmentCount > 0 ? 'warn' : 'pass',
+            detail: rem.attachmentCount > 0
+              ? `${rem.attachmentCount} embedded file(s): ${rem.attachmentNames.join(', ')}.`
+              : '0 embedded attachments found.',
+          },
+          {
+            label: 'External Hyperlinks & Annotations',
+            status: rem.annotationCount > 0 || rem.externalUrls.length > 0 ? 'warn' : 'pass',
+            detail: `${rem.annotationCount} annotation(s) (${rem.linkCount} link(s)) across ${rem.pagesWithAnnotations.length} page(s).${rem.externalUrls.length ? ' Sample URLs: ' + rem.externalUrls.slice(0, 3).join(', ') : ''}`,
+          },
+          {
+            label: 'Digital Signature Fields (/FT /Sig)',
+            status: rem.signatureFields.length > 0 ? 'warn' : 'pass',
+            detail: rem.signatureFields.length > 0
+              ? `${rem.signatureFields.length} signature field(s): ${rem.signatureFields.map((s) => `${s.fieldName} (${s.isSigned ? `signed by ${s.signer}, ${s.subFilter}` : 'unsigned'})`).join('; ')}. Note: structural metadata inspected only — full PKI X.509 certificate chain verification requires a desktop/server CA trust store.`
+              : 'No digital signature fields found.',
+          },
+          {
+            label: 'Document Metadata, XMP Stream & AcroForms',
+            status: rem.metadataFields.length > 0 || rem.hasXmpMetadata || rem.formFieldCount > 0 ? 'warn' : 'pass',
+            detail: `Info fields: ${rem.metadataFields.length ? rem.metadataFields.join(', ') : 'none'} · XMP stream: ${rem.hasXmpMetadata ? 'present' : 'absent'} · Form fields: ${rem.formFieldCount} · Bookmarks: ${rem.hasOutlines ? 'present' : 'none'}.`,
+          },
+        ];
+
+        $('secAuditList').innerHTML = rows.map((r) =>
+          `<div class="audit-row">` +
+            `<span class="audit-status ${r.status}">${r.status === 'pass' ? 'CLEAN' : r.status === 'warn' ? 'REVIEW' : 'RISK'}</span>` +
+            `<div><div class="audit-label">${escHtml(r.label)}</div><div class="audit-detail">${escHtml(r.detail)}</div></div>` +
+          `</div>`
+        ).join('');
+        $('secAuditEmpty').classList.add('hidden');
+        $('secAuditResults').classList.remove('hidden');
+        showStatusBanner($('secSanitizeBanner'), '');
+        setProgress(null);
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
+    }
+
+    $('secSanitizeRunBtn').addEventListener('click', async () => {
+      if (!secState) return;
+      try {
+        setProgress(45, 'Deep-sanitizing PDF & verifying cleaned structure...');
+        const res = await sanitizePdfDocument(await getPdfLib(), secState.bytes, {
+          stripMetadata: $('sanMeta').checked,
+          stripAttachments: $('sanAttach').checked,
+          stripJavascriptAndActions: $('sanJs').checked,
+          stripAnnotations: $('sanAnnots').checked,
+          flattenForms: $('sanForms').checked,
+        });
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), `${stripExt(secState.name)}-sanitized.pdf`);
+        logHistory('Sanitize PDF', `${secState.name} (${res.pageCount}p)`);
+        setProgress(null);
+        const summary =
+          `JS/OpenAction: ${res.before.javascriptCount + (res.before.hasOpenAction ? 1 : 0)} → ${res.after.javascriptCount + (res.after.hasOpenAction ? 1 : 0)} · ` +
+          `Attachments: ${res.before.attachmentCount} → ${res.after.attachmentCount} · ` +
+          `Annotations: ${res.before.annotationCount} → ${res.after.annotationCount} · ` +
+          `Forms: ${res.before.formFieldCount} → ${res.after.formFieldCount} · ` +
+          `Metadata fields: ${res.before.metadataFields.length} → ${res.after.metadataFields.length}.`;
+        showStatusBanner($('secSanitizeBanner'), summary, 'success', 'Sanitized PDF Verified & Downloaded');
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
     });
 
     async function initRedactViewer() {
@@ -2735,10 +3607,18 @@
         setProgress(40, secMode === 'protect' ? 'Encrypting PDF...' : 'Decrypting PDF...');
         const pdfLib = await getPdfLib();
         if (secMode === 'protect') {
-          const out = await protectPdfWithPassword(pdfLib, secState.bytes, { userPassword: $('secUserPw').value, ownerPassword: $('secOwnerPw').value, allowPrint: $('secAllowPrint').checked, allowCopy: $('secAllowCopy').checked, allowModify: $('secAllowModify').checked });
+          const out = await protectPdfWithPassword(pdfLib, secState.bytes, {
+            userPassword: $('secUserPw').value,
+            ownerPassword: $('secOwnerPw').value,
+            allowPrint: $('secAllowPrint').checked,
+            allowCopy: $('secAllowCopy').checked,
+            allowModify: $('secAllowModify').checked,
+            allowAnnotate: $('secAllowAnnotate')?.checked ?? false,
+            allowFillForms: $('secAllowForms')?.checked ?? true,
+          });
           downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(secState.name)}-protected.pdf`);
           logHistory('Protect PDF', secState.name);
-          notify('PDF encrypted with password protection.', 'success');
+          notify('PDF encrypted with password protection & granular permissions.', 'success');
         } else {
           const { bytes, pageCount } = await unlockPdfWithPassword(pdfLib, secState.bytes, $('secUnlockPw').value);
           downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(secState.name)}-unlocked.pdf`);
@@ -2746,7 +3626,7 @@
           notify(`Password removed cleanly (${pageCount} pages).`, 'success');
         }
         setProgress(null);
-      } catch (err) { setProgress(null); notify(err.message || 'Security operation failed.', 'danger'); }
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
     });
 
     // =========================================================================
@@ -2794,7 +3674,7 @@
     // =========================================================================
     let inspectSub = 'text', inspectState = null, extractedImgs = [], extractedAttachments = [];
     function updateInspectSubView() {
-      ['text', 'images', 'meta', 'attach'].forEach((k) => $(`insView-${k}`).classList.toggle('hidden', !inspectState || k !== inspectSub));
+      ['text', 'images', 'meta', 'attach', 'props'].forEach((k) => $(`insView-${k}`).classList.toggle('hidden', !inspectState || k !== inspectSub));
     }
     $('inspectSubSeg').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-ins]'); if (!btn) return;
@@ -2873,13 +3753,36 @@
             ['Created / Modified', `${meta.creationDate || '—'} · ${meta.modificationDate || '—'}`],
           ].map(([k, v]) => `<tr><th>${escHtml(k)}</th><td class="mono">${escHtml(v)}</td></tr>`).join('');
           $('metaTitle').value = meta.title; $('metaAuthor').value = meta.author; $('metaSubject').value = meta.subject; $('metaKeywords').value = meta.keywords;
-        } else {
+        } else if (inspectSub === 'attach') {
           extractedAttachments = await extractPdfAttachments(await getPdfLib(), inspectState.bytes);
           $('attachListMount').innerHTML = extractedAttachments.length
             ? extractedAttachments.map((a, i) => `<div class="file-row"><div class="file-row-info"><div class="file-row-thumb">FILE</div><div class="file-row-text"><div class="file-row-name">${escHtml(a.name)}</div><div class="file-row-meta mono">${formatBytes(a.bytes.byteLength)}</div></div></div><button type="button" class="btn btn-primary btn-sm" data-att-dl="${i}">Download</button></div>`).join('')
             : `<div class="empty-box"><strong>No embedded file attachments found</strong><p>This PDF does not contain any /EmbeddedFiles entries.</p></div>`;
+        } else {
+          const info = await inspectPdfValidationAndAccessibility(await getPdfLib(), inspectState.bytes);
+          $('propsSummaryStrip').innerHTML =
+            `<div class="stat-box"><div class="stat-box-label">PDF Version</div><div class="stat-box-val">PDF ${escHtml(info.pdfVersion)}</div></div>` +
+            `<div class="stat-box"><div class="stat-box-label">Pages</div><div class="stat-box-val">${info.pageCount} (${info.portraitCount}P / ${info.landscapeCount}L)</div></div>` +
+            `<div class="stat-box"><div class="stat-box-label">Page Sizes</div><div class="stat-box-val ${info.hasMixedPageSizes ? 'warn' : 'ok'}">${info.hasMixedPageSizes ? `Mixed (${info.uniqueSizes.length})` : 'Uniform'}</div></div>` +
+            `<div class="stat-box"><div class="stat-box-label">Fonts Found</div><div class="stat-box-val">${info.fonts.length}</div></div>`;
+
+          $('propsAccessList').innerHTML = info.accessibility.checks.map((chk) =>
+            `<div class="audit-row">` +
+              `<span class="audit-status ${chk.status}">${chk.status.toUpperCase()}</span>` +
+              `<div><div class="audit-label">${escHtml(chk.label)}</div><div class="audit-detail">${escHtml(chk.detail)}</div></div>` +
+            `</div>`
+          ).join('');
+
+          const sizeSummary = info.uniqueSizes.map((s) => `${s.dim} (${s.count}p)`).join(', ');
+          const fontRows = info.fonts.length
+            ? info.fonts.map((f) => `<tr><th>${escHtml(f.name)}</th><td class="mono">${escHtml(f.subtype)} · ${f.embedded ? 'Embedded' : 'Standard / Not Embedded'}</td></tr>`).join('')
+            : `<tr><th>Fonts</th><td class="mono">No font dictionaries found (image-only / scanned PDF)</td></tr>`;
+          $('propsFontsTable').innerHTML =
+            `<tr><th>Page Dimensions</th><td class="mono">${escHtml(sizeSummary)}</td></tr>` +
+            `<tr><th>Encrypted</th><td class="mono">${info.isEncrypted ? 'Yes' : 'No'}</td></tr>` +
+            fontRows;
         }
-      } catch (err) { setProgress(null); notify(err.message || 'Inspection failed.', 'danger'); }
+      } catch (err) { setProgress(null); notify(normalizePdfError(err), 'danger'); }
     }
     $('extTextCopyBtn').addEventListener('click', async () => { if ($('extTextOut').value) { await navigator.clipboard.writeText($('extTextOut').value); notify('Copied.', 'success'); } });
     $('extTextDlBtn').addEventListener('click', () => { if (inspectState) downloadText($('extTextOut').value, `${stripExt(inspectState.name)}-text.txt`); });
@@ -2945,23 +3848,26 @@
         return tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
       };
       const [txtA, txtB] = await Promise.all([renderSide(docA, 'cmpCanvasA'), renderSide(docB, 'cmpCanvasB')]);
-      // Pixel diff percentage
-      const cA = $('cmpCanvasA'), cB = $('cmpCanvasB');
+      // Visual Diff Heatmap Canvas + accurate pixel difference percentage
+      const cA = $('cmpCanvasA'), cB = $('cmpCanvasB'), cDiff = $('cmpCanvasDiff');
       const w = Math.min(cA.width, cB.width), h = Math.min(cA.height, cB.height);
-      const dA = cA.getContext('2d').getImageData(0, 0, w, h).data;
-      const dB = cB.getContext('2d').getImageData(0, 0, w, h).data;
-      let diffPx = 0;
-      for (let i = 0; i < dA.length; i += 16) { // sample every 4th pixel for speed
-        if (Math.abs(dA[i] - dB[i]) + Math.abs(dA[i + 1] - dB[i + 1]) + Math.abs(dA[i + 2] - dB[i + 2]) > 30) diffPx++;
+      const dA = cA.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+      const dB = cB.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+      const vis = computeVisualDiffRgba(dA, dB, w, h, 32);
+      cDiff.width = w; cDiff.height = h;
+      cDiff.getContext('2d').putImageData(new ImageData(vis.rgba, w, h), 0, 0);
+
+      // Order-preserving LCS text diff
+      const lcs = comparePdfTextLines(txtA, txtB);
+      $('cmpDiffSummary').textContent = `Visual pixel diff: ${vis.diffPercent}% · Text lines: +${lcs.added} / −${lcs.removed} (${lcs.unchanged} unchanged)`;
+      if (lcs.isIdentical) {
+        $('cmpTextDiff').innerHTML = `<span style="color:var(--success);font-weight:600;">✓ Page text is identical on page ${page} (${lcs.unchanged} lines).</span>`;
+      } else {
+        $('cmpTextDiff').innerHTML = lcs.ops
+          .filter((op) => op.type !== 'same')
+          .map((op) => op.type === 'del' ? `<span class="diff-del">- ${escHtml(op.text)}</span>` : `<span class="diff-add">+ ${escHtml(op.text)}</span>`)
+          .join('');
       }
-      const pixDiffPct = ((diffPx / (dA.length / 16)) * 100).toFixed(2);
-      $('cmpDiffSummary').textContent = `Visual pixel difference: ${pixDiffPct}%`;
-      // Line-level text diff
-      const linesA = txtA.split('\n').filter(Boolean), linesB = txtB.split('\n').filter(Boolean);
-      const setA = new Set(linesA), setB = new Set(linesB);
-      const removed = linesA.filter((l) => !setB.has(l)).map((l) => `<span class="diff-del">- ${escHtml(l)}</span>`);
-      const added = linesB.filter((l) => !setA.has(l)).map((l) => `<span class="diff-add">+ ${escHtml(l)}</span>`);
-      $('cmpTextDiff').innerHTML = removed.length || added.length ? removed.concat(added).join('') : `<span style="color:var(--success);font-weight:600;">✓ Page text is identical on page ${page}.</span>`;
     }
     $('cmpPrevBtn').addEventListener('click', () => { if (cmpState.page > 1) { cmpState.page--; renderComparePage(); } });
     $('cmpNextBtn').addEventListener('click', () => { if (cmpState.page < cmpState.maxPages) { cmpState.page++; renderComparePage(); } });
@@ -3036,11 +3942,12 @@
     // Clear Workspace & release PDF.js / Object URL / OCR worker resources
     function cleanupPdfResources() {
       terminateActiveOcrWorker();
+      disposeReaderObservers();
       orgState.pages.forEach((p) => { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
       p2iOutputs.forEach((o) => { if (o.url) URL.revokeObjectURL(o.url); });
       i2pFiles.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       extractedImgs.forEach((im) => { if (im.url) URL.revokeObjectURL(im.url); });
-      [orgState.pdfJsDoc, edState.pdfJsDoc, redState.pdfJsDoc, cmpState.docA, cmpState.docB].forEach((d) => {
+      [rdrState.pdfJsDoc, orgState.pdfJsDoc, edState.pdfJsDoc, redState.pdfJsDoc, cmpState.docA, cmpState.docB].forEach((d) => {
         if (d && typeof d.destroy === 'function') { try { d.destroy(); } catch {} }
       });
     }
@@ -3048,6 +3955,8 @@
 
     $('pdfClearAllBtn').addEventListener('click', () => {
       cleanupPdfResources();
+      rdrState = { name: '', bytes: null, pdfJsDoc: null, pageNum: 1, total: 0, zoom: 1.0, rotation: 0, viewMode: 'single', drawerMode: 'thumbs', pagesTextCache: [], matches: [], matchCursor: -1, thumbObserver: null, pageObserver: null, renderSeq: 0 };
+      $('rdrDropzone').classList.remove('hidden'); $('rdrWorkspace').classList.add('hidden'); $('rdrPwPrompt').classList.add('hidden'); showStatusBanner($('rdrScanBanner'), '');
       orgState = { name: '', bytes: null, pdfJsDoc: null, pages: [], activeIdx: 0, zoom: 1.0 };
       $('orgDropzone').classList.remove('hidden'); $('orgWorkspace').classList.add('hidden');
       mergeFiles = []; renderMergeList();
@@ -3055,11 +3964,11 @@
       p2iState = null; p2iOutputs = []; $('pdf2imgGrid').innerHTML = ''; $('pdf2imgRunBtn').disabled = true; $('pdf2imgZipBtn').classList.add('hidden');
       i2pFiles = []; renderImg2PdfList();
       officeFile = null; $('officeRunBtn').disabled = true;
-      edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], tool: 'pen', pendingImg: null };
+      edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], redoStack: [], tool: 'pen', pendingImg: null };
       $('editAnnotateWrap').classList.add('hidden'); $('editFormsWrap').classList.add('hidden');
-      ocrFile = null; ocrPageEntries = []; $('ocrRunBtn').disabled = true; $('ocrRetryBtn').classList.add('hidden'); $('ocrResultWrap').classList.add('hidden'); showStatusBanner($('ocrStatusBanner'), '');
+      ocrFile = null; ocrPageEntries = []; $('ocrRunBtn').disabled = true; $('ocrRetryBtn').classList.add('hidden'); $('ocrResultWrap').classList.add('hidden'); showStatusBanner($('ocrStatusBanner'), ''); showStatusBanner($('ocrScanDetectBanner'), ''); showStatusBanner($('ocrConfidenceBanner'), ''); showStatusBanner($('ocrSearchableVerifyBanner'), '');
       compState = null; compOutputBytes = null; $('compressRunBtn').disabled = true; $('compressPreviewWrap').classList.add('hidden'); $('compressResultBox').classList.add('hidden');
-      secState = null; redState = { pdfJsDoc: null, pageIdx: 0, total: 0, boxes: [] }; $('secRunBtn').disabled = true; $('redactWorkspace').classList.add('hidden'); $('redConfirmBox').classList.add('hidden'); showStatusBanner($('redVerifyBanner'), '');
+      secState = null; redState = { pdfJsDoc: null, pageIdx: 0, total: 0, boxes: [] }; $('secRunBtn').disabled = true; $('redactWorkspace').classList.add('hidden'); $('redConfirmBox').classList.add('hidden'); $('secAuditEmpty').classList.remove('hidden'); $('secAuditResults').classList.add('hidden'); showStatusBanner($('redVerifyBanner'), ''); showStatusBanner($('secSanitizeBanner'), '');
       stampState = null; $('stampRunBtn').disabled = true;
       inspectState = null; extractedImgs = []; updateInspectSubView();
       setProgress(null); notify('Workspace cleared and resources released.', 'info');
@@ -3068,7 +3977,7 @@
     // Initial mount
     renderToolCards();
     renderRecentStrip();
-    selectTool('organize');
+    selectTool('reader');
   </script>
 </body>
 </html>

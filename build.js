@@ -166,14 +166,45 @@ async function runBuild() {
     }
   }
 
-  // 4. Minify & content-hash tool logic ES modules in tools/
+  // 4. Minify & content-hash tool logic ES modules in tools/ and tools/pdf/
   const toolRewrites = [];
   const toolsDir = path.join(ROOT, 'tools');
+  const pdfSubDir = path.join(toolsDir, 'pdf');
+
+  if (fs.existsSync(pdfSubDir)) {
+    fs.mkdirSync(path.join(DIST, 'tools', 'pdf'), { recursive: true });
+    const subFiles = fs.readdirSync(pdfSubDir).filter((f) => f.endsWith('.js')).sort();
+    // Build leaf modules first (pdf-shared.js before dependents)
+    const orderedSub = subFiles.sort((a, b) => (a === 'pdf-shared.js' ? -1 : b === 'pdf-shared.js' ? 1 : a.localeCompare(b)));
+    const subRewrites = [];
+    for (const file of orderedSub) {
+      let srcCode = fs.readFileSync(path.join(pdfSubDir, file), 'utf8');
+      for (const [origRel, hashedRel] of subRewrites) {
+        srcCode = srcCode.replaceAll(origRel, hashedRel);
+      }
+      const result = await esbuild.transform(srcCode, {
+        loader: 'js',
+        minify: true,
+        target: 'es2020',
+      });
+      const base = file.replace(/\.js$/, '');
+      const hashedName = `${base}.${shortHash(result.code)}.js`;
+      fs.writeFileSync(path.join(DIST, 'tools', 'pdf', hashedName), result.code, 'utf8');
+      fs.writeFileSync(path.join(DIST, 'tools', 'pdf', file), result.code, 'utf8');
+      subRewrites.push([`./${file}`, `./${hashedName}`]);
+      toolRewrites.push([`/tools/pdf/${file}`, `/tools/pdf/${hashedName}`]);
+      toolRewrites.push([`./pdf/${file}`, `./pdf/${hashedName}`]);
+    }
+  }
+
   if (fs.existsSync(toolsDir)) {
     const toolFiles = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.js')).sort();
     for (const file of toolFiles) {
-      const srcPath = path.join(toolsDir, file);
-      const result = await esbuild.transform(fs.readFileSync(srcPath, 'utf8'), {
+      let srcCode = fs.readFileSync(path.join(toolsDir, file), 'utf8');
+      for (const [orig, hashed] of toolRewrites) {
+        srcCode = srcCode.replaceAll(orig, hashed);
+      }
+      const result = await esbuild.transform(srcCode, {
         loader: 'js',
         minify: true,
         target: 'es2020',
@@ -191,10 +222,12 @@ async function runBuild() {
       const p = path.join(DIST, 'tools', outFile);
       let code = fs.readFileSync(p, 'utf8');
       for (const [orig, hashed] of toolRewrites) {
-        if (orig.startsWith('/tools/')) {
+        if (orig.startsWith('/tools/') && !orig.startsWith('/tools/pdf/')) {
           const shortOrig = './' + orig.slice('/tools/'.length);
           const shortHashed = './' + hashed.slice('/tools/'.length);
           code = code.replaceAll(shortOrig, shortHashed).replaceAll(orig, hashed);
+        } else {
+          code = code.replaceAll(orig, hashed);
         }
       }
       fs.writeFileSync(p, code, 'utf8');

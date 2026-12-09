@@ -1,0 +1,597 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import JSZip from 'jszip';
+import * as pdfLib from '@cantoo/pdf-lib';
+import * as docxLib from 'docx';
+import * as XLSX from 'xlsx';
+import * as pdfJs from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+import {
+  validatePdfHeader,
+  verifyPdfBytesIntegrity,
+  normalizePdfError,
+  computeFitZoom,
+  searchPageTextItems,
+  createBookletPdf,
+  resizePdfPages,
+  applyVisualAnnotationsToPdf,
+  addTextOverlayToPdf,
+  buildDocxFromPdfPages,
+  buildPptxFromPdfPages,
+  extractStructuredBlocksFromPdfItems,
+  tableRowsFromTextItems,
+  detectScannedPdfPages,
+  preprocessRgbaForOcr,
+  summarizeOcrConfidence,
+  buildSearchablePdfFromOcr,
+  inspectPdfRemnants,
+  sanitizePdfDocument,
+  verifyRedactedCanvasBoxes,
+  applyPermanentRasterRedaction,
+  verifyRedactedPdfOutput,
+  protectPdfWithPassword,
+  unlockPdfWithPassword,
+  getPdfFormFields,
+  addBasicFormField,
+  fillAndOptionallyFlattenForm,
+  losslessOptimizePdf,
+  imageOnlyOptimizePdf,
+  repairPdfBuffer,
+  inspectPdfValidationAndAccessibility,
+  comparePdfTextLines,
+  computeVisualDiffRgba,
+} from '../tools/pdf-logic.js';
+
+// Minimal valid 1x1 PNG (68 bytes) for scanned/image-only corpus fixtures
+const TINY_PNG = Uint8Array.from(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  )
+);
+
+// Minimal valid 1x1 JPEG (160 bytes) for embedded-image / image-only compression fixtures
+const TINY_JPG = Uint8Array.from(
+  Buffer.from(
+    '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+    'base64'
+  )
+);
+
+// =============================================================================
+// 10-DOCUMENT REPRESENTATIVE PDF CORPUS GENERATOR
+// =============================================================================
+async function buildTenDocumentCorpus() {
+  const { PDFDocument, StandardFonts, rgb, PDFName, PDFString, PDFDict, PDFArray } = pdfLib;
+
+  // 1. Text-based multi-paragraph PDF (headings, bullets, body)
+  const doc1 = await PDFDocument.create();
+  doc1.setTitle('Quarterly Logistics Report');
+  doc1.setAuthor('Operations Team');
+  const hFont = await doc1.embedFont(StandardFonts.HelveticaBold);
+  const rFont = await doc1.embedFont(StandardFonts.Helvetica);
+  const p1 = doc1.addPage([595.28, 841.89]);
+  p1.drawText('QUARTERLY LOGISTICS REPORT', { x: 48, y: 780, size: 20, font: hFont, color: rgb(0.1, 0.1, 0.2) });
+  p1.drawText('Executive Summary', { x: 48, y: 740, size: 14, font: hFont });
+  p1.drawText('All warehouse recall shipments completed within SLA targets across regional hubs.', { x: 48, y: 712, size: 11, font: rFont });
+  p1.drawText('- Safexpress multi-box scanning accuracy reached 99.8 percent.', { x: 48, y: 690, size: 11, font: rFont });
+  p1.drawText('- BlueDart automated docket matching reduced manual sorting time.', { x: 48, y: 672, size: 11, font: rFont });
+  const textBasedPdf = await doc1.save();
+
+  // 2. Scanned image-only PDF (PNG page, zero text layer)
+  const doc2 = await PDFDocument.create();
+  const scanPng = await doc2.embedPng(TINY_PNG);
+  const p2 = doc2.addPage([595.28, 841.89]);
+  p2.drawImage(scanPng, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  const scannedImageOnlyPdf = await doc2.save();
+
+  // 3. Multi-page PDF (6 pages for booklet, split, compare)
+  const doc3 = await PDFDocument.create();
+  const f3 = await doc3.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= 6; i++) {
+    const pg = doc3.addPage([595.28, 841.89]);
+    pg.drawText(`Multi-Page Document — Page ${i} of 6`, { x: 50, y: 780, size: 14, font: f3 });
+    pg.drawText(`Section ${i}: Verified dispatch manifest docket #D-${1000 + i}`, { x: 50, y: 740, size: 11, font: f3 });
+  }
+  const multiPagePdf = await doc3.save();
+
+  // 4. Embedded-image PDF (valid PNG + JPEG + vector text)
+  const doc4 = await PDFDocument.create();
+  const f4 = await doc4.embedFont(StandardFonts.Helvetica);
+  const embPng = await doc4.embedPng(TINY_PNG);
+  const embJpg = await doc4.embedJpg(TINY_JPG);
+  const p4 = doc4.addPage([595.28, 841.89]);
+  p4.drawText('Embedded Media Specimen', { x: 48, y: 790, size: 16, font: f4 });
+  p4.drawImage(embPng, { x: 48, y: 600, width: 120, height: 120 });
+  p4.drawImage(embJpg, { x: 200, y: 600, width: 120, height: 120 });
+  const embeddedImagesPdf = await doc4.save();
+
+  // 5. Tabular PDF (multi-column numeric invoice/manifest grid)
+  const doc5 = await PDFDocument.create();
+  const f5 = await doc5.embedFont(StandardFonts.Helvetica);
+  const p5 = doc5.addPage([595.28, 841.89]);
+  const rows = [
+    ['Docket', 'Vendor', 'Boxes', 'Amount'],
+    ['SFX-101', 'Safexpress', '5', '1250.50'],
+    ['BLD-202', 'BlueDart', '12', '3400.00'],
+    ['SFX-303', 'Safexpress', '3', '890.25'],
+  ];
+  const colsX = [50, 170, 310, 420];
+  rows.forEach((r, rIdx) => {
+    const y = 760 - rIdx * 24;
+    r.forEach((cell, cIdx) => p5.drawText(cell, { x: colsX[cIdx], y, size: 11, font: f5 }));
+  });
+  const tabularPdf = await doc5.save();
+
+  // 6. Mixed-page-size PDF (A4 portrait + Letter landscape + Legal portrait)
+  const doc6 = await PDFDocument.create();
+  const f6 = await doc6.embedFont(StandardFonts.Helvetica);
+  doc6.addPage([595.28, 841.89]).drawText('Page 1 A4 Portrait', { x: 40, y: 780, size: 12, font: f6 });
+  doc6.addPage([792, 612]).drawText('Page 2 Letter Landscape', { x: 40, y: 560, size: 12, font: f6 });
+  doc6.addPage([612, 1008]).drawText('Page 3 Legal Portrait', { x: 40, y: 950, size: 12, font: f6 });
+  const mixedSizesPdf = await doc6.save();
+
+  // 7. Password-protected PDF
+  const protectedPdf = await protectPdfWithPassword(pdfLib, textBasedPdf, {
+    userPassword: 'open-secret-2026',
+    ownerPassword: 'owner-secret-2026',
+    allowPrint: true,
+    allowCopy: false,
+    allowModify: false,
+    allowAnnotate: false,
+    allowFillForms: true,
+  });
+
+  // 8. AcroForm PDF (text + checkbox + dropdown + /FT /Sig digital signature field)
+  const doc8 = await PDFDocument.create();
+  const p8 = doc8.addPage([595.28, 841.89]);
+  const form8 = doc8.getForm();
+  const tf = form8.createTextField('employee_name');
+  tf.setText('Asha Verma');
+  tf.addToPage(p8, { x: 50, y: 720, width: 200, height: 24 });
+  const cb = form8.createCheckBox('approved_flag');
+  cb.addToPage(p8, { x: 50, y: 680, width: 18, height: 18 });
+  const dd = form8.createDropdown('vendor_choice');
+  dd.addOptions(['Safexpress', 'BlueDart', 'Other']);
+  dd.select('Safexpress');
+  dd.addToPage(p8, { x: 50, y: 630, width: 180, height: 24 });
+  // Attach a structural /FT /Sig signature dictionary for audit inspection testing
+  const sigValDict = doc8.context.obj({
+    Type: PDFName.of('Sig'),
+    Filter: PDFName.of('Adobe.PPKLite'),
+    SubFilter: PDFName.of('adbe.pkcs7.detached'),
+    Name: PDFString.of('Compliance Officer'),
+    Reason: PDFString.of('Approved for dispatch'),
+    ByteRange: [0, 10, 20, 30],
+  });
+  const sigFieldDict = doc8.context.obj({
+    FT: PDFName.of('Sig'),
+    T: PDFString.of('officer_signature'),
+    V: doc8.context.register(sigValDict),
+  });
+  const sigRef = doc8.context.register(sigFieldDict);
+  const acroDict = doc8.catalog.lookup(PDFName.of('AcroForm'));
+  const fieldsArr = acroDict?.lookup?.(PDFName.of('Fields'));
+  if (fieldsArr instanceof PDFArray) fieldsArr.push(sigRef);
+  const acroFormPdf = await doc8.save();
+
+  // 9. Annotated / JavaScript-tainted / Attachment-bearing PDF
+  const doc9 = await PDFDocument.create();
+  doc9.setTitle('Confidential Tainted Specimen');
+  doc9.setAuthor('Internal Audit');
+  doc9.setSubject('Contains JS, Link & Attachment');
+  const f9 = await doc9.embedFont(StandardFonts.Helvetica);
+  const p9 = doc9.addPage([595.28, 841.89]);
+  p9.drawText('TOP SECRET ACCOUNT NUMBER: 9999-8888-7777', { x: 48, y: 740, size: 13, font: f9 });
+  await doc9.attach(new Uint8Array(Buffer.from('secret-csv,123\n')), 'hidden-data.csv', {
+    mimeType: 'text/csv',
+    description: 'Embedded secret CSV',
+  });
+  // Inject /OpenAction JavaScript action
+  const jsAction = doc9.context.obj({
+    Type: PDFName.of('Action'),
+    S: PDFName.of('JavaScript'),
+    JS: PDFString.of('app.alert("demo");'),
+  });
+  doc9.catalog.set(PDFName.of('OpenAction'), doc9.context.register(jsAction));
+  // Inject /Link URI annotation on page 1
+  const uriAction = doc9.context.obj({
+    Type: PDFName.of('Action'),
+    S: PDFName.of('URI'),
+    URI: PDFString.of('https://example.org/audit-track'),
+  });
+  const linkAnnot = doc9.context.obj({
+    Type: PDFName.of('Annot'),
+    Subtype: PDFName.of('Link'),
+    Rect: [48, 700, 250, 720],
+    A: doc9.context.register(uriAction),
+  });
+  p9.node.set(PDFName.of('Annots'), doc9.context.obj([doc9.context.register(linkAnnot)]));
+  const taintedPdf = await doc9.save();
+
+  // 10. Large 40-page PDF (performance & scale test)
+  const doc10 = await PDFDocument.create();
+  const f10 = await doc10.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= 40; i++) {
+    const pg = doc10.addPage([595.28, 841.89]);
+    pg.drawText(`Large Corpus Document — Page ${i} / 40`, { x: 48, y: 780, size: 13, font: f10 });
+    pg.drawText(`Batch Manifest Record #${10000 + i} · Verified Local Engine Performance`, { x: 48, y: 750, size: 10, font: f10 });
+  }
+  const large40PagePdf = await doc10.save();
+
+  return {
+    textBasedPdf,
+    scannedImageOnlyPdf,
+    multiPagePdf,
+    embeddedImagesPdf,
+    tabularPdf,
+    mixedSizesPdf,
+    protectedPdf,
+    acroFormPdf,
+    taintedPdf,
+    large40PagePdf,
+  };
+}
+
+let corpusPromise = null;
+const getCorpus = () => (corpusPromise ||= buildTenDocumentCorpus());
+
+// =============================================================================
+// TESTS AGAINST ALL 10 REPRESENTATIVE PDFs
+// =============================================================================
+
+test('Corpus integrity: all 10 representative PDFs validate cleanly', async () => {
+  const c = await getCorpus();
+  assert.equal(Object.keys(c).length, 10);
+
+  for (const [name, bytes] of Object.entries(c)) {
+    const hdr = validatePdfHeader(bytes);
+    assert.equal(hdr.ok, true, `${name} should have a valid %PDF header`);
+    const v = await verifyPdfBytesIntegrity(pdfLib, bytes);
+    assert.equal(v.ok, true, `${name} should pass PDFDocument integrity load`);
+    assert.ok(v.pageCount >= 1, `${name} should have >= 1 page`);
+  }
+  const invalid = validatePdfHeader(new Uint8Array([1, 2, 3, 4]));
+  assert.equal(invalid.ok, false);
+  assert.match(normalizePdfError({ name: 'PasswordException' }), /password/i);
+});
+
+test('Reader engine: Fit-Width/Fit-Page zoom + cross-page text search via PDF.js', async () => {
+  const { multiPagePdf } = await getCorpus();
+  const zW = computeFitZoom(900, 700, 595.28, 841.89, 'fit-width', 40);
+  const zP = computeFitZoom(900, 700, 595.28, 841.89, 'fit-page', 40);
+  assert.ok(zW > zP && zW > 1.2 && zP < 1.0);
+
+  const task = pdfJs.getDocument({ data: multiPagePdf.slice() });
+  const doc = await task.promise;
+  try {
+    const cache = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const tc = await page.getTextContent();
+      cache.push({ pageNumber: p, items: tc.items });
+    }
+    const matches = searchPageTextItems(cache, 'docket #D-100');
+    assert.equal(matches.length, 6);
+    assert.equal(matches[0].pageNumber, 1);
+    assert.equal(matches[5].pageNumber, 6);
+  } finally {
+    await task.destroy();
+  }
+});
+
+test('Page engine: Legal normalization on mixed-size PDF & Saddle-Stitch Booklet 2-Up imposition', async () => {
+  const { mixedSizesPdf, multiPagePdf } = await getCorpus();
+
+  // Normalize mixed A4/Letter-landscape/Legal -> uniform Legal Portrait
+  const norm = await resizePdfPages(pdfLib, mixedSizesPdf, 'Legal', { autoOrientation: false });
+  assert.equal(norm.pageCount, 3);
+  const normProps = await inspectPdfValidationAndAccessibility(pdfLib, norm.bytes);
+  assert.equal(normProps.hasMixedPageSizes, false);
+  assert.equal(normProps.uniqueSizes[0].dim, '612×1008 pt');
+
+  // 6-page PDF -> padded to 8 -> 4 landscape spreads with exact saddle-stitch order
+  const bk = await createBookletPdf(pdfLib, multiPagePdf, { sheetSize: 'A4' });
+  assert.equal(bk.sourcePages, 6);
+  assert.equal(bk.paddedPages, 8);
+  assert.equal(bk.sheetCount, 4);
+  assert.deepEqual(bk.spreadOrder, [
+    [null, 1],
+    [2, null],
+    [6, 3],
+    [4, 5],
+  ]);
+  const bkVerify = await verifyPdfBytesIntegrity(pdfLib, bk.bytes);
+  assert.equal(bkVerify.pageCount, 4);
+});
+
+test('Edit engine: strike-through, custom font family & alignment annotations burn cleanly', async () => {
+  const { textBasedPdf } = await getCorpus();
+  const overlaid = await addTextOverlayToPdf(pdfLib, textBasedPdf, {
+    text: 'REVIEWED BY QA',
+    fontFamily: 'times',
+    align: 'center',
+    bold: true,
+    fontSize: 16,
+  });
+  const annotated = await applyVisualAnnotationsToPdf(pdfLib, overlaid, [
+    { pageIndex: 0, type: 'strike', x1: 0.1, y1: 0.25, x2: 0.6, y2: 0.25, color: '#dc2626' },
+    { pageIndex: 0, type: 'text', x: 0.15, y: 0.4, text: 'Courier Alignment Note', fontFamily: 'courier', fontSize: 12, align: 'left', color: '#1d4ed8' },
+    { pageIndex: 0, type: 'stamp', x: 0.6, y: 0.1, text: 'VERIFIED', color: '#16a34a' },
+  ]);
+  const task = pdfJs.getDocument({ data: annotated.slice() });
+  const doc = await task.promise;
+  try {
+    const tc = await (await doc.getPage(1)).getTextContent();
+    const txt = tc.items.map((i) => i.str).join(' ');
+    assert.match(txt, /REVIEWED BY QA/);
+    assert.match(txt, /Courier Alignment Note/);
+    assert.match(txt, /VERIFIED/);
+  } finally {
+    await task.destroy();
+  }
+});
+
+test('Conversion engine: PDF→DOCX, PDF→PPTX (valid OOXML), and tabular PDF→XLSX', async () => {
+  const { textBasedPdf, tabularPdf } = await getCorpus();
+
+  const textTask = pdfJs.getDocument({ data: textBasedPdf.slice() });
+  const textDoc = await textTask.promise;
+  try {
+    const tc = await (await textDoc.getPage(1)).getTextContent();
+    const blocks = extractStructuredBlocksFromPdfItems(tc.items);
+    assert.ok(blocks.length >= 3, 'Should extract headings, paragraph & bullet blocks');
+
+    // PDF -> DOCX
+    const docxBytes = await buildDocxFromPdfPages(docxLib, [{ blocks, images: [] }], 'Logistics Report');
+    const docxZip = await JSZip.loadAsync(docxBytes);
+    assert.ok(docxZip.file('word/document.xml'), 'DOCX must contain word/document.xml');
+    const docXml = await docxZip.file('word/document.xml').async('string');
+    assert.match(docXml, /QUARTERLY LOGISTICS REPORT/);
+
+    // PDF -> PPTX (native OpenXML)
+    const { bytes: pptxBytes, slideCount } = await buildPptxFromPdfPages(
+      JSZip,
+      [{ blocks, imageBytes: TINY_PNG, imageMime: 'image/png' }],
+      'Logistics Deck'
+    );
+    assert.equal(slideCount, 1);
+    const pptxZip = await JSZip.loadAsync(pptxBytes);
+    assert.ok(pptxZip.file('[Content_Types].xml'));
+    assert.ok(pptxZip.file('ppt/presentation.xml'));
+    assert.ok(pptxZip.file('ppt/slides/slide1.xml'));
+    assert.ok(pptxZip.file('ppt/media/slide_1.png'));
+    const slideXml = await pptxZip.file('ppt/slides/slide1.xml').async('string');
+    assert.match(slideXml, /QUARTERLY LOGISTICS REPORT/);
+  } finally {
+    await textTask.destroy();
+  }
+
+  // Tabular PDF -> coordinate-clustered rows with numeric parsing
+  const tabTask = pdfJs.getDocument({ data: tabularPdf.slice() });
+  const tabDoc = await tabTask.promise;
+  try {
+    const tc = await (await tabDoc.getPage(1)).getTextContent();
+    const rows = tableRowsFromTextItems(tc.items, 4, { parseNumbers: true });
+    assert.equal(rows.length, 4);
+    assert.equal(rows[0][0], 'Docket');
+    assert.equal(rows[1][2], 5);
+    assert.equal(rows[1][3], 1250.5);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Page_1');
+    const xlsxBytes = new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+    assert.ok(xlsxBytes.byteLength > 1000);
+  } finally {
+    await tabTask.destroy();
+  }
+});
+
+test('OCR intelligence: scanned-PDF auto-detection, Otsu preprocessing, confidence summary & verified Searchable PDF', async () => {
+  const { textBasedPdf, scannedImageOnlyPdf } = await getCorpus();
+
+  const tText = pdfJs.getDocument({ data: textBasedPdf.slice() });
+  const tScan = pdfJs.getDocument({ data: scannedImageOnlyPdf.slice() });
+  const dText = await tText.promise;
+  const dScan = await tScan.promise;
+  try {
+    const resDigital = await detectScannedPdfPages(pdfJs, dText);
+    assert.equal(resDigital.classification, 'digital');
+    assert.equal(resDigital.isLikelyScanned, false);
+
+    const resScanned = await detectScannedPdfPages(pdfJs, dScan);
+    assert.equal(resScanned.classification, 'scanned');
+    assert.equal(resScanned.isLikelyScanned, true);
+  } finally {
+    await tText.destroy();
+    await tScan.destroy();
+  }
+
+  // Preprocessing: grayscale + contrast stretch + Otsu adaptive binarization
+  const rgba = new Uint8ClampedArray([
+    40, 42, 44, 255,   // dark ink
+    50, 48, 52, 255,   // dark ink
+    210, 212, 208, 255, // paper
+    220, 218, 222, 255, // paper
+  ]);
+  const prep = preprocessRgbaForOcr(rgba, 2, 2, { binarize: true, contrastBoost: true });
+  assert.ok(prep.threshold !== null && prep.threshold > 0 && prep.threshold < 255);
+  assert.equal(prep.rgba[0], 0);     // dark ink -> pure black
+  assert.equal(prep.rgba[8], 255);   // paper -> pure white
+
+  // Confidence summary
+  const conf = summarizeOcrConfidence([
+    { pageNumber: 1, confidence: 92, words: [{ text: 'INVOICE', confidence: 96 }, { text: '1234', confidence: 58 }] },
+    { pageNumber: 2, confidence: 86, words: [{ text: 'TOTAL', confidence: 90 }] },
+  ]);
+  assert.equal(conf.avgConfidence, 89);
+  assert.equal(conf.rating, 'high');
+  assert.equal(conf.lowConfidenceWords, 1);
+  assert.equal(conf.totalWords, 3);
+
+  // Searchable PDF creation + PDF.js text-layer verification
+  const searchable = await buildSearchablePdfFromOcr(pdfLib, [
+    {
+      imageBytes: TINY_PNG,
+      imageMime: 'image/png',
+      widthPt: 595,
+      heightPt: 842,
+      imageWidthPx: 1000,
+      imageHeightPx: 1400,
+      words: [
+        { text: 'SAFEXPRESS', x0: 100, y0: 100, x1: 300, y1: 140 },
+        { text: 'DOCKET-9001', x0: 320, y0: 100, x1: 540, y1: 140 },
+      ],
+    },
+  ]);
+  assert.equal(searchable.pageCount, 1);
+  assert.equal(searchable.embeddedWordCount, 2);
+
+  const verifyTask = pdfJs.getDocument({ data: searchable.bytes.slice() });
+  const verifyDoc = await verifyTask.promise;
+  try {
+    const tc = await (await verifyDoc.getPage(1)).getTextContent();
+    const extracted = tc.items.map((i) => i.str).join(' ');
+    assert.match(extracted, /SAFEXPRESS/);
+    assert.match(extracted, /DOCKET-9001/);
+  } finally {
+    await verifyTask.destroy();
+  }
+});
+
+test('Security & Privacy: audit detects JS/attachments/links/signatures; Deep Sanitize & Verified Permanent Redaction remove 100% of remnants', async () => {
+  const { taintedPdf, acroFormPdf, protectedPdf } = await getCorpus();
+
+  // 1. Audit tainted PDF
+  const auditTainted = await inspectPdfRemnants(pdfLib, taintedPdf);
+  assert.ok(auditTainted.javascriptCount >= 1, 'Should detect /JavaScript');
+  assert.equal(auditTainted.hasOpenAction, true, 'Should detect /OpenAction');
+  assert.equal(auditTainted.attachmentCount, 1, 'Should detect embedded CSV attachment');
+  assert.equal(auditTainted.annotationCount, 1, 'Should detect link annotation');
+  assert.equal(auditTainted.linkCount, 1, 'Should classify /Link annotation');
+  assert.ok(auditTainted.externalUrls.includes('https://example.org/audit-track'));
+  assert.ok(auditTainted.metadataFields.includes('Title'));
+
+  // 2. Audit AcroForm PDF with /FT /Sig signature field
+  const auditSig = await inspectPdfRemnants(pdfLib, acroFormPdf);
+  assert.equal(auditSig.signatureFields.length, 1);
+  assert.equal(auditSig.signatureFields[0].isSigned, true);
+  assert.equal(auditSig.signatureFields[0].signer, 'Compliance Officer');
+  assert.equal(auditSig.signatureFields[0].hasByteRange, true);
+
+  // 3. Deep Privacy Sanitization removes JS, OpenAction, attachments, links & metadata
+  const sanitized = await sanitizePdfDocument(pdfLib, taintedPdf);
+  assert.equal(sanitized.after.javascriptCount, 0);
+  assert.equal(sanitized.after.hasOpenAction, false);
+  assert.equal(sanitized.after.attachmentCount, 0);
+  assert.equal(sanitized.after.annotationCount, 0);
+  assert.equal(sanitized.after.metadataFields.length, 0);
+
+  // 4. Verified Permanent Raster Redaction (0 text chars + 0 JS + 0 attachments + black pixel check)
+  const w = 40, h = 40;
+  const rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  // Burn solid black box on region x:0.1..0.8, y:0.1..0.5
+  for (let y = 4; y <= 20; y++) {
+    for (let x = 4; x <= 32; x++) {
+      const o = (y * w + x) * 4;
+      rgba[o] = 0; rgba[o + 1] = 0; rgba[o + 2] = 0; rgba[o + 3] = 255;
+    }
+  }
+  const pixCheck = verifyRedactedCanvasBoxes(rgba, w, h, [{ x: 0.1, y: 0.1, w: 0.7, h: 0.4 }]);
+  assert.equal(pixCheck.ok, true);
+
+  const pageMap = new Map([[0, { pngBytes: TINY_PNG, widthPt: 595.28, heightPt: 841.89 }]]);
+  const redacted = await applyPermanentRasterRedaction(pdfLib, taintedPdf, pageMap, {
+    stripRemnants: true,
+    stripAllPageAnnotations: true,
+  });
+  const verifyRes = await verifyRedactedPdfOutput({
+    pdfLib,
+    pdfJs,
+    bytes: redacted.bytes,
+    redactedPages: redacted.redactedPages,
+    pixelChecks: [{ pageNumber: 1, ...pixCheck }],
+  });
+  assert.equal(verifyRes.ok, true, `Redaction verification failed: ${verifyRes.reasons.join('; ')}`);
+  assert.equal(verifyRes.residualChars, 0);
+
+  // 5. Password protection & unlock roundtrip
+  const unlocked = await unlockPdfWithPassword(pdfLib, protectedPdf, 'open-secret-2026');
+  assert.equal(unlocked.pageCount, 1);
+  await assert.rejects(() => unlockPdfWithPassword(pdfLib, protectedPdf, 'wrong-pw'));
+});
+
+test('Forms engine: inspect signature/text/checkbox/dropdown, add dropdown field & flatten', async () => {
+  const { acroFormPdf } = await getCorpus();
+  const fields = await getPdfFormFields(pdfLib, acroFormPdf);
+  assert.ok(fields.some((f) => f.name === 'employee_name' && f.type === 'text'));
+  assert.ok(fields.some((f) => f.name === 'approved_flag' && f.type === 'checkbox'));
+  assert.ok(fields.some((f) => f.name === 'vendor_choice' && f.type === 'select'));
+
+  const withDropdown = await addBasicFormField(pdfLib, acroFormPdf, {
+    name: 'priority_level',
+    fieldType: 'dropdown',
+    options: 'High, Normal, Low',
+    pageNum: 1,
+    x: 60,
+    yFromTop: 260,
+  });
+  const updatedFields = await getPdfFormFields(pdfLib, withDropdown);
+  const dd = updatedFields.find((f) => f.name === 'priority_level');
+  assert.ok(dd && dd.type === 'select');
+  assert.deepEqual(dd.options, ['High', 'Normal', 'Low']);
+
+  const flattened = await fillAndOptionallyFlattenForm(
+    pdfLib,
+    withDropdown,
+    { employee_name: 'Ravi Kumar', approved_flag: true, priority_level: 'High' },
+    true
+  );
+  const afterFlatten = await getPdfFormFields(pdfLib, flattened);
+  assert.equal(afterFlatten.length, 0);
+});
+
+test('Validation, Accessibility, LCS Diff, Visual Heatmap & 40-Page Optimization/Repair performance', async () => {
+  const { mixedSizesPdf, embeddedImagesPdf, large40PagePdf } = await getCorpus();
+
+  // 1. Properties & PDF/UA Accessibility Inspection
+  const props = await inspectPdfValidationAndAccessibility(pdfLib, mixedSizesPdf);
+  assert.equal(props.pageCount, 3);
+  assert.equal(props.hasMixedPageSizes, true);
+  assert.equal(props.portraitCount, 2);
+  assert.equal(props.landscapeCount, 1);
+  assert.ok(props.fonts.length >= 1);
+  assert.equal(props.accessibility.checks.length, 5);
+  assert.equal(props.accessibility.isTagged, false);
+
+  // 2. Order-preserving LCS line diff
+  const diff = comparePdfTextLines('Line A\nLine B\nLine C', 'Line A\nLine B modified\nLine C\nLine D');
+  assert.equal(diff.isIdentical, false);
+  assert.equal(diff.unchanged, 2);
+  assert.equal(diff.removed, 1);
+  assert.equal(diff.added, 2);
+
+  // 3. Visual Diff Heatmap RGBA
+  const imgA = new Uint8ClampedArray([255, 255, 255, 255, 100, 100, 100, 255]);
+  const imgB = new Uint8ClampedArray([255, 255, 255, 255, 10, 10, 10, 255]);
+  const vis = computeVisualDiffRgba(imgA, imgB, 2, 1, 30);
+  assert.equal(vis.diffPixels, 1);
+  assert.equal(vis.diffPercent, 50);
+  assert.equal(vis.rgba[4], 220); // crimson highlight on changed pixel
+
+  // 4. Embedded-image PDF image-only optimizer inspects JPEGs without corrupting text
+  const imgOpt = await imageOnlyOptimizePdf(pdfLib, embeddedImagesPdf, async () => null);
+  assert.equal(imgOpt.inspectedImages, 1);
+  const imgOptVerify = await verifyPdfBytesIntegrity(pdfLib, imgOpt.bytes);
+  assert.equal(imgOptVerify.ok, true);
+
+  // 5. Large 40-page PDF lossless optimize & repair performance benchmark
+  const t0 = performance.now();
+  const opt40 = await losslessOptimizePdf(pdfLib, large40PagePdf);
+  const rep40 = await repairPdfBuffer(pdfLib, large40PagePdf);
+  const elapsedMs = performance.now() - t0;
+
+  assert.equal(opt40.pageCount, 40);
+  assert.equal(opt40.isSmaller, opt40.compressedSize < opt40.originalSize);
+  assert.equal(rep40.pageCount, 40);
+  assert.ok(elapsedMs < 5000, `40-page optimize+repair should complete quickly (took ${elapsedMs.toFixed(0)}ms)`);
+});
