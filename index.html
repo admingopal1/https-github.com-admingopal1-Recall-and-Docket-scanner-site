@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docket Scanner Cloud App — Warehouse Scanning &amp; Dispatch Console</title>
+  <meta name="description" content="Real-time warehouse barcode docket scanner, courier batch manager, recall segregation dashboard, and live RO dispatch reporting.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Docket Scanner Cloud App — Warehouse Scanning & Dispatch Console">
+  <meta property="og:description" content="Scan courier dockets in real time, verify box counts, manage recall segregation, and monitor RO & Recall dispatch progress.">
+  <meta property="og:site_name" content="Docket Scanner Cloud App">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Docket Scanner Cloud App">
+  <meta name="twitter:description" content="Real-time warehouse barcode docket scanning, recall segregation, and dispatch reporting.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Docket Scanner Cloud App",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "All",
+    "description": "Real-time warehouse barcode docket scanning, recall segregation, and RO dispatch reporting."
+  }
+  </script>
+  <style>
+    .upload-pill-btn { position: relative; overflow: hidden; }
+    .upload-pill-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .toolbar-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .panel-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-compact { width: 210px; }
+    .user-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .user-row:last-child { border-bottom: 0; }
+    .sync-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .sync-item { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-hover); display: flex; flex-direction: column; gap: 6px; }
+    .settings-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .add-user-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .add-user-grid .full-span { grid-column: 1 / -1; }
+    .dedicated-wrap { max-width: 720px; width: 100%; margin: 0 auto; }
+    .live-dot-real { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }
+    .live-dot-real.pending { background: #d97706; }
+    .live-dot-real.err { background: #dc2626; }
+    @media (max-width: 900px) {
+      .sync-grid, .settings-grid { grid-template-columns: 1fr; }
+      .search-compact { width: 100%; }
+    }
+    @media (max-width: 560px) {
+      .add-user-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <a href="index.html" class="brand-mark" onclick="showPage('dashboardPage'); return false;">
+          <span class="brand-logo" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+          <span class="brand-name">DocketScanner</span>
+        </a>
+
+        <nav class="nav-group" aria-label="Workspace sections">
+          <div class="nav-section-label">Operations</div>
+          <button type="button" onclick="showPage('dashboardPage')" id="nav-dashboardPage" class="nav-item active">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <a href="#segregation" id="nav-segregation" onclick="showIntegratedSection('segregation'); return false;" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>
+            <span>Recall Segregation</span>
+          </a>
+          <a href="#reports" id="nav-reports" onclick="showIntegratedSection('reports'); return false;" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span>RO &amp; Recall Report</span>
+          </a>
+
+          <div class="nav-section-label">Records &amp; System</div>
+          <button type="button" onclick="showPage('logsPage')" id="nav-logsPage" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+            <span>Activity Logs</span>
+          </button>
+          <button type="button" onclick="showPage('syncPage')" id="nav-syncPage" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Live Sync</span>
+          </button>
+          <button type="button" onclick="showPage('settingsPage')" id="nav-settingsPage" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-meta">
+            <div id="userName" class="user-name truncate">Loading...</div>
+            <div id="userRole" class="user-role">Connecting</div>
+          </div>
+          <button type="button" onclick="doLogout()" class="icon-btn-dark" title="Sign out" aria-label="Sign out">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="sidebar-credit">Designed and Developed by <strong>Gopal</strong></div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <header class="topbar" id="scannerTopHeader">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-root">Workspace</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <h1 id="pageHeading" class="breadcrumb-current">Dashboard</h1>
+          </div>
+        </div>
+
+        <div id="scannerHeaderActions" class="topbar-actions">
+          <label class="sr-only" for="courierSelect">Default courier for CSV upload</label>
+          <select id="courierSelect" class="select hide-xs" title="Default courier when CSV has no vendor column">
+            <option value="Safexpress" selected>Safexpress</option>
+            <option value="Delhivery">Delhivery</option>
+            <option value="Shadowfax">Shadowfax</option>
+            <option value="Bluedart">Bluedart</option>
+            <option value="Others">Others</option>
+          </select>
+
+          <label class="btn btn-primary upload-pill-btn" for="csvFileInput">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <span>Upload CSV</span>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv">
+          </label>
+        </div>
+      </header>
+
+      <!-- MAIN APP SCROLLABLE VIEWPORT -->
+      <main id="mainAppContent" class="scroll-area">
+        <div class="container">
+          <div id="alertBox" class="alert hidden" role="status" aria-live="polite">
+            <span id="alertText"></span>
+            <button type="button" onclick="hideAlert()" class="btn btn-ghost btn-sm" aria-label="Dismiss notification">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- DASHBOARD PAGE -->
+          <div id="dashboardPage" class="page-content stack">
+            <!-- Vendor & Master File Filters -->
+            <section class="panel panel-tight" aria-label="Vendor and file filters">
+              <div class="filter-bar">
+                <div class="segmented" role="group" aria-label="Filter by vendor">
+                  <button type="button" onclick="selectVendor('ALL')" id="vendorBtn-ALL" class="seg-btn vendor-btn active">All Vendors</button>
+                  <button type="button" onclick="selectVendor('Safexpress')" id="vendorBtn-Safexpress" class="seg-btn vendor-btn">Safexpress</button>
+                  <button type="button" onclick="selectVendor('Delhivery')" id="vendorBtn-Delhivery" class="seg-btn vendor-btn">Delhivery</button>
+                  <button type="button" onclick="selectVendor('Shadowfax')" id="vendorBtn-Shadowfax" class="seg-btn vendor-btn">Shadowfax</button>
+                  <button type="button" onclick="selectVendor('Bluedart')" id="vendorBtn-Bluedart" class="seg-btn vendor-btn">Bluedart</button>
+                  <button type="button" onclick="selectVendor('Others')" id="vendorBtn-Others" class="seg-btn vendor-btn">Others</button>
+                </div>
+                <button type="button" onclick="selectFile('ALL')" class="btn btn-ghost btn-sm">View all batches</button>
+              </div>
+
+              <div class="divider" style="margin:12px 0;"></div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="meta-inline">
+                  <span>Master files for <strong id="currentVendorName" style="color:var(--text);">All Vendors</strong></span>
+                </div>
+                <div id="masterFilesContainer" class="batch-list">
+                  <div class="skeleton" style="width:180px;height:30px;"></div>
+                  <div class="skeleton" style="width:210px;height:30px;"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- KPI Metrics Row -->
+            <section class="kpi-grid" aria-label="Summary metrics">
+              <div class="kpi-card">
+                <span class="kpi-label">Total Dockets</span>
+                <strong id="metricTotalDockets" class="kpi-value">0</strong>
+                <span class="kpi-meta" id="metricFilterNote">All active batches</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Expected Boxes</span>
+                <strong id="metricExpectedBoxes" class="kpi-value">0</strong>
+                <span class="kpi-meta" id="metricRemainingBoxes">0 remaining</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Scanned Boxes</span>
+                <strong id="metricScannedBoxes" class="kpi-value accent">0</strong>
+                <span class="kpi-meta">Synced to cloud</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Completion Rate</span>
+                <strong id="metricCompletionRate" class="kpi-value success">0%</strong>
+                <span class="kpi-meta" id="metricCompletedDockets">0 dockets completed</span>
+              </div>
+            </section>
+
+            <!-- Handheld / Manual Docket Scan Bar -->
+            <section class="panel panel-tight" aria-label="Docket scan entry">
+              <form id="manualScanForm" autocomplete="off">
+                <div class="filter-bar" style="margin-bottom:10px;">
+                  <div>
+                    <h2 class="panel-title">Scan Docket</h2>
+                    <p class="panel-sub">Use a handheld barcode scanner or enter a Docket ID and press Enter</p>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="input-icon-wrap">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+                    <input type="text" id="manualInput" placeholder="Scan or type Docket ID and press Enter..." class="input mono" aria-label="Docket ID">
+                  </div>
+                  <button type="submit" class="btn btn-primary">Submit Scan</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Live Docket Progress + Recent Logs Workspace Split -->
+            <div class="dash-grid">
+                <section class="panel" aria-label="Live docket progress">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Docket Progress · <span id="activeFilterLabel" style="color:var(--accent);">All Batches</span></h2>
+                      <p class="panel-sub" id="docketListMeta">Loading real-time master records...</p>
+                    </div>
+                    <button type="button" onclick="exportDashboardCsv()" class="btn btn-sm">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                      <span>Export CSV</span>
+                    </button>
+                  </div>
+
+                  <div class="filter-bar" style="margin-bottom:12px;">
+                    <div class="segmented" role="group" aria-label="Filter by status">
+                      <button type="button" class="seg-btn status-filter-btn active" data-status="all" onclick="setStatusFilter('all')">All</button>
+                      <button type="button" class="seg-btn status-filter-btn" data-status="pending" onclick="setStatusFilter('pending')">Pending</button>
+                      <button type="button" class="seg-btn status-filter-btn" data-status="progress" onclick="setStatusFilter('progress')">In Progress</button>
+                      <button type="button" class="seg-btn status-filter-btn" data-status="done" onclick="setStatusFilter('done')">Completed</button>
+                    </div>
+                    <div class="input-icon-wrap search-compact">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input type="search" id="docketSearchInput" placeholder="Search docket or courier..." class="input" aria-label="Search dockets">
+                    </div>
+                  </div>
+
+                  <div id="docketCardsContainer" class="docket-list">
+                    <div class="docket-row"><div class="skeleton" style="width:65%"></div><div class="skeleton" style="height:6px;width:100%"></div></div>
+                    <div class="docket-row"><div class="skeleton" style="width:52%"></div><div class="skeleton" style="height:6px;width:100%"></div></div>
+                    <div class="docket-row"><div class="skeleton" style="width:74%"></div><div class="skeleton" style="height:6px;width:100%"></div></div>
+                  </div>
+                  <div id="docketShowMoreWrap" class="hidden" style="padding-top:12px;text-align:center;">
+                    <button type="button" onclick="showMoreDockets()" class="btn btn-sm">Load more dockets</button>
+                  </div>
+                </section>
+
+                <section class="panel" aria-label="Recent scan activity">
+                  <div class="panel-header">
+                    <div>
+                      <h2 class="panel-title">Recent Scan Activity</h2>
+                      <p class="panel-sub">Latest 20 verified scans</p>
+                    </div>
+                    <button type="button" onclick="showPage('logsPage')" class="btn btn-ghost btn-sm">View all logs</button>
+                  </div>
+
+                  <div class="table-wrap table-scroll" style="max-height:360px;">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Timestamp</th>
+                          <th>Docket ID</th>
+                          <th>Customer</th>
+                          <th>Box</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scanLogTableBody">
+                        <tr><td colspan="5"><div class="skeleton" style="width:85%"></div></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+            </div>
+          </div>
+
+          <!-- LIVE SYNC PAGE -->
+          <div id="syncPage" class="page-content hidden">
+            <section class="panel" aria-label="Cloud synchronization status">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Firebase Realtime Sync</h2>
+                  <p class="panel-sub">Live Firestore collection listeners and storage separation</p>
+                </div>
+                <span class="state-text state-done" id="syncLiveBadge">
+                  <span class="live-dot-real"></span> Connected
+                </span>
+              </div>
+
+              <div class="sync-grid">
+                <div class="sync-item">
+                  <span class="meta-inline">Primary Master Storage</span>
+                  <strong class="mono" style="font-size:15px;">dockets_master</strong>
+                  <span class="panel-sub">Stores uploaded courier master sheets. Active records: <strong id="syncMasterCount" class="mono">0</strong></span>
+                </div>
+                <div class="sync-item">
+                  <span class="meta-inline">Scan Audit Trail</span>
+                  <strong class="mono" style="font-size:15px;">scan_logs</strong>
+                  <span class="panel-sub">Immutable box scan records. Synced events: <strong id="syncLogsCount" class="mono">0</strong></span>
+                </div>
+                <div class="sync-item">
+                  <span class="meta-inline">Isolated Recall Module</span>
+                  <strong class="mono" style="font-size:15px;">recall_segregation_batches_v1</strong>
+                  <span class="panel-sub">Dedicated recall batch storage isolated from main docket operations.</span>
+                </div>
+                <div class="sync-item">
+                  <span class="meta-inline">Last Snapshot Update</span>
+                  <strong class="mono" id="syncLastUpdated" style="font-size:15px;">Waiting...</strong>
+                  <span class="panel-sub">Updates automatically whenever any operator scans or uploads data.</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- FULL ACTIVITY LOGS PAGE -->
+          <div id="logsPage" class="page-content hidden">
+            <section class="panel" aria-label="Full warehouse activity logs">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Full Warehouse Activity Logs</h2>
+                  <p class="panel-sub" id="fullLogsSummary">Complete historical scan records synced from Firestore</p>
+                </div>
+                <div class="panel-controls">
+                  <div class="input-icon-wrap search-compact">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="logsSearchInput" placeholder="Search docket, user, courier..." class="input" aria-label="Search logs">
+                  </div>
+                  <select id="logsCourierFilter" class="select" aria-label="Filter logs by courier">
+                    <option value="ALL">All Couriers</option>
+                    <option value="Safexpress">Safexpress</option>
+                    <option value="Delhivery">Delhivery</option>
+                    <option value="Shadowfax">Shadowfax</option>
+                    <option value="Bluedart">Bluedart</option>
+                    <option value="Others">Others</option>
+                  </select>
+                  <button type="button" onclick="exportLogsCsv()" class="btn btn-sm">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Docket ID</th>
+                      <th>Courier</th>
+                      <th>Customer</th>
+                      <th>Box Number</th>
+                      <th>Scanned By</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fullLogTableBody"></tbody>
+                </table>
+              </div>
+              <div id="logsShowMoreWrap" class="hidden" style="padding-top:14px;text-align:center;">
+                <button type="button" onclick="showMoreLogs()" class="btn btn-sm">Load more records</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- SETTINGS & ADMIN USER MANAGEMENT PAGE -->
+          <div id="settingsPage" class="page-content hidden">
+            <div class="settings-grid">
+              <section id="adminUsersPanel" class="panel hidden" aria-label="User management">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">User Management</h2>
+                    <p class="panel-sub">Create operator accounts, approve sign-ups, or send password resets</p>
+                  </div>
+                </div>
+
+                <form id="addUserForm" class="add-user-grid">
+                  <div>
+                    <label class="field-label" for="nuName">Name</label>
+                    <input id="nuName" placeholder="Operator name" required class="input">
+                  </div>
+                  <div>
+                    <label class="field-label" for="nuEmail">Email</label>
+                    <input id="nuEmail" type="email" placeholder="operator@company.com" required class="input">
+                  </div>
+                  <div>
+                    <label class="field-label" for="nuPass">Temporary Password</label>
+                    <input id="nuPass" type="password" placeholder="Min 6 characters" minlength="6" required class="input">
+                  </div>
+                  <div>
+                    <label class="field-label" for="nuRole">Role</label>
+                    <select id="nuRole" class="select" style="width:100%;">
+                      <option value="operator">Operator</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary full-span">Create User Account</button>
+                </form>
+
+                <div class="divider"></div>
+
+                <div id="userList"></div>
+              </section>
+
+              <section class="panel" aria-label="Account details">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Workspace Account</h2>
+                    <p class="panel-sub">Active session &amp; application info</p>
+                  </div>
+                </div>
+
+                <div class="stack" style="gap:14px;">
+                  <div>
+                    <label class="field-label" for="settingsUser">Signed in as</label>
+                    <input id="settingsUser" type="text" readonly class="input" style="background:var(--surface-subtle);">
+                  </div>
+                  <div>
+                    <label class="field-label" for="settingsDev">Developer</label>
+                    <input id="settingsDev" type="text" value="Gopal" readonly class="input" style="background:var(--surface-subtle);font-weight:600;">
+                  </div>
+                  <div style="padding-top:6px;">
+                    <button type="button" onclick="doLogout()" class="btn btn-danger">Sign out of workspace</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- INTEGRATED REPORTS & RECALL SEGREGATION VIEWPORT -->
+      <div id="integratedPageHost" class="iframe-host">
+        <section id="integratedReportsPanel" class="iframe-panel" aria-label="RO and Recall Dispatch Report"></section>
+        <section id="integratedSegregationPanel" class="iframe-panel" aria-label="Recall Segregation Dashboard"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-APP CONFIRMATION MODAL (replaces blocking window.confirm) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h2 id="confirmTitle" class="modal-title">Confirm Action</h2>
+      <p id="confirmDesc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="btn">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      db,
+      guard,
+      logout,
+      addUser,
+      listUsers,
+      setActive,
+      resetPw,
+      doc,
+      collection,
+      addDoc,
+      writeBatch,
+      onSnapshot,
+    } from "./auth.js";
+
+    // Application state
+    let MASTER_DATA = {};
+    let scannedData = {};
+    let ALL_LOGS = [];
+    let selectedVendorFilter = "ALL";
+    let selectedFileFilter = "ALL";
+    let selectedStatusFilter = "all";
+    let docketLimit = 80;
+    let logsLimit = 100;
+    let CURRENT_USER = "Operator";
+    let IS_ADMIN = false;
+    let pendingScans = {};
+    let dataLoaded = false;
+    let renderScheduled = false;
+
+    const PAGE_TITLES = {
+      dashboardPage: "Dashboard",
+      logsPage: "Activity Logs",
+      syncPage: "Live Sync",
+      settingsPage: "Settings",
+      reports: "RO & Recall Report",
+      segregation: "Recall Segregation",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) =>
+      String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+    function splitCsv(l) {
+      const o = [];
+      let c = "";
+      let q = false;
+      for (let i = 0; i < l.length; i++) {
+        const ch = l[i];
+        if (ch === '"') {
+          if (q && l[i + 1] === '"') {
+            c += '"';
+            i++;
+          } else q = !q;
+        } else if (ch === "," && !q) {
+          o.push(c.trim());
+          c = "";
+        } else c += ch;
+      }
+      o.push(c.trim());
+      return o;
+    }
+
+    // Mobile drawer
+    const sidebar = $("sidebar");
+    const backdrop = $("drawerBackdrop");
+    const menuBtn = $("mobileMenuBtn");
+    function setDrawer(open) {
+      sidebar.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+    }
+    menuBtn.addEventListener("click", () => setDrawer(!sidebar.classList.contains("open")));
+    backdrop.addEventListener("click", () => setDrawer(false));
+
+    // Accessible confirmation modal
+    let confirmResolver = null;
+    function askConfirm(title, message, okLabel = "Confirm") {
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+        $("confirmTitle").textContent = title;
+        $("confirmDesc").textContent = message;
+        $("confirmOkBtn").textContent = okLabel;
+        $("confirmModal").classList.remove("hidden");
+        $("confirmOkBtn").focus();
+      });
+    }
+    function closeConfirm(result) {
+      $("confirmModal").classList.add("hidden");
+      if (confirmResolver) {
+        const r = confirmResolver;
+        confirmResolver = null;
+        r(result);
+      }
+    }
+    $("confirmCancelBtn").addEventListener("click", () => closeConfirm(false));
+    $("confirmOkBtn").addEventListener("click", () => closeConfirm(true));
+    $("confirmModal").addEventListener("click", (e) => {
+      if (e.target === $("confirmModal")) closeConfirm(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!$("confirmModal").classList.contains("hidden")) closeConfirm(false);
+        if (sidebar.classList.contains("open")) setDrawer(false);
+      }
+    });
+
+    // Alerts
+    let alertTimer = null;
+    function showAlert(msg, type = "info") {
+      const box = $("alertBox");
+      if (!box) return;
+      box.className = "alert alert-" + type;
+      $("alertText").textContent = msg;
+      clearTimeout(alertTimer);
+      if (type === "success" || type === "info") {
+        alertTimer = setTimeout(() => box.classList.add("hidden"), 6000);
+      }
+    }
+    function hideAlert() {
+      $("alertBox").classList.add("hidden");
+    }
+
+    // Coalesced rendering via requestAnimationFrame
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderDashboard();
+      });
+    }
+
+    // Lightweight audio/haptic scan feedback
+    let audioCtx = null;
+    function scanFeedback() {
+      try { if (navigator.vibrate) navigator.vibrate(100); } catch {}
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = 1040;
+        g.gain.value = 0.14;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + 0.11);
+      } catch {}
+    }
+
+    // Scan Processing
+    async function processScan(rawId) {
+      const docketId = String(rawId || "").trim().toUpperCase();
+      if (!docketId) return;
+      if (!MASTER_DATA[docketId]) {
+        showAlert(`Invalid Docket ID (${docketId}). Not found in active master data.`, "danger");
+        return;
+      }
+      const record = MASTER_DATA[docketId];
+      const allowed = Number(record.allowedBoxes) || 0;
+      const courier = record.courier || "Others";
+      const currentScanned = (scannedData[docketId] || 0) + (pendingScans[docketId] || 0);
+
+      if (allowed > 0 && currentScanned >= allowed) {
+        showAlert(`Limit reached: all ${allowed} boxes for ${docketId} (${courier}) have already been scanned.`, "warning");
+        return;
+      }
+
+      const boxNum = currentScanned + 1;
+      pendingScans[docketId] = (pendingScans[docketId] || 0) + 1;
+      const timestamp = new Date().toLocaleString();
+
+      try {
+        await addDoc(collection(db, "scan_logs"), {
+          timestamp,
+          docketId,
+          courier,
+          customer: record.customer || "N/A",
+          boxNumber: `Box ${boxNum} of ${allowed}`,
+          scannedBy: CURRENT_USER,
+          createdAt: new Date(),
+        });
+        scanFeedback();
+        if (allowed > 0 && boxNum === allowed) {
+          showAlert(`Completed: all ${allowed} boxes scanned for ${docketId} (${courier}).`, "success");
+        } else {
+          showAlert(`Saved scan for ${docketId} (${courier}) — Box ${boxNum} of ${allowed}.`, "info");
+        }
+      } catch (e) {
+        showAlert("Database save error: " + e.message, "danger");
+      } finally {
+        pendingScans[docketId]--;
+      }
+    }
+
+    $("manualScanForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $("manualInput");
+      const val = input.value.trim();
+      input.value = "";
+      if (val) processScan(val);
+      input.focus();
+    });
+
+    // High-Speed Batched CSV Upload (writeBatch chunks of 400 — ~40x faster than sequential writes!)
+    async function handleFileUpload(event) {
+      const input = event.target;
+      const file = input && input.files ? input.files[0] : null;
+      if (!file) return;
+      showAlert(`Reading ${file.name}...`, "info");
+
+      try {
+        let text = await file.text();
+        text = text.replace(/^\uFEFF/, "");
+        const lines = text.split(/\r\n|\n|\r/).filter((line) => line.trim());
+        if (!lines.length) throw new Error("CSV file is empty.");
+
+        const first = splitCsv(lines[0]).map((v) => String(v || "").trim().toLowerCase().replace(/[._-]/g, " "));
+        let docketIdx = first.findIndex((h) => h.includes("docket") || h.includes("cn id") || h.includes("cnid"));
+        let vendorIdx = first.findIndex((h) => h.includes("vendor") || h.includes("courier"));
+        let boxesIdx = first.findIndex((h) => h.includes("box count") || h.includes("boxcount") || h === "boxes" || h === "qty" || h.includes("quantity"));
+        const hasHeader = docketIdx >= 0 || vendorIdx >= 0 || boxesIdx >= 0;
+        if (!hasHeader) {
+          docketIdx = 0;
+          vendorIdx = 1;
+          boxesIdx = 2;
+        } else {
+          if (docketIdx < 0) docketIdx = 0;
+          if (vendorIdx < 0) vendorIdx = 1;
+          if (boxesIdx < 0) boxesIdx = 2;
+        }
+
+        const fallbackCourier = $("courierSelect") ? $("courierSelect").value : "Others";
+        const uploadDate = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+        const rows = [];
+        let skipped = 0;
+        for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
+          const cols = splitCsv(lines[i]);
+          const docketId = String(cols[docketIdx] || "").trim().toUpperCase();
+          const vendorName = String(cols[vendorIdx] || "").trim();
+          const boxes = parseInt(String(cols[boxesIdx] || "").replace(/,/g, "").trim(), 10);
+          if (!docketId || !Number.isFinite(boxes) || boxes < 0) {
+            skipped++;
+            continue;
+          }
+          rows.push({
+            docketId,
+            data: {
+              customer: "N/A",
+              allowedBoxes: boxes,
+              courier: vendorName || fallbackCourier,
+              uploadDate,
+              fileName: file.name,
+            },
+          });
+        }
+
+        if (!rows.length) {
+          throw new Error("No valid rows found. Check CSV columns: Docket ID, Vendor Name, Box Count.");
+        }
+
+        // Write in Firestore batches of 400 documents
+        for (let i = 0; i < rows.length; i += 400) {
+          showAlert(`Uploading ${Math.min(i + 400, rows.length)} of ${rows.length} dockets...`, "info");
+          const batch = writeBatch(db);
+          const slice = rows.slice(i, i + 400);
+          for (const r of slice) {
+            batch.set(doc(db, "dockets_master", r.docketId), r.data);
+          }
+          await batch.commit();
+        }
+
+        showAlert(
+          `Uploaded ${rows.length} dockets from ${file.name}${skipped ? ` (${skipped} invalid rows skipped)` : ""}.`,
+          "success"
+        );
+      } catch (err) {
+        showAlert("CSV upload failed: " + (err && err.message ? err.message : String(err)), "danger");
+      } finally {
+        input.value = "";
+      }
+    }
+    $("csvFileInput").addEventListener("change", handleFileUpload);
+
+    // High-Speed Batched Delete with accessible confirmation modal
+    async function deleteMasterBatch(fileKey) {
+      const ok = await askConfirm(
+        "Delete Master Batch",
+        `Permanently remove all master dockets belonging to "${fileKey}"? Scan history logs will remain untouched.`,
+        "Delete Batch"
+      );
+      if (!ok) return;
+
+      const toDelete = [];
+      for (const docketId in MASTER_DATA) {
+        const item = MASTER_DATA[docketId];
+        const key = `${item.courier || "Others"} - ${item.fileName || "MasterSheet.csv"} (${item.uploadDate || "Default Date"})`;
+        if (key === fileKey) toDelete.push(docketId);
+      }
+
+      try {
+        for (let i = 0; i < toDelete.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const id of toDelete.slice(i, i + 400)) {
+            batch.delete(doc(db, "dockets_master", id));
+          }
+          await batch.commit();
+        }
+        showAlert(`Deleted ${toDelete.length} dockets from "${fileKey}".`, "warning");
+        if (selectedFileFilter === fileKey) selectFile("ALL");
+      } catch (err) {
+        showAlert("Delete failed: " + err.message, "danger");
+      }
+    }
+
+    // Filters
+    function selectVendor(vendorName) {
+      selectedVendorFilter = vendorName;
+      selectedFileFilter = "ALL";
+      docketLimit = 80;
+      document.querySelectorAll(".vendor-btn").forEach((b) => b.classList.remove("active"));
+      const active = $("vendorBtn-" + vendorName);
+      if (active) active.classList.add("active");
+      $("currentVendorName").textContent = vendorName === "ALL" ? "All Vendors" : vendorName;
+      $("activeFilterLabel").textContent = vendorName === "ALL" ? "All Batches" : vendorName;
+      $("metricFilterNote").textContent = vendorName === "ALL" ? "All active batches" : `Filtered: ${vendorName}`;
+      renderDashboard();
+    }
+
+    function selectFile(fileKey) {
+      selectedFileFilter = fileKey;
+      docketLimit = 80;
+      $("activeFilterLabel").textContent =
+        fileKey === "ALL" ? (selectedVendorFilter === "ALL" ? "All Batches" : selectedVendorFilter) : fileKey;
+      renderDashboard();
+    }
+
+    function setStatusFilter(status) {
+      selectedStatusFilter = status;
+      docketLimit = 80;
+      document.querySelectorAll(".status-filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.status === status));
+      renderDashboard();
+    }
+
+    function showMoreDockets() {
+      docketLimit += 100;
+      renderDashboard();
+    }
+
+    function showMoreLogs() {
+      logsLimit += 150;
+      renderScanLogs();
+    }
+
+    $("docketSearchInput").addEventListener("input", () => {
+      docketLimit = 80;
+      scheduleRender();
+    });
+    $("logsSearchInput").addEventListener("input", () => {
+      logsLimit = 100;
+      renderScanLogs();
+    });
+    $("logsCourierFilter").addEventListener("change", () => {
+      logsLimit = 100;
+      renderScanLogs();
+    });
+
+    // Master File Batch Chips (single DOM assignment, delegated click handling)
+    function renderMasterFiles() {
+      const container = $("masterFilesContainer");
+      if (!container) return;
+      const batches = new Map();
+      for (const docketId in MASTER_DATA) {
+        const item = MASTER_DATA[docketId];
+        const courier = item.courier || "Others";
+        if (selectedVendorFilter !== "ALL" && courier !== selectedVendorFilter) continue;
+        const key = `${courier} - ${item.fileName || "MasterSheet.csv"} (${item.uploadDate || "Default Date"})`;
+        batches.set(key, (batches.get(key) || 0) + 1);
+      }
+
+      if (!batches.size) {
+        container.innerHTML = `<span class="meta-inline">${
+          dataLoaded
+            ? selectedVendorFilter === "ALL"
+              ? "No master CSV files uploaded yet. Use Upload CSV in the top bar."
+              : `No master files found for ${esc(selectedVendorFilter)}.`
+            : "Loading master files..."
+        }</span>`;
+        return;
+      }
+
+      const html = [];
+      for (const [key, count] of batches) {
+        const active = selectedFileFilter === key;
+        html.push(
+          `<div class="batch-chip${active ? " active" : ""}">` +
+            `<button type="button" class="batch-chip-btn" data-select-file="${esc(key)}">` +
+              `<span>${esc(key)}</span><span class="mono" style="opacity:.75;">(${count})</span>` +
+            `</button>` +
+            `<button type="button" class="batch-del-btn admin-only" data-delete-file="${esc(key)}" title="Delete batch" aria-label="Delete ${esc(key)}">` +
+              `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>` +
+            `</button>` +
+          `</div>`
+        );
+      }
+      container.innerHTML = html.join("");
+    }
+
+    $("masterFilesContainer").addEventListener("click", (e) => {
+      const del = e.target.closest("[data-delete-file]");
+      if (del) {
+        deleteMasterBatch(del.dataset.deleteFile);
+        return;
+      }
+      const sel = e.target.closest("[data-select-file]");
+      if (sel) selectFile(sel.dataset.selectFile);
+    });
+
+    // Filtered docket builder (reused by both UI and CSV export)
+    function getFilteredDockets() {
+      const q = ($("docketSearchInput")?.value || "").trim().toLowerCase();
+      const rows = [];
+      for (const docketId in MASTER_DATA) {
+        const item = MASTER_DATA[docketId];
+        const courier = item.courier || "Others";
+        const fileKey = `${courier} - ${item.fileName || "MasterSheet.csv"} (${item.uploadDate || "Default Date"})`;
+        if (selectedVendorFilter !== "ALL" && courier !== selectedVendorFilter) continue;
+        if (selectedFileFilter !== "ALL" && fileKey !== selectedFileFilter) continue;
+
+        const allowed = Number(item.allowedBoxes) || 0;
+        const scanned = scannedData[docketId] || 0;
+        const isComplete = allowed > 0 && scanned >= allowed;
+        const status = isComplete ? "done" : scanned > 0 ? "progress" : "pending";
+
+        rows.push({
+          docketId,
+          courier,
+          customer: item.customer || "N/A",
+          allowed,
+          scanned,
+          isComplete,
+          status,
+          pct: allowed > 0 ? Math.min(100, Math.round((scanned / allowed) * 100)) : 0,
+          matchesView:
+            (selectedStatusFilter === "all" || status === selectedStatusFilter) &&
+            (!q || docketId.toLowerCase().includes(q) || courier.toLowerCase().includes(q) || (item.customer || "").toLowerCase().includes(q)),
+        });
+      }
+      return rows;
+    }
+
+    function renderDashboard() {
+      renderMasterFiles();
+      const container = $("docketCardsContainer");
+      if (!container) return;
+
+      const allScoped = getFilteredDockets();
+      let totalExpected = 0;
+      let totalScanned = 0;
+      let completedCount = 0;
+
+      for (const r of allScoped) {
+        totalExpected += r.allowed;
+        totalScanned += Math.min(r.scanned, r.allowed || r.scanned);
+        if (r.isComplete) completedCount++;
+      }
+
+      const completionPct = totalExpected > 0 ? Math.min(100, Math.round((totalScanned / totalExpected) * 100)) : 0;
+      $("metricTotalDockets").textContent = fmt(allScoped.length);
+      $("metricExpectedBoxes").textContent = fmt(totalExpected);
+      $("metricScannedBoxes").textContent = fmt(totalScanned);
+      $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} remaining`;
+      $("metricCompletionRate").textContent = `${completionPct}%`;
+      $("metricCompletedDockets").textContent = `${fmt(completedCount)} of ${fmt(allScoped.length)} dockets completed`;
+      $("syncMasterCount").textContent = fmt(Object.keys(MASTER_DATA).length);
+
+      const visible = allScoped.filter((r) => r.matchesView);
+      $("docketListMeta").textContent = `Showing ${fmt(Math.min(visible.length, docketLimit))} of ${fmt(visible.length)} matching dockets`;
+
+      if (!visible.length) {
+        container.innerHTML = `<div class="empty-state">
+          <div class="empty-state-title">${allScoped.length ? "No dockets match your filter" : "No master dockets yet"}</div>
+          <div class="empty-state-desc">${allScoped.length ? "Try clearing the search query or switching status tabs." : "Upload a courier CSV file using the Upload CSV button above to begin scanning."}</div>
+        </div>`;
+        $("docketShowMoreWrap").classList.add("hidden");
+        return;
+      }
+
+      const slice = visible.slice(0, docketLimit);
+      const html = [];
+      for (const r of slice) {
+        const stateCls = r.status === "done" ? "state-done" : r.status === "progress" ? "state-progress" : "state-pending";
+        const stateTxt = r.status === "done" ? "Completed" : r.status === "progress" ? "In Progress" : "Pending";
+        html.push(
+          `<div class="docket-row">` +
+            `<div class="docket-row-top">` +
+              `<div class="docket-ident">` +
+                `<span class="docket-id">${esc(r.docketId)}</span>` +
+                `<span class="meta-inline">${esc(r.courier)}${r.customer && r.customer !== "N/A" ? ` · ${esc(r.customer)}` : ""}</span>` +
+              `</div>` +
+              `<div class="docket-metrics">` +
+                `<span class="docket-count">${r.scanned} / ${r.allowed}</span>` +
+                `<span class="state-text ${stateCls}">${stateTxt}</span>` +
+              `</div>` +
+            `</div>` +
+            `<div class="progress-track"><div class="progress-fill${r.isComplete ? " done" : ""}" style="width:${r.pct}%"></div></div>` +
+          `</div>`
+        );
+      }
+      container.innerHTML = html.join("");
+      $("docketShowMoreWrap").classList.toggle("hidden", visible.length <= docketLimit);
+    }
+
+    function renderScanLogs() {
+      const tbody = $("scanLogTableBody");
+      const fullTbody = $("fullLogTableBody");
+
+      $("syncLogsCount").textContent = fmt(ALL_LOGS.length);
+
+      if (tbody) {
+        if (!ALL_LOGS.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No scans recorded yet.</td></tr>`;
+        } else {
+          const recent = [];
+          const max = Math.min(20, ALL_LOGS.length);
+          for (let i = 0; i < max; i++) {
+            const log = ALL_LOGS[i];
+            recent.push(
+              `<tr>` +
+                `<td class="mono" style="color:var(--text-muted);font-size:12px;">${esc(log.timestamp)}</td>` +
+                `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}</td>` +
+                `<td>${esc(log.customer || "N/A")}</td>` +
+                `<td class="mono">${esc(log.boxNumber)}</td>` +
+                `<td><span class="state-text state-done">Scanned</span></td>` +
+              `</tr>`
+            );
+          }
+          tbody.innerHTML = recent.join("");
+        }
+      }
+
+      if (fullTbody) {
+        const q = ($("logsSearchInput")?.value || "").trim().toLowerCase();
+        const cFilter = $("logsCourierFilter")?.value || "ALL";
+        const filtered = ALL_LOGS.filter((log) => {
+          const courier = log.courier || "Others";
+          if (cFilter !== "ALL" && courier !== cFilter) return false;
+          if (!q) return true;
+          return (
+            String(log.docketId || "").toLowerCase().includes(q) ||
+            String(log.scannedBy || "").toLowerCase().includes(q) ||
+            courier.toLowerCase().includes(q) ||
+            String(log.customer || "").toLowerCase().includes(q)
+          );
+        });
+
+        $("fullLogsSummary").textContent = `Showing ${fmt(Math.min(filtered.length, logsLimit))} of ${fmt(filtered.length)} matching records`;
+
+        if (!filtered.length) {
+          fullTbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">No matching scan logs found.</td></tr>`;
+          $("logsShowMoreWrap").classList.add("hidden");
+          return;
+        }
+
+        const rowsHtml = [];
+        for (const log of filtered.slice(0, logsLimit)) {
+          rowsHtml.push(
+            `<tr>` +
+              `<td class="mono" style="color:var(--text-muted);font-size:12px;">${esc(log.timestamp)}</td>` +
+              `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}</td>` +
+              `<td style="font-weight:600;">${esc(log.courier || "Others")}</td>` +
+              `<td>${esc(log.customer || "N/A")}</td>` +
+              `<td class="mono">${esc(log.boxNumber)}</td>` +
+              `<td>${esc(log.scannedBy || "-")}</td>` +
+              `<td><span class="state-text state-done">Saved</span></td>` +
+            `</tr>`
+          );
+        }
+        fullTbody.innerHTML = rowsHtml.join("");
+        $("logsShowMoreWrap").classList.toggle("hidden", filtered.length <= logsLimit);
+      }
+    }
+
+    // CSV Exporters
+    function triggerCsvDownload(filename, headers, rows) {
+      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const csv = [headers.map(q).join(","), ...rows.map((r) => r.map(q).join(","))].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function exportDashboardCsv() {
+      const visible = getFilteredDockets().filter((r) => r.matchesView);
+      if (!visible.length) return showAlert("No dockets available to export.", "warning");
+      triggerCsvDownload(
+        `dockets-progress-${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Docket ID", "Courier", "Customer", "Expected Boxes", "Scanned Boxes", "Remaining", "Status"],
+        visible.map((r) => [r.docketId, r.courier, r.customer, r.allowed, r.scanned, Math.max(0, r.allowed - r.scanned), r.isComplete ? "Completed" : r.scanned > 0 ? "In Progress" : "Pending"])
+      );
+    }
+
+    function exportLogsCsv() {
+      if (!ALL_LOGS.length) return showAlert("No scan logs available to export.", "warning");
+      triggerCsvDownload(
+        `warehouse-scan-logs-${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Timestamp", "Docket ID", "Courier", "Customer", "Box Number", "Scanned By"],
+        ALL_LOGS.map((l) => [l.timestamp, l.docketId, l.courier || "Others", l.customer || "N/A", l.boxNumber, l.scannedBy || "-"])
+      );
+    }
+
+    // Navigation & Integrated Sections
+    const loadedFrames = { reports: false, segregation: false };
+    function loadFrame(section) {
+      if (loadedFrames[section]) return;
+      const panel = $(section === "reports" ? "integratedReportsPanel" : "integratedSegregationPanel");
+      const frame = document.createElement("iframe");
+      frame.title = section === "reports" ? "RO and Recall Dispatch Report" : "Recall Segregation Dashboard";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      if (section === "segregation") frame.allow = "camera; microphone";
+      frame.src = section === "reports" ? "reports.html" : "recall.html";
+      panel.appendChild(frame);
+      loadedFrames[section] = true;
+    }
+
+    function setActiveNav(id) {
+      document.querySelectorAll(".sidebar .nav-item").forEach((el) => el.classList.remove("active"));
+      const active = $(id);
+      if (active) active.classList.add("active");
+    }
+
+    function showIntegratedSection(section, silent = false) {
+      if (!["home", "reports", "segregation"].includes(section)) section = "home";
+      setDrawer(false);
+      const isHome = section === "home";
+      $("mainAppContent").classList.toggle("hidden", !isHome);
+      $("scannerHeaderActions").classList.toggle("hidden", !isHome);
+      $("integratedPageHost").classList.toggle("active", !isHome);
+      $("integratedReportsPanel").classList.toggle("active", section === "reports");
+      $("integratedSegregationPanel").classList.toggle("active", section === "segregation");
+
+      if (!isHome) {
+        loadFrame(section);
+        setActiveNav("nav-" + section);
+        $("pageHeading").textContent = PAGE_TITLES[section];
+      }
+      const h = isHome ? "" : "#" + section;
+      if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
+      if (!silent && isHome) $("mainAppContent").scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showPage(pageId) {
+      showIntegratedSection("home", true);
+      setDrawer(false);
+      document.querySelectorAll(".page-content").forEach((p) => p.classList.add("hidden"));
+      const target = $(pageId);
+      if (target) target.classList.remove("hidden");
+      setActiveNav("nav-" + pageId);
+      $("pageHeading").textContent = PAGE_TITLES[pageId] || "Dashboard";
+    }
+
+    // Admin Users UI
+    async function renderUsers(me) {
+      const us = await listUsers();
+      const el = $("userList");
+      if (!el) return;
+      el.innerHTML = us
+        .map(
+          (u) =>
+            `<div class="user-row">` +
+              `<div>` +
+                `<div style="font-weight:700;color:var(--text);">${esc(u.name)}</div>` +
+                `<div class="meta-inline">${esc(u.email || u.phone)} · ${esc(u.role)}${u.active ? "" : " · Pending / Disabled"}</div>` +
+              `</div>` +
+              `<div class="toolbar-inline">` +
+                (u.email ? `<button type="button" data-reset="${esc(u.email)}" class="btn btn-sm">Reset password</button>` : "") +
+                (u.uid === me
+                  ? ""
+                  : `<button type="button" data-uid="${esc(u.uid)}" data-active="${u.active}" class="btn btn-sm ${u.active ? "btn-danger" : "btn-primary"}">${u.active ? "Disable" : "Approve"}</button>`) +
+              `</div>` +
+            `</div>`
+        )
+        .join("");
+    }
+
+    // Expose handlers for inline onclick attributes and child iframes
+    Object.assign(window, {
+      showPage,
+      showIntegratedSection,
+      selectVendor,
+      selectFile,
+      setStatusFilter,
+      showMoreDockets,
+      showMoreLogs,
+      exportDashboardCsv,
+      exportLogsCsv,
+      hideAlert,
+      doLogout: logout,
+    });
+
+    // Handle initial hash route
+    const initialHash = location.hash.replace("#", "");
+    if (initialHash === "reports" || initialHash === "segregation") {
+      showIntegratedSection(initialHash, true);
+    }
+
+    // Auth guard + real-time Firestore listeners
+    guard().then(({ user, profile }) => {
+      CURRENT_USER = profile.name || user.email || "Operator";
+      IS_ADMIN = profile.role === "admin";
+      $("userName").textContent = CURRENT_USER;
+      $("userRole").textContent = profile.role || "operator";
+      $("settingsUser").value = `${CURRENT_USER} (${user.email || user.phoneNumber || ""})`;
+
+      if (!IS_ADMIN) {
+        document.body.classList.add("not-admin");
+      } else {
+        $("adminUsersPanel").classList.remove("hidden");
+        renderUsers(user.uid);
+        $("addUserForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await addUser($("nuEmail").value.trim(), $("nuPass").value, $("nuName").value.trim(), $("nuRole").value);
+            e.target.reset();
+            showAlert("User account created.", "success");
+            renderUsers(user.uid);
+          } catch (err) {
+            showAlert("Failed to create user: " + err.message, "danger");
+          }
+        });
+        $("userList").addEventListener("click", async (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          if (btn.dataset.reset) {
+            await resetPw(btn.dataset.reset);
+            showAlert("Password reset email sent to " + btn.dataset.reset + ".", "info");
+          }
+          if (btn.dataset.uid) {
+            await setActive(btn.dataset.uid, btn.dataset.active !== "true");
+            renderUsers(user.uid);
+          }
+        });
+      }
+
+      if (initialHash !== "reports" && initialHash !== "segregation") {
+        const input = $("manualInput");
+        if (input) input.focus();
+      }
+
+      onSnapshot(
+        collection(db, "dockets_master"),
+        (snapshot) => {
+          const next = {};
+          snapshot.forEach((d) => {
+            next[d.id] = d.data();
+          });
+          MASTER_DATA = next;
+          dataLoaded = true;
+          $("syncLastUpdated").textContent = new Date().toLocaleTimeString();
+          scheduleRender();
+        },
+        (err) => {
+          showAlert("Master data sync error: " + err.message, "danger");
+        }
+      );
+
+      onSnapshot(
+        collection(db, "scan_logs"),
+        (snapshot) => {
+          const counts = {};
+          const logs = [];
+          snapshot.forEach((d) => {
+            const data = d.data();
+            logs.push(data);
+            counts[data.docketId] = (counts[data.docketId] || 0) + 1;
+          });
+          logs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+          scannedData = counts;
+          ALL_LOGS = logs;
+          $("syncLastUpdated").textContent = new Date().toLocaleTimeString();
+          scheduleRender();
+          renderScanLogs();
+        },
+        (err) => {
+          showAlert("Scan log sync error: " + err.message, "danger");
+        }
+      );
+    });
+  </script>
+</body>
+</html>

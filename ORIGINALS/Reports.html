@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RO & Recall Dispatch Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+  --bg:#0b1220; --panel:#111a2e; --panel2:#16213a; --line:#223052; --text:#e8eefb; --muted:#8e9cbc;
+  --done:#2dd4bf; --pend:#fbbf24; --accent:#5b9bff; --bad:#fb7185;
+  --ro:#5b9bff; --recall:#2dd4bf; --vrp:#b794f6; --hold:#fb923c;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Manrope',system-ui,sans-serif;font-size:16px;font-weight:500;background:var(--bg);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(900px 400px at 85% -10%,rgba(91,155,255,.12),transparent 60%)}
+.wrap{max-width:1680px;margin:0 auto;padding:16px 20px 28px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.top h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.01em}
+.top .sub{color:var(--muted);font-size:15px;font-weight:600;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;
+  cursor:pointer;text-decoration:none;color:var(--text);display:inline-flex;gap:8px;align-items:center;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--panel2);border-color:#2f4272}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#06101f}
+.btn.primary:hover{background:#7fb0ff}
+.switch{display:inline-flex;gap:8px;align-items:center;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{accent-color:var(--accent);width:16px;height:16px}
+.status{font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid;display:inline-flex;gap:8px;align-items:center}
+.status.ok{color:var(--done);background:rgba(45,212,191,.08);border-color:rgba(45,212,191,.25)}
+.status.load{color:var(--accent);background:rgba(91,155,255,.08);border-color:rgba(91,155,255,.25)}
+.status.err{color:var(--bad);background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.25)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.ok .dot{animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* hero */
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:14px}
+.hero-head{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.pct{font-size:clamp(64px,9vw,112px);font-weight:800;line-height:.9;letter-spacing:-.04em}
+.pct small{font-size:.38em;color:var(--muted);font-weight:700;margin-left:4px;letter-spacing:0}
+.pct-label{color:var(--muted);font-size:17px;font-weight:700;margin-top:8px;max-width:40ch}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:10px 44px}
+.stat .v{font-size:38px;font-weight:800;line-height:1.1}
+.stat .l{font-size:15px;font-weight:700;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center}
+.stat.d .v{color:var(--done)} .stat.p .v{color:var(--pend)}
+
+.ledger{display:flex;gap:4px;height:56px}
+.seg{position:relative;border:0;padding:0;border-radius:8px;overflow:hidden;cursor:pointer;min-width:6px;
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,transparent) 0 6px,color-mix(in srgb,var(--c) 10%,transparent) 6px 12px);
+  outline-offset:2px}
+.seg .fill{position:absolute;inset:0 auto 0 0;background:var(--c);width:0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.seg.dim{opacity:.35}
+.legend{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:12px}
+.leg{background:none;border:0;padding:4px 0;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center;font-size:16px}
+.leg i{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none}
+.leg b{font-weight:800} .leg span{color:var(--muted);font-weight:600}
+.leg.dim{opacity:.4}
+
+/* toolbar */
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:14px 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--text)}
+.tab[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.tab em{font-style:normal;opacity:.65;margin-left:6px;font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.search{position:relative}
+.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px}
+.search input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 34px;width:260px;font-size:15px;font-weight:600}
+.search input::placeholder{color:var(--muted)}
+
+/* table */
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.scroll{overflow-x:auto;max-height:calc(100vh - 160px);min-height:320px}
+table{width:100%;border-collapse:collapse;font-size:16px;font-weight:600;min-width:900px}
+thead th{position:sticky;top:0;background:var(--panel2);z-index:1;text-align:left;font-size:14px;font-weight:800;color:var(--muted);
+  padding:0;border-bottom:1px solid var(--line)}
+thead th button{width:100%;background:none;border:0;text-align:inherit;padding:12px 14px;cursor:pointer;font-weight:800;color:inherit;display:flex;gap:6px;align-items:center}
+thead th.r button{justify-content:flex-end} thead th button:hover{color:var(--text)}
+thead th[aria-sort=ascending] button,thead th[aria-sort=descending] button{color:var(--text)}
+th .ar{font-size:10px;opacity:.9}
+tbody td{padding:11px 14px;border-bottom:1px solid rgba(34,48,82,.6);vertical-align:middle}
+tbody tr:hover{background:rgba(91,155,255,.05)}
+td.r{text-align:right}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:800;
+  color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.hold-tag{margin-left:8px;font-size:13px;font-weight:800;color:var(--hold)}
+.zero{color:#4b5a7c}
+.pendv{color:var(--pend);font-weight:800}
+.done{display:flex;align-items:center;gap:10px;min-width:120px}
+.track{flex:1;height:8px;border-radius:99px;background:rgba(251,191,36,.25);overflow:hidden}
+.track i{display:block;height:100%;background:var(--done);border-radius:99px}
+.done span{font-size:14px;font-weight:800;width:44px;text-align:right}
+.reason{color:var(--muted);max-width:360px}
+.reason.has{color:var(--text)}
+tfoot td{position:sticky;bottom:0;background:var(--panel2);padding:14px;font-size:17px;font-weight:800;border-top:1px solid var(--line)}
+.msg{text-align:center;padding:48px 20px;color:var(--muted)}
+.msg.err{color:var(--bad)} .msg h3{margin:0 0 6px;color:var(--text);font-size:16px}
+.msg p{margin:0 auto 16px;max-width:52ch;font-size:13px;line-height:1.6}
+.sk{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--panel2),#1d2b4d,var(--panel2));background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.foot{color:var(--muted);font-size:14px;font-weight:600;margin-top:8px;text-align:right}
+
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,auto)} .search input{width:100%} .search{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.actions,.bar .tools{display:none}.scroll{max-height:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>RO & Recall Dispatch Report</h1>
+      <div class="sub">Report date: <b id="reportDate" style="color:var(--text)">--/--/----</b> &nbsp;|&nbsp; Last synced: <span id="lastSync">not yet</span></div>
+    </div>
+    <div class="actions">
+      <span id="syncStatus" class="status load"><i class="fa-solid fa-spinner fa-spin"></i> Syncing...</span>
+      <label class="switch"><input type="checkbox" id="autoRefresh"> Auto-refresh (5 min)</label>
+      <button class="btn" onclick="exportCsv()"><i class="fa-solid fa-file-arrow-down"></i> Export CSV</button>
+      <button class="btn primary" onclick="fetchSheetData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      <a class="btn" href="index.html"><i class="fa-solid fa-arrow-left"></i> Back to Main</a>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Dispatch summary">
+    <div class="hero-head">
+      <div>
+        <div class="pct num"><span id="pctValue">0</span><small>%</small></div>
+        <div class="pct-label" id="pctLabel">of boxes dispatched so far</div>
+      </div>
+      <div class="stats">
+        <div class="stat d"><div class="v num" id="totalDispatchBox">0</div><div class="l"><i class="fa-solid fa-box-open"></i> Dispatched boxes</div></div>
+        <div class="stat d"><div class="v num" id="totalDispatchQty">0</div><div class="l"><i class="fa-solid fa-cubes"></i> Dispatched qty</div></div>
+        <div class="stat p"><div class="v num" id="totalPendingBox">0</div><div class="l"><i class="fa-solid fa-boxes-packing"></i> Pending boxes</div></div>
+        <div class="stat p"><div class="v num" id="totalPendingQty">0</div><div class="l"><i class="fa-solid fa-clock-rotate-left"></i> Pending qty</div></div>
+      </div>
+    </div>
+    <div class="ledger" id="ledger" role="group" aria-label="Boxes by category. Solid is dispatched, striped is pending"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="bar">
+    <div class="tabs" id="tabs" role="group" aria-label="Filter by category"></div>
+    <div class="tools">
+      <label class="switch"><input type="checkbox" id="onlyPending"> Only rows with pending</label>
+      <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="search" type="search" placeholder="Search partner or reason" aria-label="Search"></div>
+    </div>
+  </div>
+
+  <div class="tablebox">
+    <div class="scroll">
+      <table>
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="reportTableBody"></tbody>
+        <tfoot><tr>
+          <td colspan="2" id="footLabel">Total</td>
+          <td id="footDispBox" class="r num" style="text-align:right;color:var(--done)">0</td>
+          <td id="footDispQty" class="r num" style="text-align:right;color:var(--done)">0</td>
+          <td id="footPendBox" class="r num" style="text-align:right;color:var(--pend)">0</td>
+          <td id="footPendQty" class="r num" style="text-align:right;color:var(--pend)">0</td>
+          <td colspan="2" id="footDone" style="color:var(--muted);font-weight:600"></td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+  const GOOGLE_SHEET_API_URL = "https://script.google.com/a/macros/flipkart.com/s/AKfycbzOW2bf9OS4PK2RjgATaPCxztLjJBGMOR--R8-IKgdTaONyyt5JaEyA-liotdNd4yX5_w/exec";
+
+  const TYPES = { ro:"RO", recall:"Recall", vrp:"VRP", hold:"Hold" };
+  const COLS = [
+    { k:"cat", t:"Category" }, { k:"name", t:"Partner / Channel" },
+    { k:"dBox", t:"Dispatch box", r:1 }, { k:"dQty", t:"Dispatch qty", r:1 },
+    { k:"pBox", t:"Pending box", r:1 }, { k:"pQty", t:"Pending qty", r:1 },
+    { k:"done", t:"Done", r:1 }, { k:"reason", t:"Pending reason" }
+  ];
+  let ALL = [], filter = "all", sortKey = null, sortDir = 1, timer = null;
+
+  const fmt = n => Number(n).toLocaleString("en-IN");
+  function numberValue(v) {
+    const n = Number(String(v ?? "").replace(/,/g, "").replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  }
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  const donePct = r => (r.dBox + r.pBox) ? Math.round(r.dBox / (r.dBox + r.pBox) * 100) : 0;
+  const sum = (rows, k) => rows.reduce((a, r) => a + r[k], 0);
+
+  // JSONP avoids a browser CORS fetch for the Apps Script endpoint.
+  function requestSheetData() {
+    return new Promise((resolve, reject) => {
+      const callbackName = "__roRecallSheetCallback_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+      const script = document.createElement("script");
+      let finished = false;
+      const cleanup = () => {
+        if (script.parentNode) script.parentNode.removeChild(script);
+        try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+        clearTimeout(timer);
+      };
+      const timer = setTimeout(() => {
+        if (finished) return; finished = true; cleanup();
+        reject(new Error("No response from Apps Script. Check the deployment access and that you are signed in to your Flipkart account."));
+      }, 20000);
+      window[callbackName] = (response) => {
+        if (finished) return; finished = true; cleanup();
+        if (!response || response.success !== true) { reject(new Error(response?.message || "Apps Script did not return any data.")); return; }
+        resolve(response);
+      };
+      script.onerror = () => {
+        if (finished) return; finished = true; cleanup();
+        reject(new Error("Apps Script endpoint did not load. Check the deployment URL and permissions."));
+      };
+      script.src = GOOGLE_SHEET_API_URL + "?callback=" + encodeURIComponent(callbackName) + "&cache=" + Date.now();
+      document.head.appendChild(script);
+    });
+  }
+
+  function setStatus(cls, html) {
+    const s = document.getElementById("syncStatus");
+    s.className = "status " + cls; s.innerHTML = html;
+  }
+
+  async function fetchSheetData() {
+    setStatus("load", '<i class="fa-solid fa-spinner fa-spin"></i> Syncing...');
+    if (!ALL.length) skeleton();
+    try {
+      const response = await requestSheetData();
+      const rows = Array.isArray(response.rows) ? response.rows : [];
+      if (!rows.length || !Array.isArray(rows[0]) || rows[0].length < 2) {
+        throw new Error("No rows found in the sheet. Check the selected tab and data layout.");
+      }
+      let reportDate = "--/--/----", category = "RO";
+      const data = [];
+      for (const row of rows) {
+        const c0 = String(row[0] ?? "").trim();
+        const c1 = String(row[1] ?? "").trim();
+        const upper = c0.toUpperCase();
+        if (/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(c0)) reportDate = c0;
+        if (upper.includes("RECALL")) category = "Recall";
+        else if (upper.includes("VRP")) category = "VRP";
+        else if (/\bRO\b/.test(upper)) category = "RO";
+        // Same A-G column mapping and row filters as the original dashboard.
+        if (c1 && !/DISPATCH|RO\s*&\s*RECALL|PARTNER/i.test(c1)) {
+          let type = category.toLowerCase();
+          if (/HOLD/i.test(c1)) type = "hold";
+          data.push({
+            cat: category, name: c1,
+            dBox: numberValue(row[2]), dQty: numberValue(row[3]),
+            pBox: numberValue(row[4]), pQty: numberValue(row[5]),
+            reason: String(row[6] ?? "N/A").trim() || "N/A", type
+          });
+        }
+      }
+      ALL = data;
+      document.getElementById("reportDate").textContent = reportDate;
+      document.getElementById("lastSync").textContent = new Date().toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit" });
+      setStatus("ok", '<span class="dot"></span> Live: ' + data.length + " rows from " + escapeHtml(response.sheetName || "Google Sheet"));
+      render();
+    } catch (err) {
+      console.error("Apps Script Sheet Fetch Error:", err);
+      setStatus("err", '<i class="fa-solid fa-triangle-exclamation"></i> Fetch failed');
+      if (!ALL.length) {
+        document.getElementById("reportTableBody").innerHTML =
+          '<tr><td colspan="8"><div class="msg err"><h3>Could not load the Google Sheet</h3><p>' + escapeHtml(String(err.message || err)) +
+          '</p><button class="btn primary" onclick="fetchSheetData()"><i class="fa-solid fa-rotate"></i> Try again</button></div></td></tr>';
+      }
+    }
+  }
+
+  function skeleton() {
+    let h = "";
+    for (let i = 0; i < 5; i++) h += '<tr>' + '<td><div class="sk" style="width:70%"></div></td>'.repeat(8) + '</tr>';
+    document.getElementById("reportTableBody").innerHTML = h;
+    renderHead();
+  }
+
+  function visibleRows() {
+    const q = document.getElementById("search").value.trim().toLowerCase();
+    const onlyP = document.getElementById("onlyPending").checked;
+    let rows = ALL.filter(r =>
+      (filter === "all" || r.type === filter) &&
+      (!onlyP || r.pBox > 0 || r.pQty > 0) &&
+      (!q || r.name.toLowerCase().includes(q) || r.reason.toLowerCase().includes(q)));
+    if (sortKey) {
+      rows = rows.map(r => ({ ...r, done: donePct(r) })).sort((a, b) => {
+        const x = a[sortKey], y = b[sortKey];
+        return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir;
+      });
+    }
+    return rows;
+  }
+
+  function renderHead() {
+    document.getElementById("headRow").innerHTML = COLS.map(c => {
+      const on = sortKey === c.k;
+      const sort = on ? (sortDir === 1 ? "ascending" : "descending") : "none";
+      const arrow = on ? (sortDir === 1 ? "fa-arrow-up" : "fa-arrow-down") : "fa-sort";
+      return `<th class="${c.r ? "r" : ""}" aria-sort="${sort}"><button onclick="sortBy('${c.k}')">${c.t} <i class="fa-solid ${arrow} ar"></i></button></th>`;
+    }).join("");
+  }
+  function sortBy(k) {
+    if (sortKey === k) { if (sortDir === 1) sortDir = -1; else { sortKey = null; sortDir = 1; } }
+    else { sortKey = k; sortDir = 1; }
+    render();
+  }
+  function setFilter(f) { filter = (filter === f && f !== "all") ? "all" : f; render(); }
+
+  function render() {
+    // Hero (always based on all rows)
+    const dB = sum(ALL, "dBox"), pB = sum(ALL, "pBox");
+    const pct = (dB + pB) ? Math.round(dB / (dB + pB) * 100) : 0;
+    document.getElementById("pctValue").textContent = pct;
+    document.getElementById("pctLabel").textContent = fmt(dB) + " of " + fmt(dB + pB) + " boxes dispatched so far";
+    document.getElementById("totalDispatchBox").textContent = fmt(dB);
+    document.getElementById("totalDispatchQty").textContent = fmt(sum(ALL, "dQty"));
+    document.getElementById("totalPendingBox").textContent = fmt(pB);
+    document.getElementById("totalPendingQty").textContent = fmt(sum(ALL, "pQty"));
+
+    // Ledger bar + legend
+    const grand = dB + pB;
+    let seg = "", leg = "";
+    for (const t of Object.keys(TYPES)) {
+      const rs = ALL.filter(r => r.type === t);
+      const d = sum(rs, "dBox"), p = sum(rs, "pBox"), tot = d + p;
+      if (!rs.length) continue;
+      const dim = filter !== "all" && filter !== t ? " dim" : "";
+      const label = `${TYPES[t]}: ${fmt(d)} dispatched, ${fmt(p)} pending`;
+      if (tot > 0 && grand > 0) {
+        seg += `<button class="seg${dim}" style="--c:var(--${t});flex:${tot} 1 0" onclick="setFilter('${t}')" title="${label}" aria-label="${label}"><span class="fill" data-w="${Math.round(d / tot * 100)}"></span></button>`;
+      }
+      leg += `<button class="leg${dim}" style="--c:var(--${t})" onclick="setFilter('${t}')"><i></i><b>${TYPES[t]}</b><span class="num">${fmt(d)} of ${fmt(tot)} boxes</span></button>`;
+    }
+    const ledger = document.getElementById("ledger");
+    ledger.innerHTML = seg || '<div style="color:var(--muted);font-size:13px">No box data yet.</div>';
+    requestAnimationFrame(() => ledger.querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%"));
+    document.getElementById("legend").innerHTML = leg;
+
+    // Tabs
+    const tabDefs = [["all", "All", ALL.length], ...Object.keys(TYPES).map(t => [t, TYPES[t], ALL.filter(r => r.type === t).length]).filter(x => x[2])];
+    document.getElementById("tabs").innerHTML = tabDefs.map(([k, l, n]) =>
+      `<button class="tab" aria-pressed="${filter === k}" onclick="${k === "all" ? "filter='all';render()" : `setFilter('${k}')`}">${l}<em>${n}</em></button>`).join("");
+
+    // Table
+    renderHead();
+    const rows = visibleRows();
+    const tbody = document.getElementById("reportTableBody");
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8"><div class="msg"><h3>' + (ALL.length ? "No rows match these filters" : "No partner rows found") + '</h3><p>' +
+        (ALL.length ? "Clear the search, switch the category tab, or turn off the pending filter." : "The sheet connected, but no rows matched the A to G column layout. Check the sheet tab and layout.") + '</p></div></td></tr>';
+    } else {
+      tbody.innerHTML = rows.map(r => {
+        const z = v => v ? fmt(v) : '<span class="zero">0</span>';
+        const pc = donePct(r), noReason = !r.reason || /^(N\/A|NA|-|)$/i.test(r.reason);
+        return `<tr>
+          <td><span class="chip" style="--c:var(--${r.type === "hold" ? "hold" : r.type})">${escapeHtml(r.cat)}</span></td>
+          <td style="font-weight:600">${escapeHtml(r.name)}${r.type === "hold" ? '<span class="hold-tag"><i class="fa-solid fa-pause"></i> Hold</span>' : ""}</td>
+          <td class="r num">${z(r.dBox)}</td><td class="r num">${z(r.dQty)}</td>
+          <td class="r num ${r.pBox ? "pendv" : ""}">${z(r.pBox)}</td><td class="r num ${r.pQty ? "pendv" : ""}">${z(r.pQty)}</td>
+          <td><div class="done"><div class="track"><i style="width:${pc}%"></i></div><span class="num">${pc}%</span></div></td>
+          <td class="reason ${noReason ? "" : "has"}">${escapeHtml(r.reason)}</td></tr>`;
+      }).join("");
+    }
+    const fd = sum(rows, "dBox"), fp = sum(rows, "pBox");
+    document.getElementById("footLabel").textContent = (filter === "all" ? "Total staging and dispatch" : TYPES[filter] + " total") + " (" + rows.length + " rows)";
+    document.getElementById("footDispBox").textContent = fmt(fd);
+    document.getElementById("footDispQty").textContent = fmt(sum(rows, "dQty"));
+    document.getElementById("footPendBox").textContent = fmt(fp);
+    document.getElementById("footPendQty").textContent = fmt(sum(rows, "pQty"));
+    document.getElementById("footDone").textContent = ((fd + fp) ? Math.round(fd / (fd + fp) * 100) : 0) + "% boxes dispatched";
+    document.getElementById("foot").textContent = "Showing " + rows.length + " of " + ALL.length + " rows";
+  }
+
+  function exportCsv() {
+    const rows = visibleRows();
+    if (!rows.length) return;
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [["Category","Partner / Channel","Dispatch Box","Dispatch Qty","Pending Box","Pending Qty","Pending Reason"].map(q).join(",")]
+      .concat(rows.map(r => [r.cat, r.name, r.dBox, r.dQty, r.pBox, r.pQty, r.reason].map(q).join(",")));
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ro-recall-dispatch-" + document.getElementById("reportDate").textContent.replace(/\//g, "-") + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  document.getElementById("search").addEventListener("input", render);
+  document.getElementById("onlyPending").addEventListener("change", render);
+  document.getElementById("autoRefresh").addEventListener("change", e => {
+    clearInterval(timer);
+    if (e.target.checked) timer = setInterval(fetchSheetData, 300000);
+  });
+  document.addEventListener("DOMContentLoaded", () => { renderHead(); fetchSheetData(); });
+</script>
+</body>
+</html>

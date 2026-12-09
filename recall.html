@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recall Segregation Dashboard — Docket Scanner Cloud App</title>
+  <meta name="description" content="Vendor-wise recall box scanning, live CN ID tracking, CSV batch uploads, and verified scan exports.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Recall Segregation Dashboard — Docket Scanner Cloud App">
+  <meta property="og:description" content="Vendor-wise recall segregation and live box scanning across Safexpress, XpressBees, Delhivery, Shadowfax, and Hold.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    .recall-wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 18px; }
+    .recall-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .recall-head h1 { font-size: 20px; font-weight: 800; color: var(--text); }
+    .recall-head p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .upload-btn-wrap { position: relative; overflow: hidden; }
+    .upload-btn-wrap input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .batch-strip { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .batch-info strong { display: block; font-size: 14px; font-weight: 700; color: var(--text); }
+    .batch-info small { display: block; font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .batch-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .batch-controls select { min-width: 230px; max-width: 360px; }
+
+    .vendor-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .vendor-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .vendor-head {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-hover);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vendor-name { font-size: 13.5px; font-weight: 700; color: var(--v-color, var(--text)); }
+    .vendor-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .vendor-pct { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--v-color, var(--text)); }
+
+    .vendor-nums {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 11px 12px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .vendor-nums div { min-width: 0; }
+    .vendor-nums small { display: block; font-size: 11px; color: var(--text-muted); }
+    .vendor-nums b { display: block; font-size: 16px; font-weight: 700; font-family: var(--font-mono); color: var(--text); margin-top: 2px; }
+
+    .vendor-bar { height: 4px; background: var(--surface-subtle); }
+    .vendor-bar i { display: block; height: 100%; background: var(--v-color, var(--accent)); transition: width 260ms var(--ease); }
+
+    .vendor-list { max-height: 270px; overflow-y: auto; }
+    .cn-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .cn-item:last-child { border-bottom: 0; }
+    .cn-top, .cn-bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cn-code { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+    .cn-bot { font-size: 12px; color: var(--text-muted); }
+    .cn-bot b { font-family: var(--font-mono); color: var(--text-secondary); }
+    .empty-vendor { padding: 20px 12px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
+
+    .work-split { display: grid; grid-template-columns: minmax(290px, 4fr) minmax(0, 8fr); gap: 18px; align-items: start; }
+    .scan-input-lg { font-size: 15px; font-weight: 700; padding: 11px 13px; }
+    .in-iframe .standalone-only { display: none !important; }
+
+    @media (max-width: 1200px) { .vendor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .work-split { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) {
+      .recall-wrap { padding: 14px; }
+      .vendor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .batch-controls { width: 100%; }
+      .batch-controls select { flex: 1; min-width: 0; }
+    }
+    @media (max-width: 480px) { .vendor-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="recall-wrap">
+    <header class="recall-head">
+      <div>
+        <h1>Recall Segregation</h1>
+        <p>Vendor-wise box scanning and live consignment tracking</p>
+      </div>
+      <div class="toolbar">
+        <a href="index.html" class="btn standalone-only">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Back to Main</span>
+        </a>
+        <label class="btn btn-primary upload-btn-wrap" for="csvFileInput">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span>Upload CSV</span>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv">
+        </label>
+        <button id="downloadScannedCsv" class="btn" type="button">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Download CSV</span>
+        </button>
+        <button id="logoutBtn" class="btn standalone-only" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Active File Strip -->
+    <section class="panel panel-tight batch-strip" aria-label="Active recall file">
+      <div class="batch-info">
+        <strong id="activeBatchName">Loading saved files...</strong>
+        <small id="activeBatchMeta">Upload a CSV with Con. Id., Box count, and Vendor Name.</small>
+      </div>
+      <div class="batch-controls">
+        <label class="sr-only" for="batchHistorySelect">Select recall batch file</label>
+        <select id="batchHistorySelect" class="select"><option value="">No saved files</option></select>
+        <button id="deleteBatchBtn" class="btn btn-danger btn-sm admin-only" type="button">Delete File</button>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Recall batch metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Total CN IDs</span>
+        <strong id="metricTotalDockets" class="kpi-value">0</strong>
+        <span class="kpi-meta">In selected batch</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Expected Boxes</span>
+        <strong id="metricExpectedBoxes" class="kpi-value">0</strong>
+        <span class="kpi-meta" id="metricRemainingBoxes">0 left to scan</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Scanned Boxes</span>
+        <strong id="metricScannedBoxes" class="kpi-value accent">0</strong>
+        <span class="kpi-meta">Synced live</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Segregation Progress</span>
+        <strong id="metricCompletionPct" class="kpi-value success">0%</strong>
+        <span class="kpi-meta" id="metricCompletedCn">0 CN IDs completed</span>
+      </div>
+    </section>
+
+    <!-- Vendor Segregation Columns -->
+    <section aria-label="Vendor segregation summary">
+      <div class="panel-header" style="margin-bottom:10px;">
+        <div>
+          <h2 class="panel-title">Vendor Segregation &amp; Remaining CN IDs</h2>
+          <p class="panel-sub">Real-time completion by courier</p>
+        </div>
+      </div>
+      <div id="vendorSummaryContainer" class="vendor-grid"></div>
+    </section>
+
+    <!-- Scan Box + CN-wise Overview -->
+    <section class="work-split" aria-label="Scanning and CN overview">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Scan Here</h2>
+            <p class="panel-sub">One scan records one box · Press Enter to submit</p>
+          </div>
+        </div>
+        <form id="scanForm" autocomplete="off" class="stack" style="gap:10px;">
+          <div>
+            <label class="field-label" for="manualInput">CN ID / Box Barcode</label>
+            <input id="manualInput" class="input mono scan-input-lg" type="text" autocapitalize="characters" placeholder="Scan or type barcode...">
+          </div>
+          <div class="form-row">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Submit Scan</button>
+            <button type="button" id="clearScanInput" class="btn">Clear</button>
+          </div>
+        </form>
+        <div id="alertBox" class="alert hidden" role="status" aria-live="polite" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">CN-Wise Overview</h2>
+            <p class="panel-sub" id="overviewMeta">Filter consignments by ID, vendor, or status</p>
+          </div>
+          <div class="toolbar">
+            <input id="cnSearchInput" type="search" class="input" placeholder="Search CN ID or vendor..." style="width:200px;" aria-label="Search CN ID">
+            <select id="cnStatusSelect" class="select" aria-label="Filter by status">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="progress">In Progress</option>
+              <option value="done">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div id="docketCardsContainerVisible" class="table-wrap table-scroll" style="max-height:320px;">
+          <div class="empty-state">
+            <div class="empty-state-title">No recall batch selected</div>
+            <div class="empty-state-desc">Upload a CSV file to view CN-wise progress.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Scan Logs -->
+    <section class="panel" aria-label="Recent scan activity">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Recent Scan Activity</h2>
+          <p class="panel-sub">Latest 25 scans for the active batch</p>
+        </div>
+      </div>
+      <div class="table-wrap table-scroll" style="max-height:240px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>CN ID</th>
+              <th>Vendor</th>
+              <th>Box No.</th>
+              <th>Scanned By</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="scanLogTableBody">
+            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h2 id="confirmTitle" class="modal-title">Delete Recall File</h2>
+      <p id="confirmDesc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="btn">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger">Delete File</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      db,
+      guard,
+      logout,
+      doc,
+      collection,
+      addDoc,
+      deleteDoc,
+      getDocs,
+      writeBatch,
+      onSnapshot,
+      query,
+      where,
+      serverTimestamp,
+    } from "./auth.js";
+
+    if (window.parent !== window) document.body.classList.add("in-iframe");
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) =>
+      String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+    let CURRENT_USER = "Operator";
+    let IS_ADMIN = false;
+    let MASTER_DATA = {};
+    let scannedData = {};
+    let allBatches = [];
+    let activeBatchId = null;
+    let activeBatch = null;
+    let unsubscribeDockets = null;
+    let unsubscribeLogs = null;
+    let pending = {};
+    let renderScheduled = false;
+
+    const VENDORS = ["Safexpress", "XpressBees", "Delhivery", "Shadowfax", "Hold"];
+    const VENDOR_COLORS = {
+      Safexpress: "#b91c1c",
+      XpressBees: "#c2410c",
+      Delhivery: "#1d4ed8",
+      Shadowfax: "#7e22ce",
+      Hold: "#475569",
+    };
+
+    function splitCsv(l) {
+      const o = [];
+      let c = "";
+      let q = false;
+      for (let i = 0; i < l.length; i++) {
+        const ch = l[i];
+        if (ch === '"') {
+          if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q;
+        } else if (ch === "," && !q) { o.push(c.trim()); c = ""; } else c += ch;
+      }
+      o.push(c.trim());
+      return o;
+    }
+
+    function normalizeVendor(val) {
+      if (!val) return "Hold";
+      const raw = String(val).toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (raw.includes("safex")) return "Safexpress";
+      if (raw.includes("xpressb")) return "XpressBees";
+      if (raw.includes("delhivery")) return "Delhivery";
+      if (raw.includes("shadow")) return "Shadowfax";
+      return "Hold";
+    }
+
+    function showAlert(msg, type = "info") {
+      const el = $("alertBox");
+      if (!el) return;
+      el.className = "alert alert-" + type;
+      el.textContent = msg;
+    }
+
+    // Accessible confirmation modal
+    let confirmResolver = null;
+    function askConfirm(message) {
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+        $("confirmDesc").textContent = message;
+        $("confirmModal").classList.remove("hidden");
+        $("confirmOkBtn").focus();
+      });
+    }
+    function closeConfirm(val) {
+      $("confirmModal").classList.add("hidden");
+      if (confirmResolver) {
+        const r = confirmResolver;
+        confirmResolver = null;
+        r(val);
+      }
+    }
+    $("confirmCancelBtn").addEventListener("click", () => closeConfirm(false));
+    $("confirmOkBtn").addEventListener("click", () => closeConfirm(true));
+    $("confirmModal").addEventListener("click", (e) => { if (e.target === $("confirmModal")) closeConfirm(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("confirmModal").classList.contains("hidden")) closeConfirm(false);
+    });
+
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderDashboard();
+      });
+    }
+
+    function listenToLiveDatabase() {
+      onSnapshot(collection(db, "recall_segregation_batches_v1"), (snapshot) => {
+        allBatches = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        allBatches.sort((a, b) => (b.uploadedAt?.seconds || 0) - (a.uploadedAt?.seconds || 0));
+        renderBatchSelector();
+
+        if (!activeBatchId && allBatches.length) {
+          activateBatch(allBatches[0].id);
+        } else if (activeBatchId && !allBatches.some((b) => b.id === activeBatchId)) {
+          activeBatchId = null;
+          if (allBatches.length) activateBatch(allBatches[0].id);
+          else clearActiveBatch();
+        } else if (!allBatches.length) {
+          clearActiveBatch();
+        }
+      });
+    }
+
+    function clearActiveBatch() {
+      if (unsubscribeDockets) { unsubscribeDockets(); unsubscribeDockets = null; }
+      if (unsubscribeLogs) { unsubscribeLogs(); unsubscribeLogs = null; }
+      activeBatchId = null;
+      activeBatch = null;
+      MASTER_DATA = {};
+      scannedData = {};
+      $("activeBatchName").textContent = "No file uploaded yet";
+      $("activeBatchMeta").textContent = "Upload a CSV with Con. Id., Box count, and Vendor Name.";
+      $("scanLogTableBody").innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans recorded yet.</td></tr>';
+      scheduleRender();
+    }
+
+    function renderBatchSelector() {
+      const select = $("batchHistorySelect");
+      if (!select) return;
+      if (!allBatches.length) {
+        select.innerHTML = '<option value="">No saved files</option>';
+        return;
+      }
+      select.innerHTML = allBatches
+        .map((batch) => {
+          const dateStr = batch.uploadedAt?.toDate
+            ? batch.uploadedAt.toDate().toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })
+            : "Recent";
+          const sel = batch.id === activeBatchId ? " selected" : "";
+          return `<option value="${esc(batch.id)}"${sel}>${esc(batch.fileName || "Uploaded CSV")} (${esc(dateStr)})</option>`;
+        })
+        .join("");
+    }
+
+    function activateBatch(batchId) {
+      const batch = allBatches.find((item) => item.id === batchId);
+      if (!batch) return;
+      activeBatchId = batchId;
+      activeBatch = batch;
+      renderBatchSelector();
+
+      $("activeBatchName").textContent = batch.fileName || "Uploaded CSV";
+      const dateStr = batch.uploadedAt?.toDate
+        ? batch.uploadedAt.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+        : "Recent";
+      $("activeBatchMeta").textContent = `${fmt(batch.totalDockets || 0)} CN IDs · Uploaded ${dateStr}`;
+
+      if (unsubscribeDockets) unsubscribeDockets();
+      if (unsubscribeLogs) unsubscribeLogs();
+
+      MASTER_DATA = {};
+      scannedData = {};
+
+      unsubscribeDockets = onSnapshot(collection(db, "recall_segregation_batches_v1", batchId, "dockets"), (snapshot) => {
+        const next = {};
+        snapshot.forEach((item) => { next[item.id] = item.data(); });
+        MASTER_DATA = next;
+        scheduleRender();
+      });
+
+      const logsQuery = query(collection(db, "recall_segregation_scan_logs_v1"), where("batchId", "==", batchId));
+      unsubscribeLogs = onSnapshot(logsQuery, (snapshot) => {
+        const counts = {};
+        const logs = [];
+        snapshot.forEach((item) => {
+          const d = item.data();
+          logs.push(d);
+          counts[d.docketId] = (counts[d.docketId] || 0) + 1;
+        });
+        logs.sort((a, b) => (b.createdAt?.seconds ?? 9e9) - (a.createdAt?.seconds ?? 9e9));
+        scannedData = counts;
+        const tbody = $("scanLogTableBody");
+        if (tbody) {
+          tbody.innerHTML = logs.length
+            ? logs
+                .slice(0, 25)
+                .map(
+                  (l) =>
+                    `<tr>` +
+                      `<td class="mono" style="font-size:12px;color:var(--text-muted);">${esc(l.timestamp)}</td>` +
+                      `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(l.docketId)}</td>` +
+                      `<td>${esc(l.vendor)}</td>` +
+                      `<td class="mono">${esc(l.boxNumber)}</td>` +
+                      `<td>${esc(l.scannedBy || "-")}</td>` +
+                      `<td><span class="state-text state-done">Saved</span></td>` +
+                    `</tr>`
+                )
+                .join("")
+            : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>';
+        }
+        scheduleRender();
+      });
+    }
+
+    async function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      showAlert(`Uploading ${file.name}...`, "info");
+      try {
+        let text = await file.text();
+        text = text.replace(/^\uFEFF/, "");
+        const lines = text.split(/\r\n|\n|\r/).filter((l) => l.trim());
+        if (lines.length < 2) throw new Error("CSV file has no data rows.");
+
+        const headers = splitCsv(lines[0]).map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
+        let cnIdx = headers.findIndex((h) => h.includes("conid") || h.includes("cnid") || h.includes("docket"));
+        let boxIdx = headers.findIndex((h) => h.includes("boxcount") || h.includes("boxes") || h.includes("qty"));
+        let vendorIdx = headers.findIndex((h) => h.includes("vendor") || h.includes("courier"));
+        if (cnIdx === -1) cnIdx = 0;
+        if (boxIdx === -1) boxIdx = 2;
+        if (vendorIdx === -1) vendorIdx = 3;
+
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsv(lines[i]);
+          const docketId = (cols[cnIdx] || "").trim().toUpperCase();
+          const boxes = parseInt(cols[boxIdx], 10);
+          if (docketId && Number.isFinite(boxes) && boxes >= 0) {
+            rows.push({ docketId, allowedBoxes: boxes, vendor: normalizeVendor(cols[vendorIdx]) });
+          }
+        }
+        if (!rows.length) throw new Error("No valid rows found. Check Con. Id., Box count, and Vendor columns.");
+
+        const batchRef = await addDoc(collection(db, "recall_segregation_batches_v1"), {
+          fileName: file.name,
+          totalDockets: rows.length,
+          uploadedAt: serverTimestamp(),
+        });
+
+        for (let i = 0; i < rows.length; i += 400) {
+          const wb = writeBatch(db);
+          for (const row of rows.slice(i, i + 400)) {
+            wb.set(doc(db, "recall_segregation_batches_v1", batchRef.id, "dockets", row.docketId), row);
+          }
+          await wb.commit();
+        }
+
+        activateBatch(batchRef.id);
+        showAlert(`Uploaded "${file.name}" (${fmt(rows.length)} CN IDs).`, "success");
+      } catch (err) {
+        showAlert("Upload error: " + (err && err.message ? err.message : String(err)), "danger");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function deleteActiveBatch() {
+      if (!activeBatchId) return showAlert("No batch is currently selected.", "warning");
+      const ok = await askConfirm(`Permanently delete "${activeBatch?.fileName || "this batch"}" and all associated recall scan logs?`);
+      if (!ok) return;
+
+      try {
+        const batchId = activeBatchId;
+        const docketSnap = await getDocs(collection(db, "recall_segregation_batches_v1", batchId, "dockets"));
+        const logSnap = await getDocs(query(collection(db, "recall_segregation_scan_logs_v1"), where("batchId", "==", batchId)));
+        const refs = docketSnap.docs.map((d) => d.ref).concat(logSnap.docs.map((d) => d.ref));
+        for (let i = 0; i < refs.length; i += 400) {
+          const wb = writeBatch(db);
+          for (const ref of refs.slice(i, i + 400)) wb.delete(ref);
+          await wb.commit();
+        }
+        await deleteDoc(doc(db, "recall_segregation_batches_v1", batchId));
+        activeBatchId = null;
+        showAlert("Batch file deleted.", "success");
+      } catch (err) {
+        showAlert("Delete error: " + err.message, "danger");
+      }
+    }
+
+    async function processScan(rawId) {
+      const docketId = String(rawId || "").trim().toUpperCase();
+      if (!docketId) return;
+      if (!activeBatchId) return showAlert("Select or upload a CSV batch first.", "warning");
+      const record = MASTER_DATA[docketId];
+      if (!record) return showAlert(`CN ID "${docketId}" was not found in the active batch.`, "danger");
+
+      const allowed = Number(record.allowedBoxes) || 0;
+      const currentScanned = (scannedData[docketId] || 0) + (pending[docketId] || 0);
+      if (allowed > 0 && currentScanned >= allowed) {
+        return showAlert(`All ${allowed} boxes for ${docketId} are already scanned.`, "warning");
+      }
+
+      pending[docketId] = (pending[docketId] || 0) + 1;
+      try {
+        await addDoc(collection(db, "recall_segregation_scan_logs_v1"), {
+          timestamp: new Date().toLocaleString(),
+          docketId,
+          vendor: record.vendor,
+          boxNumber: `Box ${currentScanned + 1} of ${allowed}`,
+          scannedBy: CURRENT_USER,
+          batchId: activeBatchId,
+          createdAt: serverTimestamp(),
+        });
+        showAlert(`Scanned ${record.vendor} · ${docketId} (${currentScanned + 1}/${allowed})`, "success");
+      } catch (e) {
+        showAlert("Save error: " + e.message, "danger");
+      } finally {
+        pending[docketId]--;
+      }
+    }
+
+    function downloadCsv() {
+      if (!activeBatchId) return showAlert("Select a batch before downloading CSV.", "warning");
+      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const rows = [["Con. Id.", "Vendor", "Total Boxes", "Scanned", "Remaining"].map(q).join(",")];
+      for (const id of Object.keys(MASTER_DATA)) {
+        const d = MASTER_DATA[id];
+        const e = Number(d.allowedBoxes) || 0;
+        const s = Math.min(scannedData[id] || 0, e);
+        rows.push([id, d.vendor, e, s, Math.max(0, e - s)].map(q).join(","));
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      a.download = "scanned_" + (activeBatch?.fileName || "batch.csv");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function renderDashboard() {
+      const summary = $("vendorSummaryContainer");
+      if (!summary) return;
+
+      const counts = Object.fromEntries(VENDORS.map((v) => [v, { dockets: 0, expected: 0, scanned: 0 }]));
+      const vendorList = Object.fromEntries(VENDORS.map((v) => [v, []]));
+
+      let totalExpected = 0;
+      let totalScanned = 0;
+      let completedCn = 0;
+      const allIds = Object.keys(MASTER_DATA);
+
+      for (const id of allIds) {
+        const row = MASTER_DATA[id];
+        const vendor = VENDORS.includes(row.vendor) ? row.vendor : "Hold";
+        const exp = Number(row.allowedBoxes) || 0;
+        const scan = Math.min(scannedData[id] || 0, exp);
+        const isDone = exp > 0 && scan >= exp;
+
+        counts[vendor].dockets++;
+        counts[vendor].expected += exp;
+        counts[vendor].scanned += scan;
+        totalExpected += exp;
+        totalScanned += scan;
+        if (isDone) completedCn++;
+
+        vendorList[vendor].push({ id, exp, scanned: scan, isDone });
+      }
+
+      const vendorHtml = [];
+      for (const vendor of VENDORS) {
+        const c = counts[vendor];
+        const pct = c.expected ? Math.round((c.scanned / c.expected) * 100) : 0;
+        const rowsHtml = vendorList[vendor]
+          .map((item) => {
+            const stCls = item.isDone ? "state-done" : item.scanned > 0 ? "state-progress" : "state-pending";
+            const stTxt = item.isDone ? "Completed" : `${item.exp - item.scanned} left`;
+            return (
+              `<div class="cn-item">` +
+                `<div class="cn-top"><span class="cn-code">${esc(item.id)}</span><span class="state-text ${stCls}">${stTxt}</span></div>` +
+                `<div class="cn-bot"><span>Scanned</span><b>${item.scanned} / ${item.exp}</b></div>` +
+              `</div>`
+            );
+          })
+          .join("");
+
+        vendorHtml.push(
+          `<section class="vendor-card" style="--v-color:${VENDOR_COLORS[vendor]}">` +
+            `<div class="vendor-head">` +
+              `<div><div class="vendor-name">${vendor}</div><div class="vendor-sub">${fmt(c.dockets)} CN IDs</div></div>` +
+              `<span class="vendor-pct">${pct}%</span>` +
+            `</div>` +
+            `<div class="vendor-nums">` +
+              `<div><small>Total</small><b>${fmt(c.expected)}</b></div>` +
+              `<div><small>Scanned</small><b>${fmt(c.scanned)}</b></div>` +
+              `<div><small>Left</small><b>${fmt(Math.max(0, c.expected - c.scanned))}</b></div>` +
+            `</div>` +
+            `<div class="vendor-bar"><i style="width:${pct}%"></i></div>` +
+            `<div class="vendor-list">${rowsHtml || '<div class="empty-vendor">No CN IDs</div>'}</div>` +
+          `</section>`
+        );
+      }
+      summary.innerHTML = vendorHtml.join("");
+
+      // Overview table with live search + status filter
+      const q = ($("cnSearchInput")?.value || "").trim().toLowerCase();
+      const stFilter = $("cnStatusSelect")?.value || "all";
+      const filtered = [];
+      for (const id of allIds) {
+        const d = MASTER_DATA[id];
+        const e = Number(d.allowedBoxes) || 0;
+        const s = Math.min(scannedData[id] || 0, e);
+        const st = e > 0 && s >= e ? "done" : s > 0 ? "progress" : "pending";
+        if (stFilter !== "all" && st !== stFilter) continue;
+        if (q && !id.toLowerCase().includes(q) && !String(d.vendor || "").toLowerCase().includes(q)) continue;
+        filtered.push({ id, vendor: d.vendor || "Hold", e, s, st });
+      }
+
+      $("overviewMeta").textContent = `Showing ${fmt(filtered.length)} of ${fmt(allIds.length)} CN IDs`;
+      const ovWrap = $("docketCardsContainerVisible");
+      if (!allIds.length) {
+        ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No recall batch selected</div><div class="empty-state-desc">Upload a CSV file to view CN-wise status.</div></div>';
+      } else if (!filtered.length) {
+        ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No matching CN IDs</div><div class="empty-state-desc">Adjust your search or status filter.</div></div>';
+      } else {
+        const trs = filtered.map((r) => {
+          const cls = r.st === "done" ? "state-done" : r.st === "progress" ? "state-progress" : "state-pending";
+          const lbl = r.st === "done" ? "Completed" : `${r.e - r.s} Left`;
+          return `<tr><td class="mono" style="font-weight:700;">${esc(r.id)}</td><td>${esc(r.vendor)}</td><td class="mono">${r.s} / ${r.e}</td><td><span class="state-text ${cls}">${lbl}</span></td></tr>`;
+        });
+        ovWrap.innerHTML = `<table class="data-table"><thead><tr><th>CN ID</th><th>Vendor</th><th>Scanned</th><th>Status</th></tr></thead><tbody>${trs.join("")}</tbody></table>`;
+      }
+
+      const pctAll = totalExpected ? Math.round((totalScanned / totalExpected) * 100) : 0;
+      $("metricTotalDockets").textContent = fmt(allIds.length);
+      $("metricExpectedBoxes").textContent = fmt(totalExpected);
+      $("metricScannedBoxes").textContent = fmt(totalScanned);
+      $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} left to scan`;
+      $("metricCompletionPct").textContent = `${pctAll}%`;
+      $("metricCompletedCn").textContent = `${fmt(completedCn)} of ${fmt(allIds.length)} CN IDs completed`;
+    }
+
+    // Wire events
+    $("csvFileInput").addEventListener("change", handleFileUpload);
+    $("batchHistorySelect").addEventListener("change", (e) => { if (e.target.value) activateBatch(e.target.value); });
+    $("deleteBatchBtn").addEventListener("click", deleteActiveBatch);
+    $("downloadScannedCsv").addEventListener("click", downloadCsv);
+    $("logoutBtn").addEventListener("click", () => logout());
+    $("cnSearchInput").addEventListener("input", scheduleRender);
+    $("cnStatusSelect").addEventListener("change", scheduleRender);
+
+    const scanInput = $("manualInput");
+    $("scanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = scanInput.value.trim();
+      scanInput.value = "";
+      if (v) await processScan(v);
+      scanInput.focus();
+    });
+    $("clearScanInput").addEventListener("click", () => {
+      scanInput.value = "";
+      scanInput.focus();
+    });
+
+    renderDashboard();
+    guard().then(({ user, profile }) => {
+      CURRENT_USER = profile.name || user.email || "Operator";
+      IS_ADMIN = profile.role === "admin";
+      if (!IS_ADMIN) document.body.classList.add("not-admin");
+      listenToLiveDatabase();
+    });
+  </script>
+</body>
+</html>

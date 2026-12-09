@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RO &amp; Recall Dispatch Report — Docket Scanner Cloud App</title>
+  <meta name="description" content="Live RO, Recall, VRP, and Hold staging and dispatch tracking report with category breakdown, sorting, and CSV export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RO & Recall Dispatch Report — Docket Scanner Cloud App">
+  <meta property="og:description" content="Monitor live dispatched vs pending boxes and quantities across RO, Recall, VRP, and Hold channels.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    :root {
+      --c-ro: #2563eb;
+      --c-recall: #0d9488;
+      --c-vrp: #7c3aed;
+      --c-hold: #d97706;
+    }
+    .report-wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 18px; }
+    .report-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .report-top h1 { font-size: 20px; font-weight: 800; color: var(--text); }
+    .report-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+    .report-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .check-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none; white-space: nowrap; }
+    .check-label input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+    .sync-meta { font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .sync-meta.ok { color: var(--success); }
+    .sync-meta.load { color: var(--accent); }
+    .sync-meta.err { color: var(--danger); }
+
+    .hero-panel { display: flex; flex-direction: column; gap: 18px; }
+    .hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .big-pct { font-size: clamp(44px, 6vw, 68px); font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums; }
+    .big-pct small { font-size: 0.42em; color: var(--text-muted); font-weight: 700; margin-left: 3px; }
+    .big-pct-sub { font-size: 13.5px; color: var(--text-muted); font-weight: 500; margin-top: 6px; }
+
+    .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(110px, auto)); gap: 14px 32px; }
+    .hstat .v { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .hstat .l { font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-top: 3px; }
+    .hstat.done .v { color: var(--success); }
+    .hstat.pend .v { color: var(--warning); }
+
+    .ledger { display: flex; gap: 4px; height: 42px; }
+    .seg {
+      position: relative;
+      border: 0;
+      padding: 0;
+      border-radius: 7px;
+      overflow: hidden;
+      cursor: pointer;
+      min-width: 6px;
+      background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 18%, #ffffff) 0 6px, color-mix(in srgb, var(--c) 8%, #ffffff) 6px 12px);
+      transition: opacity 150ms var(--ease);
+    }
+    .seg .fill { position: absolute; inset: 0 auto 0 0; background: var(--c); width: 0; transition: width 450ms var(--ease); }
+    .seg.dim { opacity: 0.3; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .leg {
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      transition: opacity 150ms var(--ease);
+    }
+    .leg i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex-shrink: 0; }
+    .leg b { font-weight: 700; color: var(--text); }
+    .leg span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .leg.dim { opacity: 0.4; }
+
+    .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .filter-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .report-table-wrap { max-height: calc(100vh - 220px); min-height: 280px; overflow: auto; }
+    .report-table th { padding: 0; }
+    .report-table th button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .report-table th.num-col button { justify-content: flex-end; }
+    .report-table th button:hover, .report-table th[aria-sort="ascending"] button, .report-table th[aria-sort="descending"] button { color: var(--text); }
+    .report-table tfoot td {
+      position: sticky;
+      bottom: 0;
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border-strong);
+      font-weight: 800;
+      padding: 12px;
+    }
+    .cat-label { font-weight: 700; color: var(--c); font-size: 12.5px; }
+    .hold-note { color: var(--c-hold); font-size: 12px; font-weight: 700; margin-left: 6px; }
+    .zero { color: var(--border-strong); }
+    .pend-val { color: var(--warning); font-weight: 700; }
+    .done-cell { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+    .done-cell .progress-track { flex: 1; }
+    .done-cell span { font-family: var(--font-mono); font-size: 12px; font-weight: 700; width: 38px; text-align: right; }
+    .reason-cell { max-width: 320px; color: var(--text-secondary); }
+    .reason-cell.empty { color: var(--text-muted); }
+    .foot-note { font-size: 12.5px; color: var(--text-muted); text-align: right; }
+    .in-iframe .standalone-only { display: none !important; }
+
+    @media (max-width: 760px) {
+      .report-wrap { padding: 14px; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .filter-right { width: 100%; }
+    }
+    @media print {
+      .report-actions, .filter-strip { display: none !important; }
+      .report-table-wrap { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="report-wrap">
+    <header class="report-top">
+      <div>
+        <h1>RO &amp; Recall Dispatch Report</h1>
+        <div class="report-sub">
+          Report date: <strong id="reportDate" class="mono" style="color:var(--text);">--/--/----</strong>
+          <span aria-hidden="true"> · </span>
+          Last synced: <span id="lastSync" class="mono">not yet</span>
+        </div>
+      </div>
+
+      <div class="report-actions">
+        <span id="syncStatus" class="sync-meta load">Syncing sheet...</span>
+        <label class="check-label"><input type="checkbox" id="autoRefresh"> Auto-refresh (5m)</label>
+        <button type="button" class="btn btn-sm" onclick="exportCsv()">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="fetchSheetData()">Refresh</button>
+        <a href="index.html" class="btn btn-sm standalone-only">Back to Main</a>
+      </div>
+    </header>
+
+    <section class="panel hero-panel" aria-label="Dispatch summary">
+      <div class="hero-row">
+        <div>
+          <div class="big-pct"><span id="pctValue">0</span><small>%</small></div>
+          <div class="big-pct-sub" id="pctLabel">of boxes dispatched so far</div>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat done"><div class="v" id="totalDispatchBox">0</div><div class="l">Dispatched boxes</div></div>
+          <div class="hstat done"><div class="v" id="totalDispatchQty">0</div><div class="l">Dispatched qty</div></div>
+          <div class="hstat pend"><div class="v" id="totalPendingBox">0</div><div class="l">Pending boxes</div></div>
+          <div class="hstat pend"><div class="v" id="totalPendingQty">0</div><div class="l">Pending qty</div></div>
+        </div>
+      </div>
+      <div class="ledger" id="ledger" role="group" aria-label="Boxes by category. Solid is dispatched, striped is pending"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <div class="filter-strip">
+      <div class="segmented" id="tabs" role="group" aria-label="Filter by category"></div>
+      <div class="filter-right">
+        <label class="check-label"><input type="checkbox" id="onlyPending"> Only rows with pending</label>
+        <div class="input-icon-wrap" style="width:240px;">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search" type="search" placeholder="Search partner or reason..." class="input" aria-label="Search report rows">
+        </div>
+      </div>
+    </div>
+
+    <section class="panel" style="padding:0;overflow:hidden;" aria-label="Dispatch details table">
+      <div class="table-wrap report-table-wrap" style="border-top:0;">
+        <table class="data-table report-table">
+          <thead><tr id="headRow"></tr></thead>
+          <tbody id="reportTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" id="footLabel">Total</td>
+              <td id="footDispBox" class="num-col mono" style="color:var(--success);">0</td>
+              <td id="footDispQty" class="num-col mono" style="color:var(--success);">0</td>
+              <td id="footPendBox" class="num-col mono" style="color:var(--warning);">0</td>
+              <td id="footPendQty" class="num-col mono" style="color:var(--warning);">0</td>
+              <td colspan="2" id="footDone" style="color:var(--text-muted);font-weight:600;"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot-note" id="foot"></div>
+  </div>
+
+  <script>
+    if (window.parent !== window) document.body.classList.add("in-iframe");
+
+    const GOOGLE_SHEET_API_URL =
+      "https://script.google.com/a/macros/flipkart.com/s/AKfycbzOW2bf9OS4PK2RjgATaPCxztLjJBGMOR--R8-IKgdTaONyyt5JaEyA-liotdNd4yX5_w/exec";
+
+    const TYPES = { ro: "RO", recall: "Recall", vrp: "VRP", hold: "Hold" };
+    const COLS = [
+      { k: "cat", t: "Category" },
+      { k: "name", t: "Partner / Channel" },
+      { k: "dBox", t: "Dispatch Box", r: 1 },
+      { k: "dQty", t: "Dispatch Qty", r: 1 },
+      { k: "pBox", t: "Pending Box", r: 1 },
+      { k: "pQty", t: "Pending Qty", r: 1 },
+      { k: "done", t: "Done", r: 1 },
+      { k: "reason", t: "Pending Reason" },
+    ];
+
+    let ALL = [];
+    let filter = "all";
+    let sortKey = null;
+    let sortDir = 1;
+    let timer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+    function numberValue(v) {
+      const n = Number(String(v ?? "").replace(/,/g, "").replace(/[^\d.-]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+    }
+
+    const donePct = (r) => (r.dBox + r.pBox ? Math.round((r.dBox / (r.dBox + r.pBox)) * 100) : 0);
+    const sum = (rows, k) => rows.reduce((a, r) => a + r[k], 0);
+
+    function requestSheetData() {
+      return new Promise((resolve, reject) => {
+        const callbackName = "__roRecallSheetCallback_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+        const script = document.createElement("script");
+        let finished = false;
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[callbackName]; } catch { window[callbackName] = undefined; }
+          clearTimeout(reqTimer);
+        };
+        const reqTimer = setTimeout(() => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          reject(new Error("No response from Apps Script. Check deployment permissions and ensure you are signed in to your Google account."));
+        }, 20000);
+        window[callbackName] = (response) => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          if (!response || response.success !== true) {
+            reject(new Error(response?.message || "Apps Script returned no data."));
+            return;
+          }
+          resolve(response);
+        };
+        script.onerror = () => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          reject(new Error("Could not reach the Apps Script endpoint. Check deployment access or network permissions."));
+        };
+        script.src = GOOGLE_SHEET_API_URL + "?callback=" + encodeURIComponent(callbackName) + "&cache=" + Date.now();
+        document.head.appendChild(script);
+      });
+    }
+
+    function setStatus(cls, text) {
+      const s = $("syncStatus");
+      s.className = "sync-meta " + cls;
+      s.textContent = text;
+    }
+
+    async function fetchSheetData() {
+      setStatus("load", "Syncing Google Sheet...");
+      if (!ALL.length) skeleton();
+      try {
+        const response = await requestSheetData();
+        const rows = Array.isArray(response.rows) ? response.rows : [];
+        if (!rows.length || !Array.isArray(rows[0]) || rows[0].length < 2) {
+          throw new Error("No rows found in the sheet. Check the selected tab and layout.");
+        }
+        let reportDate = "--/--/----";
+        let category = "RO";
+        const data = [];
+        for (const row of rows) {
+          const c0 = String(row[0] ?? "").trim();
+          const c1 = String(row[1] ?? "").trim();
+          const upper = c0.toUpperCase();
+          if (/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(c0)) reportDate = c0;
+          if (upper.includes("RECALL")) category = "Recall";
+          else if (upper.includes("VRP")) category = "VRP";
+          else if (/\bRO\b/.test(upper)) category = "RO";
+          if (c1 && !/DISPATCH|RO\s*&\s*RECALL|PARTNER/i.test(c1)) {
+            let type = category.toLowerCase();
+            if (/HOLD/i.test(c1)) type = "hold";
+            data.push({
+              cat: category,
+              name: c1,
+              dBox: numberValue(row[2]),
+              dQty: numberValue(row[3]),
+              pBox: numberValue(row[4]),
+              pQty: numberValue(row[5]),
+              reason: String(row[6] ?? "N/A").trim() || "N/A",
+              type,
+            });
+          }
+        }
+        ALL = data;
+        $("reportDate").textContent = reportDate;
+        $("lastSync").textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        setStatus("ok", `Live · ${data.length} rows (${response.sheetName || "Google Sheet"})`);
+        render();
+      } catch (err) {
+        console.error("Apps Script Sheet Fetch Error:", err);
+        setStatus("err", "Sync failed");
+        if (!ALL.length) {
+          $("reportTableBody").innerHTML =
+            `<tr><td colspan="8"><div class="empty-state">` +
+              `<div class="empty-state-title">Could not load Google Sheet</div>` +
+              `<div class="empty-state-desc">${escapeHtml(String(err.message || err))}</div>` +
+              `<button type="button" class="btn btn-primary btn-sm" onclick="fetchSheetData()" style="margin-top:8px;">Try Again</button>` +
+            `</div></td></tr>`;
+        }
+      }
+    }
+
+    function skeleton() {
+      const h = [];
+      for (let i = 0; i < 6; i++) {
+        h.push("<tr>" + '<td><div class="skeleton" style="width:72%"></div></td>'.repeat(8) + "</tr>");
+      }
+      $("reportTableBody").innerHTML = h.join("");
+      renderHead();
+    }
+
+    function visibleRows() {
+      const q = $("search").value.trim().toLowerCase();
+      const onlyP = $("onlyPending").checked;
+      let rows = ALL.filter(
+        (r) =>
+          (filter === "all" || r.type === filter) &&
+          (!onlyP || r.pBox > 0 || r.pQty > 0) &&
+          (!q || r.name.toLowerCase().includes(q) || r.reason.toLowerCase().includes(q))
+      );
+      if (sortKey) {
+        rows = rows
+          .map((r) => ({ ...r, done: donePct(r) }))
+          .sort((a, b) => {
+            const x = a[sortKey];
+            const y = b[sortKey];
+            return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir;
+          });
+      }
+      return rows;
+    }
+
+    function renderHead() {
+      $("headRow").innerHTML = COLS.map((c) => {
+        const on = sortKey === c.k;
+        const sort = on ? (sortDir === 1 ? "ascending" : "descending") : "none";
+        const arrow = on ? (sortDir === 1 ? "↑" : "↓") : "↕";
+        return `<th class="${c.r ? "num-col" : ""}" aria-sort="${sort}"><button type="button" onclick="sortBy('${c.k}')">${c.t} <span aria-hidden="true" style="opacity:.6;">${arrow}</span></button></th>`;
+      }).join("");
+    }
+
+    function sortBy(k) {
+      if (sortKey === k) {
+        if (sortDir === 1) sortDir = -1;
+        else { sortKey = null; sortDir = 1; }
+      } else {
+        sortKey = k;
+        sortDir = 1;
+      }
+      render();
+    }
+
+    function setFilter(f) {
+      filter = filter === f && f !== "all" ? "all" : f;
+      render();
+    }
+
+    function render() {
+      const dB = sum(ALL, "dBox");
+      const pB = sum(ALL, "pBox");
+      const pct = dB + pB ? Math.round((dB / (dB + pB)) * 100) : 0;
+
+      $("pctValue").textContent = pct;
+      $("pctLabel").textContent = `${fmt(dB)} of ${fmt(dB + pB)} boxes dispatched so far`;
+      $("totalDispatchBox").textContent = fmt(dB);
+      $("totalDispatchQty").textContent = fmt(sum(ALL, "dQty"));
+      $("totalPendingBox").textContent = fmt(pB);
+      $("totalPendingQty").textContent = fmt(sum(ALL, "pQty"));
+
+      const grand = dB + pB;
+      let seg = "";
+      let leg = "";
+      for (const t of Object.keys(TYPES)) {
+        const rs = ALL.filter((r) => r.type === t);
+        if (!rs.length) continue;
+        const d = sum(rs, "dBox");
+        const p = sum(rs, "pBox");
+        const tot = d + p;
+        const dim = filter !== "all" && filter !== t ? " dim" : "";
+        const label = `${TYPES[t]}: ${fmt(d)} dispatched, ${fmt(p)} pending`;
+        if (tot > 0 && grand > 0) {
+          seg += `<button type="button" class="seg${dim}" style="--c:var(--c-${t});flex:${tot} 1 0" onclick="setFilter('${t}')" title="${label}" aria-label="${label}"><span class="fill" data-w="${Math.round((d / tot) * 100)}"></span></button>`;
+        }
+        leg += `<button type="button" class="leg${dim}" style="--c:var(--c-${t})" onclick="setFilter('${t}')"><i></i><b>${TYPES[t]}</b><span>${fmt(d)} of ${fmt(tot)} boxes</span></button>`;
+      }
+
+      const ledger = $("ledger");
+      ledger.innerHTML = seg || '<div class="meta-inline">No box breakdown data available yet.</div>';
+      requestAnimationFrame(() => {
+        ledger.querySelectorAll(".fill").forEach((f) => { f.style.width = f.dataset.w + "%"; });
+      });
+      $("legend").innerHTML = leg;
+
+      const tabDefs = [
+        ["all", "All", ALL.length],
+        ...Object.keys(TYPES)
+          .map((t) => [t, TYPES[t], ALL.filter((r) => r.type === t).length])
+          .filter((x) => x[2]),
+      ];
+      $("tabs").innerHTML = tabDefs
+        .map(
+          ([k, l, n]) =>
+            `<button type="button" class="seg-btn${filter === k ? " active" : ""}" aria-pressed="${filter === k}" onclick="${
+              k === "all" ? "setFilter('all')" : `setFilter('${k}')`
+            }">${l} <span class="mono" style="opacity:.65;margin-left:3px;">${n}</span></button>`
+        )
+        .join("");
+
+      renderHead();
+      const rows = visibleRows();
+      const tbody = $("reportTableBody");
+      if (!rows.length) {
+        tbody.innerHTML =
+          `<tr><td colspan="8"><div class="empty-state">` +
+            `<div class="empty-state-title">${ALL.length ? "No rows match these filters" : "No partner rows found"}</div>` +
+            `<div class="empty-state-desc">${ALL.length ? "Clear the search query, switch category tabs, or turn off the pending-only toggle." : "No rows matched the A–G column layout."}</div>` +
+          `</div></td></tr>`;
+      } else {
+        tbody.innerHTML = rows
+          .map((r) => {
+            const z = (v) => (v ? fmt(v) : '<span class="zero">0</span>');
+            const pc = donePct(r);
+            const noReason = !r.reason || /^(N\/A|NA|-|)$/i.test(r.reason);
+            const cVar = r.type === "hold" ? "hold" : r.type;
+            return (
+              `<tr>` +
+                `<td><span class="cat-label" style="--c:var(--c-${cVar})">${escapeHtml(r.cat)}</span></td>` +
+                `<td style="font-weight:600;">${escapeHtml(r.name)}${r.type === "hold" ? '<span class="hold-note">· Hold</span>' : ""}</td>` +
+                `<td class="num-col mono">${z(r.dBox)}</td>` +
+                `<td class="num-col mono">${z(r.dQty)}</td>` +
+                `<td class="num-col mono ${r.pBox ? "pend-val" : ""}">${z(r.pBox)}</td>` +
+                `<td class="num-col mono ${r.pQty ? "pend-val" : ""}">${z(r.pQty)}</td>` +
+                `<td><div class="done-cell"><div class="progress-track"><div class="progress-fill${pc >= 100 ? " done" : ""}" style="width:${pc}%"></div></div><span>${pc}%</span></div></td>` +
+                `<td class="reason-cell${noReason ? " empty" : ""}">${escapeHtml(r.reason)}</td>` +
+              `</tr>`
+            );
+          })
+          .join("");
+      }
+
+      const fd = sum(rows, "dBox");
+      const fp = sum(rows, "pBox");
+      $("footLabel").textContent = (filter === "all" ? "Total staging & dispatch" : TYPES[filter] + " total") + ` (${rows.length} rows)`;
+      $("footDispBox").textContent = fmt(fd);
+      $("footDispQty").textContent = fmt(sum(rows, "dQty"));
+      $("footPendBox").textContent = fmt(fp);
+      $("footPendQty").textContent = fmt(sum(rows, "pQty"));
+      $("footDone").textContent = (fd + fp ? Math.round((fd / (fd + fp)) * 100) : 0) + "% boxes dispatched";
+      $("foot").textContent = `Showing ${rows.length} of ${ALL.length} rows`;
+    }
+
+    function exportCsv() {
+      const rows = visibleRows();
+      if (!rows.length) return;
+      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [["Category", "Partner / Channel", "Dispatch Box", "Dispatch Qty", "Pending Box", "Pending Qty", "Pending Reason"].map(q).join(",")].concat(
+        rows.map((r) => [r.cat, r.name, r.dBox, r.dQty, r.pBox, r.pQty, r.reason].map(q).join(","))
+      );
+      const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ro-recall-dispatch-" + $("reportDate").textContent.replace(/\//g, "-") + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    $("search").addEventListener("input", render);
+    $("onlyPending").addEventListener("change", render);
+    $("autoRefresh").addEventListener("change", (e) => {
+      clearInterval(timer);
+      if (e.target.checked) timer = setInterval(fetchSheetData, 300000);
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHead();
+      fetchSheetData();
+    });
+  </script>
+</body>
+</html>

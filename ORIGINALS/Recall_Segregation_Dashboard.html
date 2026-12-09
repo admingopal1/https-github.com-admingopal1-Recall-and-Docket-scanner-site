@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recall Segregation Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- FIREBASE COMPAT SCRIPTS (Guaranteed No Blank Screen) -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{font-family:Inter,Arial,sans-serif;color:#172033;background:#f4f7fb}*{box-sizing:border-box}body{margin:0;background:#f4f7fb;font-family:Inter,Arial,sans-serif}.recall-app{max-width:1600px;margin:0 auto;padding:20px}.topline{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}.brand-icon{width:44px;height:44px;border-radius:13px;background:#1d4ed8;color:white;display:grid;place-items:center;font-size:20px;box-shadow:0 7px 16px #1d4ed82b}.brand h1{font-size:21px;line-height:1.2;margin:0;font-weight:800;letter-spacing:-.5px}.brand p{font-size:12px;color:#64748b;margin:5px 0 0}.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.upload-label,.action-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #d7dfeb;border-radius:10px;background:white;color:#1e293b;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 4px #0f172a05;text-decoration:none}.upload-label{background:#1d4ed8;color:white;border-color:#1d4ed8}.upload-label:hover{background:#1e40af}.action-btn:hover{background:#f8fafc}.hidden-file{display:none}.file-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:white;border:1px solid #e0e7f0;border-radius:12px;margin-bottom:16px}.file-meta{display:flex;align-items:center;gap:10px;min-width:200px}.file-meta .file-icon{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:#2563eb;display:grid;place-items:center}.file-meta strong{font-size:12px;display:block}.file-meta small{font-size:10px;color:#64748b;display:block;margin-top:3px}.history{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.history label{font-size:11px;font-weight:700;color:#64748b}.history select{max-width:340px;border:1px solid #dbe3ee;border-radius:8px;padding:8px 10px;background:white;font-size:11px;min-width:200px;font-weight:600}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.metric{padding:13px 16px;background:white;border:1px solid #e2e8f0;border-radius:12px;display:flex;align-items:center;justify-content:space-between}.metric small{display:block;color:#64748b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}.metric b{display:block;font-size:25px;margin-top:4px;line-height:1}.metric-icon{width:38px;height:38px;border-radius:11px;background:#eff6ff;color:#2563eb;display:grid;place-items:center}.metric:nth-child(2) .metric-icon{background:#f5f3ff;color:#7c3aed}.metric:nth-child(3) .metric-icon{background:#ecfdf5;color:#059669}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.section-title h2{font-size:13px;margin:0;font-weight:800}.section-title p{font-size:10px;color:#64748b;margin:4px 0 0}.live-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:30px;background:#ecfdf5;color:#047857;font-size:10px;font-weight:700}.live-dot{width:6px;height:6px;border-radius:50%;background:#10b981}.vendor-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}.vendor-panel{min-width:0;background:white;border:1px solid var(--vendor-border);border-radius:12px;overflow:hidden;box-shadow:0 2px 5px #0f172a04}.vendor-head{display:flex;align-items:center;gap:8px;padding:12px 11px;background:var(--vendor-pale);border-bottom:1px solid var(--vendor-border)}.vendor-icon{width:31px;height:31px;flex:0 0 31px;border-radius:9px;background:white;color:var(--vendor);display:grid;place-items:center;font-size:13px}.vendor-title{min-width:0;flex:1}.vendor-title strong{display:block;font-size:11px;line-height:1.3;color:var(--vendor);overflow-wrap:anywhere}.vendor-title small{font-size:9px;color:#64748b;display:block;margin-top:3px}.vendor-percent{font-size:10px;font-weight:800;color:var(--vendor)}.vendor-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 8px 9px;gap:4px}.vendor-metrics>div{min-width:0;border-right:1px solid #edf1f6;padding-right:3px}.vendor-metrics>div:last-child{border:0}.vendor-metrics small{display:block;font-size:9px;color:#64748b;line-height:1.25;min-height:22px}.vendor-metrics b{display:block;font-size:16px;color:#172033;margin-top:4px}.vendor-track{height:4px;background:#eef2f7;margin:0 10px 8px;border-radius:10px;overflow:hidden}.vendor-track i{display:block;height:100%;background:var(--vendor);border-radius:10px}.vendor-list{border-top:1px solid #edf1f6;max-height:280px;overflow:auto}.cn-row{padding:9px 10px;border-bottom:1px solid #f0f3f8}.cn-row:last-child{border-bottom:0}.cn-main,.cn-sub{display:flex;align-items:center;justify-content:space-between;gap:5px}.cn-id{font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;overflow-wrap:anywhere}.cn-status{display:inline-flex;align-items:center;border-radius:5px;padding:3px 5px;font-size:8px;line-height:1.2;font-weight:800;white-space:nowrap}.cn-status.done{background:#dcfce7;color:#166534}.cn-status.progress{background:#fef3c7;color:#92400e}.cn-status.pending{background:#f1f5f9;color:#64748b}.cn-sub{margin-top:7px;font-size:9px;color:#64748b}.cn-sub b{font-size:10px;color:#334155}.work-grid{display:grid;grid-template-columns:minmax(260px, .8fr) minmax(0,1.6fr);gap:14px;align-items:start}.panel{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:15px;min-width:0}.scanner-panel{border-top:3px solid #2563eb}.scan-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px}.scan-heading .scan-icon{width:36px;height:36px;background:#eff6ff;color:#2563eb;border-radius:10px;display:grid;place-items:center}.scan-heading h2{font-size:13px;margin:0;font-weight:800}.scan-heading p{font-size:10px;color:#64748b;margin:4px 0 0}.scan-label{font-size:10px;font-weight:800;display:block;margin:13px 0 6px;color:#475569}.scan-input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;outline:none;font-size:13px;font-weight:700;font-family:ui-monospace,monospace}.scan-input:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb18}.scan-actions{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:9px}.primary-btn{background:#2563eb;color:white;border:0;border-radius:8px;padding:10px 13px;font-size:11px;font-weight:800;cursor:pointer}.secondary-btn{background:#f1f5f9;color:#475569;border:0;border-radius:8px;padding:10px 12px;font-size:11px;font-weight:700;cursor:pointer}.alert-box{margin-top:10px;padding:10px;border-radius:8px;font-size:11px;line-height:1.4}.status-panel{padding-bottom:0}.status-table-wrap{overflow:auto;max-height:300px}.logs-panel{margin-top:14px}.log-table{width:100%;border-collapse:collapse;font-size:10px}.log-table th,.log-table td{text-align:left;padding:9px;border-bottom:1px solid #f1f5f9}.log-table th{background:#f8fafc;color:#64748b;font-size:9px;text-transform:uppercase}.log-table-wrap{overflow:auto;max-height:190px}.btn-delete{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:8px 11px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.btn-delete:hover{background:#fee2e2}
+</style>
+</head>
+<body>
+<div class="recall-app">
+  <header class="topline">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+      <div><h1>Recall Segregation</h1><p>Vendor-wise box scanning & live status</p></div>
+    </div>
+    <div class="toolbar">
+      <!-- FIXED BACK BUTTON -->
+      <a href="index.html" class="action-btn" style="background:#0f172a;color:#ffffff;border-color:#0f172a;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Main App
+      </a>
+      <label class="upload-label" for="csvFileInput"><i class="fa-solid fa-cloud-arrow-up"></i> Upload CSV</label>
+      <input id="csvFileInput" class="hidden-file" type="file" accept=".csv,text/csv">
+      <button id="downloadScannedCsv" class="action-btn" type="button"><i class="fa-solid fa-file-csv"></i> Download scanned CSV</button>
+      <button class="action-btn" type="button" onclick="firebase.auth().signOut().then(()=>location.href='login.html')"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </header>
+
+  <section class="file-strip">
+    <div class="file-meta">
+      <div class="file-icon"><i class="fa-solid fa-file-lines"></i></div>
+      <div>
+        <strong id="activeBatchName">No file uploaded yet</strong>
+        <small id="activeBatchMeta">Upload a CSV with Con. Id., Box count and Vendor Name.</small>
+      </div>
+    </div>
+    <div class="history">
+      <label for="batchHistorySelect"><i class="fa-solid fa-clock-rotate-left"></i> Select File:</label>
+      <select id="batchHistorySelect"><option value="">No saved files</option></select>
+      <button id="deleteBatchBtn" class="btn-delete" type="button"><i class="fa-solid fa-trash-can"></i> Delete File</button>
+    </div>
+  </section>
+
+  <section class="metrics">
+    <div class="metric"><div><small>Total CN IDs</small><b id="metricTotalDockets">0</b></div><div class="metric-icon"><i class="fa-solid fa-barcode"></i></div></div>
+    <div class="metric"><div><small>Total Expected Boxes</small><b id="metricExpectedBoxes">0</b></div><div class="metric-icon"><i class="fa-solid fa-boxes-stacked"></i></div></div>
+    <div class="metric"><div><small>Total Scanned Boxes</small><b id="metricScannedBoxes">0</b></div><div class="metric-icon"><i class="fa-solid fa-circle-check"></i></div></div>
+  </section>
+
+  <section>
+    <div class="section-title">
+      <div><h2>Vendor Segregation & Remaining CN IDs</h2><p>Live status per vendor</p></div>
+      <span class="live-pill"><i class="live-dot"></i> Live status</span>
+    </div>
+    <div id="vendorSummaryContainer" class="vendor-grid"></div>
+  </section>
+
+  <section class="work-grid">
+    <div class="panel scanner-panel">
+      <div class="scan-heading"><div class="scan-icon"><i class="fa-solid fa-barcode"></i></div><div><h2>Scan Here</h2><p>One scan = one box</p></div></div>
+      <form id="scanForm">
+        <label class="scan-label" for="manualInput">CN ID / Box Barcode</label>
+        <input id="manualInput" class="scan-input" type="text" autocomplete="off" autocapitalize="characters" placeholder="Scan barcode here…">
+        <div class="scan-actions"><button type="submit" class="primary-btn"><i class="fa-solid fa-check"></i> Submit Scan</button><button type="button" id="clearScanInput" class="secondary-btn">Clear</button></div>
+      </form>
+      <div id="alertBox" class="alert-box hidden"></div>
+    </div>
+    <div class="panel status-panel">
+      <div class="section-title"><div><h2>CN-wise Overview</h2></div></div>
+      <div id="docketCardsContainerVisible" class="status-table-wrap">
+        <div class="empty-state text-slate-400 text-xs p-4 text-center">CSV upload karne par status yahan dikhega.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel logs-panel">
+    <div class="section-title"><div><h2><i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;margin-right:6px"></i>Recent Scan Activity</h2></div></div>
+    <div class="log-table-wrap"><table class="log-table"><thead><tr><th>Time</th><th>CN ID</th><th>Vendor</th><th>Box No.</th><th>Status</th></tr></thead><tbody id="scanLogTableBody"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBOWKaefSM270yIHR0CD20PwYuovEZF-GI",
+        authDomain: "docketscanner.firebaseapp.com",
+        projectId: "docketscanner",
+        storageBucket: "docketscanner.firebasestorage.app",
+        messagingSenderId: "867116333853",
+        appId: "1:867116333853:web:e2e068020da5180af87ff4",
+        measurementId: "G-M2SWG1QY6R"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let CURRENT_USER = 'Operator', IS_ADMIN = false, pending = {};
+    const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function splitCsv(l){let o=[],c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++;}else q=!q;}else if(ch===','&&!q){o.push(c.trim());c='';}else c+=ch;}o.push(c.trim());return o;}
+    function downloadCsv(){
+        if(!activeBatchId) return showAlert('⚠️ Koi file select nahi hai.','bg-amber-50 text-amber-700');
+        const q = v => '"'+String(v).replace(/"/g,'""')+'"';
+        const rows = [['Con. Id.','Vendor','Total Boxes','Scanned','Remaining'].map(q).join(',')];
+        Object.keys(MASTER_DATA).forEach(id => { const d=MASTER_DATA[id], e=Number(d.allowedBoxes)||0, s=Math.min(scannedData[id]||0,e); rows.push([id,d.vendor,e,s,e-s].map(q).join(',')); });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+        a.download = 'scanned_'+(activeBatch?.fileName||'batch'); a.click(); URL.revokeObjectURL(a.href);
+    }
+    let MASTER_DATA = {};
+    let scannedData = {};
+    let allBatches = [];
+    let activeBatchId = null;
+    let activeBatch = null;
+    let unsubscribeDockets = null;
+    let unsubscribeLogs = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        renderDashboard();
+        firebase.auth().onAuthStateChanged(async u => {
+            if (!u) return location.replace('login.html');
+            const s = await db.collection('users').doc(u.uid).get();
+            if (!s.exists || !s.data().active) { await firebase.auth().signOut(); return location.replace('login.html?err=noaccess'); }
+            CURRENT_USER = s.data().name || u.email; IS_ADMIN = s.data().role === 'admin';
+            if (!IS_ADMIN) document.getElementById('deleteBatchBtn').style.display = 'none';
+            listenToLiveDatabase();
+        });
+        
+        document.getElementById('csvFileInput').addEventListener('change', handleFileUpload);
+        document.getElementById('batchHistorySelect').addEventListener('change', (e) => {
+            if (e.target.value) activateBatch(e.target.value);
+        });
+        document.getElementById('deleteBatchBtn').addEventListener('click', deleteActiveBatch);
+        document.getElementById('downloadScannedCsv').addEventListener('click', downloadCsv);
+
+        const scanInput = document.getElementById('manualInput');
+        document.getElementById('scanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const v = scanInput.value.trim(); scanInput.value = ''; if (v) await processScan(v); scanInput.focus();
+        });
+        document.getElementById('clearScanInput').addEventListener('click', () => {
+            scanInput.value = ''; scanInput.focus();
+        });
+    });
+
+    function listenToLiveDatabase() {
+        db.collection('recall_segregation_batches_v1').onSnapshot((snapshot) => {
+            allBatches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            allBatches.sort((a, b) => (b.uploadedAt?.seconds || 0) - (a.uploadedAt?.seconds || 0));
+            renderBatchSelector();
+
+            if (!activeBatchId && allBatches.length) {
+                activateBatch(allBatches[0].id);
+            } else if (allBatches.length === 0) {
+                activeBatchId = null;
+                MASTER_DATA = {};
+                scannedData = {};
+                document.getElementById('activeBatchName').textContent = 'No file uploaded yet';
+                document.getElementById('activeBatchMeta').textContent = 'Upload a CSV to view status.';
+                renderDashboard();
+            }
+        });
+    }
+
+    function renderBatchSelector() {
+        const select = document.getElementById('batchHistorySelect');
+        if(!select) return;
+        select.innerHTML = '';
+        if (!allBatches.length) {
+            select.innerHTML = '<option value="">No saved files</option>';
+            return;
+        }
+        allBatches.forEach(batch => {
+            const option = document.createElement('option');
+            option.value = batch.id;
+            const dateStr = batch.uploadedAt?.toDate ? batch.uploadedAt.toDate().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : 'Recent';
+            option.textContent = `${batch.fileName || 'Uploaded CSV'} (${dateStr})`;
+            if (batch.id === activeBatchId) option.selected = true;
+            select.appendChild(option);
+        });
+    }
+
+    function activateBatch(batchId) {
+        const batch = allBatches.find(item => item.id === batchId);
+        if (!batch) return;
+        activeBatchId = batchId;
+        activeBatch = batch;
+
+        document.getElementById('activeBatchName').textContent = batch.fileName || 'Uploaded CSV';
+        const dateStr = batch.uploadedAt?.toDate ? batch.uploadedAt.toDate().toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'medium' }) : 'Recent';
+        document.getElementById('activeBatchMeta').textContent = `${batch.totalDockets || 0} Dockets • Uploaded: ${dateStr}`;
+
+        if (unsubscribeDockets) unsubscribeDockets();
+        if (unsubscribeLogs) unsubscribeLogs();
+
+        MASTER_DATA = {};
+        scannedData = {};
+
+        unsubscribeDockets = db.collection('recall_segregation_batches_v1').doc(batchId).collection('dockets').onSnapshot((snapshot) => {
+            MASTER_DATA = {};
+            snapshot.forEach(item => { MASTER_DATA[item.id] = item.data(); });
+            renderDashboard();
+        });
+
+        unsubscribeLogs = db.collection('recall_segregation_scan_logs_v1').where('batchId', '==', batchId).onSnapshot((snapshot) => {
+            scannedData = {}; const logs = [];
+            snapshot.forEach(item => { const d = item.data(); logs.push(d); scannedData[d.docketId] = (scannedData[d.docketId] || 0) + 1; });
+            logs.sort((a, b) => (b.createdAt?.seconds ?? 9e9) - (a.createdAt?.seconds ?? 9e9));
+            document.getElementById('scanLogTableBody').innerHTML = logs.slice(0, 20).map(l => `<tr><td>${esc(l.timestamp)}</td><td><b>${esc(l.docketId)}</b></td><td>${esc(l.vendor)}</td><td>${esc(l.boxNumber)}</td><td>Saved</td></tr>`).join('');
+            renderDashboard();
+        });
+    }
+
+    function normalizeVendor(val) {
+        if (!val) return 'Hold';
+        const raw = String(val).toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (raw.includes('safex')) return 'Safexpress';
+        if (raw.includes('xpressb')) return 'XpressBees';
+        if (raw.includes('delhivery')) return 'Delhivery';
+        if (raw.includes('shadow')) return 'Shadowfax';
+        return 'Hold';
+    }
+
+    async function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const text = e.target.result;
+                const lines = text.split(/\r\n|\n/);
+                if (lines.length < 2) throw new Error('CSV File Khali hai.');
+
+                const headers = splitCsv(lines[0]).map(h => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ''));
+                
+                let cnIdx = headers.findIndex(h => h.includes('conid') || h.includes('cnid') || h.includes('docket'));
+                let boxIdx = headers.findIndex(h => h.includes('boxcount') || h.includes('boxes') || h.includes('qty'));
+                let vendorIdx = headers.findIndex(h => h.includes('vendor') || h.includes('courier'));
+
+                if (cnIdx === -1) cnIdx = 0;
+                if (boxIdx === -1) boxIdx = 2;
+                if (vendorIdx === -1) vendorIdx = 3;
+
+                const rows = [];
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    const cols = splitCsv(lines[i]);
+                    const docketId = cols[cnIdx]?.toUpperCase();
+                    const boxes = parseInt(cols[boxIdx], 10);
+                    const rawVendor = cols[vendorIdx];
+
+                    if (docketId && !isNaN(boxes)) {
+                        rows.push({
+                            docketId: docketId,
+                            allowedBoxes: boxes,
+                            vendor: normalizeVendor(rawVendor)
+                        });
+                    }
+                }
+
+                if (rows.length === 0) throw new Error('Valid Data nahi mila.');
+
+                const batchRef = await db.collection('recall_segregation_batches_v1').add({
+                    fileName: file.name,
+                    totalDockets: rows.length,
+                    uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                for (let i = 0; i < rows.length; i += 400) {
+                    const wb = db.batch();
+                    rows.slice(i, i + 400).forEach(row => wb.set(db.collection('recall_segregation_batches_v1').doc(batchRef.id).collection('dockets').doc(row.docketId), { docketId: row.docketId, vendor: row.vendor, allowedBoxes: row.allowedBoxes }));
+                    await wb.commit();
+                }
+
+                activateBatch(batchRef.id);
+                showAlert(`✅ File "${file.name}" upload ho gayi!`, 'bg-emerald-50 text-emerald-800');
+            } catch (err) {
+                showAlert(`❌ Upload Error: ${err.message}`, 'bg-red-50 text-red-700');
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    async function deleteActiveBatch() {
+        if (!activeBatchId) {
+            showAlert('⚠️ Koi file select nahi hai.', 'bg-amber-50 text-amber-700');
+            return;
+        }
+        if (!confirm(`Kya aap "${activeBatch?.fileName}" delete karna chahte hain?`)) return;
+
+        try {
+            const batchId = activeBatchId;
+            const refs = (await db.collection('recall_segregation_batches_v1').doc(batchId).collection('dockets').get()).docs.map(d => d.ref)
+                .concat((await db.collection('recall_segregation_scan_logs_v1').where('batchId', '==', batchId).get()).docs.map(d => d.ref));
+            for (let i = 0; i < refs.length; i += 400) { const wb = db.batch(); refs.slice(i, i + 400).forEach(x => wb.delete(x)); await wb.commit(); }
+            await db.collection('recall_segregation_batches_v1').doc(batchId).delete();
+
+            activeBatchId = null;
+            showAlert('🗑️ File successfully delete ho gayi.', 'bg-emerald-50 text-emerald-800');
+        } catch (err) {
+            showAlert(`❌ Delete Error: ${err.message}`, 'bg-red-50 text-red-700');
+        }
+    }
+
+    async function processScan(docketId) {
+        docketId = docketId.toUpperCase().trim();
+        if (!activeBatchId) {
+            showAlert('⚠️ Pehle file Select/Upload karein.', 'bg-amber-50 text-amber-700');
+            return;
+        }
+        const record = MASTER_DATA[docketId];
+        if (!record) {
+            showAlert(`❌ CN ID ${docketId} selected CSV file me nahi mila.`, 'bg-red-50 text-red-700');
+            return;
+        }
+        const allowed = Number(record.allowedBoxes) || 0;
+        const currentScanned = (scannedData[docketId] || 0) + (pending[docketId] || 0);
+        if (currentScanned >= allowed) {
+            showAlert(`⚠️ ${docketId} ke sabhi ${allowed} boxes pehle hi scan ho chuke hain!`, 'bg-amber-50 text-amber-700');
+            return;
+        }
+
+        pending[docketId] = (pending[docketId] || 0) + 1;
+        try { await db.collection('recall_segregation_scan_logs_v1').add({
+            timestamp: new Date().toLocaleString(),
+            docketId: docketId,
+            vendor: record.vendor,
+            boxNumber: `Box ${currentScanned + 1} of ${allowed}`,
+            scannedBy: CURRENT_USER,
+            batchId: activeBatchId,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showAlert(`✅ ${record.vendor} • ${docketId} Scanned! (${currentScanned + 1}/${allowed})`, 'bg-emerald-50 text-emerald-800');
+        } catch (e) { showAlert('❌ Save error: ' + e.message, 'bg-red-50 text-red-700'); } finally { pending[docketId]--; }
+    }
+
+    function renderDashboard() {
+        const summary = document.getElementById('vendorSummaryContainer');
+        if(!summary) return;
+        summary.innerHTML = '';
+        const vendors = ['Safexpress', 'XpressBees', 'Delhivery', 'Shadowfax', 'Hold'];
+        const counts = Object.fromEntries(vendors.map(v => [v, { dockets: 0, expected: 0, scanned: 0 }]));
+        const vendorDocketList = Object.fromEntries(vendors.map(v => [v, []]));
+
+        let totalExpected = 0, totalScanned = 0;
+
+        Object.keys(MASTER_DATA).forEach(id => {
+            const row = MASTER_DATA[id];
+            const vendor = vendors.includes(row.vendor) ? row.vendor : 'Hold';
+            const exp = Number(row.allowedBoxes) || 0;
+            const scan = Math.min(scannedData[id] || 0, exp);
+
+            counts[vendor].dockets++;
+            counts[vendor].expected += exp;
+            counts[vendor].scanned += scan;
+            totalExpected += exp;
+            totalScanned += scan;
+
+            vendorDocketList[vendor].push({
+                id: id, exp: exp, scanned: scan, isDone: scan >= exp
+            });
+        });
+
+        const styles = {
+            Safexpress: { color:'#b91c1c', pale:'#fef2f2', border:'#fecaca', icon:'fa-truck-fast' },
+            XpressBees: { color:'#c2410c', pale:'#fff7ed', border:'#fed7aa', icon:'fa-box' },
+            Delhivery: { color:'#1d4ed8', pale:'#eff6ff', border:'#bfdbfe', icon:'fa-truck' },
+            Shadowfax: { color:'#7e22ce', pale:'#faf5ff', border:'#e9d5ff', icon:'fa-motorcycle' },
+            Hold: { color:'#475569', pale:'#f8fafc', border:'#cbd5e1', icon:'fa-pause-circle' }
+        };
+
+        vendors.forEach(vendor => {
+            const c = counts[vendor], s = styles[vendor];
+            const pct = c.expected ? Math.round((c.scanned / c.expected) * 100) : 0;
+
+            const cnRowsHtml = vendorDocketList[vendor].map(item => {
+                const statusClass = item.isDone ? 'done' : (item.scanned > 0 ? 'progress' : 'pending');
+                const statusText = item.isDone ? 'Completed' : `${item.exp - item.scanned} Left`;
+                return `
+                    <div class="cn-row">
+                        <div class="cn-main">
+                            <span class="cn-id">${esc(item.id)}</span>
+                            <span class="cn-status ${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="cn-sub">
+                            <span>Scanned Boxes</span>
+                            <b>${item.scanned} / ${item.exp}</b>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            summary.innerHTML += `
+            <section class="vendor-panel" style="--vendor:${s.color};--vendor-pale:${s.pale};--vendor-border:${s.border}">
+                <div class="vendor-head">
+                    <div class="vendor-icon"><i class="fa-solid ${s.icon}"></i></div>
+                    <div class="vendor-title"><strong>${vendor}</strong><small>${c.dockets} CN IDs</small></div>
+                    <span class="vendor-percent">${pct}%</span>
+                </div>
+                <div class="vendor-metrics">
+                    <div><small>Total Box</small><b>${c.expected}</b></div>
+                    <div><small>Scanned Box</small><b>${c.scanned}</b></div>
+                    <div><small>Expected Box</small><b>${Math.max(0, c.expected - c.scanned)}</b></div>
+                </div>
+                <div class="vendor-track"><i style="width:${pct}%"></i></div>
+                <div class="vendor-list">
+                    ${cnRowsHtml || '<div class="empty-vendor">No CN IDs in this file</div>'}
+                </div>
+            </section>`;
+        });
+
+        const ov = Object.keys(MASTER_DATA).map(id => { const d = MASTER_DATA[id], e = Number(d.allowedBoxes) || 0, s = Math.min(scannedData[id] || 0, e); return `<tr><td class="cn-id">${esc(id)}</td><td>${esc(d.vendor)}</td><td>${s} / ${e}</td><td><span class="cn-status ${s >= e ? 'done' : s > 0 ? 'progress' : 'pending'}">${s >= e ? 'Completed' : (e - s) + ' Left'}</span></td></tr>`; }).join('');
+        document.getElementById('docketCardsContainerVisible').innerHTML = ov ? `<table class="log-table"><thead><tr><th>CN ID</th><th>Vendor</th><th>Scanned</th><th>Status</th></tr></thead><tbody>${ov}</tbody></table>` : '<div class="text-slate-400 text-xs p-4 text-center">CSV upload karne par status yahan dikhega.</div>';
+        document.getElementById('metricTotalDockets').innerText = Object.keys(MASTER_DATA).length;
+        document.getElementById('metricExpectedBoxes').innerText = totalExpected;
+        document.getElementById('metricScannedBoxes').innerText = totalScanned;
+    }
+
+    function showAlert(msg, colorClasses) {
+        const alertBox = document.getElementById('alertBox');
+        if(!alertBox) return;
+        alertBox.className = `alert-box font-semibold ${colorClasses}`;
+        alertBox.innerText = msg;
+        alertBox.classList.remove('hidden');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /ORIGINALS/
+Sitemap: /sitemap.xml

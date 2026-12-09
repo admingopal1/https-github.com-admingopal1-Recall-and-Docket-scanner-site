@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Docket Scanner Cloud App</title>
+  <meta name="description" content="Sign in to Docket Scanner Cloud App to manage barcode docket scanning, recall segregation, and real-time RO dispatch reports.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sign In — Docket Scanner Cloud App">
+  <meta property="og:description" content="Secure warehouse operations console for docket scanning, recall segregation, and dispatch reporting.">
+  <meta property="og:site_name" content="Docket Scanner Cloud App">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Sign In — Docket Scanner Cloud App">
+  <meta name="twitter:description" content="Secure warehouse operations console for docket scanning, recall segregation, and dispatch reporting.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      background: var(--bg);
+    }
+    .auth-aside {
+      background: var(--sidebar-bg);
+      color: #ffffff;
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--sidebar-border);
+    }
+    .auth-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .auth-copy { max-width: 44ch; }
+    .auth-copy h1 {
+      font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+    .auth-copy p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #94a3b8;
+    }
+    .auth-features {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-top: 1px solid var(--sidebar-border);
+      padding-top: 24px;
+    }
+    .auth-feature-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .auth-feature-item strong { font-size: 14px; font-weight: 600; color: #f8fafc; }
+    .auth-feature-item span { font-size: 13px; color: #94a3b8; }
+    .auth-foot { font-size: 12.5px; color: #64748b; }
+
+    .auth-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .auth-card-head h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .auth-card-head p { font-size: 13.5px; color: var(--text-muted); }
+    .auth-mobile-brand { display: none; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .method-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .method-switch .seg-btn { width: 100%; text-align: center; padding: 8px 12px; }
+
+    .auth-form { display: flex; flex-direction: column; gap: 14px; }
+    .pw-wrap { position: relative; }
+    .pw-wrap .input { padding-right: 42px; }
+    .pw-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .pw-toggle:hover { color: var(--text); background: var(--surface-subtle); }
+
+    .phone-row { display: flex; gap: 8px; }
+    .phone-prefix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .otp-input { text-align: center; letter-spacing: 0.25em; font-weight: 700; }
+
+    .auth-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      padding-top: 4px;
+    }
+    .text-link {
+      border: 0;
+      background: transparent;
+      padding: 4px 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .text-link:hover { text-decoration: underline; }
+    .text-link-muted { color: var(--text-muted); font-weight: 500; }
+    .text-link-muted:hover { color: var(--text); }
+    .text-link-warn { color: var(--warning); width: 100%; text-align: center; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    @media (max-width: 900px) {
+      .auth-page { grid-template-columns: 1fr; }
+      .auth-aside { display: none; }
+      .auth-mobile-brand { display: inline-flex; }
+      .auth-card { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <aside class="auth-aside" aria-label="Platform overview">
+      <div class="auth-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+        <span>DocketScanner</span>
+      </div>
+
+      <div class="auth-copy">
+        <h1>Warehouse docket scanning, recall segregation, and dispatch visibility.</h1>
+        <p>Track incoming courier batches, verify box counts in real time with camera or handheld scanners, and monitor RO &amp; Recall dispatch progress from one unified workspace.</p>
+        <div class="auth-features">
+          <div class="auth-feature-item">
+            <strong>Real-Time Cloud Sync</strong>
+            <span>Every box scan updates team progress across devices immediately via Firebase Firestore.</span>
+          </div>
+          <div class="auth-feature-item">
+            <strong>Vendor-Wise Recall Segregation</strong>
+            <span>Upload recall manifests, scan boxes per CN ID, and export verified CSV reports.</span>
+          </div>
+          <div class="auth-feature-item">
+            <strong>Role-Based Operator Access</strong>
+            <span>Admin approval workflow with email verification and mobile OTP sign-in support.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-foot">Designed and Developed by Gopal</div>
+    </aside>
+
+    <main class="auth-main">
+      <section class="auth-card" aria-labelledby="authHeading">
+        <div class="auth-mobile-brand">
+          <span class="brand-logo" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+          <span>DocketScanner</span>
+        </div>
+
+        <div class="auth-card-head">
+          <h2 id="authHeading">Sign in</h2>
+          <p id="sub">Sign in to continue to your workspace</p>
+        </div>
+
+        <div class="segmented method-switch" role="tablist" aria-label="Sign-in method">
+          <button type="button" id="tEmail" role="tab" aria-selected="true" class="seg-btn active">Email</button>
+          <button type="button" id="tPhone" role="tab" aria-selected="false" class="seg-btn">Mobile OTP</button>
+        </div>
+
+        <div id="msg" class="alert hidden" role="status" aria-live="polite"></div>
+
+        <div id="nameWrap" class="hidden">
+          <label class="field-label" for="name">Full name</label>
+          <input id="name" type="text" autocomplete="name" placeholder="Enter your full name" class="input">
+        </div>
+
+        <form id="fEmail" class="auth-form">
+          <div>
+            <label class="field-label" for="email">Email address</label>
+            <input id="email" type="email" required autocomplete="username" placeholder="name@company.com" class="input">
+          </div>
+          <div>
+            <label class="field-label" for="pw">Password</label>
+            <div class="pw-wrap">
+              <input id="pw" type="password" required minlength="6" autocomplete="current-password" placeholder="Minimum 6 characters" class="input">
+              <button type="button" id="eye" class="pw-toggle" aria-label="Show password">
+                <svg id="eyeIcon" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button id="go" type="submit" class="btn btn-primary" style="width:100%;min-height:42px;">Sign In</button>
+        </form>
+
+        <div id="fPhone" class="auth-form hidden">
+          <div id="phStep1" class="auth-form">
+            <div>
+              <label class="field-label" for="phone">Mobile number</label>
+              <div class="phone-row">
+                <span class="phone-prefix">+91</span>
+                <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" class="input">
+              </div>
+            </div>
+            <button id="sendOtp" type="button" class="btn btn-primary" style="width:100%;min-height:42px;">Send OTP</button>
+          </div>
+          <div id="phStep2" class="auth-form hidden">
+            <div>
+              <label class="field-label" for="otp">6-digit verification code</label>
+              <input id="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" class="input mono otp-input">
+            </div>
+            <button id="verifyOtp" type="button" class="btn btn-primary" style="width:100%;min-height:42px;">Verify &amp; Continue</button>
+            <button id="resend" type="button" class="text-link" style="text-align:center;">Change number or resend code</button>
+          </div>
+        </div>
+
+        <div id="recaptcha"></div>
+
+        <div class="auth-links">
+          <button type="button" id="mode" class="text-link">New user? Sign up</button>
+          <button type="button" id="forgot" class="text-link text-link-muted">Forgot password?</button>
+        </div>
+
+        <button type="button" id="first" class="text-link text-link-warn hidden">First-time setup (create admin)</button>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      auth,
+      onAuthStateChanged,
+      login,
+      resetPw,
+      createAccount,
+      signupEmail,
+      makeVerifier,
+      sendOtp,
+      bootstrapDone,
+      navigateTo,
+    } from "./auth.js";
+
+    const $ = (id) => document.getElementById(id);
+    const qs = new URLSearchParams(location.search);
+    let method = "email";
+    let mode = "in";
+    let verifier = null;
+    let confirmation = null;
+    let busy = false;
+
+    const say = (t, ok = false) => {
+      const el = $("msg");
+      el.className = "alert " + (ok ? "alert-success" : "alert-danger");
+      el.textContent = t;
+    };
+
+    const clearMsg = () => {
+      $("msg").className = "alert hidden";
+      $("msg").textContent = "";
+    };
+
+    const errText = (c) =>
+      ({
+        "auth/invalid-credential": "Incorrect email or password.",
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/too-many-requests": "Too many attempts. Please try again later.",
+        "auth/network-request-failed": "Network error. Check your internet connection.",
+        "auth/email-already-in-use": "An account with this email already exists. Sign in instead.",
+        "auth/operation-not-allowed": "Enable this sign-in method in Firebase Authentication.",
+        "auth/invalid-phone-number": "Please enter a valid 10-digit mobile number.",
+        "auth/invalid-verification-code": "Incorrect OTP code.",
+        "auth/code-expired": "OTP expired. Request a new code.",
+        "auth/captcha-check-failed": "reCAPTCHA verification failed. Check authorized domains.",
+        "auth/billing-not-enabled": "SMS OTP requires Firebase Blaze plan or a configured test number.",
+        "auth/quota-exceeded": "SMS quota reached. Try again later.",
+      })[c] || "Authentication error: " + c;
+
+    const info = {
+      noaccess: "No active workspace access. Contact your administrator.",
+      pending: "Account created and awaiting administrator approval.",
+      verify: "Please verify your email via the link we sent, then sign in.",
+    };
+
+    if (qs.get("err")) {
+      say(info[qs.get("err")] || "Access denied.", qs.get("err") === "pending");
+    }
+
+    onAuthStateChanged(auth, (u) => {
+      if (u && !busy && !qs.get("err")) navigateTo("index.html", true);
+    });
+
+    bootstrapDone()
+      .then((d) => {
+        if (!d) $("first").classList.remove("hidden");
+      })
+      .catch(() => {});
+
+    function ui() {
+      const up = mode === "up";
+      const ad = mode === "admin";
+      $("tEmail").classList.toggle("active", method === "email");
+      $("tEmail").setAttribute("aria-selected", String(method === "email"));
+      $("tPhone").classList.toggle("active", method === "phone");
+      $("tPhone").setAttribute("aria-selected", String(method === "phone"));
+
+      $("fEmail").classList.toggle("hidden", method !== "email");
+      $("fPhone").classList.toggle("hidden", method !== "phone");
+      $("nameWrap").classList.toggle("hidden", !up);
+
+      $("authHeading").textContent = ad ? "Create admin account" : up ? "Create account" : "Sign in";
+      $("go").textContent = ad ? "Create Admin Account" : up ? "Create Account" : "Sign In";
+      $("sub").textContent = ad
+        ? "Set up the primary administrator account"
+        : up
+          ? "Register as an operator (requires admin approval)"
+          : "Sign in to continue to your workspace";
+      $("mode").textContent = up ? "Already have an account? Sign in" : "New user? Sign up";
+      $("forgot").classList.toggle("hidden", method !== "email" || up || ad);
+      $("pw").autocomplete = up || ad ? "new-password" : "current-password";
+    }
+
+    $("tEmail").onclick = () => {
+      method = "email";
+      ui();
+    };
+    $("tPhone").onclick = () => {
+      method = "phone";
+      if (mode === "admin") mode = "in";
+      ui();
+    };
+    $("mode").onclick = () => {
+      mode = mode === "up" ? "in" : "up";
+      clearMsg();
+      ui();
+    };
+    $("first").onclick = () => {
+      mode = mode === "admin" ? "in" : "admin";
+      method = "email";
+      ui();
+      $("first").textContent = mode === "admin" ? "Back to sign in" : "First-time setup (create admin)";
+      $("mode").classList.toggle("hidden", mode === "admin");
+      if (mode === "admin") {
+        say("Enter an email and password (min 6 characters) to create the first admin account.", true);
+        $("email").focus();
+      } else {
+        clearMsg();
+      }
+    };
+
+    $("eye").onclick = () => {
+      const showing = $("pw").type === "text";
+      $("pw").type = showing ? "password" : "text";
+      $("eye").setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    };
+
+    $("forgot").onclick = async () => {
+      const em = $("email").value.trim();
+      if (!em) return say("Enter your email address first.");
+      try {
+        await resetPw(em);
+        say("Password reset link sent to " + em + ".", true);
+      } catch (e) {
+        say(errText(e.code));
+      }
+    };
+
+    $("fEmail").onsubmit = async (e) => {
+      e.preventDefault();
+      $("go").disabled = true;
+      const em = $("email").value.trim();
+      const pw = $("pw").value;
+      try {
+        if (mode === "up") {
+          busy = true;
+          if ($("name").value.trim()) localStorage.setItem("signupName", $("name").value.trim());
+          await signupEmail(em, pw);
+          busy = false;
+          mode = "in";
+          ui();
+          say("Verification email sent to " + em + ". Verify your inbox, then sign in once approved by an admin.", true);
+        } else {
+          busy = true;
+          await (mode === "admin" ? createAccount(em, pw) : login(em, pw));
+          navigateTo("index.html", true);
+        }
+      } catch (err) {
+        busy = false;
+        say(errText(err.code));
+      } finally {
+        $("go").disabled = false;
+      }
+    };
+
+    const phoneNum = () => {
+      const d = $("phone").value.replace(/\D/g, "");
+      return d.length === 10 ? "+91" + d : "+" + d;
+    };
+    const step = (n) => {
+      $("phStep1").classList.toggle("hidden", n !== 1);
+      $("phStep2").classList.toggle("hidden", n !== 2);
+    };
+
+    $("sendOtp").onclick = async () => {
+      const raw = $("phone").value.replace(/\D/g, "");
+      if (raw.length < 10) return say("Please enter a valid 10-digit mobile number.");
+      $("sendOtp").disabled = true;
+      try {
+        verifier = verifier || makeVerifier();
+        confirmation = await sendOtp(phoneNum(), verifier);
+        step(2);
+        $("otp").focus();
+        say("OTP sent to " + phoneNum(), true);
+      } catch (e) {
+        say(errText(e.code));
+        try { verifier && verifier.clear(); } catch {}
+        verifier = null;
+      } finally {
+        $("sendOtp").disabled = false;
+      }
+    };
+
+    $("resend").onclick = () => {
+      step(1);
+      $("otp").value = "";
+      $("phone").focus();
+    };
+
+    $("verifyOtp").onclick = async () => {
+      const code = $("otp").value.trim();
+      if (code.length < 6) return say("Enter the 6-digit OTP code.");
+      $("verifyOtp").disabled = true;
+      try {
+        if (mode === "up" && $("name").value.trim()) {
+          localStorage.setItem("signupName", $("name").value.trim());
+        }
+        busy = true;
+        await confirmation.confirm(code);
+        navigateTo("index.html", true);
+      } catch (e) {
+        busy = false;
+        say(errText(e.code));
+      } finally {
+        $("verifyOtp").disabled = false;
+      }
+    };
+
+    ui();
+  </script>
+</body>
+</html>
