@@ -19,17 +19,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
   <style>
-    .qr-type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; }
-    .qr-type-btn {
-      display: flex; align-items: center; justify-content: center; gap: 5px;
-      height: 35px; padding: 0 9px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text-secondary); font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap;
-      transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
-    }
-    .qr-type-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-hover); }
-    .qr-type-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    /* Page-specific QR & Barcode Studio refinements */
     .logo-preview-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .logo-thumb { width: 38px; height: 38px; border-radius: 7px; border: 1px solid var(--border); object-fit: contain; background: #fff; padding: 3px; }
     .payload-box {
@@ -41,90 +31,168 @@
     .bulk-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .scanner-video-wrap { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0f172a; min-height: 240px; display: grid; place-items: center; }
     .scanner-video-wrap video { width: 100%; max-height: 340px; object-fit: cover; display: block; }
-    .verify-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-hover); }
+    .verify-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; margin-top: 10px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-hover); }
     .verify-line.ok { border-color: var(--success-border); background: var(--success-bg); color: var(--success); }
     .verify-line.warn { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); }
     .label-template-preview { border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: #ffffff; width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .label-template-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
     .label-template-foot { width: 100%; display: flex; justify-content: space-between; font-size: 11.5px; color: #475569; font-family: var(--font-mono); border-top: 1px solid #e2e8f0; padding-top: 5px; }
+
+    /* Shared Create vs Design & Print progressive visibility (zero duplicated IDs) */
+    [data-studio-view="create"] .only-in-design { display: none !important; }
+    [data-studio-view="design"] .only-in-create { display: none !important; }
+    .qr-search-results { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
-  <div class="tool-page">
+  <!-- Unified 3-Zone Suite Top Bar (hidden automatically when embedded inside Dashboard iframe) -->
+  <header class="suite-topbar standalone-only" role="banner">
+    <div class="suite-topbar-inner">
+      <a href="index.html" class="suite-brand">
+        <span class="suite-brand-mark" aria-hidden="true">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7h-6"/></svg>
+        </span>
+        <span>DocketScanner Studio</span>
+      </a>
+      <nav class="suite-nav" aria-label="Productivity suite">
+        <a href="index.html" class="suite-nav-link">Dashboard</a>
+        <a href="qr-tools.html" class="suite-nav-link active" aria-current="page">QR Studio</a>
+        <a href="pdf-tools.html" class="suite-nav-link">PDF Tools</a>
+        <a href="file-converter.html" class="suite-nav-link">File Converter</a>
+      </nav>
+      <div class="suite-topbar-action">
+        <button id="topSavePresetBtn" type="button" class="btn btn-primary btn-sm">Save Preset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tool-page" id="qrWorkspaceRoot" data-studio-view="create">
+    <nav class="suite-breadcrumb" aria-label="Breadcrumb">
+      <a href="index.html" class="standalone-only">Workspace</a>
+      <span class="suite-breadcrumb-sep standalone-only" aria-hidden="true">/</span>
+      <span>QR &amp; Barcode Studio</span>
+      <span class="suite-breadcrumb-sep" aria-hidden="true">/</span>
+      <span id="qrBreadcrumbCur" class="suite-breadcrumb-cur">Create</span>
+    </nav>
+
     <header class="tool-header">
       <div class="tool-header-copy">
         <h1 class="tool-title">QR Code &amp; Barcode Studio</h1>
-        <p class="tool-subtitle">14 QR standards with gradients, CTA frames, live scannability verification, 11 barcode formats with label templates, CSV/XLSX bulk sheets, and built-in camera/image scanning.</p>
+        <p class="tool-subtitle">Generate verified QR codes across 14 standards, build compliant 1D barcodes and shipping labels, run CSV/XLSX bulk print sheets, or scan codes locally in your browser.</p>
         <div class="tool-meta-line">
           <span>100% browser-side processing</span>
           <span aria-hidden="true">·</span>
           <span>Live jsQR scannability verification</span>
           <span aria-hidden="true">·</span>
-          <span>PNG, SVG, PDF &amp; ZIP exports</span>
+          <span>PNG, SVG, Print PDF &amp; ZIP exports</span>
         </div>
       </div>
       <div class="tool-header-actions">
-        <a href="index.html" class="btn standalone-only">
-          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          <span>Back to Main</span>
-        </a>
         <button id="saveCampaignBtn" type="button" class="btn btn-sm">Save Preset</button>
-        <button id="resetActiveTabBtn" type="button" class="btn btn-sm">Reset Tab</button>
+        <button id="resetActiveTabBtn" type="button" class="btn btn-sm">Reset Section</button>
       </div>
     </header>
 
-    <!-- Primary Tabs -->
-    <nav class="tool-tabs" role="tablist" aria-label="Studio modes">
-      <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-tab="qrTab">QR Code Studio (14 Types)</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="barcodeTab">Barcode &amp; Label Studio</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="bulkTab">Bulk Generator &amp; Print Sheets</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="scanTab">QR &amp; Barcode Scanner</button>
-    </nav>
+    <!-- Prominent Search + 4 Primary Studio Sections + Recents/Favorites -->
+    <section class="suite-discovery-bar" aria-label="Studio search and navigation">
+      <div class="suite-search-row">
+        <div class="suite-search-box">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="qrGlobalSearch" type="search" class="suite-search-input" placeholder="Search QR types, barcode formats, bulk labels, or scanner (e.g. Wi-Fi, UPI, EAN-13, Bulk, Camera)..." aria-label="Search QR and Barcode tools">
+          <span class="suite-search-kbd" aria-hidden="true">/</span>
+        </div>
+      </div>
+      <div id="qrSearchMatches" class="qr-search-results hidden" aria-live="polite"></div>
+
+      <div class="suite-quick-row">
+        <nav class="tool-tabs" style="border-bottom:0;" role="tablist" aria-label="Studio sections">
+          <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-section="create">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h7v7h-7z"/></svg>
+            <span>Create</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tool-tab" data-section="bulk">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+            <span>Bulk Create</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tool-tab" data-section="scan">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            <span>Scan</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tool-tab" data-section="design">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6Z"/></svg>
+            <span>Design &amp; Print</span>
+          </button>
+        </nav>
+
+        <div id="qrQuickStrip" class="suite-quick-links" aria-label="Favorite and recent QR types"></div>
+      </div>
+    </section>
 
     <div id="globalNotice" class="notice hidden" role="status" aria-live="polite"></div>
 
+    <!-- Shared Sub-Mode Switcher for Create & Design & Print (QR Code vs Barcode) -->
+    <div id="studioModeBar" class="action-row-spread">
+      <div class="segmented" id="studioKindSeg" role="tablist" aria-label="Generator type">
+        <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-kind="qrTab">QR Code Generator (14 Types)</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-kind="barcodeTab">Barcode Generator (11 Formats)</button>
+      </div>
+      <span id="studioViewHint" class="field-hint">Select a type, enter your details, and download immediately.</span>
+    </div>
+
     <!-- ================================================================
-         TAB 1: QR CODE STUDIO (14 TYPES + GRADIENTS + FRAMES + VERIFY)
+         WORKSPACE A: QR CODE STUDIO (Used by both Create & Design & Print)
          ================================================================ -->
     <section id="qrTab" class="tool-split" aria-label="QR Code Studio">
       <div class="stack" style="gap:16px;">
-        <div class="panel">
+        <!-- Shown in CREATE section -->
+        <div id="qrCreatePanel" class="panel only-in-create">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">1. QR Payload Type (14 Standards)</h2>
-              <p class="panel-sub">Select a format and fill in the structured fields below</p>
+              <h2 class="panel-title">1. Choose QR Code Type</h2>
+              <p class="panel-sub">Select a standard below — star favorites for quick access</p>
             </div>
+            <button type="button" class="btn btn-sm" data-jump-section="design">Customize Design &amp; Print →</button>
           </div>
 
-          <div id="qrTypeGrid" class="qr-type-grid" style="margin-bottom:16px;">
-            <button type="button" class="qr-type-btn active" data-qr-type="url">Website URL</button>
-            <button type="button" class="qr-type-btn" data-qr-type="text">Plain Text</button>
-            <button type="button" class="qr-type-btn" data-qr-type="wifi">Wi-Fi</button>
-            <button type="button" class="qr-type-btn" data-qr-type="vcard">Contact vCard</button>
-            <button type="button" class="qr-type-btn" data-qr-type="business">Business Card</button>
-            <button type="button" class="qr-type-btn" data-qr-type="event">Calendar Event</button>
-            <button type="button" class="qr-type-btn" data-qr-type="payment">Payment (UPI/SEPA)</button>
-            <button type="button" class="qr-type-btn" data-qr-type="whatsapp">WhatsApp</button>
-            <button type="button" class="qr-type-btn" data-qr-type="email">Email</button>
-            <button type="button" class="qr-type-btn" data-qr-type="phone">Phone</button>
-            <button type="button" class="qr-type-btn" data-qr-type="sms">SMS</button>
-            <button type="button" class="qr-type-btn" data-qr-type="location">Location</button>
-            <button type="button" class="qr-type-btn" data-qr-type="social">Social Link</button>
-            <button type="button" class="qr-type-btn" data-qr-type="app">App Download</button>
+          <div id="qrTypeGrid" class="qr-type-cards" style="margin-bottom:18px;">
+            <button type="button" class="qr-type-card qr-type-btn active" data-qr-type="url"><div class="qr-type-card-top"><span class="qr-type-card-title">Website URL</span><span class="tool-card-star" data-qr-fav="url" title="Favorite">☆</span></div><span class="qr-type-card-sub">Web pages &amp; landing links</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="text"><div class="qr-type-card-top"><span class="qr-type-card-title">Plain Text</span><span class="tool-card-star" data-qr-fav="text" title="Favorite">☆</span></div><span class="qr-type-card-sub">Notes, IDs &amp; manifest text</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="wifi"><div class="qr-type-card-top"><span class="qr-type-card-title">Wi-Fi Access</span><span class="tool-card-star" data-qr-fav="wifi" title="Favorite">☆</span></div><span class="qr-type-card-sub">WPA/WPA2/Open SSID login</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="vcard"><div class="qr-type-card-top"><span class="qr-type-card-title">Contact vCard</span><span class="tool-card-star" data-qr-fav="vcard" title="Favorite">☆</span></div><span class="qr-type-card-sub">Save personal contact card</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="business"><div class="qr-type-card-top"><span class="qr-type-card-title">Business Card</span><span class="tool-card-star" data-qr-fav="business" title="Favorite">☆</span></div><span class="qr-type-card-sub">Company, role &amp; work phones</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="event"><div class="qr-type-card-top"><span class="qr-type-card-title">Calendar Event</span><span class="tool-card-star" data-qr-fav="event" title="Favorite">☆</span></div><span class="qr-type-card-sub">iCalendar meeting invite</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="payment"><div class="qr-type-card-top"><span class="qr-type-card-title">Payment QR</span><span class="tool-card-star" data-qr-fav="payment" title="Favorite">☆</span></div><span class="qr-type-card-sub">India UPI &amp; SEPA EPC</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="whatsapp"><div class="qr-type-card-top"><span class="qr-type-card-title">WhatsApp</span><span class="tool-card-star" data-qr-fav="whatsapp" title="Favorite">☆</span></div><span class="qr-type-card-sub">Pre-filled chat message</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="email"><div class="qr-type-card-top"><span class="qr-type-card-title">Email</span><span class="tool-card-star" data-qr-fav="email" title="Favorite">☆</span></div><span class="qr-type-card-sub">Recipient, subject &amp; body</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="phone"><div class="qr-type-card-top"><span class="qr-type-card-title">Phone Call</span><span class="tool-card-star" data-qr-fav="phone" title="Favorite">☆</span></div><span class="qr-type-card-sub">One-tap dial link</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="sms"><div class="qr-type-card-top"><span class="qr-type-card-title">SMS Message</span><span class="tool-card-star" data-qr-fav="sms" title="Favorite">☆</span></div><span class="qr-type-card-sub">Number &amp; pre-filled text</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="location"><div class="qr-type-card-top"><span class="qr-type-card-title">Geo Location</span><span class="tool-card-star" data-qr-fav="location" title="Favorite">☆</span></div><span class="qr-type-card-sub">Latitude &amp; longitude pin</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="social"><div class="qr-type-card-top"><span class="qr-type-card-title">Social Profile</span><span class="tool-card-star" data-qr-fav="social" title="Favorite">☆</span></div><span class="qr-type-card-sub">Instagram, LinkedIn, X, YouTube</span></button>
+            <button type="button" class="qr-type-card qr-type-btn" data-qr-type="app"><div class="qr-type-card-top"><span class="qr-type-card-title">App Download</span><span class="tool-card-star" data-qr-fav="app" title="Favorite">☆</span></div><span class="qr-type-card-sub">Play Store &amp; App Store</span></button>
           </div>
 
-          <div id="qrFieldsContainer" class="form-grid"></div>
+          <div style="border-top:1px solid var(--border);padding-top:16px;">
+            <h3 class="panel-title" style="margin-bottom:10px;">2. Enter Content Details</h3>
+            <div id="qrFieldsContainer" class="form-grid"></div>
+          </div>
+
+          <div class="studio-section-hint" style="margin-top:16px;">
+            <span>Want custom brand colors, gradients, CTA frames, center logo, or higher print resolution?</span>
+            <button type="button" class="btn btn-sm" data-jump-section="design">Open Design &amp; Print Studio</button>
+          </div>
         </div>
 
-        <div class="panel">
+        <!-- Shown in DESIGN & PRINT section -->
+        <div id="qrDesignPanel" class="panel only-in-design">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">2. Visual Customization, Gradients, Frames &amp; Logo</h2>
-              <p class="panel-sub">Apply curated brand presets or fine-tune modules, gradients, CTA frames, and logos</p>
+              <h2 class="panel-title">QR Design, Brand Themes, Frames &amp; Print Settings</h2>
+              <p class="panel-sub">Apply curated themes or fine-tune modules, gradients, CTA frames, center logo, quiet zone, and print resolution</p>
             </div>
+            <button type="button" class="btn btn-sm" data-jump-section="create">← Edit QR Content</button>
           </div>
 
-          <div class="field" style="margin-bottom:14px;">
+          <div class="field" style="margin-bottom:16px;">
             <div class="field-label">Design Themes &amp; Brand Presets</div>
             <div id="qrPresetStrip" class="preset-strip"></div>
           </div>
@@ -244,26 +312,26 @@
           </div>
         </div>
 
-        <!-- Saved Local Presets + Honest Dynamic QR Architecture Note -->
-        <div class="panel panel-tight">
+        <!-- Saved Local Presets + Architecture Note (Design & Print) -->
+        <div class="panel panel-tight only-in-design">
           <div class="panel-header" style="margin-bottom:10px;">
             <div>
-              <h2 class="panel-title">Saved QR Configurations &amp; Dynamic QR Note</h2>
-              <p class="panel-sub">Reuse static QR campaigns locally. Export saved configurations as CSV.</p>
+              <h2 class="panel-title">Saved QR Presets &amp; Print Notes</h2>
+              <p class="panel-sub">Reuse static QR configurations locally or export saved rows as CSV.</p>
             </div>
             <button id="exportCampaignsCsvBtn" type="button" class="btn btn-sm">Export Saved CSV</button>
           </div>
           <div id="savedCampaignsList" class="history-list" style="margin-bottom:10px;"></div>
           <div class="notice is-info">
             <div class="notice-body">
-              <div class="notice-title">About Dynamic QR Codes &amp; Redirect Analytics</div>
-              <div>True dynamic QR codes (editable destination after printing, expiry, and server-side scan tracking) require a dedicated persistent short-link redirect server and custom domain. Because this site runs on static free hosting without paid redirect infrastructure, all generated QR codes are genuine, permanent static QR codes that never expire or rely on third-party servers.</div>
+              <div class="notice-title">Permanent Static QR Codes</div>
+              <div>All generated QR codes are permanent, standards-compliant static codes that never expire and require zero paid redirect servers.</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Sticky Live Preview + Real Scannability Verification -->
+      <!-- Sticky Live Preview + Real Scannability Verification (Always visible in Create & Design) -->
       <aside class="panel sticky-preview" aria-label="Live QR code preview">
         <div class="panel-header">
           <div>
@@ -289,7 +357,7 @@
         </div>
 
         <div class="action-row" style="margin-top:14px;">
-          <button id="qrDownloadPng" type="button" class="btn btn-primary">PNG</button>
+          <button id="qrDownloadPng" type="button" class="btn btn-primary">Download PNG</button>
           <button id="qrDownloadSvg" type="button" class="btn">SVG</button>
           <button id="qrDownloadPdf" type="button" class="btn">Print PDF</button>
           <button id="qrCopyImg" type="button" class="btn">Copy</button>
@@ -299,94 +367,119 @@
     </section>
 
     <!-- ================================================================
-         TAB 2: BARCODE & LABEL STUDIO (11 FORMATS + TEMPLATES + PRINT DPI)
+         WORKSPACE B: BARCODE & LABEL STUDIO (Create & Design & Print)
          ================================================================ -->
     <section id="barcodeTab" class="tool-split hidden" aria-label="Barcode Studio">
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2 class="panel-title">Barcode Symbology, Checksum &amp; Label Layout</h2>
-            <p class="panel-sub">Strict per-format check-digit verification with shipping, retail, and inventory label templates</p>
+      <div class="stack" style="gap:16px;">
+        <!-- Shown in CREATE section -->
+        <div class="panel only-in-create">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Barcode Symbology &amp; Data</h2>
+              <p class="panel-sub">Select from 11 validated barcode formats with automatic check-digit verification</p>
+            </div>
+            <div class="action-row">
+              <button id="bcFillSampleBtn" type="button" class="btn btn-sm">Fill Sample</button>
+              <button type="button" class="btn btn-sm" data-jump-section="design">Label Templates &amp; DPI →</button>
+            </div>
           </div>
-          <button id="bcFillSampleBtn" type="button" class="btn btn-sm">Sample Value</button>
+
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="bcFormat">Barcode Format</label>
+              <select id="bcFormat" class="select">
+                <option value="CODE128" selected>CODE 128 (Logistics / Alphanumeric)</option>
+                <option value="CODE39">CODE 39 (Industrial / Uppercase)</option>
+                <option value="EAN13">EAN-13 (12–13 digits + Auto Checksum)</option>
+                <option value="EAN8">EAN-8 (7–8 digits + Auto Checksum)</option>
+                <option value="UPC">UPC-A (11–12 digits + Auto Checksum)</option>
+                <option value="UPCE">UPC-E (6–8 digits)</option>
+                <option value="ITF">ITF (Interleaved 2 of 5)</option>
+                <option value="ITF14">ITF-14 (Outer Carton 13–14 digits)</option>
+                <option value="codabar">Codabar (Courier / Library)</option>
+                <option value="MSI">MSI Plessey (Inventory)</option>
+                <option value="pharmacode">Pharmacode (3–131070)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="bcValue">Barcode Value</label>
+              <input id="bcValue" type="text" class="input mono" value="SF-2026-00123">
+              <div id="bcHint" class="field-hint"></div>
+              <div id="bcError" class="field-err hidden"></div>
+            </div>
+
+            <div class="field form-full">
+              <label class="check-inline"><input id="bcDisplayValue" type="checkbox" checked><span>Display human-readable text below bars</span></label>
+            </div>
+          </div>
+
+          <div class="studio-section-hint" style="margin-top:16px;">
+            <span>Need shipping/retail label headers, 300–600 DPI print output, or custom bar sizing?</span>
+            <button type="button" class="btn btn-sm" data-jump-section="design">Open Design &amp; Print</button>
+          </div>
         </div>
 
-        <div class="form-grid">
-          <div class="field">
-            <label class="field-label" for="bcFormat">Barcode Format</label>
-            <select id="bcFormat" class="select">
-              <option value="CODE128" selected>CODE 128 (Logistics / Alphanumeric)</option>
-              <option value="CODE39">CODE 39 (Industrial / Uppercase)</option>
-              <option value="EAN13">EAN-13 (12–13 digits + Auto Checksum)</option>
-              <option value="EAN8">EAN-8 (7–8 digits + Auto Checksum)</option>
-              <option value="UPC">UPC-A (11–12 digits + Auto Checksum)</option>
-              <option value="UPCE">UPC-E (6–8 digits)</option>
-              <option value="ITF">ITF (Interleaved 2 of 5)</option>
-              <option value="ITF14">ITF-14 (Outer Carton 13–14 digits)</option>
-              <option value="codabar">Codabar (Courier / Library)</option>
-              <option value="MSI">MSI Plessey (Inventory)</option>
-              <option value="pharmacode">Pharmacode (3–131070)</option>
-            </select>
+        <!-- Shown in DESIGN & PRINT section -->
+        <div class="panel only-in-design">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Barcode Label Templates, Sizing &amp; Print DPI</h2>
+              <p class="panel-sub">Configure shipping, retail, or asset label templates, print resolution, quiet zone, and colors</p>
+            </div>
+            <button type="button" class="btn btn-sm" data-jump-section="create">← Edit Barcode Value</button>
           </div>
 
-          <div class="field">
-            <label class="field-label" for="bcValue">Barcode Value</label>
-            <input id="bcValue" type="text" class="input mono" value="SF-2026-00123">
-            <div id="bcHint" class="field-hint"></div>
-            <div id="bcError" class="field-err hidden"></div>
-          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="bcTemplate">Label Template</label>
+              <select id="bcTemplate" class="select">
+                <option value="plain" selected>Plain Barcode Only</option>
+                <option value="shipping">Shipping / Warehouse Docket Label</option>
+                <option value="retail">Retail Product SKU &amp; Price Tag</option>
+                <option value="asset">Asset / Inventory Tag</option>
+              </select>
+            </div>
 
-          <div class="field">
-            <label class="field-label" for="bcTemplate">Label Template</label>
-            <select id="bcTemplate" class="select">
-              <option value="plain" selected>Plain Barcode Only</option>
-              <option value="shipping">Shipping / Warehouse Docket Label</option>
-              <option value="retail">Retail Product SKU &amp; Price Tag</option>
-              <option value="asset">Asset / Inventory Tag</option>
-            </select>
-          </div>
+            <div class="field">
+              <label class="field-label" for="bcDpi">Export Print Resolution</label>
+              <select id="bcDpi" class="select">
+                <option value="2">Standard (150 DPI · 2×)</option>
+                <option value="3" selected>High Print (300 DPI · 3×)</option>
+                <option value="4">Ultra Print (600 DPI · 4×)</option>
+              </select>
+            </div>
 
-          <div class="field">
-            <label class="field-label" for="bcDpi">Export Print Resolution</label>
-            <select id="bcDpi" class="select">
-              <option value="2">Standard (150 DPI · 2×)</option>
-              <option value="3" selected>High Print (300 DPI · 3×)</option>
-              <option value="4">Ultra Print (600 DPI · 4×)</option>
-            </select>
-          </div>
+            <div id="bcTemplateFields" class="form-grid form-full hidden">
+              <div class="field"><label class="field-label" for="bcTplTitle">Header Title (Product / Vendor / Org)</label><input id="bcTplTitle" type="text" class="input" value="SAFEXPRESS DISPATCH"></div>
+              <div class="field"><label class="field-label" for="bcTplMeta">Right Tag (Box # / Price / Dept)</label><input id="bcTplMeta" type="text" class="input mono" value="BOX 1 OF 5"></div>
+              <div class="field form-full"><label class="field-label" for="bcTplFoot">Footer Note (SKU / Hub / Serial)</label><input id="bcTplFoot" type="text" class="input mono" value="HUB: NORTH-DELHI · VERIFIED"></div>
+            </div>
 
-          <div id="bcTemplateFields" class="form-grid form-full hidden">
-            <div class="field"><label class="field-label" for="bcTplTitle">Header Title (Product / Vendor / Org)</label><input id="bcTplTitle" type="text" class="input" value="SAFEXPRESS DISPATCH"></div>
-            <div class="field"><label class="field-label" for="bcTplMeta">Right Tag (Box # / Price / Dept)</label><input id="bcTplMeta" type="text" class="input mono" value="BOX 1 OF 5"></div>
-            <div class="field form-full"><label class="field-label" for="bcTplFoot">Footer Note (SKU / Hub / Serial)</label><input id="bcTplFoot" type="text" class="input mono" value="HUB: NORTH-DELHI · VERIFIED"></div>
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="bcWidth">Bar Width</label>
-            <div class="range-row"><input id="bcWidth" type="range" min="1" max="4" step="0.5" value="2"><span id="bcWidthVal" class="range-val">2px</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bcHeight">Bar Height</label>
-            <div class="range-row"><input id="bcHeight" type="range" min="40" max="200" step="10" value="90"><span id="bcHeightVal" class="range-val">90px</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bcMargin">Quiet Zone Margin</label>
-            <div class="range-row"><input id="bcMargin" type="range" min="6" max="36" step="2" value="14"><span id="bcMarginVal" class="range-val">14px</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bcFontSize">Text Font Size</label>
-            <div class="range-row"><input id="bcFontSize" type="range" min="10" max="28" step="1" value="15"><span id="bcFontSizeVal" class="range-val">15px</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bcLineColor">Bar Color</label>
-            <div class="color-field"><input id="bcLineColor" type="color" value="#0f172a" class="color-swatch"><input id="bcLineHex" type="text" value="#0f172a" class="input mono" maxlength="7"></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bcBgColor">Background</label>
-            <div class="color-field"><input id="bcBgColor" type="color" value="#ffffff" class="color-swatch"><input id="bcBgHex" type="text" value="#ffffff" class="input mono" maxlength="7"></div>
-          </div>
-          <div class="field form-full">
-            <label class="check-inline"><input id="bcDisplayValue" type="checkbox" checked><span>Display human-readable text below bars</span></label>
+            <div class="field">
+              <label class="field-label" for="bcWidth">Bar Width</label>
+              <div class="range-row"><input id="bcWidth" type="range" min="1" max="4" step="0.5" value="2"><span id="bcWidthVal" class="range-val">2px</span></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bcHeight">Bar Height</label>
+              <div class="range-row"><input id="bcHeight" type="range" min="40" max="200" step="10" value="90"><span id="bcHeightVal" class="range-val">90px</span></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bcMargin">Quiet Zone Margin</label>
+              <div class="range-row"><input id="bcMargin" type="range" min="6" max="36" step="2" value="14"><span id="bcMarginVal" class="range-val">14px</span></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bcFontSize">Text Font Size</label>
+              <div class="range-row"><input id="bcFontSize" type="range" min="10" max="28" step="1" value="15"><span id="bcFontSizeVal" class="range-val">15px</span></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bcLineColor">Bar Color</label>
+              <div class="color-field"><input id="bcLineColor" type="color" value="#0f172a" class="color-swatch"><input id="bcLineHex" type="text" value="#0f172a" class="input mono" maxlength="7"></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="bcBgColor">Background</label>
+              <div class="color-field"><input id="bcBgColor" type="color" value="#ffffff" class="color-swatch"><input id="bcBgHex" type="text" value="#ffffff" class="input mono" maxlength="7"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -414,7 +507,7 @@
         <div id="bcWarnBox" class="notice hidden" style="margin-top:10px;"></div>
 
         <div class="action-row" style="margin-top:14px;">
-          <button id="bcDownloadPng" type="button" class="btn btn-primary">PNG</button>
+          <button id="bcDownloadPng" type="button" class="btn btn-primary">Download PNG</button>
           <button id="bcDownloadSvg" type="button" class="btn">SVG</button>
           <button id="bcDownloadPdf" type="button" class="btn">Label PDF</button>
           <button id="bcCopyImg" type="button" class="btn">Copy</button>
@@ -424,17 +517,17 @@
     </section>
 
     <!-- ================================================================
-         TAB 3: ADVANCED BULK GENERATOR (CSV/XLSX/TXT + MAPPING + PDF SHEETS)
+         SECTION B: BULK CREATE (CSV/XLSX/TXT + MAPPING + PDF SHEETS)
          ================================================================ -->
     <section id="bulkTab" class="stack hidden" style="gap:16px;" aria-label="Bulk Generator">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Bulk Batch Studio (CSV, XLSX, TXT &amp; Multi-Page Label Sheets)</h2>
-            <p class="panel-sub">Import spreadsheets or pasted lists, map columns, detect duplicates, export invalid-row reports, and generate ZIP or A4/Letter/Thermal PDF label sheets.</p>
+            <h2 class="panel-title">Bulk QR &amp; Barcode Batch Generator</h2>
+            <p class="panel-sub">Upload CSV, XLSX, or TXT files (or paste lists), validate every row, and export ZIP archives or A4/Letter/Thermal PDF label sheets.</p>
           </div>
           <div class="action-row">
-            <button id="bulkTemplateBtn" type="button" class="btn btn-sm">Download CSV Template</button>
+            <button id="bulkTemplateBtn" type="button" class="btn btn-sm">CSV Template</button>
             <label class="btn btn-sm" style="position:relative;overflow:hidden;">
               <span>Import CSV / XLSX / TXT</span>
               <input id="bulkFileInput" type="file" accept=".csv,.xlsx,.xls,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
@@ -443,7 +536,7 @@
           </div>
         </div>
 
-        <div class="form-grid-3" style="margin-bottom:12px;">
+        <div class="form-grid" style="margin-bottom:14px;">
           <div class="field">
             <label class="field-label" for="bulkMode">Code Type</label>
             <select id="bulkMode" class="select">
@@ -468,46 +561,57 @@
               <option value="svg">SVG Vectors</option>
             </select>
           </div>
-          <div class="field">
-            <label class="field-label" for="bulkPaperSize">Label Sheet Paper Size</label>
-            <select id="bulkPaperSize" class="select">
-              <option value="A4" selected>A4 (210 × 297 mm)</option>
-              <option value="Letter">US Letter (8.5 × 11 in)</option>
-              <option value="Thermal4x6">Thermal Label (4 × 6 in)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bulkPrintCols">Columns per Row</label>
-            <select id="bulkPrintCols" class="select">
-              <option value="2">2 Columns (Large)</option>
-              <option value="3">3 Columns (Medium)</option>
-              <option value="4" selected>4 Columns (Standard)</option>
-              <option value="5">5 Columns (Dense)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="bulkSerialPrefix">Optional Serial Prefix</label>
-            <input id="bulkSerialPrefix" type="text" class="input mono" placeholder="e.g. SN- (leave blank for none)">
-          </div>
-          <div class="field" id="bulkColMapWrap">
-            <label class="field-label" for="bulkValCol">Column Mapping (Value / Label)</label>
-            <div style="display:flex;gap:6px;">
-              <select id="bulkValCol" class="select select-sm"><option value="0">Col 1 (Value)</option></select>
-              <select id="bulkLabelCol" class="select select-sm"><option value="1">Col 2 (Label)</option><option value="-1">Same as Value</option></select>
-            </div>
-          </div>
         </div>
 
-        <div class="field">
+        <div class="field" style="margin-bottom:14px;">
           <label class="field-label" for="bulkInput">Batch Data (CSV / TSV / One value per line)</label>
           <textarea id="bulkInput" class="textarea mono" rows="6" placeholder="value,label&#10;SF1001001,Box 1 - Mumbai&#10;SF1001002,Box 2 - Mumbai"></textarea>
         </div>
 
-        <div class="action-row-spread" style="margin-top:12px;">
-          <div class="action-row" style="gap:16px;">
-            <label class="check-inline"><input id="bulkIncludeCaption" type="checkbox" checked><span>Print identifier below each code</span></label>
-            <label class="check-inline"><input id="bulkDedupe" type="checkbox"><span>Remove duplicate values</span></label>
+        <details class="adv-accordion" style="margin-bottom:14px;">
+          <summary>Advanced Column Mapping, Serial Prefix &amp; Print Sheet Layout</summary>
+          <div class="adv-accordion-body">
+            <div class="form-grid-3">
+              <div class="field" id="bulkColMapWrap">
+                <label class="field-label" for="bulkValCol">Column Mapping (Value / Label)</label>
+                <div style="display:flex;gap:6px;">
+                  <select id="bulkValCol" class="select select-sm"><option value="0">Col 1 (Value)</option></select>
+                  <select id="bulkLabelCol" class="select select-sm"><option value="1">Col 2 (Label)</option><option value="-1">Same as Value</option></select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="bulkSerialPrefix">Optional Serial Prefix</label>
+                <input id="bulkSerialPrefix" type="text" class="input mono" placeholder="e.g. SN- (leave blank for none)">
+              </div>
+              <div class="field">
+                <label class="field-label" for="bulkPaperSize">Label Sheet Paper Size</label>
+                <select id="bulkPaperSize" class="select">
+                  <option value="A4" selected>A4 (210 × 297 mm)</option>
+                  <option value="Letter">US Letter (8.5 × 11 in)</option>
+                  <option value="Thermal4x6">Thermal Label (4 × 6 in)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="bulkPrintCols">Columns per Row</label>
+                <select id="bulkPrintCols" class="select">
+                  <option value="2">2 Columns (Large)</option>
+                  <option value="3">3 Columns (Medium)</option>
+                  <option value="4" selected>4 Columns (Standard)</option>
+                  <option value="5">5 Columns (Dense)</option>
+                </select>
+              </div>
+              <div class="field form-full">
+                <div class="action-row" style="gap:16px;">
+                  <label class="check-inline"><input id="bulkIncludeCaption" type="checkbox" checked><span>Print identifier below each code</span></label>
+                  <label class="check-inline"><input id="bulkDedupe" type="checkbox"><span>Remove duplicate values</span></label>
+                </div>
+              </div>
+            </div>
           </div>
+        </details>
+
+        <div class="action-row-spread">
+          <span class="field-hint">Validated rows render live below with per-row error reporting.</span>
           <div class="action-row">
             <button id="bulkPauseBtn" type="button" class="btn btn-sm hidden">Pause</button>
             <button id="bulkCancelBtn" type="button" class="btn btn-danger btn-sm hidden">Cancel</button>
@@ -532,8 +636,8 @@
             <p id="bulkSummaryMeta" class="panel-sub mono"></p>
           </div>
           <div class="action-row">
-            <button id="bulkInvalidReportBtn" type="button" class="btn btn-sm btn-danger hidden">Download Invalid Rows CSV</button>
-            <button id="bulkPdfSheetBtn" type="button" class="btn btn-primary">Download Label Sheet PDF</button>
+            <button id="bulkInvalidReportBtn" type="button" class="btn btn-sm btn-danger hidden">Invalid Rows CSV</button>
+            <button id="bulkPdfSheetBtn" type="button" class="btn btn-primary">Label Sheet PDF</button>
             <button id="bulkDownloadZipBtn" type="button" class="btn">Download ZIP</button>
             <button id="bulkPrintSheetBtn" type="button" class="btn">Print Sheet</button>
           </div>
@@ -552,7 +656,7 @@
     </section>
 
     <!-- ================================================================
-         TAB 4: QR & BARCODE SCANNER (CAMERA + IMAGE UPLOAD + LOCAL HISTORY)
+         SECTION C: SCAN (CAMERA + IMAGE UPLOAD + LOCAL SCAN HISTORY)
          ================================================================ -->
     <section id="scanTab" class="tool-split hidden" aria-label="QR and Barcode Scanner">
       <div class="stack" style="gap:16px;">
@@ -560,7 +664,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">Camera &amp; Image Code Scanner</h2>
-              <p class="panel-sub">Scan QR codes in any browser via jsQR, plus 1D barcodes &amp; multi-code detection via native BarcodeDetector where supported.</p>
+              <p class="panel-sub">Decode QR codes in any browser via jsQR, plus 1D barcodes &amp; multi-code detection via native BarcodeDetector where supported.</p>
             </div>
             <div class="action-row">
               <button id="scanStartCamBtn" type="button" class="btn btn-primary btn-sm">Start Camera</button>
@@ -568,15 +672,18 @@
             </div>
           </div>
 
-          <div id="scanCompatBanner" class="notice is-info" style="margin-bottom:12px;"></div>
+          <div id="scanCompatBanner" class="notice is-info" style="margin-bottom:14px;"></div>
 
           <div id="scanVideoWrap" class="scanner-video-wrap hidden" style="margin-bottom:14px;">
             <video id="scanVideoEl" playsinline muted></video>
           </div>
 
           <div id="scanDropzone" class="dropzone">
+            <div class="dropzone-ico">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
             <div class="dropzone-title">Drop an image containing QR code(s) or barcode(s)</div>
-            <div class="dropzone-sub">Supports PNG, JPG, WebP, BMP, and SVG screenshots. Processed locally.</div>
+            <div class="dropzone-sub">Supports PNG, JPG, WebP, BMP, and SVG screenshots. Camera requires HTTPS and browser permission.</div>
             <input id="scanImageInput" type="file" accept="image/*">
           </div>
 
@@ -598,7 +705,7 @@
         <div id="scanHistoryList" class="history-list" style="max-height:420px;"></div>
       </aside>
     </section>
-  </div>
+  </main>
 
   <div id="printOnlySheet" class="print-only-sheet" aria-hidden="true"></div>
 
@@ -614,6 +721,7 @@
       wireDropzone,
       showStatusBanner,
       yieldToBrowser,
+      createToolPrefs,
     } from '/tools/tool-common.js';
     import {
       SOCIAL_PLATFORMS,
@@ -629,6 +737,7 @@
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
+    const qrPrefs = createToolPrefs('qr_studio');
 
     // Lazy library loaders
     let _qrLib = null;
@@ -647,22 +756,61 @@
       }
     }
 
-    // Tab switching
+    // 4-Section Navigation (Create, Bulk Create, Scan, Design & Print) + Generator Kind (QR / Barcode)
+    let activeSection = 'create';
+    let activeGenerator = 'qrTab';
     let activeTab = 'qrTab';
-    document.querySelectorAll('.tool-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (activeTab === 'scanTab' && btn.dataset.tab !== 'scanTab') stopCameraScanner();
-        activeTab = btn.dataset.tab;
-        document.querySelectorAll('.tool-tab').forEach((b) => {
-          const on = b.dataset.tab === activeTab;
-          b.classList.toggle('active', on);
-          b.setAttribute('aria-selected', String(on));
-        });
-        ['qrTab', 'barcodeTab', 'bulkTab', 'scanTab'].forEach((id) => $(id).classList.toggle('hidden', id !== activeTab));
-        showStatusBanner($('globalNotice'), '');
-        if (activeTab === 'barcodeTab') renderBarcodeLive();
+
+    const SECTION_LABELS = { create: 'Create', bulk: 'Bulk Create', scan: 'Scan', design: 'Design & Print' };
+
+    function setStudioView(section, generatorKind = null) {
+      if (activeSection === 'scan' && section !== 'scan') stopCameraScanner();
+      activeSection = section;
+      if (generatorKind) activeGenerator = generatorKind;
+
+      $('qrWorkspaceRoot').dataset.studioView = section === 'design' ? 'design' : 'create';
+      $('qrBreadcrumbCur').textContent = SECTION_LABELS[section] || 'Create';
+
+      document.querySelectorAll('.tool-tab[data-section]').forEach((b) => {
+        const on = b.dataset.section === activeSection;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
       });
+
+      const showKindBar = activeSection === 'create' || activeSection === 'design';
+      $('studioModeBar').classList.toggle('hidden', !showKindBar);
+      $('studioViewHint').textContent = activeSection === 'design'
+        ? 'Customize colors, gradients, frames, logos, label templates, and 300–600 DPI print output.'
+        : 'Select a type, enter your details, and download immediately.';
+
+      $('studioKindSeg').querySelectorAll('[data-kind]').forEach((b) => {
+        const on = b.dataset.kind === activeGenerator;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+
+      if (activeSection === 'bulk') activeTab = 'bulkTab';
+      else if (activeSection === 'scan') activeTab = 'scanTab';
+      else activeTab = activeGenerator;
+
+      ['qrTab', 'barcodeTab', 'bulkTab', 'scanTab'].forEach((id) => $(id).classList.toggle('hidden', id !== activeTab));
+      showStatusBanner($('globalNotice'), '');
+      if (activeTab === 'barcodeTab') renderBarcodeLive();
+    }
+
+    document.querySelectorAll('.tool-tab[data-section]').forEach((btn) => {
+      btn.addEventListener('click', () => setStudioView(btn.dataset.section));
     });
+    $('studioKindSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-kind]');
+      if (btn) setStudioView(activeSection === 'design' ? 'design' : 'create', btn.dataset.kind);
+    });
+    document.querySelectorAll('[data-jump-section]').forEach((btn) => {
+      btn.addEventListener('click', () => setStudioView(btn.dataset.jumpSection));
+    });
+    if ($('topSavePresetBtn')) {
+      $('topSavePresetBtn').addEventListener('click', () => $('saveCampaignBtn').click());
+    }
 
     // =========================================================================
     // TAB 1: QR CODE STUDIO (14 TYPES + PRESETS + GRADIENTS + FRAMES + VERIFY)
@@ -809,13 +957,98 @@
       });
     }
 
-    $('qrTypeGrid').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-qr-type]');
-      if (!btn) return;
-      currentQrType = btn.dataset.qrType;
-      $('qrTypeGrid').querySelectorAll('.qr-type-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    const QR_TYPE_LABELS = {
+      url: 'Website URL', text: 'Plain Text', wifi: 'Wi-Fi', vcard: 'Contact vCard',
+      business: 'Business Card', event: 'Calendar Event', payment: 'Payment QR',
+      whatsapp: 'WhatsApp', email: 'Email', phone: 'Phone', sms: 'SMS',
+      location: 'Location', social: 'Social Link', app: 'App Download',
+    };
+
+    function syncQrFavsAndRecents() {
+      const favs = new Set(qrPrefs.getFavorites());
+      $('qrTypeGrid').querySelectorAll('[data-qr-fav]').forEach((star) => {
+        const isFav = favs.has(star.dataset.qrFav);
+        star.textContent = isFav ? '★' : '☆';
+        star.classList.toggle('starred', isFav);
+      });
+      const recents = qrPrefs.getRecent();
+      const items = [];
+      favs.forEach((id) => { if (QR_TYPE_LABELS[id]) items.push({ id, label: `★ ${QR_TYPE_LABELS[id]}` }); });
+      recents.forEach((id) => { if (QR_TYPE_LABELS[id] && !favs.has(id) && items.length < 5) items.push({ id, label: QR_TYPE_LABELS[id] }); });
+      $('qrQuickStrip').innerHTML = items.length
+        ? `<span class="suite-quick-label">Quick:</span>` + items.slice(0, 5).map((it) => `<button type="button" class="quick-jump-btn" data-quick-qr="${it.id}">${escHtml(it.label)}</button>`).join('')
+        : `<span class="suite-quick-label">Tip: Star any QR type for quick access</span>`;
+    }
+
+    function selectQrType(typeId) {
+      currentQrType = typeId;
+      qrPrefs.recordRecent(typeId);
+      $('qrTypeGrid').querySelectorAll('.qr-type-btn').forEach((b) => b.classList.toggle('active', b.dataset.qrType === typeId));
       renderQrFields();
       scheduleQrRender();
+      syncQrFavsAndRecents();
+    }
+
+    $('qrTypeGrid').addEventListener('click', (e) => {
+      const favBtn = e.target.closest('[data-qr-fav]');
+      if (favBtn) {
+        e.stopPropagation();
+        qrPrefs.toggleFavorite(favBtn.dataset.qrFav);
+        syncQrFavsAndRecents();
+        return;
+      }
+      const btn = e.target.closest('[data-qr-type]');
+      if (!btn) return;
+      selectQrType(btn.dataset.qrType);
+    });
+
+    $('qrQuickStrip').addEventListener('click', (e) => {
+      const qbtn = e.target.closest('[data-quick-qr]');
+      if (!qbtn) return;
+      setStudioView('create', 'qrTab');
+      selectQrType(qbtn.dataset.quickQr);
+    });
+
+    // Prominent Global Studio Search (QR types, Barcode formats, Bulk, Scan, Design & Print)
+    const QR_SEARCH_INDEX = [
+      ...Object.entries(QR_TYPE_LABELS).map(([id, label]) => ({ label: `QR · ${label}`, keys: `qr ${id} ${label}`.toLowerCase(), run: () => { setStudioView('create', 'qrTab'); selectQrType(id); } })),
+      ...Object.entries(BARCODE_FORMATS).map(([id, info]) => ({ label: `Barcode · ${info.label}`, keys: `barcode ${id} ${info.label} ${info.hint}`.toLowerCase(), run: () => { setStudioView('create', 'barcodeTab'); $('bcFormat').value = id; $('bcFormat').dispatchEvent(new Event('change')); } })),
+      { label: 'Bulk CSV / XLSX Label Sheets', keys: 'bulk batch csv xlsx txt zip print sheet labels', run: () => setStudioView('bulk') },
+      { label: 'Camera & Image Code Scanner', keys: 'scan camera webcam image upload decode jsqr', run: () => setStudioView('scan') },
+      { label: 'QR Design, Gradients, CTA Frames & Logo', keys: 'design color gradient logo frame preset theme style dpi print', run: () => setStudioView('design', 'qrTab') },
+      { label: 'Barcode Label Templates & Print DPI', keys: 'label template shipping retail asset dpi 300 600 pdf print', run: () => setStudioView('design', 'barcodeTab') },
+    ];
+
+    $('qrGlobalSearch').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const box = $('qrSearchMatches');
+      if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const hits = QR_SEARCH_INDEX.filter((item) => item.keys.includes(q)).slice(0, 8);
+      box.classList.remove('hidden');
+      box.innerHTML = hits.length
+        ? hits.map((h, i) => `<button type="button" class="quick-jump-btn" data-search-hit="${i}">${escHtml(h.label)}</button>`).join('')
+        : `<span class="field-hint">No matching QR type, barcode format, or studio tool for "${escHtml(q)}".</span>`;
+      box._hits = hits;
+    });
+    $('qrSearchMatches').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-search-hit]');
+      if (!btn) return;
+      const hit = $('qrSearchMatches')._hits?.[Number(btn.dataset.searchHit)];
+      if (hit) {
+        hit.run();
+        $('qrGlobalSearch').value = '';
+        $('qrSearchMatches').classList.add('hidden');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        $('qrGlobalSearch').focus();
+      } else if (e.key === 'Escape' && document.activeElement === $('qrGlobalSearch')) {
+        $('qrGlobalSearch').value = '';
+        $('qrSearchMatches').classList.add('hidden');
+        $('qrGlobalSearch').blur();
+      }
     });
 
     function bindColorPair(colorId, hexId, onChange) {
@@ -1122,6 +1355,7 @@
         }
         renderQrFields();
         renderQrLive();
+        setStudioSection('create', 'qr');
         notify('Saved QR preset restored.', 'info');
       }
       if (dl) {
@@ -1817,6 +2051,7 @@
     });
 
     // Init
+    syncQrFavsAndRecents();
     renderQrFields();
     renderQrLive();
     renderCampaigns();

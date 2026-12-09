@@ -332,29 +332,66 @@ export function xlsxToCsvText(XLSX, arrayBuffer) {
 // ============================================================================
 // 5. TEXT / MARKDOWN / HTML / DOCX-HTML -> PAGINATED PDF (@cantoo/pdf-lib)
 // ============================================================================
-function stripHtmlToBlocks(html) {
-  const blocks = [];
-  const normalized = String(html || '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|blockquote|pre)>/gi, '\n')
-    .replace(/<(h[1-3])[^>]*>([\s\S]*?)<\/\1>/gi, (_, tag, inner) => `\n__HEADING_${tag.toUpperCase()}__${inner.replace(/<[^>]+>/g, '')}\n`)
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<[^>]+>/g, '')
+function decodeBasicHtmlEntities(str) {
+  return String(str || '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
+}
+
+function stripHtmlToBlocks(html) {
+  const blocks = [];
+  const tablePlaceholders = [];
+
+  // Extract <table>...</table> blocks first so cell/row structure is preserved
+  const withoutTables = String(html || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<table\b[\s\S]*?<\/table>/gi, (tblHtml) => {
+      const rows = [];
+      const trMatches = tblHtml.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
+      for (const tr of trMatches) {
+        const cells = [];
+        const cellMatches = tr.match(/<t[hd]\b[\s\S]*?<\/t[hd]>/gi) || [];
+        for (const cell of cellMatches) {
+          const txt = decodeBasicHtmlEntities(cell.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+          cells.push(txt);
+        }
+        if (cells.length) rows.push(cells);
+      }
+      const idx = tablePlaceholders.length;
+      tablePlaceholders.push(rows);
+      return `\n__TABLE_BLOCK_${idx}__\n`;
+    });
+
+  const normalized = decodeBasicHtmlEntities(
+    withoutTables
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|blockquote|pre)>/gi, '\n')
+      .replace(/<(h[1-3])[^>]*>([\s\S]*?)<\/\1>/gi, (_, tag, inner) => `\n__HEADING_${tag.toUpperCase()}__${inner.replace(/<[^>]+>/g, '')}\n`)
+      .replace(/<li[^>]*>/gi, '__LIST_ITEM__')
+      .replace(/<[^>]+>/g, '')
+  );
 
   for (const rawLine of normalized.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) { blocks.push({ type: 'spacer', text: '' }); continue; }
+    const tm = line.match(/^__TABLE_BLOCK_(\d+)__$/);
+    if (tm) {
+      const rows = tablePlaceholders[Number(tm[1])] || [];
+      if (rows.length) blocks.push({ type: 'table', rows });
+      continue;
+    }
     const hm = line.match(/^__HEADING_(H[1-3])__(.*)$/);
-    if (hm) blocks.push({ type: hm[1].toLowerCase(), text: hm[2].trim() });
-    else blocks.push({ type: 'p', text: line });
+    if (hm) { blocks.push({ type: hm[1].toLowerCase(), text: hm[2].trim() }); continue; }
+    if (line.startsWith('__LIST_ITEM__')) {
+      blocks.push({ type: 'list', text: line.replace(/^__LIST_ITEM__/, '').trim() });
+      continue;
+    }
+    blocks.push({ type: 'p', text: line });
   }
   return blocks;
 }
@@ -418,16 +455,56 @@ export async function structuredTextToPdfBytes(pdfLib, content, opts = {}) {
 
   for (const blk of blocks) {
     if (blk.type === 'spacer') { cursorY -= 8; continue; }
+    if (blk.type === 'table' && Array.isArray(blk.rows) && blk.rows.length) {
+      const cols = Math.min(8, Math.max(1, ...blk.rows.map((r) => r.length)));
+      const colW = maxWidth / cols;
+      const cellFontSize = 9.5;
+      const cellLineH = 13;
+      cursorY -= 4;
+      blk.rows.forEach((row, rIdx) => {
+        const wrappedCells = [];
+        let maxLines = 1;
+        for (let c = 0; c < cols; c++) {
+          const f = rIdx === 0 ? boldFont : bodyFont;
+          const lines = wrapTextLines(f, row[c] || '', cellFontSize, colW - 8);
+          wrappedCells.push(lines);
+          maxLines = Math.max(maxLines, lines.length);
+        }
+        const rowH = maxLines * cellLineH + 8;
+        ensureSpace(rowH);
+        for (let c = 0; c < cols; c++) {
+          const cx = marginX + c * colW;
+          if (rIdx === 0) {
+            page.drawRectangle({ x: cx, y: cursorY - rowH, width: colW, height: rowH, color: pdfLib.rgb(0.94, 0.96, 0.98) });
+          }
+          page.drawRectangle({ x: cx, y: cursorY - rowH, width: colW, height: rowH, borderColor: pdfLib.rgb(0.8, 0.84, 0.9), borderWidth: 0.5 });
+          const f = rIdx === 0 ? boldFont : bodyFont;
+          wrappedCells[c].forEach((ln, lIdx) => {
+            page.drawText(ln, { x: cx + 4, y: cursorY - 12 - lIdx * cellLineH, size: cellFontSize, font: f, color: textColor });
+          });
+        }
+        cursorY -= rowH;
+      });
+      cursorY -= 8;
+      continue;
+    }
+
     const isH1 = blk.type === 'h1', isH2 = blk.type === 'h2', isH3 = blk.type === 'h3';
+    const isList = blk.type === 'list';
     const font = isH1 || isH2 || isH3 ? boldFont : bodyFont;
     const size = isH1 ? 18 : isH2 ? 14.5 : isH3 ? 12.5 : opts.monospace ? 10 : 11;
     const lineHeight = size * 1.45;
+    const indent = isList ? 16 : 0;
     if (isH1 || isH2) cursorY -= 6;
-    for (const line of wrapTextLines(font, blk.text, size, maxWidth)) {
+    const wrapped = wrapTextLines(font, blk.text, size, maxWidth - indent);
+    wrapped.forEach((line, idx) => {
       ensureSpace(lineHeight);
-      page.drawText(line, { x: marginX, y: cursorY - size, size, font, color: textColor });
+      if (isList && idx === 0) {
+        page.drawText('*', { x: marginX + 5, y: cursorY - size, size, font: boldFont, color: textColor });
+      }
+      page.drawText(line, { x: marginX + indent, y: cursorY - size, size, font, color: textColor });
       cursorY -= lineHeight;
-    }
+    });
     if (isH1 || isH2 || isH3) cursorY -= 4;
   }
 
@@ -438,6 +515,37 @@ export async function structuredTextToPdfBytes(pdfLib, content, opts = {}) {
   });
 
   return { bytes: await doc.save({ useObjectStreams: true }), pageCount: pages.length };
+}
+
+// Validate video trim start/end strictly against actual video duration
+export function validateVideoTrimRange(startInput, endInput, durationSec) {
+  const dur = Number(durationSec);
+  if (!Number.isFinite(dur) || dur <= 0) {
+    return { ok: false, error: 'Video duration is unavailable or zero. Wait for metadata to load or try another video.' };
+  }
+  const start = startInput === '' || startInput == null ? 0 : Number(startInput);
+  const hasEnd = endInput !== '' && endInput != null;
+  const end = hasEnd ? Number(endInput) : dur;
+
+  if (!Number.isFinite(start) || start < 0) {
+    return { ok: false, error: 'Trim start must be 0 or greater.' };
+  }
+  if (start >= dur) {
+    return { ok: false, error: `Trim start (${start.toFixed(1)}s) must be less than video duration (${dur.toFixed(1)}s).` };
+  }
+  if (!Number.isFinite(end) || end <= 0) {
+    return { ok: false, error: 'Trim end must be a positive number.' };
+  }
+  if (end > dur + 0.05) {
+    return { ok: false, error: `Trim end (${end.toFixed(1)}s) exceeds video duration (${dur.toFixed(1)}s).` };
+  }
+  if (end <= start) {
+    return { ok: false, error: `Trim end (${end.toFixed(1)}s) must be greater than trim start (${start.toFixed(1)}s).` };
+  }
+  if (end - start < 0.2) {
+    return { ok: false, error: 'Trim clip must be at least 0.2 seconds long.' };
+  }
+  return { ok: true, start, end: Math.min(dur, end), span: Math.min(dur, end) - start };
 }
 
 export function buildStandaloneHtmlDocument(bodyHtml, title = 'Converted Document') {

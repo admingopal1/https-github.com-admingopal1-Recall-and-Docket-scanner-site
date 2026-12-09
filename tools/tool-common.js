@@ -85,6 +85,29 @@ export function validateFileSize(file, maxMb = 150) {
   return { ok: true };
 }
 
+export function showDownloadToast(filename) {
+  if (typeof document === 'undefined' || !filename) return;
+  let host = document.getElementById('suiteToastHost');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'suiteToastHost';
+    host.className = 'suite-toast-host';
+    host.setAttribute('aria-live', 'polite');
+    host.setAttribute('role', 'status');
+    document.body.appendChild(host);
+  }
+  const el = document.createElement('div');
+  el.className = 'suite-toast';
+  el.innerHTML =
+    `<svg class="ico ico-sm suite-toast-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
+    `<div class="suite-toast-body"><strong>Download started</strong><span class="truncate">${escHtml(filename)}</span></div>`;
+  host.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('is-leaving');
+    setTimeout(() => el.remove(), 220);
+  }, 3400);
+}
+
 export function downloadBlob(blob, filename) {
   if (!blob || blob.size === 0) {
     throw new Error('Output file is empty and cannot be downloaded.');
@@ -97,6 +120,7 @@ export function downloadBlob(blob, filename) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showDownloadToast(filename);
 }
 
 export function downloadText(text, filename, mime = 'text/plain;charset=utf-8') {
@@ -211,6 +235,18 @@ export function yieldToBrowser() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+export function formatHistoryTime(at) {
+  if (!at) return '';
+  if (typeof at === 'number') {
+    return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  const parsed = Date.parse(at);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return String(at);
+}
+
 // ============================================================================
 // LOCAL PREFERENCES: FAVORITES, RECENT TOOLS & PROCESSING HISTORY
 // ============================================================================
@@ -234,6 +270,20 @@ export function createToolPrefs(namespace) {
   const recKey = `ds_rec_${namespace}`;
   const histKey = `ds_hist_${namespace}`;
 
+  function pushRecent(id) {
+    const list = readStore(recKey, []).filter((x) => x !== id);
+    list.unshift(id);
+    writeStore(recKey, list.slice(0, 8));
+    return list;
+  }
+
+  function pushHistory(entry) {
+    const list = readStore(histKey, []);
+    list.unshift({ ...entry, at: Date.now() });
+    writeStore(histKey, list.slice(0, 25));
+    return list;
+  }
+
   return {
     getFavorites: () => readStore(favKey, []),
     toggleFavorite(id) {
@@ -245,19 +295,11 @@ export function createToolPrefs(namespace) {
       return list;
     },
     getRecent: () => readStore(recKey, []),
-    pushRecent(id) {
-      const list = readStore(recKey, []).filter((x) => x !== id);
-      list.unshift(id);
-      writeStore(recKey, list.slice(0, 8));
-      return list;
-    },
+    pushRecent,
+    recordRecent: pushRecent,
     getHistory: () => readStore(histKey, []),
-    pushHistory(entry) {
-      const list = readStore(histKey, []);
-      list.unshift({ ...entry, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-      writeStore(histKey, list.slice(0, 25));
-      return list;
-    },
+    pushHistory,
+    addHistory: pushHistory,
     clearHistory() {
       writeStore(histKey, []);
       return [];

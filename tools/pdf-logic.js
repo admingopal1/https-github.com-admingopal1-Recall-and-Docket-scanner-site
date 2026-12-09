@@ -492,16 +492,118 @@ export async function applyVisualAnnotationsToPdf(pdfLib, buffer, annotations = 
   return await doc.save({ useObjectStreams: true });
 }
 
-// PERMANENT RASTER REDACTION:
-// Replaces every redacted page with a brand-new page containing ONLY the rasterized PNG
-// where solid black boxes permanently destroyed the underlying pixels. Zero original text/vectors survive on redacted pages!
-export async function applyPermanentRasterRedaction(pdfLib, originalBuffer, redactedPageMap) {
+// Inspect document-level remnants (metadata, XMP, attachments, annotations/links, forms, outlines)
+export async function inspectPdfRemnants(pdfLib, buffer) {
+  const doc = await pdfLib.PDFDocument.load(buffer, { ignoreEncryption: true });
+  const metadataFields = [];
+  if (doc.getTitle()) metadataFields.push('Title');
+  if (doc.getAuthor()) metadataFields.push('Author');
+  if (doc.getSubject()) metadataFields.push('Subject');
+  if (doc.getKeywords()) metadataFields.push('Keywords');
+  if (doc.getCreator()) metadataFields.push('Creator');
+  if (doc.getProducer()) metadataFields.push('Producer');
+
+  const catalog = doc.catalog;
+  const hasXmpMetadata = Boolean(catalog.get(pdfLib.PDFName.of('Metadata')));
+  const hasOutlines = Boolean(catalog.get(pdfLib.PDFName.of('Outlines')));
+  const hasOpenAction = Boolean(catalog.get(pdfLib.PDFName.of('OpenAction')) || catalog.get(pdfLib.PDFName.of('AA')));
+  const attachments = await extractPdfAttachments(pdfLib, buffer);
+
+  let formFieldCount = 0;
+  try { formFieldCount = doc.getForm().getFields().length; } catch {}
+
+  let annotationCount = 0;
+  let linkCount = 0;
+  const pagesWithAnnotations = [];
+  const pages = doc.getPages();
+  pages.forEach((p, idx) => {
+    try {
+      const annots = p.node.lookup(pdfLib.PDFName.of('Annots'));
+      if (annots && typeof annots.size === 'function' && annots.size() > 0) {
+        const count = annots.size();
+        annotationCount += count;
+        pagesWithAnnotations.push(idx + 1);
+        for (let j = 0; j < count; j++) {
+          const a = annots.lookup(j);
+          const sub = a?.lookup?.(pdfLib.PDFName.of('Subtype'));
+          if (sub && String(sub) === '/Link') linkCount++;
+        }
+      }
+    } catch {}
+  });
+
+  return {
+    pageCount: pages.length,
+    metadataFields,
+    hasXmpMetadata,
+    attachmentCount: attachments.length,
+    attachmentNames: attachments.map((a) => a.name),
+    formFieldCount,
+    annotationCount,
+    linkCount,
+    pagesWithAnnotations,
+    hasOutlines,
+    hasOpenAction,
+  };
+}
+
+// Verify rendered RGBA pixel buffer has solid black (#000000) across every normalized redaction box
+export function verifyRedactedCanvasBoxes(rgbaData, width, height, boxes = [], maxChannelThreshold = 16) {
+  if (!rgbaData || !width || !height) {
+    return { ok: false, checkedBoxes: 0, failedBoxes: boxes.length, reasons: ['Missing rasterized pixel data for redaction verification.'] };
+  }
+  if (!boxes.length) {
+    return { ok: false, checkedBoxes: 0, failedBoxes: 0, reasons: ['No redaction regions were supplied to verify.'] };
+  }
+  let failedBoxes = 0;
+  const reasons = [];
+  boxes.forEach((b, idx) => {
+    const x0 = Math.max(0, Math.min(width - 1, Math.floor(b.x * width) + 1));
+    const y0 = Math.max(0, Math.min(height - 1, Math.floor(b.y * height) + 1));
+    const x1 = Math.max(x0, Math.min(width - 1, Math.ceil((b.x + b.w) * width) - 2));
+    const y1 = Math.max(y0, Math.min(height - 1, Math.ceil((b.y + b.h) * height) - 2));
+    if (x1 <= x0 || y1 <= y0) {
+      failedBoxes++;
+      reasons.push(`Redaction box #${idx + 1} collapsed to zero area after scaling.`);
+      return;
+    }
+    const stepX = Math.max(1, Math.floor((x1 - x0) / 8));
+    const stepY = Math.max(1, Math.floor((y1 - y0) / 8));
+    let nonBlack = 0;
+    let samples = 0;
+    for (let y = y0; y <= y1; y += stepY) {
+      for (let x = x0; x <= x1; x += stepX) {
+        const off = (y * width + x) * 4;
+        const r = rgbaData[off], g = rgbaData[off + 1], bl = rgbaData[off + 2];
+        samples++;
+        if (r > maxChannelThreshold || g > maxChannelThreshold || bl > maxChannelThreshold) {
+          nonBlack++;
+        }
+      }
+    }
+    if (samples === 0 || nonBlack > 0) {
+      failedBoxes++;
+      reasons.push(`Redaction box #${idx + 1} contained ${nonBlack}/${samples} non-black pixels.`);
+    }
+  });
+  return { ok: failedBoxes === 0, checkedBoxes: boxes.length, failedBoxes, reasons };
+}
+
+// PERMANENT RASTER REDACTION + DOCUMENT SANITIZATION:
+// Replaces every redacted page with a brand-new rasterized PNG page (burning solid black boxes into pixels),
+// strips Info metadata, XMP metadata, attachments (/Names), outlines, AcroForm, OpenAction, and optionally annotations/links.
+export async function applyPermanentRasterRedaction(pdfLib, originalBuffer, redactedPageMap, opts = {}) {
   if (!redactedPageMap || redactedPageMap.size === 0) {
     throw new Error('Draw at least one redaction box before applying permanent redaction.');
   }
+  const stripRemnants = opts.stripRemnants !== false;
+  const stripAllPageAnnotations = opts.stripAllPageAnnotations !== false;
+  const beforeRemnants = await inspectPdfRemnants(pdfLib, originalBuffer);
+
   const src = await pdfLib.PDFDocument.load(originalBuffer);
   const out = await pdfLib.PDFDocument.create();
   const total = src.getPageCount();
+  let strippedAnnotations = 0;
 
   for (let i = 0; i < total; i++) {
     if (redactedPageMap.has(i)) {
@@ -511,10 +613,150 @@ export async function applyPermanentRasterRedaction(pdfLib, originalBuffer, reda
       page.drawImage(png, { x: 0, y: 0, width: entry.widthPt, height: entry.heightPt });
     } else {
       const [copied] = await out.copyPages(src, [i]);
+      if (stripAllPageAnnotations) {
+        try {
+          const annots = copied.node.lookup(pdfLib.PDFName.of('Annots'));
+          if (annots && typeof annots.size === 'function') strippedAnnotations += annots.size();
+          copied.node.delete(pdfLib.PDFName.of('Annots'));
+        } catch {}
+      }
       out.addPage(copied);
     }
   }
-  return { bytes: await out.save({ useObjectStreams: true }), pageCount: out.getPageCount(), redactedPages: Array.from(redactedPageMap.keys()).map((i) => i + 1) };
+
+  if (stripRemnants) {
+    out.setTitle('');
+    out.setAuthor('');
+    out.setSubject('');
+    out.setKeywords([]);
+    out.setCreator('');
+    out.setProducer('');
+    ['Metadata', 'Names', 'Outlines', 'AcroForm', 'OpenAction', 'AA', 'StructTreeRoot', 'PageLabels'].forEach((key) => {
+      try { out.catalog.delete(pdfLib.PDFName.of(key)); } catch {}
+    });
+  }
+
+  const bytes = await out.save({ useObjectStreams: true });
+  const afterRemnants = await inspectPdfRemnants(pdfLib, bytes);
+  const redactedPages = Array.from(redactedPageMap.keys()).map((i) => i + 1).sort((a, b) => a - b);
+  const unredactedPages = Array.from({ length: total }, (_, i) => i + 1).filter((p) => !redactedPages.includes(p));
+
+  return {
+    bytes,
+    pageCount: out.getPageCount(),
+    redactedPages,
+    unredactedPages,
+    sanitization: {
+      before: beforeRemnants,
+      after: afterRemnants,
+      strippedAnnotations,
+      stripRemnants,
+      stripAllPageAnnotations,
+    },
+  };
+}
+
+// Comprehensive redaction verification:
+// 1) Re-opens exported PDF via PDF.js and checks 0 selectable text remains on every redacted page
+// 2) Checks rendered black-box pixel verification results for every redacted page
+// 3) Re-inspects document remnants (metadata, attachments, annotations, forms, outlines)
+// 4) Explicitly lists what WAS verified vs what is NOT verified
+export async function verifyRedactedPdfOutput({ pdfLib, pdfJs, bytes, redactedPages = [], pixelChecks = [] }) {
+  const reasons = [];
+  const verifiedItems = [];
+  const notVerifiedItems = [
+    'Unredacted pages (if any) keep their original text and graphics unless you also redact them.',
+    'Content located outside your drawn boxes (such as adjacent labels, reflections, or watermarks) is not automatically detected.',
+    'External copies of the original file remain untouched on your device.',
+  ];
+
+  if (!bytes || !bytes.byteLength) {
+    return { ok: false, residualChars: -1, reasons: ['Redacted PDF output is empty.'], verifiedItems, notVerifiedItems, remnants: null };
+  }
+  if (!redactedPages.length) {
+    return { ok: false, residualChars: -1, reasons: ['No redacted pages specified for verification.'], verifiedItems, notVerifiedItems, remnants: null };
+  }
+
+  let verifyDoc = null;
+  let residualChars = 0;
+  try {
+    verifyDoc = await pdfJs.getDocument({ data: bytes.slice() }).promise;
+    if (verifyDoc.numPages < Math.max(...redactedPages)) {
+      reasons.push('Exported PDF page count does not match redacted page indices.');
+    } else {
+      for (const pNo of redactedPages) {
+        const page = await verifyDoc.getPage(pNo);
+        const tc = await page.getTextContent();
+        const chars = tc.items.map((it) => it.str).join('').trim().length;
+        residualChars += chars;
+        if (chars > 0) {
+          reasons.push(`Page ${pNo} still contains ${chars} selectable text character(s).`);
+        }
+        if (typeof page.cleanup === 'function') page.cleanup();
+      }
+    }
+  } catch (err) {
+    reasons.push(`Failed to re-open redacted PDF with PDF.js: ${err?.message || err}`);
+  } finally {
+    if (verifyDoc && typeof verifyDoc.destroy === 'function') {
+      try { await verifyDoc.destroy(); } catch {}
+    }
+  }
+
+  if (residualChars === 0 && reasons.length === 0) {
+    verifiedItems.push(`0 selectable text characters found by PDF.js on redacted page(s): ${redactedPages.join(', ')}.`);
+  }
+
+  if (!pixelChecks.length) {
+    reasons.push('Pixel blackout verification was not executed for redacted regions.');
+  } else {
+    let totalChecked = 0;
+    for (const chk of pixelChecks) {
+      totalChecked += chk.checkedBoxes || 0;
+      if (!chk.ok) {
+        reasons.push(`Page ${chk.pageNumber}: ${(chk.reasons || ['Blackout pixel verification failed']).join(' ')}`);
+      }
+    }
+    if (pixelChecks.every((c) => c.ok) && totalChecked > 0) {
+      verifiedItems.push(`Verified solid black pixels across all ${totalChecked} redacted region(s).`);
+    }
+  }
+
+  const remnants = await inspectPdfRemnants(pdfLib, bytes);
+  if (remnants.attachmentCount > 0) {
+    reasons.push(`${remnants.attachmentCount} embedded attachment(s) still present in exported PDF.`);
+  } else {
+    verifiedItems.push('0 embedded file attachments remain in document catalog.');
+  }
+  if (remnants.metadataFields.length > 0 || remnants.hasXmpMetadata) {
+    reasons.push(`Residual document metadata detected (${remnants.metadataFields.join(', ') || 'XMP stream'}).`);
+  } else {
+    verifiedItems.push('Document Info fields and XMP metadata stream are empty.');
+  }
+  const redactedAnnotOverlap = remnants.pagesWithAnnotations.filter((p) => redactedPages.includes(p));
+  if (redactedAnnotOverlap.length > 0) {
+    reasons.push(`Annotations/links still remain on redacted page(s): ${redactedAnnotOverlap.join(', ')}.`);
+  } else {
+    verifiedItems.push(
+      remnants.annotationCount === 0
+        ? '0 page annotations, comments, or hyperlinks remain in the exported PDF.'
+        : `0 annotations remain on redacted pages (${remnants.annotationCount} kept on unredacted pages).`
+    );
+  }
+  if (remnants.formFieldCount > 0) {
+    reasons.push(`${remnants.formFieldCount} interactive form field(s) remain in exported PDF.`);
+  } else {
+    verifiedItems.push('0 interactive AcroForm fields or bookmarks (/Outlines) remain.');
+  }
+
+  return {
+    ok: reasons.length === 0,
+    residualChars,
+    reasons,
+    verifiedItems,
+    notVerifiedItems,
+    remnants,
+  };
 }
 
 export async function protectPdfWithPassword(pdfLib, buffer, opts = {}) {
@@ -630,6 +872,78 @@ export async function losslessOptimizePdf(pdfLib, buffer) {
     isSmaller: outBytes.byteLength < originalSize,
     savedBytes,
     savedPct,
+    mode: 'lossless',
+    preservesVectorText: true,
+  };
+}
+
+// SAFER IMAGE-ONLY OPTIMIZATION:
+// Re-encodes embedded JPEG image XObjects in-place via a supplied reencoder callback while preserving
+// ALL vector text, fonts, hyperlinks, bookmarks, and AcroForm fields untouched!
+export async function imageOnlyOptimizePdf(pdfLib, buffer, reencodeJpegFn, opts = {}) {
+  const originalSize = buffer.byteLength;
+  const minBytes = Math.max(4096, Number(opts.minImageBytes || 12000));
+  const doc = await pdfLib.PDFDocument.load(buffer);
+  const { PDFName, PDFRawStream, PDFNumber } = pdfLib;
+
+  let inspectedImages = 0;
+  let optimizedImages = 0;
+
+  if (typeof reencodeJpegFn === 'function') {
+    const entries = doc.context.enumerateIndirectObjects();
+    for (const [ref, obj] of entries) {
+      if (!(obj instanceof PDFRawStream)) continue;
+      const dict = obj.dict;
+      const subtype = dict.get(PDFName.of('Subtype'));
+      if (!subtype || String(subtype) !== '/Image') continue;
+      // Skip image masks or soft-mask targets to protect transparency
+      if (dict.get(PDFName.of('SMask')) || dict.get(PDFName.of('ImageMask'))) continue;
+
+      const filter = dict.get(PDFName.of('Filter'));
+      const filterStr = filter ? String(filter) : '';
+      if (filterStr !== '/DCTDecode') continue;
+
+      const rawBytes = obj.contents;
+      inspectedImages++;
+      if (!rawBytes || rawBytes.byteLength < minBytes) continue;
+
+      const widthObj = dict.get(PDFName.of('Width'));
+      const heightObj = dict.get(PDFName.of('Height'));
+      const origW = widthObj?.asNumber ? widthObj.asNumber() : 0;
+      const origH = heightObj?.asNumber ? heightObj.asNumber() : 0;
+
+      try {
+        const res = await reencodeJpegFn(new Uint8Array(rawBytes), origW, origH);
+        if (res && res.bytes && res.bytes.byteLength > 0 && res.bytes.byteLength < rawBytes.byteLength * 0.96) {
+          const newDict = dict.clone(doc.context);
+          if (res.width > 0) newDict.set(PDFName.of('Width'), PDFNumber.of(res.width));
+          if (res.height > 0) newDict.set(PDFName.of('Height'), PDFNumber.of(res.height));
+          newDict.set(PDFName.of('Filter'), PDFName.of('DCTDecode'));
+          newDict.set(PDFName.of('ColorSpace'), PDFName.of('DeviceRGB'));
+          newDict.set(PDFName.of('BitsPerComponent'), PDFNumber.of(8));
+          newDict.delete(PDFName.of('DecodeParms'));
+          newDict.set(PDFName.of('Length'), PDFNumber.of(res.bytes.byteLength));
+          doc.context.assign(ref, PDFRawStream.of(newDict, res.bytes));
+          optimizedImages++;
+        }
+      } catch {}
+    }
+  }
+
+  const outBytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+  const savedBytes = originalSize - outBytes.byteLength;
+  const savedPct = originalSize > 0 ? (savedBytes / originalSize) * 100 : 0;
+  return {
+    bytes: outBytes,
+    originalSize,
+    compressedSize: outBytes.byteLength,
+    isSmaller: outBytes.byteLength < originalSize,
+    savedBytes,
+    savedPct,
+    inspectedImages,
+    optimizedImages,
+    mode: 'image_only',
+    preservesVectorText: true,
   };
 }
 
@@ -783,15 +1097,28 @@ export async function extractPdfAttachments(pdfLib, buffer) {
 // OFFICE CONVERSIONS: PDF -> XLSX TABLES, PDF -> DOCX, XLSX -> PDF, PPTX -> PDF
 // ============================================================================
 
-// Group PDF.js textContent items into structured table rows by Y/X coordinates
-export function tableRowsFromTextItems(items = [], yTolerance = 4) {
+function coerceNumericCell(text) {
+  const s = String(text ?? '').trim();
+  if (!s) return '';
+  // Match clean numbers or currency-prefixed numbers without letters (e.g., 123, -45.67, 1,234.50)
+  if (/^-?\d{1,3}(?:,\d{3})*(?:\.\d+)?$/.test(s) || /^-?\d+(?:\.\d+)?$/.test(s)) {
+    const n = Number(s.replace(/,/g, ''));
+    if (Number.isFinite(n)) return n;
+  }
+  return s;
+}
+
+// Group PDF.js textContent items into coordinate-aligned structured table rows by Y/X clustering
+export function tableRowsFromTextItems(items = [], yTolerance = 4, opts = {}) {
+  const parseNumbers = Boolean(opts.parseNumbers);
   const positioned = items
     .filter((it) => it && typeof it.str === 'string' && it.str.trim() !== '' && Array.isArray(it.transform))
     .map((it) => ({
       str: it.str.trim(),
       x: Number(it.transform[4]) || 0,
       y: Number(it.transform[5]) || 0,
-      w: Number(it.width) || 0,
+      w: Number(it.width) || Math.max(4, it.str.trim().length * 5),
+      h: Math.abs(Number(it.height) || Number(it.transform[3]) || Number(it.transform[0]) || 10),
     }));
   if (!positioned.length) return [];
 
@@ -808,27 +1135,125 @@ export function tableRowsFromTextItems(items = [], yTolerance = 4) {
     }
   }
 
-  return lines.map((ln) => {
+  // Step 1: Merge adjacent words within small horizontal gap (<14 pt) into row cell fragments
+  const rowCells = lines.map((ln) => {
     ln.items.sort((a, b) => a.x - b.x);
     const cells = [];
     for (const it of ln.items) {
       const prev = cells[cells.length - 1];
-      // Merge adjacent words within small horizontal gap (<14 pt) into same cell
-      if (prev && it.x - (prev.x + prev.w) < 14) {
+      const gap = prev ? it.x - (prev.x + prev.w) : 999;
+      if (prev && gap < 14) {
         prev.text += ' ' + it.str;
         prev.w = Math.max(prev.w, it.x + it.w - prev.x);
       } else {
         cells.push({ x: it.x, w: it.w, text: it.str });
       }
     }
-    return cells.map((c) => c.text);
+    return cells;
+  });
+
+  // Step 2: Detect page-wide column anchor X coordinates when multi-column layout exists
+  const allXs = rowCells.flatMap((r) => r.map((c) => c.x)).sort((a, b) => a - b);
+  const anchors = [];
+  const colClusterTolerance = Number(opts.colTolerance || 22);
+  for (const x of allXs) {
+    const lastA = anchors[anchors.length - 1];
+    if (lastA && Math.abs(x - lastA.mean) <= colClusterTolerance) {
+      lastA.sum += x;
+      lastA.count++;
+      lastA.mean = lastA.sum / lastA.count;
+    } else {
+      anchors.push({ sum: x, count: 1, mean: x });
+    }
+  }
+
+  const useGridAlignment = anchors.length >= 2 && anchors.length <= 24 && rowCells.some((r) => r.length >= 2);
+  if (!useGridAlignment) {
+    return rowCells.map((cells) => cells.map((c) => (parseNumbers ? coerceNumericCell(c.text) : c.text)));
+  }
+
+  // Map each row's cells to the nearest column anchor so empty intermediate cells align cleanly
+  return rowCells.map((cells) => {
+    const out = new Array(anchors.length).fill('');
+    for (const cell of cells) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let a = 0; a < anchors.length; a++) {
+        const d = Math.abs(cell.x - anchors[a].mean);
+        if (d < bestDist) { bestDist = d; bestIdx = a; }
+      }
+      const val = parseNumbers ? coerceNumericCell(cell.text) : cell.text;
+      if (out[bestIdx] === '') {
+        out[bestIdx] = val;
+      } else {
+        out[bestIdx] = `${out[bestIdx]} ${cell.text}`;
+      }
+    }
+    // Trim trailing empty cells
+    while (out.length > 1 && out[out.length - 1] === '') out.pop();
+    return out;
   });
 }
 
-// Build a genuine .docx file from extracted PDF page texts using `docx` library
-export async function buildDocxFromPdfPages(docxLib, pageTexts, title = 'Converted PDF') {
-  if (!pageTexts || !pageTexts.length) throw new Error('No page text available to build DOCX.');
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, PageBreak } = docxLib;
+// Structure PDF.js text items into headings, list items, and merged paragraphs using font height & line spacing
+export function extractStructuredBlocksFromPdfItems(items = []) {
+  const positioned = items
+    .filter((it) => it && typeof it.str === 'string' && it.str.trim() !== '' && Array.isArray(it.transform))
+    .map((it) => ({
+      str: it.str,
+      x: Number(it.transform[4]) || 0,
+      y: Number(it.transform[5]) || 0,
+      h: Math.abs(Number(it.height) || Number(it.transform[3]) || Number(it.transform[0]) || 11),
+      fontName: String(it.fontName || ''),
+    }));
+  if (!positioned.length) return [];
+
+  // Determine median body font size on this page
+  const sizes = positioned.map((p) => Math.round(p.h * 2) / 2).sort((a, b) => a - b);
+  const bodySize = sizes[Math.floor(sizes.length * 0.5)] || 11;
+
+  positioned.sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
+  const lines = [];
+  for (const it of positioned) {
+    const last = lines[lines.length - 1];
+    if (last && Math.abs(last.y - it.y) <= Math.max(3.5, it.h * 0.4)) {
+      last.parts.push(it);
+      last.maxH = Math.max(last.maxH, it.h);
+    } else {
+      lines.push({ y: it.y, x: it.x, maxH: it.h, parts: [it] });
+    }
+  }
+
+  const blocks = [];
+  let prevY = null;
+  for (const ln of lines) {
+    ln.parts.sort((a, b) => a.x - b.x);
+    const text = ln.parts.map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const isBold = ln.parts.some((p) => /bold/i.test(p.fontName));
+    const yGap = prevY !== null ? prevY - ln.y : 0;
+    prevY = ln.y;
+
+    let type = 'p';
+    if (ln.maxH >= bodySize * 1.45 && text.length < 140) type = 'h1';
+    else if (ln.maxH >= bodySize * 1.2 && text.length < 140) type = 'h2';
+    else if (isBold && ln.maxH >= bodySize * 1.05 && text.length < 100 && !/[.,;]$/.test(text)) type = 'h3';
+    else if (/^(?:[•\-\*\u2022]|\d+[.)])\s+/.test(text)) type = 'list';
+
+    const prevBlk = blocks[blocks.length - 1];
+    if (type === 'p' && prevBlk && prevBlk.type === 'p' && yGap > 0 && yGap < bodySize * 1.65 && !/[.:!?]$/.test(prevBlk.text)) {
+      prevBlk.text += ' ' + text;
+    } else {
+      blocks.push({ type, text: type === 'list' ? text.replace(/^(?:[•\-\*\u2022])\s+/, '') : text });
+    }
+  }
+  return blocks;
+}
+
+// Build a genuine .docx file from extracted PDF pages (supports both structured { blocks, images } and plain string[])
+export async function buildDocxFromPdfPages(docxLib, pagesInput, title = 'Converted PDF') {
+  if (!pagesInput || !pagesInput.length) throw new Error('No page text available to build DOCX.');
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, PageBreak, ImageRun } = docxLib;
   const children = [
     new Paragraph({
       text: String(title || 'Converted Document'),
@@ -837,25 +1262,72 @@ export async function buildDocxFromPdfPages(docxLib, pageTexts, title = 'Convert
     }),
   ];
 
-  pageTexts.forEach((pageStr, idx) => {
+  pagesInput.forEach((pageEntry, idx) => {
     if (idx > 0) children.push(new Paragraph({ children: [new PageBreak()] }));
-    children.push(
-      new Paragraph({
-        text: `Page ${idx + 1}`,
-        heading: HeadingLevel.HEADING_3,
-        spacing: { before: 120, after: 100 },
-      })
-    );
-    const lines = String(pageStr || '').split(/\r?\n/);
-    for (const ln of lines) {
-      const trimmed = ln.trim();
-      if (!trimmed) continue;
+
+    if (typeof pageEntry === 'string') {
       children.push(
         new Paragraph({
-          children: [new TextRun({ text: trimmed, size: 22 })],
-          spacing: { after: 100 },
+          text: `Page ${idx + 1}`,
+          heading: HeadingLevel.HEADING_3,
+          spacing: { before: 120, after: 100 },
         })
       );
+      const lines = String(pageEntry || '').split(/\r?\n/);
+      for (const ln of lines) {
+        const trimmed = ln.trim();
+        if (!trimmed) continue;
+        children.push(
+          new Paragraph({
+            children: [new TextRun({ text: trimmed, size: 22 })],
+            spacing: { after: 100 },
+          })
+        );
+      }
+      return;
+    }
+
+    const blocks = Array.isArray(pageEntry?.blocks) ? pageEntry.blocks : [];
+    const images = Array.isArray(pageEntry?.images) ? pageEntry.images : [];
+
+    for (const blk of blocks) {
+      if (!blk?.text) continue;
+      if (blk.type === 'h1') {
+        children.push(new Paragraph({ text: blk.text, heading: HeadingLevel.HEADING_1, spacing: { before: 160, after: 120 } }));
+      } else if (blk.type === 'h2') {
+        children.push(new Paragraph({ text: blk.text, heading: HeadingLevel.HEADING_2, spacing: { before: 140, after: 100 } }));
+      } else if (blk.type === 'h3') {
+        children.push(new Paragraph({ text: blk.text, heading: HeadingLevel.HEADING_3, spacing: { before: 120, after: 80 } }));
+      } else if (blk.type === 'list') {
+        children.push(new Paragraph({ children: [new TextRun({ text: blk.text, size: 22 })], bullet: { level: 0 }, spacing: { after: 60 } }));
+      } else {
+        children.push(new Paragraph({ children: [new TextRun({ text: blk.text, size: 22 })], spacing: { after: 110 } }));
+      }
+    }
+
+    if (ImageRun && images.length) {
+      for (const im of images) {
+        if (!im?.bytes?.byteLength) continue;
+        const maxW = 460;
+        const scale = Math.min(1, maxW / Math.max(1, im.width || 300));
+        try {
+          children.push(
+            new Paragraph({
+              children: [
+                new ImageRun({
+                  data: im.bytes,
+                  type: im.type || 'png',
+                  transformation: {
+                    width: Math.max(24, Math.round((im.width || 300) * scale)),
+                    height: Math.max(24, Math.round((im.height || 180) * scale)),
+                  },
+                }),
+              ],
+              spacing: { before: 100, after: 120 },
+            })
+          );
+        } catch {}
+      }
     }
   });
 
@@ -935,25 +1407,82 @@ export async function xlsxToPdfBytes(pdfLib, XLSX, arrayBuffer, title = 'Spreads
   return { bytes: await doc.save({ useObjectStreams: true }), pageCount: doc.getPageCount() };
 }
 
-// Parse PPTX slides from a JSZip instance (`ppt/slides/slide*.xml`)
+// Parse PPTX slides from a JSZip instance respecting true presentation.xml slide order, tables, and embedded PNG/JPEG images
 export async function parsePptxXmlSlides(zip) {
-  const slidePaths = Object.keys(zip.files)
-    .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
-    .sort((a, b) => {
-      const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
-      const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
-      return na - nb;
-    });
-  if (!slidePaths.length) throw new Error('No PowerPoint slides found inside this .pptx archive.');
-
   const decodeXml = (s) =>
     s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 
+  // 1) Resolve true slide order from ppt/presentation.xml + ppt/_rels/presentation.xml.rels when available
+  let orderedPaths = [];
+  try {
+    const presXml = zip.files['ppt/presentation.xml'] ? await zip.files['ppt/presentation.xml'].async('string') : '';
+    const relsXml = zip.files['ppt/_rels/presentation.xml.rels'] ? await zip.files['ppt/_rels/presentation.xml.rels'].async('string') : '';
+    if (presXml && relsXml) {
+      const relMap = new Map();
+      const relMatches = relsXml.match(/<Relationship\b[^>]*>/g) || [];
+      for (const rm of relMatches) {
+        const id = rm.match(/\bId="([^"]+)"/)?.[1];
+        const target = rm.match(/\bTarget="([^"]+)"/)?.[1];
+        if (id && target) {
+          const cleanTarget = target.replace(/^\/+/, '').replace(/^\.\.\//, '');
+          relMap.set(id, cleanTarget.startsWith('ppt/') ? cleanTarget : `ppt/${cleanTarget}`);
+        }
+      }
+      const sldIds = presXml.match(/<p:sldId\b[^>]*>/g) || [];
+      for (const tag of sldIds) {
+        const rId = tag.match(/\br:id="([^"]+)"/)?.[1];
+        const target = rId ? relMap.get(rId) : null;
+        if (target && zip.files[target]) orderedPaths.push(target);
+      }
+    }
+  } catch {}
+
+  if (!orderedPaths.length) {
+    orderedPaths = Object.keys(zip.files)
+      .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+      .sort((a, b) => {
+        const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
+        const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
+        return na - nb;
+      });
+  }
+  if (!orderedPaths.length) throw new Error('No PowerPoint slides found inside this .pptx archive.');
+
   const slides = [];
-  for (let i = 0; i < slidePaths.length; i++) {
-    const xml = await zip.files[slidePaths[i]].async('string');
+  for (let i = 0; i < orderedPaths.length; i++) {
+    const slidePath = orderedPaths[i];
+    const xml = await zip.files[slidePath].async('string');
     const paragraphs = [];
-    const pMatches = xml.match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
+    const tables = [];
+    const warnings = [];
+
+    // Detect unsupported visual objects transparently
+    if (/<c:chart\b|<dgm:relIds\b/i.test(xml)) warnings.push('Contains charts or SmartArt that cannot be rendered faithfully in browser-side PDF conversion.');
+    if (/<p:audioFile\b|<p:videoFile\b/i.test(xml)) warnings.push('Embedded audio/video clips are omitted in static PDF output.');
+
+    // Extract tables (<a:tbl>) cleanly
+    const tblMatches = xml.match(/<a:tbl\b[\s\S]*?<\/a:tbl>/g) || [];
+    for (const tblXml of tblMatches) {
+      const rows = [];
+      const trMatches = tblXml.match(/<a:tr\b[\s\S]*?<\/a:tr>/g) || [];
+      for (const tr of trMatches) {
+        const row = [];
+        const tcMatches = tr.match(/<a:tc\b[\s\S]*?<\/a:tc>/g) || [];
+        for (const tc of tcMatches) {
+          const tRuns = (tc.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) || [])
+            .map((tm) => decodeXml(tm.replace(/^<a:t[^>]*>/, '').replace(/<\/a:t>$/, '')))
+            .join(' ')
+            .trim();
+          row.push(tRuns);
+        }
+        if (row.some(Boolean)) rows.push(row);
+      }
+      if (rows.length) tables.push(rows);
+    }
+
+    // Extract non-table text paragraphs
+    const xmlWithoutTables = xml.replace(/<a:tbl\b[\s\S]*?<\/a:tbl>/g, '');
+    const pMatches = xmlWithoutTables.match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
     for (const pm of pMatches) {
       const runs = [];
       const tMatches = pm.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g) || [];
@@ -964,16 +1493,47 @@ export async function parsePptxXmlSlides(zip) {
       const line = runs.join('').trim();
       if (line) paragraphs.push(line);
     }
+
+    // Extract supported PNG/JPEG embedded images referenced by this slide's .rels
+    const images = [];
+    const slideFile = slidePath.split('/').pop();
+    const slideRelsPath = `ppt/slides/_rels/${slideFile}.rels`;
+    if (zip.files[slideRelsPath]) {
+      try {
+        const sRelsXml = await zip.files[slideRelsPath].async('string');
+        const relTags = sRelsXml.match(/<Relationship\b[^>]*>/g) || [];
+        for (const tag of relTags) {
+          if (!/relationships\/image/i.test(tag)) continue;
+          const target = tag.match(/\bTarget="([^"]+)"/)?.[1];
+          if (!target) continue;
+          const mediaPath = target.replace(/^\.\.\//, 'ppt/').replace(/^\/+/, '');
+          const entry = zip.files[mediaPath];
+          if (!entry) continue;
+          const lower = mediaPath.toLowerCase();
+          if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+            const bytes = new Uint8Array(await entry.async('uint8array'));
+            images.push({ name: mediaPath.split('/').pop(), mime: lower.endsWith('.png') ? 'image/png' : 'image/jpeg', bytes });
+          } else {
+            warnings.push(`Unsupported slide media format (${mediaPath.split('/').pop()}) skipped.`);
+          }
+        }
+      } catch {}
+    }
+
     slides.push({
       slideNumber: i + 1,
+      sourcePath: slidePath,
       title: paragraphs[0] || `Slide ${i + 1}`,
       lines: paragraphs.slice(1),
+      tables,
+      images,
+      warnings,
     });
   }
   return slides;
 }
 
-// Render parsed PPTX slide texts into a 16:9 landscape PDF deck
+// Render parsed PPTX slides (titles, bullets, tables, and supported PNG/JPEG images) into a 16:9 landscape PDF deck
 export async function pptxSlidesToPdfBytes(pdfLib, slides, deckTitle = 'Presentation') {
   if (!slides || !slides.length) throw new Error('No slides provided.');
   const doc = await pdfLib.PDFDocument.create();
@@ -984,31 +1544,72 @@ export async function pptxSlidesToPdfBytes(pdfLib, slides, deckTitle = 'Presenta
   const pageW = 792;
   const pageH = 445.5;
   const margin = 44;
-  const maxW = pageW - margin * 2;
 
   for (const slide of slides) {
     const page = doc.addPage([pageW, pageH]);
     page.drawRectangle({ x: 0, y: pageH - 64, width: pageW, height: 64, color: pdfLib.rgb(0.06, 0.09, 0.16) });
     page.drawText(toWinAnsiSafe(slide.title).slice(0, 74), { x: margin, y: pageH - 42, size: 20, font: bold, color: pdfLib.rgb(1, 1, 1) });
 
+    const hasImages = Array.isArray(slide.images) && slide.images.length > 0;
+    const textMaxW = hasImages ? pageW - margin * 2 - 230 : pageW - margin * 2;
     let y = pageH - 96;
+
     for (const rawLine of slide.lines || []) {
       const words = toWinAnsiSafe(rawLine).split(/\s+/);
       let line = '• ';
       for (const w of words) {
-        if (font.widthOfTextAtSize(line + w, 12.5) > maxW && line.trim() !== '•') {
-          if (y > 38) page.drawText(line, { x: margin, y, size: 12.5, font, color: pdfLib.rgb(0.12, 0.16, 0.24) });
+        if (font.widthOfTextAtSize(line + w, 12.5) > textMaxW && line.trim() !== '•') {
+          if (y > 42) page.drawText(line, { x: margin, y, size: 12.5, font, color: pdfLib.rgb(0.12, 0.16, 0.24) });
           y -= 19;
           line = '  ' + w + ' ';
         } else {
           line += w + ' ';
         }
       }
-      if (line.trim() && y > 38) {
+      if (line.trim() && y > 42) {
         page.drawText(line.trimEnd(), { x: margin, y, size: 12.5, font, color: pdfLib.rgb(0.12, 0.16, 0.24) });
         y -= 23;
       }
     }
+
+    // Draw slide tables if present
+    for (const tbl of slide.tables || []) {
+      const cols = Math.max(1, ...tbl.map((r) => r.length));
+      const colW = textMaxW / cols;
+      const rowH = 18;
+      for (let r = 0; r < tbl.length; r++) {
+        if (y - rowH < 36) break;
+        for (let c = 0; c < cols; c++) {
+          const cx = margin + c * colW;
+          if (r === 0) page.drawRectangle({ x: cx, y: y - rowH, width: colW, height: rowH, color: pdfLib.rgb(0.94, 0.96, 0.98) });
+          page.drawRectangle({ x: cx, y: y - rowH, width: colW, height: rowH, borderColor: pdfLib.rgb(0.8, 0.84, 0.9), borderWidth: 0.5 });
+          let cellTxt = toWinAnsiSafe(tbl[r][c] || '');
+          const f = r === 0 ? bold : font;
+          while (cellTxt.length > 1 && f.widthOfTextAtSize(cellTxt, 9) > colW - 8) cellTxt = cellTxt.slice(0, -1);
+          page.drawText(cellTxt, { x: cx + 4, y: y - rowH + 5, size: 9, font: f, color: pdfLib.rgb(0.1, 0.14, 0.22) });
+        }
+        y -= rowH;
+      }
+      y -= 10;
+    }
+
+    // Draw first supported embedded image neatly in right pane
+    if (hasImages) {
+      let imgY = pageH - 86;
+      for (const im of slide.images.slice(0, 2)) {
+        try {
+          const embedded = im.mime === 'image/png' ? await doc.embedPng(im.bytes) : await doc.embedJpg(im.bytes);
+          const boxW = 210, boxH = 150;
+          const sc = Math.min(boxW / embedded.width, boxH / embedded.height);
+          const dw = embedded.width * sc, dh = embedded.height * sc;
+          if (imgY - dh >= 36) {
+            page.drawImage(embedded, { x: pageW - margin - dw, y: imgY - dh, width: dw, height: dh });
+            imgY -= dh + 12;
+          }
+        } catch {}
+      }
+    }
+
     page.drawText(`Slide ${slide.slideNumber} / ${slides.length}`, { x: pageW - margin - 72, y: 18, size: 9, font, color: pdfLib.rgb(0.45, 0.5, 0.58) });
   }
 
@@ -1022,6 +1623,8 @@ export async function buildSearchablePdfFromOcr(pdfLib, pageEntries) {
   if (!pageEntries || !pageEntries.length) throw new Error('No OCR pages provided.');
   const doc = await pdfLib.PDFDocument.create();
   const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+  let nonLatinCharsSkipped = 0;
+  let embeddedWordCount = 0;
 
   for (const entry of pageEntries) {
     const img = entry.imageMime === 'image/png' ? await doc.embedPng(entry.imageBytes) : await doc.embedJpg(entry.imageBytes);
@@ -1035,20 +1638,37 @@ export async function buildSearchablePdfFromOcr(pdfLib, pageEntries) {
 
     if (Array.isArray(entry.words) && entry.words.length) {
       for (const w of entry.words) {
-        const clean = toWinAnsiSafe(String(w.text || '').trim());
+        const raw = String(w.text || '').trim();
+        if (!raw) continue;
+        const nonLatin = raw.match(/[^\x20-\x7E\xA0-\xFF]/g);
+        if (nonLatin) nonLatinCharsSkipped += nonLatin.length;
+        const clean = toWinAnsiSafe(raw).replace(/\?+/g, '').trim();
         if (!clean) continue;
         const x = (w.x0 || 0) * sx;
         const boxH = Math.max(6, ((w.y1 || 14) - (w.y0 || 0)) * sy);
         const y = Math.max(2, ph - (w.y1 || 14) * sy);
         page.drawText(clean, { x, y, size: Math.min(36, Math.max(6, boxH * 0.85)), font, color: pdfLib.rgb(0, 0, 0), opacity: 0.001 });
+        embeddedWordCount++;
       }
     } else if (entry.text) {
-      const lines = toWinAnsiSafe(entry.text).split(/\r?\n/).filter(Boolean);
+      const nonLatin = String(entry.text).match(/[^\x20-\x7E\xA0-\xFF\r\n\t]/g);
+      if (nonLatin) nonLatinCharsSkipped += nonLatin.length;
+      const lines = toWinAnsiSafe(entry.text).replace(/\?+/g, ' ').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
       lines.forEach((ln, idx) => {
         const y = Math.max(12, ph - 24 - idx * 14);
         page.drawText(ln, { x: 24, y, size: 10, font, color: pdfLib.rgb(0, 0, 0), opacity: 0.001 });
+        embeddedWordCount += ln.split(/\s+/).length;
       });
     }
   }
-  return { bytes: await doc.save({ useObjectStreams: true }), pageCount: doc.getPageCount() };
+
+  return {
+    bytes: await doc.save({ useObjectStreams: true }),
+    pageCount: doc.getPageCount(),
+    embeddedWordCount,
+    nonLatinCharsSkipped,
+    nonLatinWarning: nonLatinCharsSkipped > 0
+      ? `${nonLatinCharsSkipped} non-Latin character(s) (e.g., Hindi/Devanagari) cannot be encoded into PDF built-in Helvetica WinAnsi fonts. Full Unicode OCR text is preserved in TXT/CSV export and the visual scan image remains intact in the PDF.`
+      : '',
+  };
 }

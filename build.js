@@ -154,6 +154,18 @@ async function runBuild() {
     fs.writeFileSync(fullPath, pdfJsCompatPolyfill + fs.readFileSync(fullPath, 'utf8'), 'utf8');
   }
 
+  // Copy locally hosted, version-pinned Tesseract WASM core files so OCR never fetches WASM from external CDNs
+  const tessCoreSrc = path.join(ROOT, 'node_modules/tesseract.js-core');
+  const tessCoreDest = path.join(DIST, 'vendor/tesseract-core');
+  if (fs.existsSync(tessCoreSrc)) {
+    fs.mkdirSync(tessCoreDest, { recursive: true });
+    for (const file of fs.readdirSync(tessCoreSrc)) {
+      if (/^tesseract-core.*\.(wasm|wasm\.js|js)$/.test(file)) {
+        fs.copyFileSync(path.join(tessCoreSrc, file), path.join(tessCoreDest, file));
+      }
+    }
+  }
+
   // 4. Minify & content-hash tool logic ES modules in tools/
   const toolRewrites = [];
   const toolsDir = path.join(ROOT, 'tools');

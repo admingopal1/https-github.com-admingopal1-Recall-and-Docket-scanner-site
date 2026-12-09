@@ -29,11 +29,40 @@
   </style>
 </head>
 <body>
-  <div class="tool-page">
+  <!-- Unified 3-Zone Suite Top Bar -->
+  <header class="suite-topbar standalone-only" role="banner">
+    <div class="suite-topbar-inner">
+      <a href="index.html" class="suite-brand">
+        <span class="suite-brand-mark" aria-hidden="true">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        </span>
+        <span>DocketScanner Studio</span>
+      </a>
+      <nav class="suite-nav" aria-label="Productivity suite">
+        <a href="index.html" class="suite-nav-link">Dashboard</a>
+        <a href="qr-tools.html" class="suite-nav-link">QR Studio</a>
+        <a href="pdf-tools.html" class="suite-nav-link">PDF Tools</a>
+        <a href="file-converter.html" class="suite-nav-link active" aria-current="page">File Converter</a>
+      </nav>
+      <div class="suite-topbar-action">
+        <button id="topConvHistBtn" type="button" class="btn btn-sm">History</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tool-page">
+    <nav class="suite-breadcrumb" aria-label="Breadcrumb">
+      <a href="index.html" class="standalone-only">Workspace</a>
+      <span class="suite-breadcrumb-sep standalone-only" aria-hidden="true">/</span>
+      <span>File Format Converter</span>
+      <span class="suite-breadcrumb-sep" aria-hidden="true">/</span>
+      <span id="convBreadcrumbCur" class="suite-breadcrumb-cur">Images</span>
+    </nav>
+
     <header class="tool-header">
       <div class="tool-header-copy">
         <h1 class="tool-title">Universal File Format Converter</h1>
-        <p class="tool-subtitle">Convert images, documents, spreadsheets, XML/RTF, audio DSP, video/GIF, ZIP/TAR archives, and DRM-free EPUB eBooks locally in your browser with batch controls and verified outputs.</p>
+        <p class="tool-subtitle">Convert images, documents, structured data, audio, video/GIF, archives, and DRM-free EPUBs locally in your browser with batch controls and verified outputs.</p>
         <div class="tool-meta-line">
           <span>Zero server uploads</span>
           <span aria-hidden="true">·</span>
@@ -43,12 +72,8 @@
         </div>
       </div>
       <div class="tool-header-actions">
-        <a href="index.html" class="btn standalone-only">
-          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          <span>Back to Main</span>
-        </a>
         <button id="convHistoryBtn" type="button" class="btn btn-sm">History</button>
-        <button id="convResetBtn" type="button" class="btn btn-sm">Clear Active Tab</button>
+        <button id="convResetBtn" type="button" class="btn btn-sm">Clear Active Studio</button>
       </div>
     </header>
 
@@ -61,19 +86,79 @@
       <div id="convHistoryList" class="history-list"></div>
     </section>
 
-    <!-- Smart Format Finder & Category Tabs -->
-    <section class="panel panel-tight" aria-label="Format finder">
-      <div class="tool-search-row" style="margin-bottom:10px;">
-        <input id="convFormatSearch" type="search" class="input tool-search-input" placeholder="Find format or workflow (e.g. PNG, WebP, XML, RTF, XLSX, MP3, GIF, ZIP, TAR, EPUB)...">
-        <span id="convFormatMatchHint" class="field-hint mono">5 conversion studios ready</span>
+    <!-- Prominent Universal Conversion Selector + Format Search + 6 Categories + Popular Shortcuts -->
+    <section class="conv-hero-card" aria-label="Universal conversion selector and format discovery">
+      <div class="conv-selector-bar">
+        <span class="conv-selector-label">Convert</span>
+        <select id="convSourceSelect" class="select" aria-label="Source format"></select>
+        <button id="convSwapBtn" type="button" class="conv-swap-btn" title="Swap source and target formats" aria-label="Swap source and target formats">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+        <select id="convTargetSelect" class="select" aria-label="Target format"></select>
+        <button id="convQuickGoBtn" type="button" class="btn btn-primary">Open Converter</button>
       </div>
-      <nav class="tool-tabs" style="margin:0;border-bottom:none;padding-bottom:0;" role="tablist" aria-label="Converter categories">
-        <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-ctab="imgTab">Images Studio</button>
-        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="docTab">Documents &amp; Data</button>
-        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="audioTab">Audio Studio</button>
-        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="videoTab">Video &amp; GIF</button>
-        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="archiveTab">Archives &amp; eBooks</button>
-      </nav>
+
+      <div id="convPairNote" class="field-hint">Select any source and target format above, or pick a category below to upload files right away.</div>
+
+      <div class="suite-search-row">
+        <div class="suite-search-box">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="convFormatSearch" type="search" class="suite-search-input" placeholder="Search any format (e.g. PNG, WebP, DOCX, CSV, XML, MP3, GIF, ZIP, TAR, EPUB)..." aria-label="Search supported file formats">
+          <span class="suite-search-kbd" aria-hidden="true">/</span>
+        </div>
+        <span id="convFormatMatchHint" class="field-hint mono">6 conversion studios ready</span>
+      </div>
+
+      <!-- 6 Conversion Category Cards -->
+      <div class="conv-cat-grid" role="tablist" aria-label="Converter categories">
+        <button type="button" role="tab" aria-selected="true" class="conv-cat-card active" data-ctab="imgTab" data-cat-mode="images">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span>
+          <span class="conv-cat-title">Images</span>
+          <span class="conv-cat-formats">PNG, JPG, WebP, BMP, TIFF, SVG</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="conv-cat-card" data-ctab="docTab" data-cat-mode="documents">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="conv-cat-title">Documents</span>
+          <span class="conv-cat-formats">DOCX, PDF, RTF, MD, HTML, TXT</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="conv-cat-card" data-ctab="audioTab" data-cat-mode="audio">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          <span class="conv-cat-title">Audio</span>
+          <span class="conv-cat-formats">MP3, WAV, OGG, M4A, FLAC</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="conv-cat-card" data-ctab="videoTab" data-cat-mode="video">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/></svg></span>
+          <span class="conv-cat-title">Video</span>
+          <span class="conv-cat-formats">MP4, WebM, MOV, GIF, Audio</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="conv-cat-card" data-ctab="archiveTab" data-cat-mode="archives">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>
+          <span class="conv-cat-title">Archives &amp; eBooks</span>
+          <span class="conv-cat-formats">ZIP, TAR, DRM-free EPUB</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="conv-cat-card" data-ctab="docTab" data-cat-mode="data">
+          <span class="conv-cat-ico" aria-hidden="true"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
+          <span class="conv-cat-title">Data Formats</span>
+          <span class="conv-cat-formats">CSV, XLSX, JSON, XML</span>
+        </button>
+      </div>
+
+      <!-- Popular Conversion Shortcuts -->
+      <div class="suite-quick-row">
+        <div class="shortcut-grid" id="convPopularBar" aria-label="Popular conversion shortcuts">
+          <span class="suite-quick-label">Popular:</span>
+          <button type="button" class="shortcut-btn" data-shortcut="png:webp">PNG <span class="shortcut-arrow">→</span> WebP</button>
+          <button type="button" class="shortcut-btn" data-shortcut="jpg:png">JPG <span class="shortcut-arrow">→</span> PNG</button>
+          <button type="button" class="shortcut-btn" data-shortcut="docx:pdf">DOCX <span class="shortcut-arrow">→</span> PDF</button>
+          <button type="button" class="shortcut-btn" data-shortcut="pdf:png">PDF <span class="shortcut-arrow">→</span> PNG</button>
+          <button type="button" class="shortcut-btn" data-shortcut="csv:xlsx">CSV <span class="shortcut-arrow">→</span> XLSX</button>
+          <button type="button" class="shortcut-btn" data-shortcut="json:xml">JSON <span class="shortcut-arrow">→</span> XML</button>
+          <button type="button" class="shortcut-btn" data-shortcut="wav:mp3">WAV <span class="shortcut-arrow">→</span> MP3</button>
+          <button type="button" class="shortcut-btn" data-shortcut="mp4:gif">MP4 <span class="shortcut-arrow">→</span> GIF</button>
+          <button type="button" class="shortcut-btn" data-shortcut="epub:pdf">EPUB <span class="shortcut-arrow">→</span> PDF</button>
+        </div>
+        <div id="convRecentBar" class="suite-quick-links"></div>
+      </div>
     </section>
 
     <div id="convNotice" class="notice hidden" role="status" aria-live="polite"></div>
@@ -89,14 +174,14 @@
     </div>
 
     <!-- ================================================================
-         TAB 1: IMAGE CONVERTER STUDIO (ROTATE, FLIP, CROP, DPI, CHROMA-KEY, COMPARE)
+         TAB 1: IMAGE CONVERTER STUDIO (Progressive Disclosure: Basic + Advanced)
          ================================================================ -->
     <section id="imgTab" class="stack conv-tab" style="gap:16px;" aria-label="Image Converter">
       <div class="panel">
         <div class="panel-header">
           <div>
             <h2 class="panel-title">Image Format Converter &amp; Optimization Studio</h2>
-            <p class="panel-sub">Convert JPG, PNG, WebP, BMP, GIF, TIFF, SVG, and browser-supported AVIF/HEIC in bulk — with resize, rotate, flip, crop ratio, real DPI headers, EXIF stripping, solid-color background removal, and before/after slider.</p>
+            <p class="panel-sub">Convert JPG, PNG, WebP, BMP, GIF, TIFF, SVG, and browser-supported AVIF/HEIC in bulk — with optional resize, rotate, crop, print DPI, chroma-key background removal, and before/after slider.</p>
           </div>
           <div class="action-row">
             <button id="imgConvertAllBtn" type="button" class="btn btn-primary" disabled>Convert All</button>
@@ -108,93 +193,105 @@
 
         <div id="imgDropzone" class="dropzone">
           <div class="dropzone-ico">
-            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           </div>
           <div class="dropzone-title">Drop images here or click to select multiple files</div>
-          <div class="dropzone-sub">JPG, PNG, WebP, BMP, GIF, TIFF, SVG, AVIF (HEIC on Safari/OS-supported decoders). Canvas export strips camera EXIF GPS metadata automatically.</div>
+          <div class="dropzone-sub">JPG, PNG, WebP, BMP, GIF, TIFF, SVG, AVIF (HEIC on Safari/OS decoders). Exporting via canvas strips camera EXIF GPS metadata automatically.</div>
           <input id="imgFileInput" type="file" accept="image/*,.tif,.tiff,.heic,.heif,.svg,.bmp,.avif" multiple>
         </div>
 
-        <div class="form-grid-3" style="margin-top:16px;">
+        <!-- Beginner Core Controls -->
+        <div class="form-grid" style="margin-top:16px;">
           <div class="field">
             <label class="field-label" for="imgTargetFmt">Default Output Format</label>
             <select id="imgTargetFmt" class="select">
               <option value="png" selected>PNG (Lossless + Alpha)</option>
-              <option value="jpg">JPG (Compressed)</option>
-              <option value="webp">WebP (Modern)</option>
-              <option value="bmp">BMP (24-bit Bitmap)</option>
+              <option value="jpg">JPG (Compressed · Flattens Transparency)</option>
+              <option value="webp">WebP (Modern · High Efficiency)</option>
+              <option value="bmp">BMP (24-bit Uncompressed Bitmap)</option>
             </select>
           </div>
           <div class="field">
             <label class="field-label" for="imgQuality">Compression Quality (JPG / WebP)</label>
             <div class="range-row"><input id="imgQuality" type="range" min="15" max="100" step="1" value="88"><span id="imgQualityVal" class="range-val">88%</span></div>
           </div>
-          <div class="field">
-            <label class="field-label" for="imgDpi">Print DPI Metadata (PNG / JPG / BMP)</label>
-            <select id="imgDpi" class="select">
-              <option value="72" selected>72 DPI (Screen Default)</option>
-              <option value="150">150 DPI (Draft Print)</option>
-              <option value="300">300 DPI (High-Res Print)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="imgResizeW">Resize Width (px · blank = original)</label>
-            <input id="imgResizeW" type="number" min="16" max="8000" placeholder="Original width" class="input mono">
-          </div>
-          <div class="field">
-            <label class="field-label" for="imgResizeH">Resize Height (px · blank = original)</label>
-            <input id="imgResizeH" type="number" min="16" max="8000" placeholder="Original height" class="input mono">
-          </div>
-          <div class="field">
-            <label class="field-label" for="imgCropRatio">Aspect Crop</label>
-            <select id="imgCropRatio" class="select">
-              <option value="none" selected>No Crop (Original Aspect)</option>
-              <option value="1:1">1:1 Square (Center Crop)</option>
-              <option value="16:9">16:9 Widescreen</option>
-              <option value="4:3">4:3 Standard</option>
-              <option value="3:2">3:2 Photo</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="imgRotate">Rotate</label>
-            <select id="imgRotate" class="select">
-              <option value="0" selected>0° (None)</option>
-              <option value="90">90° Clockwise</option>
-              <option value="180">180°</option>
-              <option value="270">270° Clockwise</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="imgBgColor">Transparent Fill (for JPG / BMP)</label>
-            <div class="color-field">
-              <input id="imgBgColor" type="color" value="#ffffff" class="color-swatch">
-              <input id="imgBgHex" type="text" value="#ffffff" class="input mono" maxlength="7">
-            </div>
-          </div>
-          <div class="field" style="justify-content:flex-end;">
-            <div class="action-row" style="gap:14px;">
-              <label class="check-inline"><input id="imgLockAspect" type="checkbox" checked><span>Lock aspect</span></label>
-              <label class="check-inline"><input id="imgFlipH" type="checkbox"><span>Flip H</span></label>
-              <label class="check-inline"><input id="imgFlipV" type="checkbox"><span>Flip V</span></label>
-            </div>
-          </div>
         </div>
 
+        <!-- Collapsible Advanced Image Controls -->
+        <details class="adv-accordion" style="margin-top:14px;">
+          <summary>Advanced Image Settings (Resize, Aspect Crop, Rotate, Flip, Print DPI &amp; Background Fill)</summary>
+          <div class="adv-accordion-body">
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="field-label" for="imgDpi">Print DPI Metadata (PNG / JPG / BMP)</label>
+                <select id="imgDpi" class="select">
+                  <option value="72" selected>72 DPI (Screen Default)</option>
+                  <option value="150">150 DPI (Draft Print)</option>
+                  <option value="300">300 DPI (High-Res Print)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgResizeW">Resize Width (px · blank = original)</label>
+                <input id="imgResizeW" type="number" min="16" max="8000" placeholder="Original width" class="input mono">
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgResizeH">Resize Height (px · blank = original)</label>
+                <input id="imgResizeH" type="number" min="16" max="8000" placeholder="Original height" class="input mono">
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgCropRatio">Aspect Crop</label>
+                <select id="imgCropRatio" class="select">
+                  <option value="none" selected>No Crop (Original Aspect)</option>
+                  <option value="1:1">1:1 Square (Center Crop)</option>
+                  <option value="16:9">16:9 Widescreen</option>
+                  <option value="4:3">4:3 Standard</option>
+                  <option value="3:2">3:2 Photo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgRotate">Rotate</label>
+                <select id="imgRotate" class="select">
+                  <option value="0" selected>0° (None)</option>
+                  <option value="90">90° Clockwise</option>
+                  <option value="180">180°</option>
+                  <option value="270">270° Clockwise</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgBgColor">Transparent Fill (for JPG / BMP)</label>
+                <div class="color-field">
+                  <input id="imgBgColor" type="color" value="#ffffff" class="color-swatch">
+                  <input id="imgBgHex" type="text" value="#ffffff" class="input mono" maxlength="7">
+                </div>
+              </div>
+              <div class="field form-full">
+                <div class="action-row" style="gap:16px;">
+                  <label class="check-inline"><input id="imgLockAspect" type="checkbox" checked><span>Lock aspect ratio</span></label>
+                  <label class="check-inline"><input id="imgFlipH" type="checkbox"><span>Flip Horizontal</span></label>
+                  <label class="check-inline"><input id="imgFlipV" type="checkbox"><span>Flip Vertical</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
         <!-- Optional Local Solid-Color Background Removal -->
-        <details style="margin-top:14px;border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--surface-hover);">
-          <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--text);">Optional Solid-Color Background Removal (Local Chroma-Key → PNG/WebP)</summary>
-          <div class="form-grid-3" style="margin-top:10px;">
-            <div class="field" style="justify-content:center;">
-              <label class="check-inline"><input id="imgChromaEnable" type="checkbox"><span>Remove solid background color</span></label>
-              <span class="field-hint">Works best on white/green/solid studio backgrounds (local pixel key, not cloud AI segmentation).</span>
-            </div>
-            <div class="field">
-              <label class="field-label" for="imgChromaColor">Key Color to Make Transparent</label>
-              <input id="imgChromaColor" type="color" value="#ffffff" class="color-swatch">
-            </div>
-            <div class="field">
-              <label class="field-label" for="imgChromaTol">Color Tolerance</label>
-              <div class="range-row"><input id="imgChromaTol" type="range" min="5" max="140" value="34"><span id="imgChromaTolVal" class="range-val">34</span></div>
+        <details class="adv-accordion" style="margin-top:10px;">
+          <summary>Solid-Color Background Removal (Local Chroma-Key → PNG / WebP)</summary>
+          <div class="adv-accordion-body">
+            <div class="form-grid-3">
+              <div class="field" style="justify-content:center;">
+                <label class="check-inline"><input id="imgChromaEnable" type="checkbox"><span>Remove solid background color</span></label>
+                <span class="field-hint">Works best on uniform white/green/solid studio backgrounds (local pixel key, not cloud AI segmentation).</span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgChromaColor">Key Color to Make Transparent</label>
+                <input id="imgChromaColor" type="color" value="#ffffff" class="color-swatch">
+              </div>
+              <div class="field">
+                <label class="field-label" for="imgChromaTol">Color Tolerance</label>
+                <div class="range-row"><input id="imgChromaTol" type="range" min="5" max="140" value="34"><span id="imgChromaTolVal" class="range-val">34</span></div>
+              </div>
             </div>
           </div>
         </details>
@@ -244,8 +341,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Document &amp; Structured Data Converter</h2>
-            <p class="panel-sub">DOCX → PDF/HTML/TXT · PDF → PNG/JPG/WebP/TXT · RTF → TXT/HTML/PDF · Markdown → HTML/PDF · TXT/HTML → PDF · CSV ↔ XLSX/PDF · CSV ↔ JSON ↔ XML.</p>
+            <h2 id="docStudioTitle" class="panel-title">Document &amp; Structured Data Converter</h2>
+            <p id="docStudioSub" class="panel-sub">DOCX → PDF/HTML/TXT · PDF → PNG/JPG/WebP/TXT · RTF → TXT/HTML/PDF · Markdown → HTML/PDF · TXT/HTML → PDF · CSV ↔ XLSX/PDF · CSV ↔ JSON ↔ XML.</p>
           </div>
           <div class="action-row">
             <button id="docConvertAllBtn" type="button" class="btn btn-primary" disabled>Convert All</button>
@@ -257,10 +354,10 @@
 
         <div id="docDropzone" class="dropzone">
           <div class="dropzone-ico">
-            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
           </div>
-          <div class="dropzone-title">Drop DOCX, PDF, RTF, CSV, XLSX, JSON, XML, Markdown, HTML, or TXT files</div>
-          <div class="dropzone-sub">Each file automatically exposes only reliable, browser-verified output targets.</div>
+          <div id="docDropTitle" class="dropzone-title">Drop DOCX, PDF, RTF, CSV, XLSX, JSON, XML, Markdown, HTML, or TXT files</div>
+          <div class="dropzone-sub">Each uploaded file automatically displays only verified, browser-supported target formats.</div>
           <input id="docFileInput" type="file" accept=".docx,.pdf,.rtf,.csv,.xlsx,.xls,.json,.xml,.md,.markdown,.txt,.html,.htm" multiple>
         </div>
 
@@ -295,7 +392,7 @@
           <input id="audioFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.webm" multiple>
         </div>
 
-        <div class="form-grid-3" style="margin-top:14px;">
+        <div class="form-grid" style="margin-top:14px;">
           <div class="field">
             <label class="field-label" for="audioTargetFmt">Output Format</label>
             <select id="audioTargetFmt" class="select">
@@ -313,47 +410,55 @@
               <option value="320">320 kbps (Maximum)</option>
             </select>
           </div>
-          <div class="field">
-            <label class="field-label" for="audioSampleRate">Sample Rate</label>
-            <select id="audioSampleRate" class="select">
-              <option value="0" selected>Keep Original</option>
-              <option value="48000">48,000 Hz (Video / Broadcast)</option>
-              <option value="44100">44,100 Hz (CD Standard)</option>
-              <option value="22050">22,050 Hz (Voice Compact)</option>
-              <option value="16000">16,000 Hz (Speech / Telephony)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="audioChannels">Channels</label>
-            <select id="audioChannels" class="select">
-              <option value="original" selected>Keep Original</option>
-              <option value="mono">Mono (1 Channel)</option>
-              <option value="stereo">Stereo (2 Channels)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label" for="audioTrimStart">Trim Start (sec)</label>
-            <input id="audioTrimStart" type="number" min="0" step="0.1" value="0" class="input mono">
-          </div>
-          <div class="field">
-            <label class="field-label" for="audioTrimEnd">Trim End (sec · blank = full)</label>
-            <input id="audioTrimEnd" type="number" min="0" step="0.1" placeholder="Full length" class="input mono">
-          </div>
-          <div class="field">
-            <label class="field-label" for="audioGainDb">Volume Gain (dB)</label>
-            <div class="range-row"><input id="audioGainDb" type="range" min="-18" max="18" step="1" value="0"><span id="audioGainVal" class="range-val">0 dB</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="audioFadeIn">Fade In / Fade Out (sec)</label>
-            <div class="action-row">
-              <input id="audioFadeIn" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade in seconds">
-              <input id="audioFadeOut" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade out seconds">
+        </div>
+
+        <details class="adv-accordion" style="margin-top:14px;">
+          <summary>Advanced Audio DSP (Sample Rate, Channels, Trim, Volume Gain, Fade &amp; Peak Normalize)</summary>
+          <div class="adv-accordion-body">
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="field-label" for="audioSampleRate">Sample Rate</label>
+                <select id="audioSampleRate" class="select">
+                  <option value="0" selected>Keep Original</option>
+                  <option value="48000">48,000 Hz (Video / Broadcast)</option>
+                  <option value="44100">44,100 Hz (CD Standard)</option>
+                  <option value="22050">22,050 Hz (Voice Compact)</option>
+                  <option value="16000">16,000 Hz (Speech / Telephony)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="audioChannels">Channels</label>
+                <select id="audioChannels" class="select">
+                  <option value="original" selected>Keep Original</option>
+                  <option value="mono">Mono (1 Channel)</option>
+                  <option value="stereo">Stereo (2 Channels)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="audioTrimStart">Trim Start (sec)</label>
+                <input id="audioTrimStart" type="number" min="0" step="0.1" value="0" class="input mono">
+              </div>
+              <div class="field">
+                <label class="field-label" for="audioTrimEnd">Trim End (sec · blank = full)</label>
+                <input id="audioTrimEnd" type="number" min="0" step="0.1" placeholder="Full length" class="input mono">
+              </div>
+              <div class="field">
+                <label class="field-label" for="audioGainDb">Volume Gain (dB)</label>
+                <div class="range-row"><input id="audioGainDb" type="range" min="-18" max="18" step="1" value="0"><span id="audioGainVal" class="range-val">0 dB</span></div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="audioFadeIn">Fade In / Fade Out (sec)</label>
+                <div class="action-row">
+                  <input id="audioFadeIn" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade in seconds">
+                  <input id="audioFadeOut" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade out seconds">
+                </div>
+              </div>
+              <div class="field form-full">
+                <label class="check-inline"><input id="audioNormalize" type="checkbox"><span>Peak Normalize Audio (-0.5 dBFS)</span></label>
+              </div>
             </div>
           </div>
-          <div class="field" style="justify-content:flex-end;">
-            <label class="check-inline"><input id="audioNormalize" type="checkbox"><span>Peak Normalize Audio (-0.5 dBFS)</span></label>
-          </div>
-        </div>
+        </details>
 
         <div id="audioQueueList" class="file-list hidden" style="margin-top:16px;"></div>
       </div>
@@ -505,7 +610,7 @@
         </div>
       </div>
     </section>
-  </div>
+  </main>
 
   <script type="module">
     import {
@@ -524,6 +629,7 @@
       showStatusBanner,
       yieldToBrowser,
       createToolPrefs,
+      formatHistoryTime,
     } from '/tools/tool-common.js';
     import {
       csvToJsonObjects,
@@ -580,10 +686,11 @@
     function renderHistory() {
       const h = prefs.getHistory();
       $('convHistoryList').innerHTML = h.length
-        ? h.map((x) => `<div class="history-row"><span class="truncate"><strong>${escHtml(x.tool)}</strong> — ${escHtml(x.detail)}</span><span class="history-row-time">${new Date(x.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')
+        ? h.map((x) => `<div class="history-row"><span class="truncate"><strong>${escHtml(x.tool)}</strong> — ${escHtml(x.detail)}</span><span class="history-row-time">${escHtml(formatHistoryTime(x.at))}</span></div>`).join('')
         : `<div class="field-hint">No local conversion history yet.</div>`;
     }
     $('convHistoryBtn').addEventListener('click', () => { renderHistory(); $('convHistoryDrawer').classList.toggle('hidden'); });
+    if ($('topConvHistBtn')) $('topConvHistBtn').addEventListener('click', () => $('convHistoryBtn').click());
     $('convClearHistoryBtn').addEventListener('click', () => { prefs.clearHistory(); renderHistory(); });
 
     function setProgress(pct, label = '') {
@@ -596,37 +703,236 @@
       $('convProgressFill').classList.toggle('done', pct >= 100);
     }
 
-    // Tab switching + Smart Format Finder
+    // 6-Category Navigation + Prominent Universal Convert [SOURCE] -> [TARGET] Selector
     let activeTab = 'imgTab';
-    function switchTab(tabId) {
+    let activeCatMode = 'images';
+
+    const CAT_BREADCRUMBS = {
+      images: 'Images',
+      documents: 'Documents',
+      audio: 'Audio',
+      video: 'Video',
+      archives: 'Archives & eBooks',
+      data: 'Data Formats',
+    };
+
+    function switchTab(tabId, catMode = null) {
       activeTab = tabId;
-      document.querySelectorAll('.tool-tab').forEach((b) => {
-        const on = b.dataset.ctab === activeTab;
-        b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
+      if (catMode) {
+        activeCatMode = catMode;
+      } else {
+        activeCatMode = tabId === 'imgTab' ? 'images' : tabId === 'audioTab' ? 'audio' : tabId === 'videoTab' ? 'video' : tabId === 'archiveTab' ? 'archives' : 'documents';
+      }
+
+      document.querySelectorAll('.conv-cat-card[data-ctab]').forEach((b) => {
+        const on = b.dataset.ctab === activeTab && b.dataset.catMode === activeCatMode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
       });
       document.querySelectorAll('.conv-tab').forEach((p) => p.classList.toggle('hidden', p.id !== activeTab));
-      notify(''); setProgress(null);
+      $('convBreadcrumbCur').textContent = CAT_BREADCRUMBS[activeCatMode] || 'Images';
+
+      // Tailor Document vs Data header copy cleanly while preserving full dual-format support
+      if (tabId === 'docTab') {
+        if (activeCatMode === 'data') {
+          $('docStudioTitle').textContent = 'Structured Data Converter (CSV, XLSX, JSON, XML)';
+          $('docStudioSub').textContent = 'Convert CSV ↔ XLSX, CSV ↔ JSON ↔ XML, or export spreadsheets and structured tables to paginated PDF.';
+          $('docDropTitle').textContent = 'Drop CSV, XLSX, XLS, JSON, or XML files here';
+        } else {
+          $('docStudioTitle').textContent = 'Document Converter (DOCX, PDF, RTF, Markdown, HTML, TXT)';
+          $('docStudioSub').textContent = 'DOCX → PDF/HTML/TXT · PDF → PNG/JPG/WebP/TXT · RTF → TXT/HTML/PDF · Markdown → HTML/PDF · TXT/HTML → PDF.';
+          $('docDropTitle').textContent = 'Drop DOCX, PDF, RTF, Markdown, HTML, TXT (or CSV/XLSX/JSON/XML) files';
+        }
+      }
+      notify('');
+      setProgress(null);
     }
-    document.querySelectorAll('.tool-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.ctab)));
+
+    document.querySelectorAll('.conv-cat-card[data-ctab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.ctab, btn.dataset.catMode));
+    });
+
+    // Universal Convert [SOURCE] -> [TARGET] Matrix (100% honest, browser-verified pairs only)
+    const PAIR_MATRIX = {
+      png:  { label: 'PNG (Image)', tab: 'imgTab', mode: 'images', targets: ['webp', 'jpg', 'bmp'], note: 'Lossless PNG converts cleanly to WebP, JPG (flattens transparency), or 24-bit BMP.' },
+      jpg:  { label: 'JPG / JPEG (Image)', tab: 'imgTab', mode: 'images', targets: ['png', 'webp', 'bmp'], note: 'Converts JPEG photos with optional resize, crop, DPI metadata, and EXIF stripping.' },
+      webp: { label: 'WebP (Image)', tab: 'imgTab', mode: 'images', targets: ['png', 'jpg', 'bmp'], note: 'Decode WebP locally to lossless PNG, JPG, or BMP.' },
+      bmp:  { label: 'BMP (Bitmap)', tab: 'imgTab', mode: 'images', targets: ['png', 'jpg', 'webp'], note: 'Compress uncompressed bitmaps to PNG, WebP, or JPG.' },
+      tiff: { label: 'TIFF (Image)', tab: 'imgTab', mode: 'images', targets: ['png', 'jpg', 'webp'], note: 'Decoded locally using UTIF2 without server uploads.' },
+      svg:  { label: 'SVG (Vector)', tab: 'imgTab', mode: 'images', targets: ['png', 'jpg', 'webp'], note: 'Rasterizes vector SVG onto canvas at original or custom pixel dimensions.' },
+      docx: { label: 'DOCX (Word)', tab: 'docTab', mode: 'documents', targets: ['pdf', 'html', 'txt'], note: 'Preserves headings, lists, and paragraphs; complex Word macros or SmartArt may simplify.' },
+      pdf:  { label: 'PDF (Document)', tab: 'docTab', mode: 'documents', targets: ['png', 'jpg', 'webp', 'txt'], note: 'Renders PDF pages to images or extracts selectable text. For PDF→DOCX/XLSX or OCR, open PDF Tools.' },
+      rtf:  { label: 'RTF (Rich Text)', tab: 'docTab', mode: 'documents', targets: ['txt', 'html', 'pdf'], note: 'Decodes RTF text cleanly into TXT, standalone HTML, or paginated PDF.' },
+      md:   { label: 'Markdown (.md)', tab: 'docTab', mode: 'documents', targets: ['html', 'pdf', 'txt'], note: 'Renders GitHub-flavored Markdown into styled HTML or clean A4 PDF.' },
+      html: { label: 'HTML (Web Page)', tab: 'docTab', mode: 'documents', targets: ['pdf', 'txt'], note: 'Extracts structured headings/paragraphs into a paginated PDF or plain text.' },
+      txt:  { label: 'TXT (Plain Text)', tab: 'docTab', mode: 'documents', targets: ['pdf', 'html'], note: 'Formats plain text cleanly into PDF or standalone HTML.' },
+      csv:  { label: 'CSV (Table)', tab: 'docTab', mode: 'data', targets: ['xlsx', 'json', 'xml', 'pdf'], note: 'Converts CSV tables to Excel (.xlsx), JSON array, XML, or tabular PDF.' },
+      xlsx: { label: 'XLSX / XLS (Excel)', tab: 'docTab', mode: 'data', targets: ['csv', 'json', 'pdf'], note: 'Converts spreadsheets locally via SheetJS to CSV, JSON, or tabular PDF.' },
+      json: { label: 'JSON (Data)', tab: 'docTab', mode: 'data', targets: ['csv', 'xml', 'txt'], note: 'Round-trips structured JSON records to CSV, XML, or formatted text.' },
+      xml:  { label: 'XML (Data)', tab: 'docTab', mode: 'data', targets: ['json', 'csv', 'txt'], note: 'Parses XML documents cleanly into JSON objects, CSV rows, or plain text.' },
+      wav:  { label: 'WAV (Audio)', tab: 'audioTab', mode: 'audio', targets: ['mp3', 'ogg'], note: 'Encodes WAV to MP3 (128–320 kbps LAME) or OGG with optional trim, gain, and normalization.' },
+      mp3:  { label: 'MP3 (Audio)', tab: 'audioTab', mode: 'audio', targets: ['wav', 'ogg'], note: 'Decodes MP3 to 16-bit lossless PCM WAV or OGG Opus.' },
+      ogg:  { label: 'OGG (Audio)', tab: 'audioTab', mode: 'audio', targets: ['wav', 'mp3'], note: 'Converts OGG audio to universal WAV or MP3.' },
+      m4a:  { label: 'M4A / FLAC (Audio)', tab: 'audioTab', mode: 'audio', targets: ['wav', 'mp3'], note: 'Browser Web Audio decoding with DSP trim/normalize and playable export.' },
+      mp4:  { label: 'MP4 (Video)', tab: 'videoTab', mode: 'video', targets: ['gif', 'png', 'wav', 'mp3', 'webm'], note: 'Create animated GIFs, extract thumbnails or WAV/MP3 audio, or transcode to WebM (1× real-time).' },
+      webm: { label: 'WebM (Video)', tab: 'videoTab', mode: 'video', targets: ['gif', 'png', 'wav', 'mp3', 'mp4'], note: 'Extract GIFs, frames, audio tracks, or native H.264 MP4 where supported by your browser.' },
+      zip:  { label: 'ZIP (Archive)', tab: 'archiveTab', mode: 'archives', targets: ['extract', 'tar'], note: 'Inspect and extract ZIP contents locally or bundle files into ZIP/TAR.' },
+      tar:  { label: 'TAR (Archive)', tab: 'archiveTab', mode: 'archives', targets: ['extract', 'zip'], note: 'Inspect and extract POSIX TAR archives locally or create new ZIP/TAR bundles.' },
+      epub: { label: 'EPUB (eBook)', tab: 'archiveTab', mode: 'archives', targets: ['pdf', 'html', 'txt'], note: 'Extracts ordered spine chapters from DRM-free EPUBs into PDF, HTML, or TXT.' },
+    };
+
+    const TARGET_LABELS = {
+      png: 'PNG (Lossless Image)', jpg: 'JPG (Compressed Image)', webp: 'WebP (Modern Image)', bmp: 'BMP (Bitmap)',
+      pdf: 'PDF Document', html: 'HTML Web Page', txt: 'Plain Text (.txt)',
+      xlsx: 'Excel (.xlsx)', csv: 'CSV Spreadsheet', json: 'JSON Data', xml: 'XML Document',
+      wav: 'WAV (Lossless Audio)', mp3: 'MP3 (LAME Audio)', ogg: 'OGG Opus Audio',
+      gif: 'Animated GIF', webm: 'WebM Video', mp4: 'MP4 Video',
+      zip: 'ZIP Archive', tar: 'TAR Archive', extract: 'Extract Files',
+    };
+
+    const UNSUPPORTED_HINTS = {
+      rar: 'RAR is a proprietary compressed format and cannot be unpacked natively in client-side JS. Use ZIP or TAR instead.',
+      '7z': '7z requires native desktop decompression. Use ZIP or TAR archives for local browser extraction.',
+      mobi: 'Legacy Amazon MOBI/AZW3 formats and DRM-protected eBooks cannot be decoded in browser JS. Upload a DRM-free EPUB.',
+      azw3: 'DRM-protected Kindle AZW3 files are not supported. Upload a DRM-free EPUB file.',
+      psd: 'Adobe Photoshop (.psd) layered project files require desktop editors; export as PNG, TIFF, or JPG first.',
+      mkv: 'Matroska (.mkv) container decoding is not reliably supported across browsers. Use MP4, WebM, or MOV.',
+      avi: 'Legacy AVI codecs are not natively supported in modern browsers. Use MP4, WebM, or MOV.',
+      doc: 'Legacy binary Word 97-2003 (.doc) is not supported; re-save as modern .docx first.',
+    };
+
+    function populateSourceSelect() {
+      const sel = $('convSourceSelect');
+      sel.innerHTML = Object.entries(PAIR_MATRIX)
+        .map(([k, v]) => `<option value="${k}">${escHtml(v.label)}</option>`)
+        .join('');
+      sel.value = 'png';
+      syncTargetSelect('webp');
+    }
+
+    function syncTargetSelect(preferredTarget = null) {
+      const src = $('convSourceSelect').value;
+      const def = PAIR_MATRIX[src];
+      if (!def) return;
+      const tSel = $('convTargetSelect');
+      tSel.innerHTML = def.targets
+        .map((t) => `<option value="${t}">${escHtml(TARGET_LABELS[t] || t.toUpperCase())}</option>`)
+        .join('');
+      if (preferredTarget && def.targets.includes(preferredTarget)) tSel.value = preferredTarget;
+      const target = tSel.value;
+      const canSwap = Boolean(PAIR_MATRIX[target] && PAIR_MATRIX[target].targets.includes(src));
+      $('convSwapBtn').disabled = !canSwap;
+      $('convPairNote').textContent = def.note;
+    }
+
+    function applySelectedConversionPair(focusDropzone = false) {
+      const src = $('convSourceSelect').value;
+      const tgt = $('convTargetSelect').value;
+      const def = PAIR_MATRIX[src];
+      if (!def) return;
+      prefs.recordRecent(`${src}:${tgt}`);
+      renderRecentPairs();
+      switchTab(def.tab, def.mode);
+
+      if (def.tab === 'imgTab' && ['png', 'jpg', 'webp', 'bmp', 'avif'].includes(tgt)) {
+        $('imgTargetFmt').value = tgt;
+      } else if (def.tab === 'audioTab' && ['wav', 'mp3', 'ogg'].includes(tgt)) {
+        if (tgt !== 'ogg' || !$('audioOggOpt').disabled) $('audioTargetFmt').value = tgt;
+      } else if (def.tab === 'videoTab') {
+        const map = { gif: 'gif', png: 'thumb', wav: 'audio_wav', mp3: 'audio_mp3', webm: 'transcode_webm', mp4: 'transcode_mp4' };
+        if (map[tgt]) {
+          $('videoAction').value = map[tgt];
+          $('videoAction').dispatchEvent(new Event('change'));
+        }
+      }
+      notify(`Ready to convert ${src.toUpperCase()} → ${tgt.toUpperCase()}. Drop your file below.`, 'info');
+      if (focusDropzone) {
+        const activePanel = $(def.tab);
+        if (activePanel) activePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function renderRecentPairs() {
+      const rec = prefs.getRecent().filter((x) => x.includes(':')).slice(0, 3);
+      $('convRecentBar').innerHTML = rec.length
+        ? `<span class="suite-quick-label">Recent:</span>` + rec.map((pair) => {
+            const [s, t] = pair.split(':');
+            return `<button type="button" class="quick-jump-btn" data-shortcut="${escHtml(pair)}">${escHtml(s.toUpperCase())} → ${escHtml(t.toUpperCase())}</button>`;
+          }).join('')
+        : '';
+    }
+
+    $('convSourceSelect').addEventListener('change', () => syncTargetSelect());
+    $('convTargetSelect').addEventListener('change', () => {
+      const src = $('convSourceSelect').value;
+      const tgt = $('convTargetSelect').value;
+      $('convSwapBtn').disabled = !(PAIR_MATRIX[tgt] && PAIR_MATRIX[tgt].targets.includes(src));
+    });
+    $('convSwapBtn').addEventListener('click', () => {
+      const src = $('convSourceSelect').value;
+      const tgt = $('convTargetSelect').value;
+      if (PAIR_MATRIX[tgt] && PAIR_MATRIX[tgt].targets.includes(src)) {
+        $('convSourceSelect').value = tgt;
+        syncTargetSelect(src);
+      }
+    });
+    $('convQuickGoBtn').addEventListener('click', () => applySelectedConversionPair(true));
+
+    function handleShortcutClick(e) {
+      const btn = e.target.closest('[data-shortcut]');
+      if (!btn) return;
+      const [s, t] = btn.dataset.shortcut.split(':');
+      if (PAIR_MATRIX[s]) {
+        $('convSourceSelect').value = s;
+        syncTargetSelect(t);
+        applySelectedConversionPair(true);
+      }
+    }
+    $('convPopularBar').addEventListener('click', handleShortcutClick);
+    $('convRecentBar').addEventListener('click', handleShortcutClick);
 
     const FORMAT_ROUTES = [
-      { keys: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'tif', 'tiff', 'svg', 'avif', 'heic', 'dpi', 'crop', 'chroma', 'exif'], tab: 'imgTab', label: 'Images Studio' },
-      { keys: ['docx', 'pdf', 'rtf', 'csv', 'xlsx', 'xls', 'json', 'xml', 'md', 'markdown', 'html', 'txt'], tab: 'docTab', label: 'Documents & Data' },
-      { keys: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'audio', 'normalize', 'fade', 'mono'], tab: 'audioTab', label: 'Audio Studio' },
-      { keys: ['mp4', 'webm', 'mov', 'gif', 'video', 'thumbnail', 'storyboard'], tab: 'videoTab', label: 'Video & GIF' },
-      { keys: ['zip', 'tar', 'epub', 'ebook', 'archive'], tab: 'archiveTab', label: 'Archives & eBooks' },
+      { keys: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'tif', 'tiff', 'svg', 'avif', 'heic', 'dpi', 'crop', 'chroma', 'exif'], tab: 'imgTab', mode: 'images', label: 'Images' },
+      { keys: ['docx', 'pdf', 'rtf', 'md', 'markdown', 'html', 'txt'], tab: 'docTab', mode: 'documents', label: 'Documents' },
+      { keys: ['csv', 'xlsx', 'xls', 'json', 'xml'], tab: 'docTab', mode: 'data', label: 'Data Formats' },
+      { keys: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'audio', 'normalize', 'fade', 'mono'], tab: 'audioTab', mode: 'audio', label: 'Audio' },
+      { keys: ['mp4', 'webm', 'mov', 'gif', 'video', 'thumbnail', 'storyboard'], tab: 'videoTab', mode: 'video', label: 'Video' },
+      { keys: ['zip', 'tar', 'epub', 'ebook', 'archive'], tab: 'archiveTab', mode: 'archives', label: 'Archives & eBooks' },
     ];
     $('convFormatSearch').addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      if (!q) { $('convFormatMatchHint').textContent = '5 conversion studios ready'; return; }
+      const q = e.target.value.trim().toLowerCase().replace(/^\./, '');
+      if (!q) {
+        $('convFormatMatchHint').textContent = '6 conversion studios ready';
+        notify('');
+        return;
+      }
+      if (UNSUPPORTED_HINTS[q]) {
+        $('convFormatMatchHint').textContent = `Unsupported: .${q}`;
+        notify(UNSUPPORTED_HINTS[q], 'warning', `Unsupported Format (.${q.toUpperCase()})`);
+        return;
+      }
       const hit = FORMAT_ROUTES.find((r) => r.keys.some((k) => k.includes(q) || q.includes(k)));
       if (hit) {
-        switchTab(hit.tab);
+        switchTab(hit.tab, hit.mode);
+        if (PAIR_MATRIX[q]) {
+          $('convSourceSelect').value = q;
+          syncTargetSelect();
+        }
         $('convFormatMatchHint').textContent = `Matched: ${hit.label}`;
       } else {
         $('convFormatMatchHint').textContent = `No built-in converter for "${q}"`;
+        notify(`"${q.toUpperCase()}" is not currently supported for local browser conversion. Check the 6 category cards for supported formats.`, 'warning', 'Format Not Supported');
       }
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        $('convFormatSearch').focus();
+      }
+    });
+
+    populateSourceSelect();
+    renderRecentPairs();
 
     // Dynamic browser capability probes
     let supportsAvifEncode = false;
