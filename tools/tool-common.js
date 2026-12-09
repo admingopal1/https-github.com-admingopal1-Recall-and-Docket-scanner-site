@@ -1,6 +1,24 @@
 // Shared browser utilities for the three Productivity Tool pages (QR/Barcode, PDF Tools, File Converter).
 // Lightweight, zero external dependencies; lazy-loads vendor scripts on demand.
 
+// Cross-browser polyfill for ES2025 Map/WeakMap upsert methods used by newer PDF.js builds
+if (typeof Map !== 'undefined' && !Map.prototype.getOrInsertComputed) {
+  Map.prototype.getOrInsertComputed = function (key, callbackFn) {
+    if (this.has(key)) return this.get(key);
+    const val = callbackFn(key);
+    this.set(key, val);
+    return val;
+  };
+}
+if (typeof WeakMap !== 'undefined' && !WeakMap.prototype.getOrInsertComputed) {
+  WeakMap.prototype.getOrInsertComputed = function (key, callbackFn) {
+    if (this.has(key)) return this.get(key);
+    const val = callbackFn(key);
+    this.set(key, val);
+    return val;
+  };
+}
+
 export function initEmbeddedMode() {
   try {
     if (window.self !== window.top && window.parent.location.origin === window.location.origin) {

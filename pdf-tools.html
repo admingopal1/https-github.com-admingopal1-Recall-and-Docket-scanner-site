@@ -951,8 +951,8 @@
     let _pdfJs = null;
     async function getPdfJs() {
       if (!_pdfJs) {
-        const mod = await import('/vendor/pdf.min.mjs');
-        mod.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+        const mod = await import('/vendor/pdf.min.mjs?v=legacy2');
+        mod.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs?v=legacy2';
         _pdfJs = mod;
       }
       return _pdfJs;

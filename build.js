@@ -130,8 +130,8 @@ async function runBuild() {
     ['node_modules/jsbarcode/dist/JsBarcode.all.min.js', 'vendor/jsbarcode.min.js'],
     ['node_modules/jszip/dist/jszip.min.js', 'vendor/jszip.min.js'],
     ['node_modules/@cantoo/pdf-lib/dist/pdf-lib.esm.min.js', 'vendor/pdf-lib.esm.min.js'],
-    ['node_modules/pdfjs-dist/build/pdf.min.mjs', 'vendor/pdf.min.mjs'],
-    ['node_modules/pdfjs-dist/build/pdf.worker.min.mjs', 'vendor/pdf.worker.min.mjs'],
+    ['node_modules/pdfjs-dist/legacy/build/pdf.min.mjs', 'vendor/pdf.min.mjs'],
+    ['node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'vendor/pdf.worker.min.mjs'],
     ['node_modules/xlsx/dist/xlsx.mini.min.js', 'vendor/xlsx.mini.min.js'],
     ['node_modules/marked/lib/marked.esm.js', 'vendor/marked.esm.js'],
     ['node_modules/mammoth/mammoth.browser.min.js', 'vendor/mammoth.browser.min.js'],
@@ -144,6 +144,14 @@ async function runBuild() {
 
   for (const [srcRel, destRel] of vendorCopies) {
     fs.copyFileSync(path.join(ROOT, srcRel), path.join(DIST, destRel));
+  }
+
+  // Ensure ES2025 Map/WeakMap getOrInsertComputed & getOrInsert exist in both
+  // the PDF.js main bundle and its Web Worker across older browser engines.
+  const pdfJsCompatPolyfill = `(()=>{for(const C of[Map,WeakMap]){if(!C.prototype.getOrInsert){Object.defineProperty(C.prototype,"getOrInsert",{configurable:true,writable:true,value:function(k,v){if(!this.has(k))this.set(k,v);return this.get(k);}});}if(!C.prototype.getOrInsertComputed){Object.defineProperty(C.prototype,"getOrInsertComputed",{configurable:true,writable:true,value:function(k,fn){if(!this.has(k))this.set(k,fn(k));return this.get(k);}});}}})();\n`;
+  for (const pdfFile of ['vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs']) {
+    const fullPath = path.join(DIST, pdfFile);
+    fs.writeFileSync(fullPath, pdfJsCompatPolyfill + fs.readFileSync(fullPath, 'utf8'), 'utf8');
   }
 
   // 4. Minify & content-hash tool logic ES modules in tools/
