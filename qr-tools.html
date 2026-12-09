@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QR Code &amp; Barcode Generator — Docket Scanner Cloud App</title>
-  <meta name="description" content="Generate customizable QR codes (URL, Wi-Fi, vCard, WhatsApp, Email, SMS, Location, Social), 11 barcode formats, and bulk ZIP/printable label sheets directly in your browser.">
+  <title>QR Code &amp; Barcode Studio — Docket Scanner Cloud App</title>
+  <meta name="description" content="Advanced QR Code & Barcode Studio: 14 QR types, gradients, CTA frames, readability verification, 11 validated barcode formats, label templates, bulk CSV/XLSX label sheets, and camera/image scanner.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="QR Code & Barcode Generator — Docket Scanner Cloud App">
-  <meta property="og:description" content="Create high-resolution QR codes, validated barcodes, and bulk code batches privately in your browser.">
+  <meta property="og:title" content="QR Code & Barcode Studio — Docket Scanner Cloud App">
+  <meta property="og:description" content="Create, validate, bulk-export, and scan QR codes and barcodes privately in your browser.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,10 +21,10 @@
   <style>
     .qr-type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; }
     .qr-type-btn {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      height: 36px; padding: 0 10px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      height: 35px; padding: 0 9px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--surface);
-      color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+      color: var(--text-secondary); font-size: 12px; font-weight: 600;
       cursor: pointer; white-space: nowrap;
       transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
     }
@@ -39,6 +39,14 @@
     }
     .barcode-stage { min-height: 220px; background: #ffffff; }
     .bulk-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .scanner-video-wrap { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0f172a; min-height: 240px; display: grid; place-items: center; }
+    .scanner-video-wrap video { width: 100%; max-height: 340px; object-fit: cover; display: block; }
+    .verify-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-hover); }
+    .verify-line.ok { border-color: var(--success-border); background: var(--success-bg); color: var(--success); }
+    .verify-line.warn { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); }
+    .label-template-preview { border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: #ffffff; width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .label-template-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+    .label-template-foot { width: 100%; display: flex; justify-content: space-between; font-size: 11.5px; color: #475569; font-family: var(--font-mono); border-top: 1px solid #e2e8f0; padding-top: 5px; }
   </style>
 </head>
 <body>
@@ -46,13 +54,13 @@
     <header class="tool-header">
       <div class="tool-header-copy">
         <h1 class="tool-title">QR Code &amp; Barcode Studio</h1>
-        <p class="tool-subtitle">Design scannable QR codes with custom logos, validate 11 industry barcode formats, and generate bulk label sheets or ZIP archives locally in your browser.</p>
+        <p class="tool-subtitle">14 QR standards with gradients, CTA frames, live scannability verification, 11 barcode formats with label templates, CSV/XLSX bulk sheets, and built-in camera/image scanning.</p>
         <div class="tool-meta-line">
           <span>100% browser-side processing</span>
           <span aria-hidden="true">·</span>
-          <span>PNG, SVG &amp; ZIP exports</span>
+          <span>Live jsQR scannability verification</span>
           <span aria-hidden="true">·</span>
-          <span>No files uploaded to any server</span>
+          <span>PNG, SVG, PDF &amp; ZIP exports</span>
         </div>
       </div>
       <div class="tool-header-actions">
@@ -60,38 +68,31 @@
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span>Back to Main</span>
         </a>
-        <button id="resetActiveTabBtn" type="button" class="btn btn-sm">Reset Current Tab</button>
+        <button id="saveCampaignBtn" type="button" class="btn btn-sm">Save Preset</button>
+        <button id="resetActiveTabBtn" type="button" class="btn btn-sm">Reset Tab</button>
       </div>
     </header>
 
     <!-- Primary Tabs -->
-    <nav class="tool-tabs" role="tablist" aria-label="Generator modes">
-      <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-tab="qrTab">
-        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
-        <span>QR Code Generator</span>
-      </button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="barcodeTab">
-        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
-        <span>Barcode Generator (11 Formats)</span>
-      </button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="bulkTab">
-        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-        <span>Bulk Generator &amp; Print Sheet</span>
-      </button>
+    <nav class="tool-tabs" role="tablist" aria-label="Studio modes">
+      <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-tab="qrTab">QR Code Studio (14 Types)</button>
+      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="barcodeTab">Barcode &amp; Label Studio</button>
+      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="bulkTab">Bulk Generator &amp; Print Sheets</button>
+      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-tab="scanTab">QR &amp; Barcode Scanner</button>
     </nav>
 
     <div id="globalNotice" class="notice hidden" role="status" aria-live="polite"></div>
 
     <!-- ================================================================
-         TAB 1: QR CODE GENERATOR
+         TAB 1: QR CODE STUDIO (14 TYPES + GRADIENTS + FRAMES + VERIFY)
          ================================================================ -->
-    <section id="qrTab" class="tool-split" aria-label="QR Code Generator">
+    <section id="qrTab" class="tool-split" aria-label="QR Code Studio">
       <div class="stack" style="gap:16px;">
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">1. Content Type &amp; Details</h2>
-              <p class="panel-sub">Select a QR payload format and enter the details below</p>
+              <h2 class="panel-title">1. QR Payload Type (14 Standards)</h2>
+              <p class="panel-sub">Select a format and fill in the structured fields below</p>
             </div>
           </div>
 
@@ -100,12 +101,16 @@
             <button type="button" class="qr-type-btn" data-qr-type="text">Plain Text</button>
             <button type="button" class="qr-type-btn" data-qr-type="wifi">Wi-Fi</button>
             <button type="button" class="qr-type-btn" data-qr-type="vcard">Contact vCard</button>
+            <button type="button" class="qr-type-btn" data-qr-type="business">Business Card</button>
+            <button type="button" class="qr-type-btn" data-qr-type="event">Calendar Event</button>
+            <button type="button" class="qr-type-btn" data-qr-type="payment">Payment (UPI/SEPA)</button>
             <button type="button" class="qr-type-btn" data-qr-type="whatsapp">WhatsApp</button>
             <button type="button" class="qr-type-btn" data-qr-type="email">Email</button>
             <button type="button" class="qr-type-btn" data-qr-type="phone">Phone</button>
             <button type="button" class="qr-type-btn" data-qr-type="sms">SMS</button>
             <button type="button" class="qr-type-btn" data-qr-type="location">Location</button>
-            <button type="button" class="qr-type-btn" data-qr-type="social">Social Profile</button>
+            <button type="button" class="qr-type-btn" data-qr-type="social">Social Link</button>
+            <button type="button" class="qr-type-btn" data-qr-type="app">App Download</button>
           </div>
 
           <div id="qrFieldsContainer" class="form-grid"></div>
@@ -114,89 +119,151 @@
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">2. Visual Style, Colors &amp; Center Logo</h2>
-              <p class="panel-sub">Customize appearance while maintaining reliable camera scannability</p>
+              <h2 class="panel-title">2. Visual Customization, Gradients, Frames &amp; Logo</h2>
+              <p class="panel-sub">Apply curated brand presets or fine-tune modules, gradients, CTA frames, and logos</p>
             </div>
+          </div>
+
+          <div class="field" style="margin-bottom:14px;">
+            <div class="field-label">Design Themes &amp; Brand Presets</div>
+            <div id="qrPresetStrip" class="preset-strip"></div>
           </div>
 
           <div class="form-grid">
             <div class="field">
               <label class="field-label" for="qrFgColor">Foreground Color</label>
               <div class="color-field">
-                <input id="qrFgColor" type="color" value="#0f172a" class="color-swatch" aria-label="QR foreground color">
+                <input id="qrFgColor" type="color" value="#0f172a" class="color-swatch">
                 <input id="qrFgHex" type="text" value="#0f172a" class="input mono" maxlength="7">
               </div>
             </div>
             <div class="field">
               <label class="field-label" for="qrBgColor">Background Color</label>
               <div class="color-field">
-                <input id="qrBgColor" type="color" value="#ffffff" class="color-swatch" aria-label="QR background color">
+                <input id="qrBgColor" type="color" value="#ffffff" class="color-swatch">
                 <input id="qrBgHex" type="text" value="#ffffff" class="input mono" maxlength="7">
               </div>
             </div>
+
+            <div class="field">
+              <label class="check-inline" style="margin-bottom:4px;">
+                <input id="qrUseGrad" type="checkbox">
+                <span>Enable Gradient Foreground</span>
+              </label>
+              <div class="color-field">
+                <input id="qrFgColor2" type="color" value="#2563eb" class="color-swatch">
+                <select id="qrGradDir" class="select">
+                  <option value="diag" selected>Diagonal Gradient</option>
+                  <option value="vert">Vertical Gradient</option>
+                  <option value="horiz">Horizontal Gradient</option>
+                </select>
+              </div>
+            </div>
+
             <div class="field">
               <label class="field-label" for="qrDotStyle">Module Pattern</label>
               <select id="qrDotStyle" class="select">
                 <option value="square">Classic Square</option>
                 <option value="rounded" selected>Rounded Blocks</option>
                 <option value="dots">Circular Dots</option>
-                <option value="classy">Soft Pills / Fluid Dots</option>
+                <option value="classy">Fluid Soft Dots</option>
+                <option value="diamond">Diamond Gems</option>
               </select>
             </div>
+
             <div class="field">
               <label class="field-label" for="qrEyeStyle">Corner Eye Style</label>
               <select id="qrEyeStyle" class="select">
                 <option value="square">Square Frame</option>
                 <option value="rounded" selected>Rounded Frame</option>
                 <option value="circle">Circular Frame</option>
+                <option value="leaf">Leaf Rounded</option>
               </select>
             </div>
+
             <div class="field">
-              <label class="field-label" for="qrEcLevel">Error Correction Level</label>
+              <label class="field-label" for="qrEcLevel">Error Correction</label>
               <select id="qrEcLevel" class="select">
-                <option value="L">L — Low (7% recovery)</option>
-                <option value="M" selected>M — Medium (15% recovery)</option>
-                <option value="Q">Q — Quartile (25% recovery)</option>
-                <option value="H">H — High (30% · Required for logos)</option>
+                <option value="L">L — Low (7%)</option>
+                <option value="M" selected>M — Medium (15%)</option>
+                <option value="Q">Q — Quartile (25%)</option>
+                <option value="H">H — High (30% · Logo safe)</option>
               </select>
             </div>
+
+            <div class="field">
+              <label class="field-label" for="qrFrameStyle">CTA Frame Style</label>
+              <select id="qrFrameStyle" class="select">
+                <option value="none" selected>No Frame</option>
+                <option value="bottom-bar">Bottom Banner CTA</option>
+                <option value="card-frame">Full Brand Card Frame</option>
+                <option value="top-bottom">Header + Scan Footer Frame</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="qrFrameText">Frame Call-to-Action Label</label>
+              <input id="qrFrameText" type="text" class="input" value="SCAN ME" maxlength="32" placeholder="SCAN ME">
+            </div>
+
             <div class="field">
               <label class="field-label" for="qrSize">Export Resolution (px)</label>
               <div class="range-row">
-                <input id="qrSize" type="range" min="200" max="1200" step="40" value="480">
-                <span id="qrSizeVal" class="range-val">480px</span>
+                <input id="qrSize" type="range" min="240" max="1400" step="40" value="520">
+                <span id="qrSizeVal" class="range-val">520px</span>
               </div>
             </div>
+
             <div class="field">
-              <label class="field-label" for="qrMargin">Quiet Zone Margin (modules)</label>
+              <label class="field-label" for="qrMargin">Quiet Zone Margin</label>
               <div class="range-row">
                 <input id="qrMargin" type="range" min="1" max="8" step="1" value="4">
                 <span id="qrMarginVal" class="range-val">4</span>
               </div>
             </div>
-            <div class="field">
-              <label class="field-label" for="qrLogoScale">Center Logo Size</label>
-              <div class="range-row">
-                <input id="qrLogoScale" type="range" min="14" max="24" step="1" value="20">
-                <span id="qrLogoScaleVal" class="range-val">20%</span>
-              </div>
-            </div>
+
             <div class="field form-full">
-              <label class="field-label">Center Logo (Optional — Auto-enables High Error Correction)</label>
+              <label class="field-label">Center Logo (Auto-switches Error Correction to High · H)</label>
               <div class="logo-preview-row">
                 <label class="btn btn-sm" style="position:relative;overflow:hidden;">
-                  <span>Upload Logo (PNG / SVG / JPG)</span>
+                  <span>Upload Logo</span>
                   <input id="qrLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                 </label>
-                <img id="qrLogoThumb" class="logo-thumb hidden" alt="Selected QR center logo">
-                <button id="qrRemoveLogoBtn" type="button" class="btn btn-sm btn-danger hidden">Remove Logo</button>
+                <select id="qrLogoShape" class="select select-sm" style="width:auto;">
+                  <option value="rounded" selected>Rounded Pad</option>
+                  <option value="circle">Circle Pad</option>
+                </select>
+                <div class="range-row" style="width:150px;">
+                  <input id="qrLogoScale" type="range" min="14" max="24" value="20" title="Logo size %">
+                  <span id="qrLogoScaleVal" class="range-val" style="min-width:34px;">20%</span>
+                </div>
+                <img id="qrLogoThumb" class="logo-thumb hidden" alt="Logo preview">
+                <button id="qrRemoveLogoBtn" type="button" class="btn btn-sm btn-danger hidden">Remove</button>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Local Presets + Honest Dynamic QR Architecture Note -->
+        <div class="panel panel-tight">
+          <div class="panel-header" style="margin-bottom:10px;">
+            <div>
+              <h2 class="panel-title">Saved QR Configurations &amp; Dynamic QR Note</h2>
+              <p class="panel-sub">Reuse static QR campaigns locally. Export saved configurations as CSV.</p>
+            </div>
+            <button id="exportCampaignsCsvBtn" type="button" class="btn btn-sm">Export Saved CSV</button>
+          </div>
+          <div id="savedCampaignsList" class="history-list" style="margin-bottom:10px;"></div>
+          <div class="notice is-info">
+            <div class="notice-body">
+              <div class="notice-title">About Dynamic QR Codes &amp; Redirect Analytics</div>
+              <div>True dynamic QR codes (editable destination after printing, expiry, and server-side scan tracking) require a dedicated persistent short-link redirect server and custom domain. Because this site runs on static free hosting without paid redirect infrastructure, all generated QR codes are genuine, permanent static QR codes that never expire or rely on third-party servers.</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Sticky Live Preview -->
+      <!-- Sticky Live Preview + Real Scannability Verification -->
       <aside class="panel sticky-preview" aria-label="Live QR code preview">
         <div class="panel-header">
           <div>
@@ -209,7 +276,12 @@
           <div id="qrSvgMount"></div>
         </div>
 
-        <div id="qrWarnBox" class="notice hidden" style="margin-top:12px;"></div>
+        <div id="qrVerifyLine" class="verify-line">
+          <span id="qrVerifyText">Checking scannability...</span>
+          <span class="mono" id="qrVerifyBadge">jsQR</span>
+        </div>
+
+        <div id="qrWarnBox" class="notice hidden" style="margin-top:10px;"></div>
 
         <div style="margin-top:12px;">
           <div class="field-label">Encoded Payload</div>
@@ -217,41 +289,41 @@
         </div>
 
         <div class="action-row" style="margin-top:14px;">
-          <button id="qrDownloadPng" type="button" class="btn btn-primary">Download PNG</button>
-          <button id="qrDownloadSvg" type="button" class="btn">Download SVG</button>
-          <button id="qrDownloadWebp" type="button" class="btn">WebP</button>
-          <button id="qrCopyImg" type="button" class="btn">Copy Image</button>
+          <button id="qrDownloadPng" type="button" class="btn btn-primary">PNG</button>
+          <button id="qrDownloadSvg" type="button" class="btn">SVG</button>
+          <button id="qrDownloadPdf" type="button" class="btn">Print PDF</button>
+          <button id="qrCopyImg" type="button" class="btn">Copy</button>
           <button id="qrPrintBtn" type="button" class="btn">Print</button>
         </div>
       </aside>
     </section>
 
     <!-- ================================================================
-         TAB 2: BARCODE GENERATOR
+         TAB 2: BARCODE & LABEL STUDIO (11 FORMATS + TEMPLATES + PRINT DPI)
          ================================================================ -->
-    <section id="barcodeTab" class="tool-split hidden" aria-label="Barcode Generator">
+    <section id="barcodeTab" class="tool-split hidden" aria-label="Barcode Studio">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Barcode Symbology &amp; Settings</h2>
-            <p class="panel-sub">Strict per-format validation ensures generated barcodes scan reliably</p>
+            <h2 class="panel-title">Barcode Symbology, Checksum &amp; Label Layout</h2>
+            <p class="panel-sub">Strict per-format check-digit verification with shipping, retail, and inventory label templates</p>
           </div>
-          <button id="bcFillSampleBtn" type="button" class="btn btn-sm">Fill Sample Value</button>
+          <button id="bcFillSampleBtn" type="button" class="btn btn-sm">Sample Value</button>
         </div>
 
         <div class="form-grid">
           <div class="field">
             <label class="field-label" for="bcFormat">Barcode Format</label>
             <select id="bcFormat" class="select">
-              <option value="CODE128" selected>CODE 128 (Alphanumeric)</option>
-              <option value="CODE39">CODE 39 (Uppercase / Logistics)</option>
-              <option value="EAN13">EAN-13 (Retail 12–13 digits)</option>
-              <option value="EAN8">EAN-8 (Compact 7–8 digits)</option>
-              <option value="UPC">UPC-A (North America 11–12 digits)</option>
-              <option value="UPCE">UPC-E (Compressed 6–8 digits)</option>
+              <option value="CODE128" selected>CODE 128 (Logistics / Alphanumeric)</option>
+              <option value="CODE39">CODE 39 (Industrial / Uppercase)</option>
+              <option value="EAN13">EAN-13 (12–13 digits + Auto Checksum)</option>
+              <option value="EAN8">EAN-8 (7–8 digits + Auto Checksum)</option>
+              <option value="UPC">UPC-A (11–12 digits + Auto Checksum)</option>
+              <option value="UPCE">UPC-E (6–8 digits)</option>
               <option value="ITF">ITF (Interleaved 2 of 5)</option>
               <option value="ITF14">ITF-14 (Outer Carton 13–14 digits)</option>
-              <option value="codabar">Codabar (Libraries / Couriers)</option>
+              <option value="codabar">Codabar (Courier / Library)</option>
               <option value="MSI">MSI Plessey (Inventory)</option>
               <option value="pharmacode">Pharmacode (3–131070)</option>
             </select>
@@ -259,64 +331,62 @@
 
           <div class="field">
             <label class="field-label" for="bcValue">Barcode Value</label>
-            <input id="bcValue" type="text" class="input mono" value="SF-2026-00123" placeholder="Enter value to encode">
+            <input id="bcValue" type="text" class="input mono" value="SF-2026-00123">
             <div id="bcHint" class="field-hint"></div>
             <div id="bcError" class="field-err hidden"></div>
           </div>
 
           <div class="field">
-            <label class="field-label" for="bcWidth">Bar Module Width</label>
-            <div class="range-row">
-              <input id="bcWidth" type="range" min="1" max="4" step="0.5" value="2">
-              <span id="bcWidthVal" class="range-val">2px</span>
-            </div>
+            <label class="field-label" for="bcTemplate">Label Template</label>
+            <select id="bcTemplate" class="select">
+              <option value="plain" selected>Plain Barcode Only</option>
+              <option value="shipping">Shipping / Warehouse Docket Label</option>
+              <option value="retail">Retail Product SKU &amp; Price Tag</option>
+              <option value="asset">Asset / Inventory Tag</option>
+            </select>
           </div>
 
           <div class="field">
-            <label class="field-label" for="bcHeight">Barcode Height</label>
-            <div class="range-row">
-              <input id="bcHeight" type="range" min="40" max="220" step="10" value="100">
-              <span id="bcHeightVal" class="range-val">100px</span>
-            </div>
+            <label class="field-label" for="bcDpi">Export Print Resolution</label>
+            <select id="bcDpi" class="select">
+              <option value="2">Standard (150 DPI · 2×)</option>
+              <option value="3" selected>High Print (300 DPI · 3×)</option>
+              <option value="4">Ultra Print (600 DPI · 4×)</option>
+            </select>
           </div>
 
+          <div id="bcTemplateFields" class="form-grid form-full hidden">
+            <div class="field"><label class="field-label" for="bcTplTitle">Header Title (Product / Vendor / Org)</label><input id="bcTplTitle" type="text" class="input" value="SAFEXPRESS DISPATCH"></div>
+            <div class="field"><label class="field-label" for="bcTplMeta">Right Tag (Box # / Price / Dept)</label><input id="bcTplMeta" type="text" class="input mono" value="BOX 1 OF 5"></div>
+            <div class="field form-full"><label class="field-label" for="bcTplFoot">Footer Note (SKU / Hub / Serial)</label><input id="bcTplFoot" type="text" class="input mono" value="HUB: NORTH-DELHI · VERIFIED"></div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="bcWidth">Bar Width</label>
+            <div class="range-row"><input id="bcWidth" type="range" min="1" max="4" step="0.5" value="2"><span id="bcWidthVal" class="range-val">2px</span></div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="bcHeight">Bar Height</label>
+            <div class="range-row"><input id="bcHeight" type="range" min="40" max="200" step="10" value="90"><span id="bcHeightVal" class="range-val">90px</span></div>
+          </div>
           <div class="field">
             <label class="field-label" for="bcMargin">Quiet Zone Margin</label>
-            <div class="range-row">
-              <input id="bcMargin" type="range" min="4" max="36" step="2" value="14">
-              <span id="bcMarginVal" class="range-val">14px</span>
-            </div>
+            <div class="range-row"><input id="bcMargin" type="range" min="6" max="36" step="2" value="14"><span id="bcMarginVal" class="range-val">14px</span></div>
           </div>
-
           <div class="field">
-            <label class="field-label" for="bcFontSize">Label Font Size</label>
-            <div class="range-row">
-              <input id="bcFontSize" type="range" min="10" max="28" step="1" value="16">
-              <span id="bcFontSizeVal" class="range-val">16px</span>
-            </div>
+            <label class="field-label" for="bcFontSize">Text Font Size</label>
+            <div class="range-row"><input id="bcFontSize" type="range" min="10" max="28" step="1" value="15"><span id="bcFontSizeVal" class="range-val">15px</span></div>
           </div>
-
           <div class="field">
             <label class="field-label" for="bcLineColor">Bar Color</label>
-            <div class="color-field">
-              <input id="bcLineColor" type="color" value="#0f172a" class="color-swatch" aria-label="Barcode bar color">
-              <input id="bcLineHex" type="text" value="#0f172a" class="input mono" maxlength="7">
-            </div>
+            <div class="color-field"><input id="bcLineColor" type="color" value="#0f172a" class="color-swatch"><input id="bcLineHex" type="text" value="#0f172a" class="input mono" maxlength="7"></div>
           </div>
-
           <div class="field">
-            <label class="field-label" for="bcBgColor">Background Color</label>
-            <div class="color-field">
-              <input id="bcBgColor" type="color" value="#ffffff" class="color-swatch" aria-label="Barcode background color">
-              <input id="bcBgHex" type="text" value="#ffffff" class="input mono" maxlength="7">
-            </div>
+            <label class="field-label" for="bcBgColor">Background</label>
+            <div class="color-field"><input id="bcBgColor" type="color" value="#ffffff" class="color-swatch"><input id="bcBgHex" type="text" value="#ffffff" class="input mono" maxlength="7"></div>
           </div>
-
           <div class="field form-full">
-            <label class="check-inline">
-              <input id="bcDisplayValue" type="checkbox" checked>
-              <span>Display human-readable text below bars</span>
-            </label>
+            <label class="check-inline"><input id="bcDisplayValue" type="checkbox" checked><span>Display human-readable text below bars</span></label>
           </div>
         </div>
       </div>
@@ -330,44 +400,50 @@
         </div>
 
         <div class="preview-stage barcode-stage">
-          <svg id="bcPreviewSvg" aria-label="Generated barcode"></svg>
+          <div id="bcLabelFrame" class="label-template-preview">
+            <div id="bcTplHeadView" class="label-template-head hidden"><span id="bcTplTitleView"></span><span id="bcTplMetaView" class="mono"></span></div>
+            <svg id="bcPreviewSvg" aria-label="Generated barcode"></svg>
+            <div id="bcTplFootView" class="label-template-foot hidden"><span id="bcTplFootText"></span><span id="bcTplFormatTag"></span></div>
+          </div>
           <div id="bcInvalidState" class="empty-box hidden">
             <strong>Invalid barcode input</strong>
             <p id="bcInvalidMsg"></p>
           </div>
         </div>
 
-        <div id="bcWarnBox" class="notice hidden" style="margin-top:12px;"></div>
+        <div id="bcWarnBox" class="notice hidden" style="margin-top:10px;"></div>
 
         <div class="action-row" style="margin-top:14px;">
-          <button id="bcDownloadPng" type="button" class="btn btn-primary">Download PNG</button>
-          <button id="bcDownloadSvg" type="button" class="btn">Download SVG</button>
-          <button id="bcCopyImg" type="button" class="btn">Copy Image</button>
+          <button id="bcDownloadPng" type="button" class="btn btn-primary">PNG</button>
+          <button id="bcDownloadSvg" type="button" class="btn">SVG</button>
+          <button id="bcDownloadPdf" type="button" class="btn">Label PDF</button>
+          <button id="bcCopyImg" type="button" class="btn">Copy</button>
           <button id="bcPrintBtn" type="button" class="btn">Print</button>
         </div>
       </aside>
     </section>
 
     <!-- ================================================================
-         TAB 3: BULK QR & BARCODE GENERATOR
+         TAB 3: ADVANCED BULK GENERATOR (CSV/XLSX/TXT + MAPPING + PDF SHEETS)
          ================================================================ -->
-    <section id="bulkTab" class="stack hidden" style="gap:16px;" aria-label="Bulk QR and Barcode Generator">
+    <section id="bulkTab" class="stack hidden" style="gap:16px;" aria-label="Bulk Generator">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Bulk Batch Input (CSV, TXT, or Pasted List)</h2>
-            <p class="panel-sub">Enter one value per line, or <span class="mono">value,label</span> pairs. Handles hundreds of codes smoothly without freezing the browser.</p>
+            <h2 class="panel-title">Bulk Batch Studio (CSV, XLSX, TXT &amp; Multi-Page Label Sheets)</h2>
+            <p class="panel-sub">Import spreadsheets or pasted lists, map columns, detect duplicates, export invalid-row reports, and generate ZIP or A4/Letter/Thermal PDF label sheets.</p>
           </div>
           <div class="action-row">
+            <button id="bulkTemplateBtn" type="button" class="btn btn-sm">Download CSV Template</button>
             <label class="btn btn-sm" style="position:relative;overflow:hidden;">
-              <span>Upload CSV / TXT</span>
-              <input id="bulkFileInput" type="file" accept=".csv,.txt,text/csv,text/plain" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+              <span>Import CSV / XLSX / TXT</span>
+              <input id="bulkFileInput" type="file" accept=".csv,.xlsx,.xls,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
             </label>
-            <button id="bulkSampleBtn" type="button" class="btn btn-sm">Load Sample Batch</button>
+            <button id="bulkSampleBtn" type="button" class="btn btn-sm">Load Sample</button>
           </div>
         </div>
 
-        <div class="form-grid-3" style="margin-bottom:14px;">
+        <div class="form-grid-3" style="margin-bottom:12px;">
           <div class="field">
             <label class="field-label" for="bulkMode">Code Type</label>
             <select id="bulkMode" class="select">
@@ -385,37 +461,55 @@
               <option value="pharmacode">Barcode — Pharmacode</option>
             </select>
           </div>
-
           <div class="field">
-            <label class="field-label" for="bulkFormat">Export File Format</label>
+            <label class="field-label" for="bulkFormat">ZIP Export Format</label>
             <select id="bulkFormat" class="select">
-              <option value="png" selected>PNG Images (ZIP)</option>
-              <option value="svg">SVG Vector Files (ZIP)</option>
+              <option value="png" selected>PNG Images</option>
+              <option value="svg">SVG Vectors</option>
             </select>
           </div>
-
           <div class="field">
-            <label class="field-label" for="bulkPrintCols">Print Sheet Columns</label>
-            <select id="bulkPrintCols" class="select">
-              <option value="2">2 per row (Large labels)</option>
-              <option value="3">3 per row (Standard)</option>
-              <option value="4" selected>4 per row (Compact)</option>
-              <option value="5">5 per row (High density)</option>
+            <label class="field-label" for="bulkPaperSize">Label Sheet Paper Size</label>
+            <select id="bulkPaperSize" class="select">
+              <option value="A4" selected>A4 (210 × 297 mm)</option>
+              <option value="Letter">US Letter (8.5 × 11 in)</option>
+              <option value="Thermal4x6">Thermal Label (4 × 6 in)</option>
             </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="bulkPrintCols">Columns per Row</label>
+            <select id="bulkPrintCols" class="select">
+              <option value="2">2 Columns (Large)</option>
+              <option value="3">3 Columns (Medium)</option>
+              <option value="4" selected>4 Columns (Standard)</option>
+              <option value="5">5 Columns (Dense)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="bulkSerialPrefix">Optional Serial Prefix</label>
+            <input id="bulkSerialPrefix" type="text" class="input mono" placeholder="e.g. SN- (leave blank for none)">
+          </div>
+          <div class="field" id="bulkColMapWrap">
+            <label class="field-label" for="bulkValCol">Column Mapping (Value / Label)</label>
+            <div style="display:flex;gap:6px;">
+              <select id="bulkValCol" class="select select-sm"><option value="0">Col 1 (Value)</option></select>
+              <select id="bulkLabelCol" class="select select-sm"><option value="1">Col 2 (Label)</option><option value="-1">Same as Value</option></select>
+            </div>
           </div>
         </div>
 
         <div class="field">
-          <label class="field-label" for="bulkInput">Values List (one per line, optional <span class="mono">,label</span>)</label>
-          <textarea id="bulkInput" class="textarea mono" rows="6" placeholder="SF1001001,Box 1 - Mumbai&#10;SF1001002,Box 2 - Mumbai&#10;SF1001003,Box 3 - Delhi"></textarea>
+          <label class="field-label" for="bulkInput">Batch Data (CSV / TSV / One value per line)</label>
+          <textarea id="bulkInput" class="textarea mono" rows="6" placeholder="value,label&#10;SF1001001,Box 1 - Mumbai&#10;SF1001002,Box 2 - Mumbai"></textarea>
         </div>
 
         <div class="action-row-spread" style="margin-top:12px;">
-          <label class="check-inline">
-            <input id="bulkIncludeCaption" type="checkbox" checked>
-            <span>Embed text/identifier below each exported PNG &amp; print label</span>
-          </label>
+          <div class="action-row" style="gap:16px;">
+            <label class="check-inline"><input id="bulkIncludeCaption" type="checkbox" checked><span>Print identifier below each code</span></label>
+            <label class="check-inline"><input id="bulkDedupe" type="checkbox"><span>Remove duplicate values</span></label>
+          </div>
           <div class="action-row">
+            <button id="bulkPauseBtn" type="button" class="btn btn-sm hidden">Pause</button>
             <button id="bulkCancelBtn" type="button" class="btn btn-danger btn-sm hidden">Cancel</button>
             <button id="bulkClearBtn" type="button" class="btn btn-sm">Clear</button>
             <button id="bulkGenerateBtn" type="button" class="btn btn-primary">Generate Batch</button>
@@ -431,15 +525,16 @@
         </div>
       </div>
 
-      <!-- Bulk Output Panel -->
       <div id="bulkResultsPanel" class="panel hidden">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Generated Batch Preview</h2>
+            <h2 class="panel-title">Generated Batch Output</h2>
             <p id="bulkSummaryMeta" class="panel-sub mono"></p>
           </div>
           <div class="action-row">
-            <button id="bulkDownloadZipBtn" type="button" class="btn btn-primary">Download All as ZIP</button>
+            <button id="bulkInvalidReportBtn" type="button" class="btn btn-sm btn-danger hidden">Download Invalid Rows CSV</button>
+            <button id="bulkPdfSheetBtn" type="button" class="btn btn-primary">Download Label Sheet PDF</button>
+            <button id="bulkDownloadZipBtn" type="button" class="btn">Download ZIP</button>
             <button id="bulkPrintSheetBtn" type="button" class="btn">Print Sheet</button>
           </div>
         </div>
@@ -455,9 +550,56 @@
         </div>
       </div>
     </section>
+
+    <!-- ================================================================
+         TAB 4: QR & BARCODE SCANNER (CAMERA + IMAGE UPLOAD + LOCAL HISTORY)
+         ================================================================ -->
+    <section id="scanTab" class="tool-split hidden" aria-label="QR and Barcode Scanner">
+      <div class="stack" style="gap:16px;">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Camera &amp; Image Code Scanner</h2>
+              <p class="panel-sub">Scan QR codes in any browser via jsQR, plus 1D barcodes &amp; multi-code detection via native BarcodeDetector where supported.</p>
+            </div>
+            <div class="action-row">
+              <button id="scanStartCamBtn" type="button" class="btn btn-primary btn-sm">Start Camera</button>
+              <button id="scanStopCamBtn" type="button" class="btn btn-danger btn-sm hidden">Stop Camera</button>
+            </div>
+          </div>
+
+          <div id="scanCompatBanner" class="notice is-info" style="margin-bottom:12px;"></div>
+
+          <div id="scanVideoWrap" class="scanner-video-wrap hidden" style="margin-bottom:14px;">
+            <video id="scanVideoEl" playsinline muted></video>
+          </div>
+
+          <div id="scanDropzone" class="dropzone">
+            <div class="dropzone-title">Drop an image containing QR code(s) or barcode(s)</div>
+            <div class="dropzone-sub">Supports PNG, JPG, WebP, BMP, and SVG screenshots. Processed locally.</div>
+            <input id="scanImageInput" type="file" accept="image/*">
+          </div>
+
+          <div id="scanLatestResult" class="notice hidden" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <aside class="panel sticky-preview" aria-label="Local scan history">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Local Scan History</h2>
+            <p id="scanHistoryCount" class="panel-sub mono">0 scans saved</p>
+          </div>
+          <div class="action-row">
+            <button id="scanExportCsvBtn" type="button" class="btn btn-sm">Export CSV</button>
+            <button id="scanClearHistBtn" type="button" class="btn btn-sm btn-danger">Clear</button>
+          </div>
+        </div>
+        <div id="scanHistoryList" class="history-list" style="max-height:420px;"></div>
+      </aside>
+    </section>
   </div>
 
-  <!-- Hidden printable sheet mounted only during window.print() -->
   <div id="printOnlySheet" class="print-only-sheet" aria-hidden="true"></div>
 
   <script type="module">
@@ -469,16 +611,19 @@
       downloadText,
       downloadFilesAsZip,
       loadScript,
+      wireDropzone,
       showStatusBanner,
       yieldToBrowser,
     } from '/tools/tool-common.js';
     import {
       SOCIAL_PLATFORMS,
+      QR_DESIGN_PRESETS,
       buildQrPayload,
       calcContrastRatio,
       renderStyledQrSvg,
       BARCODE_FORMATS,
       validateBarcodeValue,
+      parseTabularText,
       parseBulkInput,
     } from '/tools/qr-logic.js';
 
@@ -486,21 +631,13 @@
     const $ = (id) => document.getElementById(id);
 
     // Lazy library loaders
-    let QRCodeLib = null;
-    async function getQrLib() {
-      if (!QRCodeLib) {
-        const mod = await import('/vendor/qrcode.esm.js');
-        QRCodeLib = mod.default || mod;
-      }
-      return QRCodeLib;
-    }
-
-    async function getJsBarcode() {
-      if (!window.JsBarcode) {
-        await loadScript('/vendor/jsbarcode.min.js');
-      }
-      return window.JsBarcode;
-    }
+    let _qrLib = null;
+    const getQrLib = async () => (_qrLib ||= (await import('/vendor/qrcode.esm.js')).default || (await import('/vendor/qrcode.esm.js')));
+    const getJsBarcode = async () => { if (!window.JsBarcode) await loadScript('/vendor/jsbarcode.min.js'); return window.JsBarcode; };
+    const getJsQR = async () => { if (!window.jsQR) await loadScript('/vendor/jsqr.min.js'); return window.jsQR; };
+    const getXlsx = async () => { if (!window.XLSX) await loadScript('/vendor/xlsx.mini.min.js'); return window.XLSX; };
+    let _pdfLib = null;
+    const getPdfLib = async () => (_pdfLib ||= await import('/vendor/pdf-lib.esm.min.js'));
 
     function notify(msg, type = 'info', title = '') {
       showStatusBanner($('globalNotice'), msg, type, title);
@@ -510,74 +647,97 @@
       }
     }
 
-    // Tab Switching
+    // Tab switching
     let activeTab = 'qrTab';
     document.querySelectorAll('.tool-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (activeTab === 'scanTab' && btn.dataset.tab !== 'scanTab') stopCameraScanner();
         activeTab = btn.dataset.tab;
         document.querySelectorAll('.tool-tab').forEach((b) => {
           const on = b.dataset.tab === activeTab;
           b.classList.toggle('active', on);
           b.setAttribute('aria-selected', String(on));
         });
-        ['qrTab', 'barcodeTab', 'bulkTab'].forEach((id) => {
-          $(id).classList.toggle('hidden', id !== activeTab);
-        });
+        ['qrTab', 'barcodeTab', 'bulkTab', 'scanTab'].forEach((id) => $(id).classList.toggle('hidden', id !== activeTab));
         showStatusBanner($('globalNotice'), '');
         if (activeTab === 'barcodeTab') renderBarcodeLive();
       });
     });
 
     // =========================================================================
-    // TAB 1: QR CODE GENERATOR
+    // TAB 1: QR CODE STUDIO (14 TYPES + PRESETS + GRADIENTS + FRAMES + VERIFY)
     // =========================================================================
     const QR_FIELD_DEFS = {
       url: [{ id: 'url', label: 'Website URL', type: 'url', placeholder: 'https://example.com', def: 'https://docketscanner.app', full: true }],
-      text: [{ id: 'text', label: 'Plain Text', type: 'textarea', placeholder: 'Enter any text, note, or docket code...', def: 'Docket #SF-2026-00123 · Verified Dispatch', full: true }],
-      email: [
-        { id: 'to', label: 'Recipient Email', type: 'email', placeholder: 'dispatch@company.com', def: 'support@company.com', full: true },
-        { id: 'subject', label: 'Subject (Optional)', type: 'text', placeholder: 'Shipment update', def: '' },
-        { id: 'body', label: 'Message Body (Optional)', type: 'textarea', placeholder: 'Hello team...', def: '', full: true },
-      ],
-      phone: [{ id: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+919876543210', def: '+919876543210', full: true }],
-      whatsapp: [
-        { id: 'phone', label: 'WhatsApp Number (with country code)', type: 'tel', placeholder: '919876543210', def: '919876543210', full: true },
-        { id: 'message', label: 'Pre-filled Message (Optional)', type: 'textarea', placeholder: 'Hi, checking on docket status...', def: '', full: true },
-      ],
+      text: [{ id: 'text', label: 'Plain Text', type: 'textarea', placeholder: 'Enter text...', def: 'Docket #SF-2026-00123 · Verified Dispatch', full: true }],
       wifi: [
-        { id: 'ssid', label: 'Network Name (SSID)', type: 'text', placeholder: 'Warehouse-5G', def: 'Warehouse-WiFi' },
-        { id: 'encryption', label: 'Security Type', type: 'select', options: [['WPA', 'WPA / WPA2 / WPA3'], ['WEP', 'WEP'], ['nopass', 'Open (No password)']], def: 'WPA' },
-        { id: 'password', label: 'Password', type: 'text', placeholder: 'Network password', def: 'SecurePass2026' },
+        { id: 'ssid', label: 'Network Name (SSID)', type: 'text', def: 'Warehouse-5G' },
+        { id: 'encryption', label: 'Security', type: 'select', options: [['WPA', 'WPA / WPA2 / WPA3'], ['WEP', 'WEP'], ['nopass', 'Open']], def: 'WPA' },
+        { id: 'password', label: 'Password', type: 'text', def: 'SecurePass2026' },
         { id: 'hidden', label: 'Hidden SSID network', type: 'checkbox', def: false },
       ],
       vcard: [
-        { id: 'firstName', label: 'First Name', type: 'text', placeholder: 'Gopal', def: 'Gopal' },
-        { id: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Das', def: 'Das' },
-        { id: 'org', label: 'Company / Organization', type: 'text', placeholder: 'Operations Hub', def: 'DocketScanner Logistics' },
-        { id: 'title', label: 'Job Title', type: 'text', placeholder: 'Warehouse Manager', def: 'Operations Lead' },
-        { id: 'phone', label: 'Mobile Phone', type: 'tel', placeholder: '+919876543210', def: '+919876543210' },
-        { id: 'email', label: 'Email', type: 'email', placeholder: 'name@company.com', def: 'ops@company.com' },
-        { id: 'website', label: 'Website', type: 'url', placeholder: 'https://company.com', def: '' },
-        { id: 'address', label: 'Address', type: 'text', placeholder: 'Hub 4, Industrial Area', def: '' },
+        { id: 'firstName', label: 'First Name', type: 'text', def: 'Gopal' },
+        { id: 'lastName', label: 'Last Name', type: 'text', def: 'Das' },
+        { id: 'org', label: 'Organization', type: 'text', def: 'DocketScanner Logistics' },
+        { id: 'title', label: 'Title', type: 'text', def: 'Operations Lead' },
+        { id: 'phone', label: 'Mobile Phone', type: 'tel', def: '+919876543210' },
+        { id: 'email', label: 'Email', type: 'email', def: 'ops@company.com' },
+        { id: 'website', label: 'Website', type: 'url', def: '' },
+        { id: 'address', label: 'Address', type: 'text', def: '' },
       ],
+      business: [
+        { id: 'company', label: 'Company Name', type: 'text', def: 'Apex Freight Logistics' },
+        { id: 'department', label: 'Department', type: 'text', def: 'Dispatch & Recall Hub' },
+        { id: 'contactName', label: 'Primary Contact', type: 'text', def: 'Gopal Das' },
+        { id: 'role', label: 'Role / Designation', type: 'text', def: 'Hub Manager' },
+        { id: 'workPhone', label: 'Work Phone', type: 'tel', def: '+911122334455' },
+        { id: 'mobilePhone', label: 'Mobile', type: 'tel', def: '+919876543210' },
+        { id: 'email', label: 'Work Email', type: 'email', def: 'dispatch@apexfreight.com' },
+        { id: 'website', label: 'Company Website', type: 'url', def: 'https://apexfreight.com' },
+        { id: 'address', label: 'Office / Hub Address', type: 'text', def: 'Plot 14, Industrial Estate', full: true },
+      ],
+      event: [
+        { id: 'title', label: 'Event Title', type: 'text', def: 'Monthly Warehouse Audit', full: true },
+        { id: 'start', label: 'Start Date & Time', type: 'datetime-local', def: '2026-12-15T10:00' },
+        { id: 'end', label: 'End Date & Time', type: 'datetime-local', def: '2026-12-15T11:30' },
+        { id: 'location', label: 'Location', type: 'text', def: 'Dock Bay 3, Main Hub', full: true },
+        { id: 'description', label: 'Notes', type: 'textarea', def: 'Bring handheld scanner and dispatch manifest.', full: true },
+      ],
+      payment: [
+        { id: 'standard', label: 'Payment Standard', type: 'select', options: [['upi', 'UPI (India NPCI Standard)'], ['sepa', 'SEPA EPC (European IBAN)']], def: 'upi' },
+        { id: 'payeeName', label: 'Payee / Merchant Name', type: 'text', def: 'Apex Logistics' },
+        { id: 'payeeId', label: 'UPI ID or IBAN', type: 'text', def: 'apexlogistics@upi', placeholder: 'merchant@upi or DE893704...' },
+        { id: 'amount', label: 'Amount (Optional)', type: 'number', step: '0.01', def: '250.00' },
+        { id: 'bic', label: 'BIC (SEPA only, optional)', type: 'text', def: '' },
+        { id: 'note', label: 'Reference / Note', type: 'text', def: 'Invoice #2026-01' },
+      ],
+      whatsapp: [
+        { id: 'phone', label: 'WhatsApp Number (with country code)', type: 'tel', def: '919876543210', full: true },
+        { id: 'message', label: 'Message (Optional)', type: 'textarea', def: 'Hello, checking shipment status.', full: true },
+      ],
+      email: [
+        { id: 'to', label: 'Recipient Email', type: 'email', def: 'support@company.com', full: true },
+        { id: 'subject', label: 'Subject', type: 'text', def: 'Dispatch Inquiry' },
+        { id: 'body', label: 'Body', type: 'textarea', def: '', full: true },
+      ],
+      phone: [{ id: 'phone', label: 'Phone Number', type: 'tel', def: '+919876543210', full: true }],
       sms: [
-        { id: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+919876543210', def: '+919876543210', full: true },
-        { id: 'message', label: 'SMS Text', type: 'textarea', placeholder: 'Your shipment is ready for pickup.', def: 'Shipment verified and ready.', full: true },
+        { id: 'phone', label: 'Phone Number', type: 'tel', def: '+919876543210', full: true },
+        { id: 'message', label: 'SMS Text', type: 'textarea', def: 'Shipment verified.', full: true },
       ],
       location: [
-        { id: 'lat', label: 'Latitude', type: 'number', step: 'any', placeholder: '28.6139', def: '28.6139' },
-        { id: 'lng', label: 'Longitude', type: 'number', step: 'any', placeholder: '77.2090', def: '77.2090' },
-        { id: 'label', label: 'Place Label (Optional)', type: 'text', placeholder: 'Main Warehouse Gate 2', def: 'Main Warehouse', full: true },
+        { id: 'lat', label: 'Latitude', type: 'number', step: 'any', def: '28.6139' },
+        { id: 'lng', label: 'Longitude', type: 'number', step: 'any', def: '77.2090' },
+        { id: 'label', label: 'Place Label', type: 'text', def: 'Main Warehouse', full: true },
       ],
       social: [
-        {
-          id: 'platform',
-          label: 'Platform',
-          type: 'select',
-          options: Object.entries(SOCIAL_PLATFORMS).map(([k, v]) => [k, v.label]),
-          def: 'instagram',
-        },
-        { id: 'handle', label: 'Username or Full URL', type: 'text', placeholder: 'yourhandle', def: 'docketscanner' },
+        { id: 'platform', label: 'Platform', type: 'select', options: Object.entries(SOCIAL_PLATFORMS).map(([k, v]) => [k, v.label]), def: 'instagram' },
+        { id: 'handle', label: 'Username or Full URL', type: 'text', def: 'docketscanner' },
+      ],
+      app: [
+        { id: 'store', label: 'App Store Platform', type: 'select', options: [['play', 'Google Play Store'], ['ios', 'Apple App Store'], ['custom', 'Direct / Universal Link']], def: 'play' },
+        { id: 'appUrl', label: 'App URL or Package / App ID', type: 'text', def: 'com.docketscanner.app', placeholder: 'com.example.app or https://...' },
       ],
     };
 
@@ -585,7 +745,33 @@
     let qrLogoDataUrl = '';
     let lastQrSvg = '';
     let lastQrPayload = '';
+    let lastQrDims = { w: 520, h: 520 };
     const qrFormValues = {};
+
+    // Render Design Presets
+    $('qrPresetStrip').innerHTML = QR_DESIGN_PRESETS.map(
+      (p) =>
+        `<button type="button" class="preset-btn" data-preset="${p.id}">` +
+          `<span class="preset-swatch" style="background:${p.grad ? `linear-gradient(135deg,${p.fg},${p.fg2})` : p.fg};"></span>` +
+          `<span>${escHtml(p.label)}</span>` +
+        `</button>`
+    ).join('');
+
+    $('qrPresetStrip').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      const p = QR_DESIGN_PRESETS.find((x) => x.id === btn.dataset.preset);
+      if (!p) return;
+      $('qrFgColor').value = $('qrFgHex').value = p.fg;
+      $('qrFgColor2').value = p.fg2;
+      $('qrUseGrad').checked = p.grad;
+      $('qrBgColor').value = $('qrBgHex').value = p.bg;
+      $('qrDotStyle').value = p.dot;
+      $('qrEyeStyle').value = p.eye;
+      $('qrFrameStyle').value = p.frame;
+      $('qrFrameText').value = p.frameText;
+      scheduleQrRender();
+    });
 
     function renderQrFields() {
       const defs = QR_FIELD_DEFS[currentQrType];
@@ -632,22 +818,18 @@
       scheduleQrRender();
     });
 
-    // Sync color pickers & hex inputs
     function bindColorPair(colorId, hexId, onChange) {
-      const cEl = $(colorId);
-      const hEl = $(hexId);
+      const cEl = $(colorId), hEl = $(hexId);
       cEl.addEventListener('input', () => { hEl.value = cEl.value; onChange(); });
-      hEl.addEventListener('input', () => {
-        if (/^#[0-9a-fA-F]{6}$/.test(hEl.value)) {
-          cEl.value = hEl.value;
-          onChange();
-        }
-      });
+      hEl.addEventListener('input', () => { if (/^#[0-9a-fA-F]{6}$/.test(hEl.value)) { cEl.value = hEl.value; onChange(); } });
     }
     bindColorPair('qrFgColor', 'qrFgHex', () => scheduleQrRender());
     bindColorPair('qrBgColor', 'qrBgHex', () => scheduleQrRender());
 
-    ['qrDotStyle', 'qrEyeStyle', 'qrEcLevel'].forEach((id) => $(id).addEventListener('change', () => scheduleQrRender()));
+    ['qrFgColor2', 'qrUseGrad', 'qrGradDir', 'qrDotStyle', 'qrEyeStyle', 'qrEcLevel', 'qrFrameStyle', 'qrFrameText', 'qrLogoShape'].forEach((id) => {
+      $(id).addEventListener('input', () => scheduleQrRender());
+      $(id).addEventListener('change', () => scheduleQrRender());
+    });
     $('qrSize').addEventListener('input', () => { $('qrSizeVal').textContent = $('qrSize').value + 'px'; scheduleQrRender(); });
     $('qrMargin').addEventListener('input', () => { $('qrMarginVal').textContent = $('qrMargin').value; scheduleQrRender(); });
     $('qrLogoScale').addEventListener('input', () => { $('qrLogoScaleVal').textContent = $('qrLogoScale').value + '%'; scheduleQrRender(); });
@@ -655,10 +837,7 @@
     $('qrLogoInput').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (file.size > 4 * 1024 * 1024) {
-        notify('Logo file must be under 4 MB.', 'danger');
-        return;
-      }
+      if (file.size > 4 * 1024 * 1024) return notify('Logo file must be under 4 MB.', 'danger');
       const reader = new FileReader();
       reader.onload = () => {
         qrLogoDataUrl = String(reader.result || '');
@@ -682,7 +861,34 @@
     let qrTimer = null;
     function scheduleQrRender() {
       clearTimeout(qrTimer);
-      qrTimer = setTimeout(renderQrLive, 45);
+      qrTimer = setTimeout(renderQrLive, 60);
+    }
+
+    async function verifyQrSvgReadability(svgString, expectedPayload) {
+      const line = $('qrVerifyLine');
+      const txt = $('qrVerifyText');
+      try {
+        const jsQR = await getJsQR();
+        const blob = await svgToRasterBlob(svgString, 360, Math.round((360 * lastQrDims.h) / lastQrDims.w), 'image/png');
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height);
+        if (decoded && decoded.data === expectedPayload) {
+          line.className = 'verify-line ok';
+          txt.textContent = 'Verified scannable · Exact payload decoded';
+        } else {
+          line.className = 'verify-line warn';
+          txt.textContent = 'Readability warning: scanner could not verify this style — increase contrast, simplify dots, or shrink logo.';
+        }
+      } catch {
+        line.className = 'verify-line';
+        txt.textContent = 'Visual preview ready';
+      }
     }
 
     async function renderQrLive() {
@@ -694,6 +900,8 @@
         $('qrSvgMount').innerHTML = `<div class="empty-box"><strong>Incomplete input</strong><p>${escHtml(built.error)}</p></div>`;
         $('qrPayloadPreview').textContent = '—';
         $('qrMetaLine').textContent = 'Waiting for valid input';
+        $('qrVerifyLine').className = 'verify-line';
+        $('qrVerifyText').textContent = 'Enter valid content to verify';
         showStatusBanner(warnBox, '');
         return;
       }
@@ -708,31 +916,40 @@
           size,
           margin: Number($('qrMargin').value),
           fgColor: fg,
+          fgColor2: $('qrFgColor2').value,
+          useGradient: $('qrUseGrad').checked,
+          gradientDir: $('qrGradDir').value,
           bgColor: bg,
           dotStyle: $('qrDotStyle').value,
           eyeStyle: $('qrEyeStyle').value,
+          frameStyle: $('qrFrameStyle').value,
+          frameText: $('qrFrameText').value,
+          frameColor: fg,
           logoDataUrl: qrLogoDataUrl,
           logoScale: Number($('qrLogoScale').value) / 100,
+          logoShape: $('qrLogoShape').value,
         });
+        const wm = svg.match(/width="(\d+)" height="(\d+)"/);
+        lastQrDims = wm ? { w: Number(wm[1]), h: Number(wm[2]) } : { w: size, h: size };
         lastQrSvg = svg;
         lastQrPayload = built.payload;
-        // Display scaled cleanly inside preview stage (max 280px visual while preserving high-res export)
-        const previewSvg = svg.replace(/width="\d+" height="\d+"/, 'width="270" height="270"');
-        $('qrSvgMount').innerHTML = previewSvg;
+
+        const previewW = 260;
+        const previewH = Math.round((previewW * lastQrDims.h) / lastQrDims.w);
+        $('qrSvgMount').innerHTML = svg.replace(/width="\d+" height="\d+"/, `width="${previewW}" height="${previewH}"`);
         $('qrPayloadPreview').textContent = built.payload;
-        $('qrMetaLine').textContent = `Version ${qrData.version} · EC ${ecLevel} · ${size}×${size}px`;
+        $('qrMetaLine').textContent = `v${qrData.version} · EC ${ecLevel} · ${lastQrDims.w}×${lastQrDims.h}px`;
 
         const contrast = calcContrastRatio(fg, bg);
         if (contrast < 3.0) {
-          showStatusBanner(warnBox, `Low color contrast (${contrast.toFixed(1)}:1). Dark foreground on a light background scans much more reliably.`, 'warning', 'Scannability warning');
-        } else if (qrLogoDataUrl) {
-          showStatusBanner(warnBox, 'High error correction (H — 30%) is active automatically so your logo does not break scanning.', 'info');
+          showStatusBanner(warnBox, `Low color contrast (${contrast.toFixed(1)}:1). Dark foreground on light background scans much more reliably.`, 'warning');
         } else {
           showStatusBanner(warnBox, '');
         }
+        verifyQrSvgReadability(svg, built.payload);
       } catch (err) {
         lastQrSvg = '';
-        showStatusBanner(warnBox, err.message || 'Could not encode this QR payload (content may exceed QR capacity).', 'danger');
+        showStatusBanner(warnBox, err.message || 'Payload exceeds QR capacity.', 'danger');
       }
     }
 
@@ -743,7 +960,7 @@
         const img = await new Promise((resolve, reject) => {
           const i = new Image();
           i.onload = () => resolve(i);
-          i.onerror = () => reject(new Error('Failed to rasterize SVG image.'));
+          i.onerror = () => reject(new Error('Failed to rasterize SVG.'));
           i.src = url;
         });
         const extraH = caption ? Math.max(30, Math.round(width * 0.09)) : 0;
@@ -763,7 +980,7 @@
           ctx.fillText(caption.slice(0, 48), width / 2, height + extraH / 2, width - 16);
         }
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
-        if (!blob || blob.size === 0) throw new Error(`Browser could not encode ${mime}.`);
+        if (!blob || blob.size === 0) throw new Error(`Could not encode ${mime}.`);
         return blob;
       } finally {
         URL.revokeObjectURL(url);
@@ -772,100 +989,203 @@
 
     $('qrDownloadPng').addEventListener('click', async () => {
       if (!lastQrSvg) return notify('Enter valid content first.', 'warning');
-      const sz = Number($('qrSize').value);
-      const blob = await svgToRasterBlob(lastQrSvg, sz, sz, 'image/png');
+      const blob = await svgToRasterBlob(lastQrSvg, lastQrDims.w, lastQrDims.h, 'image/png');
       downloadBlob(blob, `qr-${currentQrType}-${Date.now()}.png`);
-      notify('QR code downloaded as PNG.', 'success');
+      notify('QR PNG downloaded.', 'success');
     });
-
     $('qrDownloadSvg').addEventListener('click', () => {
       if (!lastQrSvg) return notify('Enter valid content first.', 'warning');
       downloadText(lastQrSvg, `qr-${currentQrType}-${Date.now()}.svg`, 'image/svg+xml;charset=utf-8');
-      notify('QR code downloaded as SVG.', 'success');
+      notify('QR SVG downloaded.', 'success');
     });
-
-    $('qrDownloadWebp').addEventListener('click', async () => {
+    $('qrDownloadPdf').addEventListener('click', async () => {
       if (!lastQrSvg) return notify('Enter valid content first.', 'warning');
-      const sz = Number($('qrSize').value);
-      const blob = await svgToRasterBlob(lastQrSvg, sz, sz, 'image/webp', 0.94);
-      downloadBlob(blob, `qr-${currentQrType}-${Date.now()}.webp`);
-      notify('QR code downloaded as WebP.', 'success');
+      try {
+        const [pdfLib, pngBlob] = await Promise.all([
+          getPdfLib(),
+          svgToRasterBlob(lastQrSvg, lastQrDims.w * 2, lastQrDims.h * 2, 'image/png'),
+        ]);
+        const doc = await pdfLib.PDFDocument.create();
+        const page = doc.addPage([595.28, 841.89]);
+        const img = await doc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+        const drawW = 320;
+        const drawH = (lastQrDims.h / lastQrDims.w) * drawW;
+        page.drawImage(img, { x: (595.28 - drawW) / 2, y: (841.89 - drawH) / 2 + 40, width: drawW, height: drawH });
+        const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+        const cap = lastQrPayload.replace(/[^\x20-\x7E]/g, ' ').slice(0, 72);
+        const cw = font.widthOfTextAtSize(cap, 10);
+        page.drawText(cap, { x: (595.28 - cw) / 2, y: (841.89 - drawH) / 2 + 12, size: 10, font, color: pdfLib.rgb(0.28, 0.34, 0.42) });
+        const bytes = await doc.save();
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `qr-${currentQrType}-print.pdf`);
+        notify('Print-ready QR PDF downloaded.', 'success');
+      } catch (err) {
+        notify(err.message || 'PDF export failed.', 'danger');
+      }
     });
-
     $('qrCopyImg').addEventListener('click', async () => {
       if (!lastQrSvg) return notify('Enter valid content first.', 'warning');
       try {
-        if (!navigator.clipboard || !window.ClipboardItem) {
-          throw new Error('Clipboard image copy is not supported in this browser context.');
-        }
-        const sz = Number($('qrSize').value);
-        const blob = await svgToRasterBlob(lastQrSvg, sz, sz, 'image/png');
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('Clipboard image copy unavailable in this browser.');
+        const blob = await svgToRasterBlob(lastQrSvg, lastQrDims.w, lastQrDims.h, 'image/png');
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        notify('QR code PNG copied to clipboard.', 'success');
+        notify('QR PNG copied to clipboard.', 'success');
       } catch (err) {
-        notify(err.message || 'Could not copy image to clipboard. Use Download PNG instead.', 'warning');
+        notify(err.message, 'warning');
       }
     });
 
     function printSingleDataUrl(dataUrl, caption) {
       const sheet = $('printOnlySheet');
       sheet.style.gridTemplateColumns = '1fr';
-      sheet.innerHTML = `<div class="print-cell" style="border:0;"><img src="${dataUrl}" alt="Printable code" style="max-width:420px;"><span>${escHtml(caption)}</span></div>`;
+      sheet.innerHTML = `<div class="print-cell" style="border:0;"><img src="${dataUrl}" alt="Printable code" style="max-width:440px;"><span>${escHtml(caption)}</span></div>`;
       document.body.classList.add('printing-sheet');
-      setTimeout(() => {
-        window.print();
-        document.body.classList.remove('printing-sheet');
-      }, 80);
+      setTimeout(() => { window.print(); document.body.classList.remove('printing-sheet'); }, 80);
     }
 
     $('qrPrintBtn').addEventListener('click', async () => {
       if (!lastQrSvg) return notify('Enter valid content first.', 'warning');
-      const sz = Number($('qrSize').value);
-      const blob = await svgToRasterBlob(lastQrSvg, sz, sz, 'image/png');
+      const blob = await svgToRasterBlob(lastQrSvg, lastQrDims.w, lastQrDims.h, 'image/png');
       const url = URL.createObjectURL(blob);
       printSingleDataUrl(url, lastQrPayload);
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     });
 
+    // Saved local QR presets
+    const CAMP_KEY = 'ds_qr_campaigns_v1';
+    const readCampaigns = () => { try { return JSON.parse(localStorage.getItem(CAMP_KEY) || '[]'); } catch { return []; } };
+    const saveCampaigns = (arr) => { try { localStorage.setItem(CAMP_KEY, JSON.stringify(arr.slice(0, 30))); } catch {} };
+
+    function renderCampaigns() {
+      const list = readCampaigns();
+      const el = $('savedCampaignsList');
+      if (!list.length) {
+        el.innerHTML = `<div class="field-hint">No saved QR presets yet. Click "Save Preset" in the top bar to save the current QR design &amp; payload locally.</div>`;
+        return;
+      }
+      el.innerHTML = list
+        .map(
+          (c, i) =>
+            `<div class="history-row">` +
+              `<div class="truncate"><strong>${escHtml(c.type.toUpperCase())}</strong> · <span class="mono">${escHtml(c.payload.slice(0, 48))}</span></div>` +
+              `<div class="action-row">` +
+                `<button type="button" class="btn btn-sm" data-camp-load="${i}">Load</button>` +
+                `<button type="button" class="btn btn-sm btn-danger" data-camp-del="${i}">×</button>` +
+              `</div>` +
+            `</div>`
+        )
+        .join('');
+    }
+
+    $('saveCampaignBtn').addEventListener('click', () => {
+      if (!lastQrPayload) return notify('Create a valid QR code before saving a preset.', 'warning');
+      const list = readCampaigns();
+      list.unshift({
+        type: currentQrType,
+        payload: lastQrPayload,
+        fields: { ...(qrFormValues[currentQrType] || {}) },
+        style: {
+          fg: $('qrFgColor').value,
+          fg2: $('qrFgColor2').value,
+          grad: $('qrUseGrad').checked,
+          bg: $('qrBgColor').value,
+          dot: $('qrDotStyle').value,
+          eye: $('qrEyeStyle').value,
+          frame: $('qrFrameStyle').value,
+          frameText: $('qrFrameText').value,
+        },
+        savedAt: new Date().toISOString(),
+      });
+      saveCampaigns(list);
+      renderCampaigns();
+      notify('QR preset saved locally.', 'success');
+    });
+
+    $('savedCampaignsList').addEventListener('click', (e) => {
+      const ld = e.target.closest('[data-camp-load]');
+      const dl = e.target.closest('[data-camp-del]');
+      const list = readCampaigns();
+      if (ld) {
+        const c = list[Number(ld.dataset.campLoad)];
+        if (!c) return;
+        currentQrType = c.type;
+        qrFormValues[c.type] = { ...c.fields };
+        $('qrTypeGrid').querySelectorAll('.qr-type-btn').forEach((b) => b.classList.toggle('active', b.dataset.qrType === c.type));
+        if (c.style) {
+          $('qrFgColor').value = $('qrFgHex').value = c.style.fg || '#0f172a';
+          $('qrFgColor2').value = c.style.fg2 || '#2563eb';
+          $('qrUseGrad').checked = Boolean(c.style.grad);
+          $('qrBgColor').value = $('qrBgHex').value = c.style.bg || '#ffffff';
+          $('qrDotStyle').value = c.style.dot || 'rounded';
+          $('qrEyeStyle').value = c.style.eye || 'rounded';
+          $('qrFrameStyle').value = c.style.frame || 'none';
+          $('qrFrameText').value = c.style.frameText || 'SCAN ME';
+        }
+        renderQrFields();
+        renderQrLive();
+        notify('Saved QR preset restored.', 'info');
+      }
+      if (dl) {
+        list.splice(Number(dl.dataset.campDel), 1);
+        saveCampaigns(list);
+        renderCampaigns();
+      }
+    });
+
+    $('exportCampaignsCsvBtn').addEventListener('click', () => {
+      const list = readCampaigns();
+      if (!list.length) return notify('No saved presets to export.', 'warning');
+      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const rows = ['type,payload,savedAt'].concat(list.map((c) => [c.type, c.payload, c.savedAt].map(q).join(',')));
+      downloadText('\ufeff' + rows.join('\r\n'), 'saved-qr-presets.csv', 'text/csv;charset=utf-8');
+    });
+
     // =========================================================================
-    // TAB 2: BARCODE GENERATOR (11 FORMATS)
+    // TAB 2: BARCODE & LABEL STUDIO
     // =========================================================================
     bindColorPair('bcLineColor', 'bcLineHex', () => renderBarcodeLive());
     bindColorPair('bcBgColor', 'bcBgHex', () => renderBarcodeLive());
 
     let lastBarcodeValid = false;
     function updateBarcodeHint() {
-      const fmt = $('bcFormat').value;
-      const meta = BARCODE_FORMATS[fmt];
+      const meta = BARCODE_FORMATS[$('bcFormat').value];
       $('bcHint').textContent = meta ? `${meta.hint} Example: ${meta.sample}` : '';
     }
 
     $('bcFormat').addEventListener('change', () => {
       updateBarcodeHint();
       const meta = BARCODE_FORMATS[$('bcFormat').value];
-      if (meta && !validateBarcodeValue($('bcFormat').value, $('bcValue').value).ok) {
-        $('bcValue').value = meta.sample;
+      if (meta && !validateBarcodeValue($('bcFormat').value, $('bcValue').value).ok) $('bcValue').value = meta.sample;
+      renderBarcodeLive();
+    });
+    $('bcFillSampleBtn').addEventListener('click', () => {
+      const meta = BARCODE_FORMATS[$('bcFormat').value];
+      if (meta) { $('bcValue').value = meta.sample; renderBarcodeLive(); }
+    });
+    $('bcTemplate').addEventListener('change', () => {
+      const isTpl = $('bcTemplate').value !== 'plain';
+      $('bcTemplateFields').classList.toggle('hidden', !isTpl);
+      if ($('bcTemplate').value === 'retail') {
+        $('bcTplTitle').value = 'PREMIUM PRODUCT SKU';
+        $('bcTplMeta').value = '$29.99';
+        $('bcTplFoot').value = 'SKU-88412 · RETAIL PACK';
+      } else if ($('bcTemplate').value === 'asset') {
+        $('bcTplTitle').value = 'PROPERTY OF OPERATIONS';
+        $('bcTplMeta').value = 'ASSET #0412';
+        $('bcTplFoot').value = 'DEPT: LOGISTICS · IT-VERIFIED';
+      } else if ($('bcTemplate').value === 'shipping') {
+        $('bcTplTitle').value = 'SAFEXPRESS DISPATCH';
+        $('bcTplMeta').value = 'BOX 1 OF 5';
+        $('bcTplFoot').value = 'HUB: NORTH-DELHI · VERIFIED';
       }
       renderBarcodeLive();
     });
 
-    $('bcFillSampleBtn').addEventListener('click', () => {
-      const meta = BARCODE_FORMATS[$('bcFormat').value];
-      if (meta) {
-        $('bcValue').value = meta.sample;
-        renderBarcodeLive();
-      }
-    });
-
-    ['bcValue', 'bcDisplayValue'].forEach((id) => {
+    ['bcValue', 'bcDisplayValue', 'bcTplTitle', 'bcTplMeta', 'bcTplFoot'].forEach((id) => {
       $(id).addEventListener('input', () => renderBarcodeLive());
       $(id).addEventListener('change', () => renderBarcodeLive());
     });
     ['bcWidth', 'bcHeight', 'bcMargin', 'bcFontSize'].forEach((id) => {
-      $(id).addEventListener('input', () => {
-        $(id + 'Val').textContent = $(id).value + 'px';
-        renderBarcodeLive();
-      });
+      $(id).addEventListener('input', () => { $(id + 'Val').textContent = $(id).value + 'px'; renderBarcodeLive(); });
     });
 
     async function renderBarcodeLive() {
@@ -881,10 +1201,10 @@
         lastBarcodeValid = false;
         errEl.textContent = check.error;
         errEl.classList.remove('hidden');
-        svgEl.classList.add('hidden');
+        $('bcLabelFrame').classList.add('hidden');
         invBox.classList.remove('hidden');
         $('bcInvalidMsg').textContent = check.error;
-        $('bcMetaLine').textContent = `${BARCODE_FORMATS[fmt]?.label || fmt} · Invalid input`;
+        $('bcMetaLine').textContent = `${BARCODE_FORMATS[fmt]?.label || fmt} · Invalid`;
         return;
       }
 
@@ -901,27 +1221,31 @@
           lineColor,
           background,
           displayValue: $('bcDisplayValue').checked,
-          valid: (isOk) => {
-            if (!isOk) throw new Error(`Value "${raw}" is not valid for ${BARCODE_FORMATS[fmt]?.label || fmt}.`);
-          },
+          valid: (v) => { if (!v) throw new Error(`Value "${raw}" is invalid for ${fmt}.`); },
         });
         lastBarcodeValid = true;
         errEl.classList.add('hidden');
         invBox.classList.add('hidden');
-        svgEl.classList.remove('hidden');
-        $('bcMetaLine').textContent = `${BARCODE_FORMATS[fmt]?.label || fmt} · Value: ${check.normalized}`;
+        $('bcLabelFrame').classList.remove('hidden');
+
+        const useTpl = $('bcTemplate').value !== 'plain';
+        $('bcTplHeadView').classList.toggle('hidden', !useTpl);
+        $('bcTplFootView').classList.toggle('hidden', !useTpl);
+        if (useTpl) {
+          $('bcTplTitleView').textContent = $('bcTplTitle').value;
+          $('bcTplMetaView').textContent = $('bcTplMeta').value;
+          $('bcTplFootText').textContent = $('bcTplFoot').value;
+          $('bcTplFormatTag').textContent = BARCODE_FORMATS[fmt]?.label || fmt;
+        }
+        $('bcMetaLine').textContent = `${BARCODE_FORMATS[fmt]?.label || fmt} · ${check.normalized}${check.checkDigit !== undefined ? ` (Check digit: ${check.checkDigit})` : ''}`;
 
         const contrast = calcContrastRatio(lineColor, background);
-        if (contrast < 3.0) {
-          showStatusBanner($('bcWarnBox'), `Low contrast (${contrast.toFixed(1)}:1). Laser scanners need dark bars on a light background.`, 'warning');
-        } else {
-          showStatusBanner($('bcWarnBox'), '');
-        }
+        showStatusBanner($('bcWarnBox'), contrast < 3.0 ? `Low contrast (${contrast.toFixed(1)}:1). Laser scanners require dark bars on light backgrounds.` : '', 'warning');
       } catch (err) {
         lastBarcodeValid = false;
-        errEl.textContent = err.message || 'Invalid value for selected barcode format.';
+        errEl.textContent = err.message || 'Invalid barcode value.';
         errEl.classList.remove('hidden');
-        svgEl.classList.add('hidden');
+        $('bcLabelFrame').classList.add('hidden');
         invBox.classList.remove('hidden');
         $('bcInvalidMsg').textContent = errEl.textContent;
       }
@@ -931,122 +1255,187 @@
       const svgEl = $('bcPreviewSvg');
       const clone = svgEl.cloneNode(true);
       clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      const w = Number(clone.getAttribute('width')?.replace(/px$/, '')) || svgEl.getBoundingClientRect().width || 360;
-      const h = Number(clone.getAttribute('height')?.replace(/px$/, '')) || svgEl.getBoundingClientRect().height || 140;
-      return { markup: new XMLSerializer().serializeToString(clone), width: Math.ceil(w), height: Math.ceil(h) };
+      const w = Math.ceil(Number(clone.getAttribute('width')?.replace(/px$/, '')) || svgEl.getBoundingClientRect().width || 360);
+      const h = Math.ceil(Number(clone.getAttribute('height')?.replace(/px$/, '')) || svgEl.getBoundingClientRect().height || 140);
+      return { markup: new XMLSerializer().serializeToString(clone), width: w, height: h };
+    }
+
+    async function renderBarcodeLabelPngBlob() {
+      const { markup, width, height } = getBarcodeSvgMarkup();
+      const dpiScale = Number($('bcDpi').value) || 3;
+      const useTpl = $('bcTemplate').value !== 'plain';
+      if (!useTpl) return await svgToRasterBlob(markup, width * dpiScale, height * dpiScale, 'image/png');
+
+      // Compose full label with header/footer on high-DPI canvas
+      const svgBlob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+        const pad = 20 * dpiScale;
+        const headH = 32 * dpiScale;
+        const footH = 26 * dpiScale;
+        const cw = Math.max(width * dpiScale + pad * 2, 360 * dpiScale);
+        const ch = height * dpiScale + headH + footH + pad * 2;
+        const c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2 * dpiScale;
+        ctx.strokeRect(dpiScale, dpiScale, cw - 2 * dpiScale, ch - 2 * dpiScale);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `700 ${13 * dpiScale}px Plus Jakarta Sans, sans-serif`;
+        ctx.fillText($('bcTplTitle').value, pad, pad + 16 * dpiScale);
+        ctx.textAlign = 'right';
+        ctx.font = `700 ${12 * dpiScale}px ui-monospace, monospace`;
+        ctx.fillText($('bcTplMeta').value, cw - pad, pad + 16 * dpiScale);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = dpiScale;
+        ctx.beginPath(); ctx.moveTo(pad, pad + headH - 6 * dpiScale); ctx.lineTo(cw - pad, pad + headH - 6 * dpiScale); ctx.stroke();
+
+        const bx = (cw - width * dpiScale) / 2;
+        ctx.drawImage(img, bx, pad + headH, width * dpiScale, height * dpiScale);
+
+        const fy = pad + headH + height * dpiScale + 18 * dpiScale;
+        ctx.beginPath(); ctx.moveTo(pad, fy - 14 * dpiScale); ctx.lineTo(cw - pad, fy - 14 * dpiScale); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillStyle = '#475569';
+        ctx.font = `600 ${11 * dpiScale}px ui-monospace, monospace`;
+        ctx.fillText($('bcTplFoot').value, pad, fy);
+        ctx.textAlign = 'right';
+        ctx.fillText($('bcFormat').value, cw - pad, fy);
+
+        return await new Promise((r) => c.toBlob(r, 'image/png'));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
 
     $('bcDownloadSvg').addEventListener('click', () => {
-      if (!lastBarcodeValid) return notify('Fix the barcode input error before downloading.', 'warning');
-      const { markup } = getBarcodeSvgMarkup();
-      const clean = sanitizeFilename($('bcValue').value, 'barcode');
-      downloadText(markup, `${$('bcFormat').value.toLowerCase()}-${clean}.svg`, 'image/svg+xml;charset=utf-8');
-      notify('Barcode downloaded as SVG.', 'success');
+      if (!lastBarcodeValid) return notify('Fix invalid barcode input first.', 'warning');
+      downloadText(getBarcodeSvgMarkup().markup, `${$('bcFormat').value.toLowerCase()}-${sanitizeFilename($('bcValue').value)}.svg`, 'image/svg+xml;charset=utf-8');
     });
-
     $('bcDownloadPng').addEventListener('click', async () => {
-      if (!lastBarcodeValid) return notify('Fix the barcode input error before downloading.', 'warning');
-      const { markup, width, height } = getBarcodeSvgMarkup();
-      const blob = await svgToRasterBlob(markup, width * 2, height * 2, 'image/png');
-      const clean = sanitizeFilename($('bcValue').value, 'barcode');
-      downloadBlob(blob, `${$('bcFormat').value.toLowerCase()}-${clean}.png`);
-      notify('High-resolution barcode downloaded as PNG.', 'success');
+      if (!lastBarcodeValid) return notify('Fix invalid barcode input first.', 'warning');
+      downloadBlob(await renderBarcodeLabelPngBlob(), `${$('bcFormat').value.toLowerCase()}-${sanitizeFilename($('bcValue').value)}.png`);
+      notify('High-DPI barcode PNG downloaded.', 'success');
     });
-
+    $('bcDownloadPdf').addEventListener('click', async () => {
+      if (!lastBarcodeValid) return notify('Fix invalid barcode input first.', 'warning');
+      const [pdfLib, pngBlob] = await Promise.all([getPdfLib(), renderBarcodeLabelPngBlob()]);
+      const doc = await pdfLib.PDFDocument.create();
+      const img = await doc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+      const page = doc.addPage([288, 180]); // 4x2.5 inch thermal label PDF
+      const scale = Math.min(264 / img.width, 156 / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      page.drawImage(img, { x: (288 - dw) / 2, y: (180 - dh) / 2, width: dw, height: dh });
+      downloadBlob(new Blob([await doc.save()], { type: 'application/pdf' }), `label-${sanitizeFilename($('bcValue').value)}.pdf`);
+      notify('Print-ready 4×2.5" label PDF downloaded.', 'success');
+    });
     $('bcCopyImg').addEventListener('click', async () => {
-      if (!lastBarcodeValid) return notify('Fix the barcode input error before copying.', 'warning');
+      if (!lastBarcodeValid) return notify('Fix invalid barcode input first.', 'warning');
       try {
-        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('Clipboard image copy is not available in this browser.');
-        const { markup, width, height } = getBarcodeSvgMarkup();
-        const blob = await svgToRasterBlob(markup, width * 2, height * 2, 'image/png');
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        notify('Barcode PNG copied to clipboard.', 'success');
-      } catch (err) {
-        notify(err.message || 'Could not copy barcode.', 'warning');
-      }
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('Clipboard image copy unavailable.');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': await renderBarcodeLabelPngBlob() })]);
+        notify('Barcode label copied to clipboard.', 'success');
+      } catch (err) { notify(err.message, 'warning'); }
     });
-
     $('bcPrintBtn').addEventListener('click', async () => {
-      if (!lastBarcodeValid) return notify('Fix the barcode input error before printing.', 'warning');
-      const { markup, width, height } = getBarcodeSvgMarkup();
-      const blob = await svgToRasterBlob(markup, width * 2, height * 2, 'image/png');
-      const url = URL.createObjectURL(blob);
-      printSingleDataUrl(url, `${BARCODE_FORMATS[$('bcFormat').value]?.label}: ${$('bcValue').value}`);
+      if (!lastBarcodeValid) return notify('Fix invalid barcode input first.', 'warning');
+      const url = URL.createObjectURL(await renderBarcodeLabelPngBlob());
+      printSingleDataUrl(url, `${$('bcFormat').value}: ${$('bcValue').value}`);
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     });
 
     // =========================================================================
-    // TAB 3: BULK QR & BARCODE GENERATOR (NON-BLOCKING + ZIP + PRINT SHEET)
+    // TAB 3: ADVANCED BULK GENERATOR (CSV/XLSX/TXT + MAPPING + PAUSE/RESUME + PDF)
     // =========================================================================
-    let bulkItems = []; // { index, value, label, ok, error, svg, blob, previewUrl }
+    let bulkItems = [];
     let bulkPage = 0;
     const BULK_PAGE_SIZE = 36;
-    let bulkCancelled = false;
+    let bulkState = 'idle'; // idle | running | paused | cancelled
 
     function revokeBulkUrls() {
-      for (const it of bulkItems) {
-        if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
-      }
+      bulkItems.forEach((it) => { if (it.previewUrl) URL.revokeObjectURL(it.previewUrl); });
       bulkItems = [];
     }
+
+    function refreshBulkColumnDropdowns() {
+      const { headers } = parseTabularText($('bulkInput').value);
+      if (!headers.length) return;
+      const valSel = $('bulkValCol');
+      const lblSel = $('bulkLabelCol');
+      const prevV = valSel.value, prevL = lblSel.value;
+      valSel.innerHTML = headers.map((h, i) => `<option value="${i}">Col ${i + 1}: ${escHtml(h)}</option>`).join('');
+      lblSel.innerHTML = `<option value="-1">Same as Value</option>` + headers.map((h, i) => `<option value="${i}">Col ${i + 1}: ${escHtml(h)}</option>`).join('');
+      if (Number(prevV) < headers.length) valSel.value = prevV;
+      if (prevL === '-1' || Number(prevL) < headers.length) lblSel.value = prevL;
+      else lblSel.value = headers.length > 1 ? '1' : '-1';
+    }
+    $('bulkInput').addEventListener('input', refreshBulkColumnDropdowns);
+
+    $('bulkTemplateBtn').addEventListener('click', () => {
+      const csv = 'value,label\nSF20260001,Box 1 - Mumbai Hub\nSF20260002,Box 2 - Mumbai Hub\nSF20260003,Box 3 - Delhi Hub\n';
+      downloadText('\ufeff' + csv, 'bulk-codes-template.csv', 'text/csv;charset=utf-8');
+    });
 
     $('bulkFileInput').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const text = await file.text();
-      $('bulkInput').value = text;
-      const parsed = parseBulkInput(text);
-      notify(`Loaded ${parsed.length} items from ${file.name}. Click "Generate Batch" to start.`, 'info');
+      try {
+        let text = '';
+        if (/\.xlsx?$/i.test(file.name)) {
+          const XLSX = await getXlsx();
+          const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+          text = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+        } else {
+          text = await file.text();
+        }
+        $('bulkInput').value = text;
+        refreshBulkColumnDropdowns();
+        const { items, duplicateCount } = parseBulkInput(text, { withStats: true });
+        notify(`Loaded ${items.length} rows from ${file.name}${duplicateCount ? ` (${duplicateCount} duplicates detected)` : ''}.`, 'info');
+      } catch (err) {
+        notify(err.message || 'Could not import spreadsheet/file.', 'danger');
+      }
       e.target.value = '';
     });
 
     $('bulkSampleBtn').addEventListener('click', () => {
       const mode = $('bulkMode').value;
-      const sampleLines =
+      const sample =
         mode === 'EAN13'
-          ? ['5901234123457,Item A', '4006381333931,Item B', '9780201379624,Item C', '590123412346,Auto-Check D']
-          : mode === 'UPC'
-            ? ['123456789012,Pack 1', '042100005264,Pack 2', '036000291452,Pack 3']
-            : Array.from({ length: 12 }, (_, i) => {
-                const n = String(i + 1).padStart(4, '0');
-                return `SF2026${n},Box ${i + 1} of 12`;
-              });
-      $('bulkInput').value = sampleLines.join('\n');
+          ? ['value,label', '5901234123457,Product A', '4006381333931,Product B', '9780201379624,Product C', '5901234123450,Bad Checksum Demo']
+          : ['value,label'].concat(Array.from({ length: 12 }, (_, i) => `SF2026${String(i + 1).padStart(4, '0')},Carton ${i + 1} of 12`));
+      $('bulkInput').value = sample.join('\n');
+      refreshBulkColumnDropdowns();
     });
 
     $('bulkClearBtn').addEventListener('click', () => {
-      bulkCancelled = true;
+      bulkState = 'cancelled';
       revokeBulkUrls();
       $('bulkInput').value = '';
       $('bulkResultsPanel').classList.add('hidden');
       $('bulkProgressWrap').classList.add('hidden');
     });
-
-    $('bulkCancelBtn').addEventListener('click', () => {
-      bulkCancelled = true;
+    $('bulkCancelBtn').addEventListener('click', () => { bulkState = 'cancelled'; });
+    $('bulkPauseBtn').addEventListener('click', () => {
+      if (bulkState === 'running') { bulkState = 'paused'; $('bulkPauseBtn').textContent = 'Resume'; }
+      else if (bulkState === 'paused') { bulkState = 'running'; $('bulkPauseBtn').textContent = 'Pause'; }
     });
 
     async function renderBulkOne(item, mode, exportFmt, includeCaption, QR, JsBarcode) {
       if (mode === 'QR') {
         const qrData = QR.create(item.value, { errorCorrectionLevel: 'M' });
-        const svg = renderStyledQrSvg(qrData.modules, { size: 320, margin: 3, fgColor: '#0f172a', bgColor: '#ffffff', dotStyle: 'square', eyeStyle: 'square' });
-        const blob =
-          exportFmt === 'svg'
-            ? new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-            : await svgToRasterBlob(svg, 320, 320, 'image/png', 0.92, includeCaption ? item.label : '');
-        return { ok: true, svg, blob, ext: exportFmt };
+        const svg = renderStyledQrSvg(qrData.modules, { size: 320, margin: 3, fgColor: '#0f172a', bgColor: '#ffffff' });
+        const pngBlob = await svgToRasterBlob(svg, 320, 320, 'image/png', 0.92, includeCaption ? item.label : '');
+        const blob = exportFmt === 'svg' ? new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }) : pngBlob;
+        return { ok: true, svg, blob, pngBlob, ext: exportFmt };
       } else {
         const check = validateBarcodeValue(mode, item.value);
         if (!check.ok) return { ok: false, error: check.error };
         const tmpSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         let okFlag = true;
         JsBarcode(tmpSvg, check.normalized, {
-          format: mode,
-          width: 2,
-          height: 80,
-          margin: 10,
-          fontSize: 14,
-          displayValue: includeCaption,
+          format: mode, width: 2, height: 80, margin: 10, fontSize: 14, displayValue: includeCaption,
           text: item.label !== item.value ? `${check.normalized} · ${item.label}` : check.normalized,
           valid: (v) => { okFlag = v; },
         });
@@ -1055,11 +1444,9 @@
         const w = Math.ceil(Number(tmpSvg.getAttribute('width')?.replace(/px$/, '')) || 300);
         const h = Math.ceil(Number(tmpSvg.getAttribute('height')?.replace(/px$/, '')) || 120);
         const svg = new XMLSerializer().serializeToString(tmpSvg);
-        const blob =
-          exportFmt === 'svg'
-            ? new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-            : await svgToRasterBlob(svg, w * 2, h * 2, 'image/png');
-        return { ok: true, svg, blob, ext: exportFmt };
+        const pngBlob = await svgToRasterBlob(svg, w * 2, h * 2, 'image/png');
+        const blob = exportFmt === 'svg' ? new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }) : pngBlob;
+        return { ok: true, svg, blob, pngBlob, ext: exportFmt };
       }
     }
 
@@ -1068,11 +1455,10 @@
       const total = bulkItems.length;
       const start = bulkPage * BULK_PAGE_SIZE;
       const slice = bulkItems.slice(start, start + BULK_PAGE_SIZE);
-
       grid.innerHTML = slice
         .map((it) => {
           if (!it.ok) {
-            return `<div class="bulk-card"><div class="bulk-card-media"><span class="bulk-card-err">${escHtml(it.error)}</span></div><div class="bulk-card-label" title="${escHtml(it.label)}">${escHtml(it.label)}</div></div>`;
+            return `<div class="bulk-card"><div class="bulk-card-media"><span class="bulk-card-err">Row ${it.rowNum}: ${escHtml(it.error)}</span></div><div class="bulk-card-label" title="${escHtml(it.value)}">${escHtml(it.value)}</div></div>`;
           }
           return (
             `<div class="bulk-card">` +
@@ -1083,11 +1469,10 @@
           );
         })
         .join('');
-
       const pages = Math.ceil(total / BULK_PAGE_SIZE);
       $('bulkPager').classList.toggle('hidden', pages <= 1);
       if (pages > 1) {
-        $('bulkPagerInfo').textContent = `Showing ${start + 1}–${Math.min(start + slice.length, total)} of ${total} items (Page ${bulkPage + 1}/${pages})`;
+        $('bulkPagerInfo').textContent = `Showing ${start + 1}–${Math.min(start + slice.length, total)} of ${total} (Page ${bulkPage + 1}/${pages})`;
         $('bulkPrevPage').disabled = bulkPage === 0;
         $('bulkNextPage').disabled = bulkPage >= pages - 1;
       }
@@ -1097,20 +1482,23 @@
       const btn = e.target.closest('[data-bulk-dl]');
       if (!btn) return;
       const item = bulkItems[Number(btn.dataset.bulkDl)];
-      if (!item || !item.ok) return;
-      downloadBlob(item.blob, `${String(item.index + 1).padStart(3, '0')}_${sanitizeFilename(item.label, 'code')}.${item.ext}`);
+      if (item?.ok) downloadBlob(item.blob, `${String(item.index + 1).padStart(4, '0')}_${sanitizeFilename(item.label)}.${item.ext}`);
     });
     $('bulkPrevPage').addEventListener('click', () => { if (bulkPage > 0) { bulkPage--; renderBulkPage(); } });
-    $('bulkNextPage').addEventListener('click', () => {
-      if ((bulkPage + 1) * BULK_PAGE_SIZE < bulkItems.length) { bulkPage++; renderBulkPage(); }
-    });
+    $('bulkNextPage').addEventListener('click', () => { if ((bulkPage + 1) * BULK_PAGE_SIZE < bulkItems.length) { bulkPage++; renderBulkPage(); } });
 
     $('bulkGenerateBtn').addEventListener('click', async () => {
-      const parsed = parseBulkInput($('bulkInput').value);
-      if (!parsed.length) return notify('Enter or upload at least one value before generating.', 'warning');
-      if (parsed.length > 2000) return notify('Batch size is capped at 2,000 codes per run for browser memory safety.', 'warning');
+      const { items: parsed, duplicateCount } = parseBulkInput($('bulkInput').value, {
+        valueCol: Number($('bulkValCol').value) || 0,
+        labelCol: Number($('bulkLabelCol').value),
+        dedupe: $('bulkDedupe').checked,
+        serialPrefix: $('bulkSerialPrefix').value,
+        withStats: true,
+      });
+      if (!parsed.length) return notify('Enter or import at least one value.', 'warning');
+      if (parsed.length > 2000) return notify('Maximum 2,000 codes per batch for browser memory safety.', 'warning');
 
-      bulkCancelled = false;
+      bulkState = 'running';
       revokeBulkUrls();
       bulkPage = 0;
 
@@ -1119,134 +1507,320 @@
       const includeCaption = $('bulkIncludeCaption').checked;
 
       $('bulkGenerateBtn').disabled = true;
+      $('bulkPauseBtn').textContent = 'Pause';
+      $('bulkPauseBtn').classList.remove('hidden');
       $('bulkCancelBtn').classList.remove('hidden');
       $('bulkProgressWrap').classList.remove('hidden');
       $('bulkProgressFill').classList.remove('done');
-      $('bulkProgressFill').style.width = '0%';
-      $('bulkProgressLabel').textContent = `Initializing ${mode} generator...`;
-      $('bulkProgressPct').textContent = '0%';
 
       try {
         const QR = mode === 'QR' ? await getQrLib() : null;
         const JsBarcode = mode !== 'QR' ? await getJsBarcode() : null;
-
-        let okCount = 0;
-        let failCount = 0;
+        let okCount = 0, failCount = 0;
 
         for (let i = 0; i < parsed.length; i++) {
-          if (bulkCancelled) break;
+          while (bulkState === 'paused') await new Promise((r) => setTimeout(r, 120));
+          if (bulkState === 'cancelled') break;
           const entry = parsed[i];
           let res;
-          try {
-            res = await renderBulkOne(entry, mode, exportFmt, includeCaption, QR, JsBarcode);
-          } catch (err) {
-            res = { ok: false, error: err.message || 'Encoding failed' };
-          }
+          try { res = await renderBulkOne(entry, mode, exportFmt, includeCaption, QR, JsBarcode); }
+          catch (err) { res = { ok: false, error: err.message || 'Encoding error' }; }
+
           if (res.ok) {
             okCount++;
-            const previewUrl = URL.createObjectURL(res.blob);
-            bulkItems.push({ index: i, ...entry, ...res, previewUrl });
+            bulkItems.push({ index: i, ...entry, ...res, previewUrl: URL.createObjectURL(res.pngBlob) });
           } else {
             failCount++;
             bulkItems.push({ index: i, ...entry, ok: false, error: res.error });
           }
 
-          if ((i + 1) % 8 === 0 || i === parsed.length - 1) {
+          if ((i + 1) % 6 === 0 || i === parsed.length - 1) {
             const pct = Math.round(((i + 1) / parsed.length) * 100);
             $('bulkProgressFill').style.width = pct + '%';
             $('bulkProgressPct').textContent = pct + '%';
-            $('bulkProgressLabel').textContent = `Generated ${i + 1} of ${parsed.length} (${okCount} valid${failCount ? `, ${failCount} invalid` : ''})`;
+            $('bulkProgressLabel').textContent = `Generated ${i + 1} / ${parsed.length} (${okCount} valid${failCount ? `, ${failCount} invalid` : ''})`;
             await yieldToBrowser();
           }
         }
 
         $('bulkProgressFill').classList.add('done');
-        $('bulkSummaryMeta').textContent = `${okCount} generated · ${failCount} failed · ${mode} · ${exportFmt.toUpperCase()}`;
+        $('bulkSummaryMeta').textContent = `${okCount} valid · ${failCount} invalid · ${duplicateCount} duplicates ${$('bulkDedupe').checked ? 'removed' : 'found'} · ${mode}`;
+        $('bulkInvalidReportBtn').classList.toggle('hidden', failCount === 0);
         $('bulkResultsPanel').classList.remove('hidden');
         renderBulkPage();
-        notify(
-          bulkCancelled
-            ? `Batch stopped early: ${okCount} generated.`
-            : `Batch complete: ${okCount} codes ready${failCount ? ` (${failCount} invalid rows skipped)` : ''}.`,
-          failCount > 0 && okCount === 0 ? 'danger' : 'success'
-        );
+        notify(`Batch complete: ${okCount} generated${failCount ? `, ${failCount} invalid rows flagged` : ''}.`, failCount && !okCount ? 'danger' : 'success');
       } finally {
+        bulkState = 'idle';
         $('bulkGenerateBtn').disabled = false;
+        $('bulkPauseBtn').classList.add('hidden');
         $('bulkCancelBtn').classList.add('hidden');
+      }
+    });
+
+    $('bulkInvalidReportBtn').addEventListener('click', () => {
+      const bad = bulkItems.filter((it) => !it.ok);
+      if (!bad.length) return;
+      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = ['row,value,error'].concat(bad.map((b) => [b.rowNum, b.value, b.error].map(q).join(','))).join('\r\n');
+      downloadText('\ufeff' + csv, 'invalid-rows-report.csv', 'text/csv;charset=utf-8');
+    });
+
+    $('bulkPdfSheetBtn').addEventListener('click', async () => {
+      const valid = bulkItems.filter((it) => it.ok && it.pngBlob);
+      if (!valid.length) return notify('No valid codes to place on label sheet.', 'warning');
+      $('bulkPdfSheetBtn').disabled = true;
+      $('bulkPdfSheetBtn').textContent = 'Building PDF...';
+      try {
+        const pdfLib = await getPdfLib();
+        const doc = await pdfLib.PDFDocument.create();
+        const paper = $('bulkPaperSize').value;
+        const [pw, ph] = paper === 'Letter' ? [612, 792] : paper === 'Thermal4x6' ? [288, 432] : [595.28, 841.89];
+        const cols = paper === 'Thermal4x6' ? Math.min(2, Number($('bulkPrintCols').value) || 2) : Number($('bulkPrintCols').value) || 4;
+        const margin = paper === 'Thermal4x6' ? 14 : 28;
+        const gap = 10;
+        const cellW = (pw - margin * 2 - gap * (cols - 1)) / cols;
+        const cellH = $('bulkMode').value === 'QR' ? cellW : Math.min(cellW * 0.65, 110);
+        const rowsPerPage = Math.max(1, Math.floor((ph - margin * 2 + gap) / (cellH + gap)));
+        const perPage = cols * rowsPerPage;
+
+        let page = null;
+        for (let i = 0; i < valid.length; i++) {
+          const slot = i % perPage;
+          if (slot === 0) page = doc.addPage([pw, ph]);
+          const col = slot % cols;
+          const row = Math.floor(slot / cols);
+          const x = margin + col * (cellW + gap);
+          const y = ph - margin - (row + 1) * cellH - row * gap;
+
+          const png = await doc.embedPng(new Uint8Array(await valid[i].pngBlob.arrayBuffer()));
+          const scale = Math.min((cellW - 8) / png.width, (cellH - 8) / png.height);
+          const dw = png.width * scale, dh = png.height * scale;
+          page.drawRectangle({ x, y, width: cellW, height: cellH, borderColor: pdfLib.rgb(0.85, 0.88, 0.92), borderWidth: 0.6 });
+          page.drawImage(png, { x: x + (cellW - dw) / 2, y: y + (cellH - dh) / 2, width: dw, height: dh });
+          if (i % 12 === 0) await yieldToBrowser();
+        }
+        const bytes = await doc.save({ useObjectStreams: true });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `label-sheet-${paper.toLowerCase()}-${valid.length}-codes.pdf`);
+        notify(`Generated multi-page ${paper} label sheet PDF (${doc.getPageCount()} pages).`, 'success');
+      } catch (err) {
+        notify(err.message || 'Label sheet PDF failed.', 'danger');
+      } finally {
+        $('bulkPdfSheetBtn').disabled = false;
+        $('bulkPdfSheetBtn').textContent = 'Download Label Sheet PDF';
       }
     });
 
     $('bulkDownloadZipBtn').addEventListener('click', async () => {
       const valid = bulkItems.filter((it) => it.ok && it.blob);
-      if (!valid.length) return notify('No valid codes available to download.', 'warning');
-      $('bulkDownloadZipBtn').disabled = true;
-      $('bulkDownloadZipBtn').textContent = 'Packing ZIP...';
-      try {
-        const files = valid.map((it) => ({
-          name: `${String(it.index + 1).padStart(4, '0')}_${sanitizeFilename(it.label, 'code')}.${it.ext}`,
-          data: it.blob,
-        }));
-        await downloadFilesAsZip(files, `bulk-${$('bulkMode').value.toLowerCase()}-${valid.length}-codes.zip`);
-        notify(`Downloaded ZIP archive with ${valid.length} files.`, 'success');
-      } catch (err) {
-        notify(err.message || 'ZIP creation failed.', 'danger');
-      } finally {
-        $('bulkDownloadZipBtn').disabled = false;
-        $('bulkDownloadZipBtn').textContent = 'Download All as ZIP';
-      }
+      if (!valid.length) return;
+      await downloadFilesAsZip(
+        valid.map((it) => ({ name: `${String(it.index + 1).padStart(4, '0')}_${sanitizeFilename(it.label)}.${it.ext}`, data: it.blob })),
+        `bulk-${$('bulkMode').value.toLowerCase()}-${valid.length}.zip`
+      );
+      notify(`Downloaded ZIP with ${valid.length} codes.`, 'success');
     });
 
     $('bulkPrintSheetBtn').addEventListener('click', () => {
       const valid = bulkItems.filter((it) => it.ok && it.previewUrl);
-      if (!valid.length) return notify('Generate at least one valid code first.', 'warning');
+      if (!valid.length) return;
       const cols = Number($('bulkPrintCols').value) || 4;
       const sheet = $('printOnlySheet');
       sheet.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-      sheet.innerHTML = valid
-        .map((it) => `<div class="print-cell"><img src="${it.previewUrl}" alt="${escHtml(it.label)}"><span>${escHtml(it.label)}</span></div>`)
-        .join('');
+      sheet.innerHTML = valid.map((it) => `<div class="print-cell"><img src="${it.previewUrl}" alt="${escHtml(it.label)}"><span>${escHtml(it.label)}</span></div>`).join('');
       document.body.classList.add('printing-sheet');
-      setTimeout(() => {
-        window.print();
-        document.body.classList.remove('printing-sheet');
-      }, 120);
+      setTimeout(() => { window.print(); document.body.classList.remove('printing-sheet'); }, 120);
+    });
+
+    // =========================================================================
+    // TAB 4: QR & BARCODE SCANNER (CAMERA + IMAGE UPLOAD + LOCAL HISTORY)
+    // =========================================================================
+    const SCAN_HIST_KEY = 'ds_qr_scan_history_v1';
+    const hasNativeDetector = typeof window.BarcodeDetector === 'function';
+    let nativeDetector = null;
+    if (hasNativeDetector) {
+      try { nativeDetector = new window.BarcodeDetector(); } catch {}
+    }
+
+    $('scanCompatBanner').innerHTML =
+      `<div class="notice-body"><div class="notice-title">Scanner Engine Capabilities</div><div>` +
+      (nativeDetector
+        ? 'Native multi-code BarcodeDetector (QR + 1D barcodes: Code 128, EAN, UPC, ITF, Codabar) + jsQR fallback are active.'
+        : 'jsQR decoder active for QR codes from camera and images. (1D barcode scanning from camera/image requires Chrome/Edge/Android native BarcodeDetector.)') +
+      `</div></div>`;
+
+    const readScanHist = () => { try { return JSON.parse(localStorage.getItem(SCAN_HIST_KEY) || '[]'); } catch { return []; } };
+    const writeScanHist = (arr) => { try { localStorage.setItem(SCAN_HIST_KEY, JSON.stringify(arr.slice(0, 100))); } catch {} };
+
+    function recordScans(foundList) {
+      if (!foundList.length) return;
+      const hist = readScanHist();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      for (const f of foundList) {
+        hist.unshift({ format: f.format, value: f.value, time: now });
+      }
+      writeScanHist(hist);
+      renderScanHistory();
+      const summary = foundList.map((f) => `[${f.format}] ${f.value}`).join(' | ');
+      showStatusBanner($('scanLatestResult'), summary, 'success', `Detected ${foundList.length} code(s)`);
+    }
+
+    function renderScanHistory() {
+      const hist = readScanHist();
+      $('scanHistoryCount').textContent = `${hist.length} scan(s) stored locally`;
+      const el = $('scanHistoryList');
+      if (!hist.length) {
+        el.innerHTML = `<div class="empty-box"><strong>No scans yet</strong><p>Start your camera or upload an image containing a QR code or barcode.</p></div>`;
+        return;
+      }
+      el.innerHTML = hist
+        .map(
+          (h, i) =>
+            `<div class="history-row">` +
+              `<div style="min-width:0;flex:1;"><div class="mono truncate" style="font-weight:700;">${escHtml(h.value)}</div><div class="field-hint">${escHtml(h.format)} · ${escHtml(h.time)}</div></div>` +
+              `<button type="button" class="btn btn-sm" data-scan-copy="${i}">Copy</button>` +
+            `</div>`
+        )
+        .join('');
+    }
+
+    $('scanHistoryList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-scan-copy]');
+      if (!btn) return;
+      const item = readScanHist()[Number(btn.dataset.scanCopy)];
+      if (item) { await navigator.clipboard.writeText(item.value); notify('Scanned value copied.', 'success'); }
+    });
+    $('scanClearHistBtn').addEventListener('click', () => { writeScanHist([]); renderScanHistory(); });
+    $('scanExportCsvBtn').addEventListener('click', () => {
+      const hist = readScanHist();
+      if (!hist.length) return notify('No scan history to export.', 'warning');
+      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = ['format,value,time'].concat(hist.map((h) => [h.format, h.value, h.time].map(q).join(','))).join('\r\n');
+      downloadText('\ufeff' + csv, 'scan-history.csv', 'text/csv;charset=utf-8');
+    });
+
+    async function decodeCanvasCodes(canvas) {
+      const results = [];
+      const seen = new Set();
+      if (nativeDetector) {
+        try {
+          const found = await nativeDetector.detect(canvas);
+          for (const f of found) {
+            if (f.rawValue && !seen.has(f.rawValue)) {
+              seen.add(f.rawValue);
+              results.push({ format: (f.format || 'CODE').toUpperCase(), value: f.rawValue });
+            }
+          }
+        } catch {}
+      }
+      if (!results.length) {
+        const jsQR = await getJsQR();
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = jsQR(imgData.data, imgData.width, imgData.height);
+        if (qr && qr.data) results.push({ format: 'QR_CODE', value: qr.data });
+      }
+      return results;
+    }
+
+    wireDropzone($('scanDropzone'), $('scanImageInput'), async (files) => {
+      const file = files[0];
+      if (!file) return;
+      try {
+        const bmp = await createImageBitmap(file);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        bmp.close();
+        const found = await decodeCanvasCodes(c);
+        if (!found.length) {
+          showStatusBanner($('scanLatestResult'), 'No readable QR code or supported barcode was detected in this image. Ensure sharp focus and good contrast.', 'warning', 'No code detected');
+        } else {
+          recordScans(found);
+        }
+      } catch (err) {
+        showStatusBanner($('scanLatestResult'), err.message || 'Could not read image.', 'danger');
+      }
+    });
+
+    let camStream = null;
+    let camRaf = 0;
+    let lastCamCode = '';
+    let lastCamAt = 0;
+    const camCanvas = document.createElement('canvas');
+
+    function stopCameraScanner() {
+      cancelAnimationFrame(camRaf);
+      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      $('scanVideoEl').srcObject = null;
+      $('scanVideoWrap').classList.add('hidden');
+      $('scanStartCamBtn').classList.remove('hidden');
+      $('scanStopCamBtn').classList.add('hidden');
+    }
+
+    $('scanStopCamBtn').addEventListener('click', stopCameraScanner);
+    $('scanStartCamBtn').addEventListener('click', async () => {
+      if (!navigator.mediaDevices?.getUserMedia) return notify('Camera API is unavailable in this browser/context.', 'danger');
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const vid = $('scanVideoEl');
+        vid.srcObject = camStream;
+        await vid.play();
+        $('scanVideoWrap').classList.remove('hidden');
+        $('scanStartCamBtn').classList.add('hidden');
+        $('scanStopCamBtn').classList.remove('hidden');
+
+        const tick = async () => {
+          if (!camStream) return;
+          if (vid.readyState >= 2 && vid.videoWidth > 0) {
+            camCanvas.width = vid.videoWidth;
+            camCanvas.height = vid.videoHeight;
+            camCanvas.getContext('2d').drawImage(vid, 0, 0);
+            const found = await decodeCanvasCodes(camCanvas);
+            if (found.length) {
+              const key = found[0].value;
+              const now = Date.now();
+              if (key !== lastCamCode || now - lastCamAt > 2500) {
+                lastCamCode = key;
+                lastCamAt = now;
+                recordScans(found);
+              }
+            }
+          }
+          camRaf = requestAnimationFrame(() => setTimeout(tick, 180));
+        };
+        tick();
+      } catch (err) {
+        notify(err.message || 'Camera permission denied or unavailable.', 'danger');
+      }
     });
 
     $('resetActiveTabBtn').addEventListener('click', () => {
       if (activeTab === 'qrTab') {
         qrLogoDataUrl = '';
-        $('qrLogoThumb').classList.add('hidden');
-        $('qrRemoveLogoBtn').classList.add('hidden');
+        $('qrLogoThumb').classList.add('hidden'); $('qrRemoveLogoBtn').classList.add('hidden');
         $('qrFgColor').value = $('qrFgHex').value = '#0f172a';
         $('qrBgColor').value = $('qrBgHex').value = '#ffffff';
-        $('qrDotStyle').value = 'rounded';
-        $('qrEyeStyle').value = 'rounded';
-        $('qrEcLevel').value = 'M';
-        $('qrSize').value = '480'; $('qrSizeVal').textContent = '480px';
-        $('qrMargin').value = '4'; $('qrMarginVal').textContent = '4';
+        $('qrUseGrad').checked = false;
+        $('qrDotStyle').value = 'rounded'; $('qrEyeStyle').value = 'rounded'; $('qrFrameStyle').value = 'none';
         delete qrFormValues[currentQrType];
-        renderQrFields();
-        renderQrLive();
+        renderQrFields(); renderQrLive();
       } else if (activeTab === 'barcodeTab') {
-        $('bcFormat').value = 'CODE128';
-        $('bcValue').value = BARCODE_FORMATS.CODE128.sample;
-        $('bcWidth').value = '2'; $('bcWidthVal').textContent = '2px';
-        $('bcHeight').value = '100'; $('bcHeightVal').textContent = '100px';
-        $('bcMargin').value = '14'; $('bcMarginVal').textContent = '14px';
-        $('bcFontSize').value = '16'; $('bcFontSizeVal').textContent = '16px';
-        $('bcLineColor').value = $('bcLineHex').value = '#0f172a';
-        $('bcBgColor').value = $('bcBgHex').value = '#ffffff';
-        $('bcDisplayValue').checked = true;
+        $('bcFormat').value = 'CODE128'; $('bcValue').value = BARCODE_FORMATS.CODE128.sample;
+        $('bcTemplate').value = 'plain'; $('bcTemplateFields').classList.add('hidden');
         renderBarcodeLive();
-      } else {
+      } else if (activeTab === 'bulkTab') {
         $('bulkClearBtn').click();
+      } else {
+        stopCameraScanner();
+        showStatusBanner($('scanLatestResult'), '');
       }
-      notify('Tab settings reset.', 'info');
     });
 
-    // Initial render
+    // Init
     renderQrFields();
     renderQrLive();
+    renderCampaigns();
+    renderScanHistory();
     updateBarcodeHint();
   </script>
 </body>

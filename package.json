@@ -13,14 +13,17 @@
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@cantoo/pdf-lib": "^2.11.1",
+    "docx": "^9.16.2",
     "express": "^4.21.2",
     "gifenc": "^1.0.3",
     "jsbarcode": "^3.12.3",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "marked": "^18.4.1",
     "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
+    "tesseract.js": "^7.0.0",
     "utif2": "^4.1.0",
     "xlsx": "^0.18.5"
   },

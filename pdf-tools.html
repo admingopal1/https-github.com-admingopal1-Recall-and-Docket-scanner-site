@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All PDF Tools — Docket Scanner Cloud App</title>
-  <meta name="description" content="Merge, split, compress, organize, rotate, crop, watermark, password-protect, unlock, convert PDF to/from images, and extract text or embedded images privately in your browser.">
+  <meta name="description" content="Complete browser-side PDF productivity suite: organize, merge, split, Office convert (DOCX/XLSX/PPTX), interactive editor, forms, verified permanent redaction, local OCR, compare, repair, Bates numbering, and metadata tools.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="All PDF Tools — Docket Scanner Cloud App">
-  <meta property="og:description" content="Complete browser-side PDF workspace with drag-and-drop page preview, conversion, optimization, security, and extraction.">
+  <meta property="og:description" content="Private browser-side PDF suite with Office conversion, interactive annotation editor, verified permanent redaction, local OCR, and enterprise utilities.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,17 @@
     .extract-img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
     .meta-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .meta-table th, .meta-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    .meta-table th { width: 170px; color: var(--text-muted); font-weight: 600; }
+    .meta-table th { width: 180px; color: var(--text-muted); font-weight: 600; }
+    .sig-pad-wrap { border: 1px solid var(--border); border-radius: 8px; background: #ffffff; overflow: hidden; }
+    .sig-pad-canvas { width: 100%; height: 140px; display: block; cursor: crosshair; touch-action: none; }
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cmp-pane { border: 1px solid var(--border); border-radius: 9px; padding: 10px; background: var(--surface-hover); display: flex; flex-direction: column; gap: 8px; }
+    .cmp-pane canvas { width: 100%; height: auto; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .diff-box { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #fff; white-space: pre-wrap; }
+    .diff-add { background: #ecfdf5; color: #065f46; display: block; }
+    .diff-del { background: #fef2f2; color: #991b1b; display: block; }
+    .pdf-thumb.dup-flag { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25); }
+    @media (max-width: 820px) { .cmp-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -33,13 +43,13 @@
     <header class="tool-header">
       <div class="tool-header-copy">
         <h1 class="tool-title">All PDF Tools</h1>
-        <p class="tool-subtitle">Convert, merge, split, visually organize, compress, watermark, protect, unlock, and inspect PDF documents locally in your browser.</p>
+        <p class="tool-subtitle">Organize, merge, split, convert Office formats, visually edit &amp; sign, fill forms, run verified permanent redaction, local OCR, compare, repair, and Bates stamp locally in your browser.</p>
         <div class="tool-meta-line">
-          <span>Private local processing</span>
+          <span>100% browser-local processing</span>
           <span aria-hidden="true">·</span>
-          <span>Web Worker PDF rendering</span>
+          <span>Lazy-loaded workers</span>
           <span aria-hidden="true">·</span>
-          <span>Verified output downloads</span>
+          <span>Zero server uploads</span>
         </div>
       </div>
       <div class="tool-header-actions">
@@ -47,21 +57,36 @@
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span>Back to Main</span>
         </a>
+        <button id="pdfHistoryToggleBtn" type="button" class="btn btn-sm">History</button>
         <button id="pdfClearAllBtn" type="button" class="btn btn-sm">Clear Workspace</button>
       </div>
     </header>
 
-    <!-- Category Filter & Tool Selector -->
+    <!-- Local Processing History Drawer -->
+    <section id="pdfHistoryDrawer" class="panel panel-tight hidden" aria-label="Recent PDF activity">
+      <div class="action-row-spread" style="margin-bottom:8px;">
+        <span class="field-label" style="margin:0;">Recent Local Processing History</span>
+        <button id="pdfClearHistoryBtn" type="button" class="btn btn-sm">Clear History</button>
+      </div>
+      <div id="pdfHistoryList" class="history-list"></div>
+    </section>
+
+    <!-- Search, Category Filter & Tool Selector -->
     <section class="panel panel-tight" aria-label="PDF tool selector">
-      <div class="action-row-spread" style="margin-bottom:12px;">
+      <div class="tool-search-row">
+        <input id="pdfToolSearch" type="search" class="input tool-search-input" placeholder="Search PDF tools (e.g. OCR, redact, DOCX, Bates, merge, forms, compare)...">
         <div class="segmented" id="pdfCatFilter" role="tablist" aria-label="Tool categories">
-          <button type="button" class="seg-btn active" data-cat="all">All Tools</button>
-          <button type="button" class="seg-btn" data-cat="organize">Organize &amp; Preview</button>
+          <button type="button" class="seg-btn active" data-cat="all">All (13)</button>
+          <button type="button" class="seg-btn" data-cat="favorites">Favorites</button>
+          <button type="button" class="seg-btn" data-cat="organize">Organize</button>
           <button type="button" class="seg-btn" data-cat="convert">Convert</button>
-          <button type="button" class="seg-btn" data-cat="optimize">Optimize</button>
-          <button type="button" class="seg-btn" data-cat="security">Security &amp; Utilities</button>
+          <button type="button" class="seg-btn" data-cat="edit">Edit &amp; OCR</button>
+          <button type="button" class="seg-btn" data-cat="security">Security &amp; Enterprise</button>
         </div>
+      </div>
+      <div class="action-row-spread" style="margin-bottom:10px;">
         <span id="activeToolMeta" class="field-hint mono">Active: Organize &amp; Preview</span>
+        <div id="pdfRecentStrip" class="action-row"></div>
       </div>
       <div id="pdfToolGrid" class="tool-grid"></div>
     </section>
@@ -79,16 +104,14 @@
     </div>
 
     <!-- ================================================================
-         DYNAMIC TOOL WORKSPACE PANELS
+         1. ORGANIZE, PREVIEW, ROTATE, REVERSE, NORMALIZE, DUPLICATES, CROP
          ================================================================ -->
-
-    <!-- 1. ORGANIZE, PREVIEW, ROTATE, DUPLICATE, DELETE, BLANK PAGE, CROP, EXTRACT -->
     <section id="panel-organize" class="stack pdf-panel" style="gap:16px;">
       <div class="panel">
         <div class="panel-header">
           <div>
             <h2 class="panel-title">PDF Page Organizer &amp; Visual Preview</h2>
-            <p class="panel-sub">Drag and drop thumbnails to reorder pages, rotate, duplicate, delete, insert blank pages, crop margins, or extract selected pages.</p>
+            <p class="panel-sub">Drag thumbnails to reorder, reverse page order, normalize page sizes (A4/Letter), detect duplicate pages, rotate, duplicate, delete, insert blank pages, crop margins, or extract selected pages.</p>
           </div>
           <div class="action-row">
             <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
@@ -108,22 +131,25 @@
         </div>
 
         <div id="orgWorkspace" class="hidden" style="margin-top:14px;">
-          <div class="action-row-spread" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div class="action-row-spread" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
             <div class="action-row">
               <button id="orgSelectAllBtn" type="button" class="btn btn-sm">Select All</button>
               <button id="orgClearSelBtn" type="button" class="btn btn-sm">Deselect</button>
-              <button id="orgRotateSelBtn" type="button" class="btn btn-sm">Rotate Selected +90°</button>
-              <button id="orgDupSelBtn" type="button" class="btn btn-sm">Duplicate Selected</button>
-              <button id="orgDelSelBtn" type="button" class="btn btn-sm btn-danger">Delete Selected</button>
-              <button id="orgAddBlankBtn" type="button" class="btn btn-sm">+ Add Blank Page</button>
+              <button id="orgRotateSelBtn" type="button" class="btn btn-sm">Rotate +90°</button>
+              <button id="orgReverseBtn" type="button" class="btn btn-sm">Reverse Order</button>
+              <button id="orgDupSelBtn" type="button" class="btn btn-sm">Duplicate</button>
+              <button id="orgDelSelBtn" type="button" class="btn btn-sm btn-danger">Delete</button>
+              <button id="orgAddBlankBtn" type="button" class="btn btn-sm">+ Blank Page</button>
+              <button id="orgDetectDupBtn" type="button" class="btn btn-sm">Detect Duplicates</button>
+              <button id="orgNormA4Btn" type="button" class="btn btn-sm">Normalize A4</button>
+              <button id="orgNormLetterBtn" type="button" class="btn btn-sm">Normalize Letter</button>
             </div>
             <div class="action-row">
-              <button id="orgExtractSelBtn" type="button" class="btn btn-sm">Extract Selected PDF</button>
+              <button id="orgExtractSelBtn" type="button" class="btn btn-sm">Extract Selected</button>
               <button id="orgSaveBtn" type="button" class="btn btn-primary btn-sm">Download Final PDF</button>
             </div>
           </div>
 
-          <!-- Optional Crop Controls -->
           <details style="margin-bottom:14px;border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--surface-hover);">
             <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--text);">Optional Page Crop Margins (pt)</summary>
             <div class="form-grid" style="margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr));">
@@ -138,12 +164,11 @@
             <div>
               <div class="action-row-spread" style="margin-bottom:8px;">
                 <span id="orgSummaryMeta" class="field-hint mono"></span>
-                <span class="field-hint">Click card to preview · Checkbox to select · Drag to reorder</span>
+                <span class="field-hint">Click to preview · Checkbox to select · Drag to reorder</span>
               </div>
               <div id="orgThumbGrid" class="pdf-thumb-grid"></div>
             </div>
 
-            <!-- Interactive Zoom Page Viewer -->
             <div class="panel panel-tight sticky-preview">
               <div class="viewer-bar">
                 <div class="action-row">
@@ -171,13 +196,13 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title">Merge Multiple PDFs</h2>
-          <p class="panel-sub">Combine multiple PDF documents into a single PDF. Drag rows to arrange the exact merge order.</p>
+          <p class="panel-sub">Combine multiple PDF documents into a single PDF. Drag rows or use Up/Down to arrange the exact merge order.</p>
         </div>
         <button id="mergeRunBtn" type="button" class="btn btn-primary" disabled>Merge &amp; Download PDF</button>
       </div>
       <div id="mergeDropzone" class="dropzone">
         <div class="dropzone-title">Drop 2 or more PDF files here</div>
-        <div class="dropzone-sub">You can add files in multiple batches and drag them to reorder before merging.</div>
+        <div class="dropzone-sub">Add files in multiple batches and arrange them before merging.</div>
         <input id="mergeFileInput" type="file" accept="application/pdf,.pdf" multiple>
       </div>
       <div id="mergeFileList" class="file-list hidden" style="margin-top:14px;"></div>
@@ -213,12 +238,12 @@
       </div>
     </section>
 
-    <!-- 4. PDF TO IMAGES (JPG / PNG / WebP) -->
+    <!-- 4. PDF TO IMAGES -->
     <section id="panel-pdf2img" class="panel pdf-panel hidden">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">PDF to Images (JPG, PNG, WebP)</h2>
-          <p class="panel-sub">Render PDF pages to high-resolution images locally with customizable DPI scale and quality.</p>
+          <p class="panel-sub">Render PDF pages to high-resolution images locally with customizable DPI scale and page range.</p>
         </div>
         <div class="action-row">
           <button id="pdf2imgRunBtn" type="button" class="btn btn-primary" disabled>Convert Pages</button>
@@ -261,7 +286,7 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title">Images to PDF (JPG, PNG, WebP)</h2>
-          <p class="panel-sub">Combine one or multiple images into a single clean PDF document. Drag items to reorder pages.</p>
+          <p class="panel-sub">Combine one or multiple images into a single clean PDF document.</p>
         </div>
         <button id="img2pdfRunBtn" type="button" class="btn btn-primary" disabled>Create PDF</button>
       </div>
@@ -295,7 +320,231 @@
       <div id="img2pdfList" class="file-list hidden" style="margin-top:14px;"></div>
     </section>
 
-    <!-- 6. COMPRESS PDF (HONEST SIZE VERIFICATION) -->
+    <!-- 6. OFFICE & DATA CONVERSION STUDIO (PDF <-> DOCX / XLSX / PPTX / HTML / TXT) -->
+    <section id="panel-office" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Office &amp; Document PDF Conversion Studio</h2>
+          <p class="panel-sub">Convert PDF to Word (.docx), Excel (.xlsx tables), or HTML — or convert DOCX, XLSX, PPTX, HTML, and TXT directly into clean PDFs locally.</p>
+        </div>
+        <button id="officeRunBtn" type="button" class="btn btn-primary" disabled>Convert &amp; Download</button>
+      </div>
+
+      <div class="notice is-info" style="margin-bottom:14px;">
+        <div class="notice-body">
+          <div class="notice-title">Honest Browser-Side Layout Preservation Note</div>
+          <div>Conversions run 100% locally in your browser without paid cloud converters. Text, headings, paragraphs, slides, and coordinate-aligned tables convert cleanly; intricate desktop-publishing layouts, embedded Office macros, or custom proprietary fonts may reflow compared to native Microsoft Office.</div>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="field">
+          <label class="field-label" for="officeDirection">Conversion Direction</label>
+          <select id="officeDirection" class="select">
+            <option value="pdf_to_docx">PDF → Word (.docx)</option>
+            <option value="pdf_to_xlsx">PDF → Excel (.xlsx · Table Extraction)</option>
+            <option value="pdf_to_html">PDF → Clean HTML (.html)</option>
+            <option value="docx_to_pdf">Word (.docx) → PDF</option>
+            <option value="xlsx_to_pdf">Excel (.xlsx / .xls) → PDF</option>
+            <option value="pptx_to_pdf">PowerPoint (.pptx) → PDF</option>
+            <option value="html_to_pdf">HTML / TXT → PDF</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Accepted Input</label>
+          <div id="officeAcceptHint" class="field-hint">Upload a native text PDF to extract structured paragraphs into a real .docx Word document.</div>
+        </div>
+      </div>
+
+      <div id="officeDropzone" class="dropzone">
+        <div class="dropzone-title">Drop your file here to convert</div>
+        <div id="officeFileMeta" class="dropzone-sub">Select a conversion direction above, then upload the source file.</div>
+        <input id="officeFileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.pptx,.html,.htm,.txt">
+      </div>
+    </section>
+
+    <!-- 7. INTERACTIVE PDF EDITING STUDIO & FORMS -->
+    <section id="panel-edit" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Interactive PDF Editor, Annotations, Visual Sign &amp; Forms</h2>
+          <p class="panel-sub">Annotate directly on PDF pages with pen, highlight, underline, shapes, text, comments, stamps, images, or drawn visual signatures — and inspect, fill, flatten, or add basic AcroForm fields.</p>
+        </div>
+        <div class="segmented" id="editModeSeg">
+          <button type="button" class="seg-btn active" data-emode="annotate">Visual Editor &amp; Sign</button>
+          <button type="button" class="seg-btn" data-emode="forms">Fill &amp; Create Forms</button>
+        </div>
+      </div>
+
+      <div id="editDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to edit, sign, or fill forms</div>
+        <div id="editFileMeta" class="dropzone-sub">All edits render non-destructively on the preview layer until you click Export Edited PDF.</div>
+        <input id="editFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+
+      <!-- Visual Annotator & Signer -->
+      <div id="editAnnotateWrap" class="hidden" style="margin-top:14px;">
+        <div class="notice is-warning" style="margin-bottom:12px;">
+          <div class="notice-body">
+            <div class="notice-title">Visual Drawn Signature vs Cryptographic Digital Signature</div>
+            <div>This editor places a visual drawn signature or stamp directly onto the PDF page. It does not apply an X.509 cryptographic PKI certificate or legally certified e-signature audit trail.</div>
+          </div>
+        </div>
+
+        <div class="editor-toolbar" id="edToolPalette">
+          <button type="button" class="btn btn-sm active" data-edtool="pen">Pen</button>
+          <button type="button" class="btn btn-sm" data-edtool="highlight">Highlight</button>
+          <button type="button" class="btn btn-sm" data-edtool="underline">Underline</button>
+          <button type="button" class="btn btn-sm" data-edtool="rect">Rect</button>
+          <button type="button" class="btn btn-sm" data-edtool="circle">Circle</button>
+          <button type="button" class="btn btn-sm" data-edtool="line">Line</button>
+          <button type="button" class="btn btn-sm" data-edtool="text">Text</button>
+          <button type="button" class="btn btn-sm" data-edtool="comment">Comment</button>
+          <button type="button" class="btn btn-sm" data-edtool="stamp">Stamp</button>
+          <button type="button" class="btn btn-sm" data-edtool="sign">Drawn Signature</button>
+          <button type="button" class="btn btn-sm" data-edtool="image">Add Image</button>
+          <input id="edColor" type="color" value="#1d4ed8" class="color-swatch" title="Annotation color" style="width:32px;height:30px;">
+          <select id="edStampChoice" class="select select-sm" style="width:auto;">
+            <option value="APPROVED">APPROVED</option>
+            <option value="CONFIDENTIAL">CONFIDENTIAL</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="URGENT">URGENT</option>
+            <option value="VERIFIED">VERIFIED</option>
+          </select>
+          <input id="edTextVal" type="text" class="input input-sm" style="width:170px;" placeholder="Text / comment label" value="Reviewed">
+          <input id="edImgPicker" type="file" accept="image/png,image/jpeg" class="hidden">
+        </div>
+
+        <!-- Inline Signature Pad (shown when 'sign' tool is selected) -->
+        <div id="edSigPanel" class="panel panel-tight hidden" style="margin-bottom:12px;">
+          <div class="action-row-spread" style="margin-bottom:8px;">
+            <span class="field-label" style="margin:0;">Draw Visual Signature Below, Then Click Page to Place</span>
+            <div class="action-row">
+              <button id="edSigClearBtn" type="button" class="btn btn-sm">Clear Pad</button>
+              <button id="edSigUseBtn" type="button" class="btn btn-primary btn-sm">Use Signature on Page</button>
+            </div>
+          </div>
+          <div class="sig-pad-wrap"><canvas id="edSigCanvas" class="sig-pad-canvas" width="520" height="140"></canvas></div>
+        </div>
+
+        <div class="action-row-spread" style="margin-bottom:10px;">
+          <div class="action-row">
+            <button id="edPrevPageBtn" type="button" class="btn btn-sm">Prev</button>
+            <span class="mono" style="font-size:12.5px;font-weight:700;">Page <span id="edPageNum">1</span> / <span id="edPageTotal">1</span></span>
+            <button id="edNextPageBtn" type="button" class="btn btn-sm">Next</button>
+            <span id="edAnnCount" class="field-hint mono">0 annotations</span>
+          </div>
+          <div class="action-row">
+            <button id="edUndoBtn" type="button" class="btn btn-sm">Undo</button>
+            <button id="edClearPageBtn" type="button" class="btn btn-sm btn-danger">Clear Page</button>
+            <button id="edExportBtn" type="button" class="btn btn-primary btn-sm">Export Edited PDF</button>
+          </div>
+        </div>
+
+        <div class="editor-stage-wrap">
+          <div class="editor-canvas-stack">
+            <canvas id="edBaseCanvas"></canvas>
+            <canvas id="edOverlayCanvas" class="editor-overlay-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF Forms Sub-panel -->
+      <div id="editFormsWrap" class="hidden" style="margin-top:14px;">
+        <div class="form-grid" style="align-items:start;">
+          <div class="panel panel-tight">
+            <div class="action-row-spread" style="margin-bottom:10px;">
+              <h3 class="panel-title">Existing Fillable Form Fields</h3>
+              <label class="check-inline"><input id="formFlattenChk" type="checkbox"><span>Flatten on save</span></label>
+            </div>
+            <div id="formFieldsMount" class="stack" style="gap:10px;"></div>
+            <div class="action-row" style="margin-top:12px;">
+              <button id="formSaveFilledBtn" type="button" class="btn btn-primary btn-sm" disabled>Save Filled Form PDF</button>
+            </div>
+          </div>
+
+          <div class="panel panel-tight">
+            <h3 class="panel-title" style="margin-bottom:10px;">Add Basic Fillable Form Field</h3>
+            <div class="form-grid">
+              <div class="field"><label class="field-label" for="nfName">Field Name</label><input id="nfName" type="text" class="input" placeholder="e.g. signer_name"></div>
+              <div class="field"><label class="field-label" for="nfType">Field Type</label><select id="nfType" class="select"><option value="text">Text Input</option><option value="checkbox">Checkbox</option></select></div>
+              <div class="field"><label class="field-label" for="nfPage">Page #</label><input id="nfPage" type="number" min="1" value="1" class="input mono"></div>
+              <div class="field"><label class="field-label" for="nfDefault">Default Value</label><input id="nfDefault" type="text" class="input" placeholder="Optional"></div>
+              <div class="field"><label class="field-label" for="nfX">X from Left (pt)</label><input id="nfX" type="number" min="12" value="60" class="input mono"></div>
+              <div class="field"><label class="field-label" for="nfY">Y from Top (pt)</label><input id="nfY" type="number" min="12" value="120" class="input mono"></div>
+            </div>
+            <div class="action-row" style="margin-top:12px;">
+              <button id="nfAddBtn" type="button" class="btn btn-primary btn-sm">Add Field &amp; Download PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. LOCAL OCR & SEARCHABLE PDF (LAZY TESSERACT.JS) -->
+    <section id="panel-ocr" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Local OCR &amp; Searchable PDF Engine</h2>
+          <p class="panel-sub">Extract text from scanned PDFs or images locally in your browser via Tesseract.js (loaded on demand only when you click Run OCR) and optionally export a searchable PDF.</p>
+        </div>
+        <div class="action-row">
+          <button id="ocrRunBtn" type="button" class="btn btn-primary" disabled>Run Local OCR</button>
+          <button id="ocrCancelBtn" type="button" class="btn btn-danger btn-sm hidden">Cancel</button>
+        </div>
+      </div>
+
+      <div id="ocrDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a scanned PDF or image (PNG / JPG / WebP)</div>
+        <div id="ocrFileMeta" class="dropzone-sub">OCR language data downloads only on first run and stays local in your browser.</div>
+        <input id="ocrFileInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp">
+      </div>
+
+      <div class="form-grid-3" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="ocrLang">OCR Language</label>
+          <select id="ocrLang" class="select">
+            <option value="eng" selected>English (eng)</option>
+            <option value="hin">Hindi (hin)</option>
+            <option value="spa">Spanish (spa)</option>
+            <option value="fra">French (fra)</option>
+            <option value="deu">German (deu)</option>
+            <option value="ita">Italian (ita)</option>
+            <option value="por">Portuguese (por)</option>
+            <option value="ara">Arabic (ara)</option>
+            <option value="jpn">Japanese (jpn)</option>
+            <option value="chi_sim">Chinese Simplified (chi_sim)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="ocrPageRange">PDF Page Range (blank = all, max 15 recommended)</label>
+          <input id="ocrPageRange" type="text" class="input mono" placeholder="e.g. 1-3">
+        </div>
+        <div class="field">
+          <label class="field-label" for="ocrScale">OCR Render Scale</label>
+          <select id="ocrScale" class="select">
+            <option value="1.75">1.75× (Faster)</option>
+            <option value="2.25" selected>2.25× (Recommended)</option>
+            <option value="3">3× (High accuracy · Slower)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="ocrResultWrap" class="hidden" style="margin-top:14px;">
+        <div class="action-row-spread" style="margin-bottom:8px;">
+          <span id="ocrStatsMeta" class="field-hint mono"></span>
+          <div class="action-row">
+            <button id="ocrCopyBtn" type="button" class="btn btn-sm">Copy Text</button>
+            <button id="ocrTxtBtn" type="button" class="btn btn-sm">Download TXT</button>
+            <button id="ocrCsvBtn" type="button" class="btn btn-sm">Export Lines CSV</button>
+            <button id="ocrSearchablePdfBtn" type="button" class="btn btn-primary btn-sm">Download Searchable PDF</button>
+          </div>
+        </div>
+        <textarea id="ocrTextOut" class="textarea mono" rows="11" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- 9. COMPRESS PDF -->
     <section id="panel-compress" class="panel pdf-panel hidden">
       <div class="panel-header">
         <div>
@@ -333,21 +582,23 @@
       </div>
     </section>
 
-    <!-- 7. SECURITY (PROTECT & UNLOCK PASSWORD) -->
+    <!-- 10. SECURITY (PROTECT, UNLOCK & VERIFIED PERMANENT REDACTION) -->
     <section id="panel-security" class="panel pdf-panel hidden">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">Protect or Unlock PDF Password</h2>
-          <p class="panel-sub">Encrypt PDFs with user/owner passwords and permissions, or remove password protection when you supply the valid password.</p>
+          <h2 class="panel-title">PDF Security &amp; Verified Permanent Redaction</h2>
+          <p class="panel-sub">Encrypt with passwords, unlock with valid password, or permanently destroy sensitive areas with verified raster redaction.</p>
         </div>
         <div class="segmented" id="secModeSeg">
-          <button type="button" class="seg-btn active" data-sec="protect">Protect (Add Password)</button>
-          <button type="button" class="seg-btn" data-sec="unlock">Unlock (Remove Password)</button>
+          <button type="button" class="seg-btn active" data-sec="protect">Protect</button>
+          <button type="button" class="seg-btn" data-sec="unlock">Unlock</button>
+          <button type="button" class="seg-btn" data-sec="redact">Permanent Redact</button>
         </div>
       </div>
+
       <div id="secDropzone" class="dropzone">
         <div class="dropzone-title">Drop a PDF file here</div>
-        <div id="secFileMeta" class="dropzone-sub">Processed strictly inside your browser; passwords are never transmitted anywhere.</div>
+        <div id="secFileMeta" class="dropzone-sub">Processed strictly inside your browser; passwords and sensitive documents never leave your device.</div>
         <input id="secFileInput" type="file" accept="application/pdf,.pdf">
       </div>
 
@@ -377,17 +628,50 @@
         </div>
       </div>
 
-      <div class="action-row" style="margin-top:14px;">
+      <!-- Verified Permanent Redaction Studio -->
+      <div id="secRedactFields" class="hidden" style="margin-top:14px;">
+        <div class="notice is-warning" style="margin-bottom:12px;">
+          <div class="notice-body">
+            <div class="notice-title">True Destructive Redaction (Zero Selectable Text Retained)</div>
+            <div>Drag solid redaction rectangles over sensitive text or images below. Affected pages are flattened into 216-DPI raster images with solid black pixels burned over redacted regions, completely destroying the underlying PDF text objects, and automatically verified via PDF.js text inspection before download.</div>
+          </div>
+        </div>
+
+        <div id="redactWorkspace" class="hidden">
+          <div class="action-row-spread" style="margin-bottom:10px;">
+            <div class="action-row">
+              <button id="redPrevBtn" type="button" class="btn btn-sm">Prev</button>
+              <span class="mono" style="font-size:12.5px;font-weight:700;">Page <span id="redPageNum">1</span> / <span id="redPageTotal">1</span></span>
+              <button id="redNextBtn" type="button" class="btn btn-sm">Next</button>
+              <span id="redBoxCount" class="field-hint mono">0 redaction boxes</span>
+            </div>
+            <div class="action-row">
+              <button id="redUndoBtn" type="button" class="btn btn-sm">Undo Box</button>
+              <button id="redClearBtn" type="button" class="btn btn-sm btn-danger">Clear Page</button>
+              <button id="redApplyBtn" type="button" class="btn btn-primary btn-sm">Apply Permanent Redaction &amp; Verify</button>
+            </div>
+          </div>
+          <div class="editor-stage-wrap">
+            <div class="editor-canvas-stack">
+              <canvas id="redBaseCanvas"></canvas>
+              <canvas id="redOverlayCanvas" class="editor-overlay-canvas"></canvas>
+            </div>
+          </div>
+          <div id="redVerifyBanner" class="notice hidden" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div id="secActionRow" class="action-row" style="margin-top:14px;">
         <button id="secRunBtn" type="button" class="btn btn-primary" disabled>Apply &amp; Download PDF</button>
       </div>
     </section>
 
-    <!-- 8. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & TEXT OVERLAY -->
+    <!-- 11. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & QUICK TEXT -->
     <section id="panel-stamp" class="panel pdf-panel hidden">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">Watermark, Page Numbers, Headers/Footers &amp; Text</h2>
-          <p class="panel-sub">Stamp clean text or logo watermarks, automatic page numbers, headers/footers, or text annotations onto any PDF.</p>
+          <p class="panel-sub">Stamp vector text or logo watermarks, automatic page numbers, headers/footers, or precise text coordinates onto any PDF.</p>
         </div>
         <div class="segmented" id="stampSubSeg">
           <button type="button" class="seg-btn active" data-stamp="watermark">Watermark</button>
@@ -403,7 +687,6 @@
         <input id="stampFileInput" type="file" accept="application/pdf,.pdf">
       </div>
 
-      <!-- Watermark sub-form -->
       <div id="stampForm-watermark" class="form-grid" style="margin-top:14px;">
         <div class="field">
           <label class="field-label" for="wmType">Watermark Type</label>
@@ -412,63 +695,23 @@
             <option value="image">Image / Logo Watermark (PNG/JPG)</option>
           </select>
         </div>
-        <div class="field" id="wmTextWrap">
-          <label class="field-label" for="wmText">Watermark Text</label>
-          <input id="wmText" type="text" class="input" value="CONFIDENTIAL">
-        </div>
-        <div class="field hidden" id="wmImgWrap">
-          <label class="field-label" for="wmImgFile">Watermark Image (PNG / JPG)</label>
-          <input id="wmImgFile" type="file" accept="image/png,image/jpeg" class="input" style="padding-top:6px;">
-        </div>
-        <div class="field">
-          <label class="field-label" for="wmOpacity">Opacity</label>
-          <div class="range-row"><input id="wmOpacity" type="range" min="10" max="90" value="25"><span id="wmOpacityVal" class="range-val">25%</span></div>
-        </div>
-        <div class="field">
-          <label class="field-label" for="wmAngle">Angle (degrees)</label>
-          <input id="wmAngle" type="number" min="-90" max="90" value="35" class="input mono">
-        </div>
-        <div class="field">
-          <label class="field-label" for="wmSize">Font Size (pt)</label>
-          <input id="wmSize" type="number" min="14" max="110" value="44" class="input mono">
-        </div>
-        <div class="field">
-          <label class="field-label" for="wmColor">Color</label>
-          <input id="wmColor" type="color" value="#64748b" class="color-swatch">
-        </div>
-        <div class="field form-full">
-          <label class="check-inline"><input id="wmTiled" type="checkbox"><span>Tile watermark diagonally across the entire page</span></label>
-        </div>
+        <div class="field" id="wmTextWrap"><label class="field-label" for="wmText">Watermark Text</label><input id="wmText" type="text" class="input" value="CONFIDENTIAL"></div>
+        <div class="field hidden" id="wmImgWrap"><label class="field-label" for="wmImgFile">Watermark Image (PNG / JPG)</label><input id="wmImgFile" type="file" accept="image/png,image/jpeg" class="input" style="padding-top:6px;"></div>
+        <div class="field"><label class="field-label" for="wmOpacity">Opacity</label><div class="range-row"><input id="wmOpacity" type="range" min="10" max="90" value="25"><span id="wmOpacityVal" class="range-val">25%</span></div></div>
+        <div class="field"><label class="field-label" for="wmAngle">Angle (degrees)</label><input id="wmAngle" type="number" min="-90" max="90" value="35" class="input mono"></div>
+        <div class="field"><label class="field-label" for="wmSize">Font Size (pt)</label><input id="wmSize" type="number" min="14" max="110" value="44" class="input mono"></div>
+        <div class="field"><label class="field-label" for="wmColor">Color</label><input id="wmColor" type="color" value="#64748b" class="color-swatch"></div>
+        <div class="field form-full"><label class="check-inline"><input id="wmTiled" type="checkbox"><span>Tile watermark diagonally across the entire page</span></label></div>
       </div>
 
-      <!-- Page numbers sub-form -->
       <div id="stampForm-pagenums" class="form-grid hidden" style="margin-top:14px;">
-        <div class="field">
-          <label class="field-label" for="pnFormat">Numbering Format</label>
-          <select id="pnFormat" class="select">
-            <option value="n_of_total" selected>1 / N</option>
-            <option value="page_n_of_total">Page 1 of N</option>
-            <option value="page_n">Page 1</option>
-            <option value="n">1 (Number only)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="field-label" for="pnPosition">Position</label>
-          <select id="pnPosition" class="select">
-            <option value="bottom-center" selected>Bottom Center</option>
-            <option value="bottom-right">Bottom Right</option>
-            <option value="bottom-left">Bottom Left</option>
-            <option value="top-right">Top Right</option>
-            <option value="top-center">Top Center</option>
-            <option value="top-left">Top Left</option>
-          </select>
-        </div>
+        <div class="field"><label class="field-label" for="pnFormat">Numbering Format</label><select id="pnFormat" class="select"><option value="n_of_total" selected>1 / N</option><option value="page_n_of_total">Page 1 of N</option><option value="page_n">Page 1</option><option value="n">1 (Number only)</option></select></div>
+        <div class="field"><label class="field-label" for="pnPosition">Position</label><select id="pnPosition" class="select"><option value="bottom-center" selected>Bottom Center</option><option value="bottom-right">Bottom Right</option><option value="bottom-left">Bottom Left</option><option value="top-right">Top Right</option><option value="top-center">Top Center</option><option value="top-left">Top Left</option></select></div>
         <div class="field"><label class="field-label" for="pnStart">Start Number</label><input id="pnStart" type="number" min="1" value="1" class="input mono"></div>
         <div class="field"><label class="field-label" for="pnSize">Font Size (pt)</label><input id="pnSize" type="number" min="8" max="24" value="11" class="input mono"></div>
         <div class="field form-full"><label class="check-inline"><input id="pnSkipFirst" type="checkbox"><span>Skip first page (cover sheet)</span></label></div>
       </div>
 
-      <!-- Header & Footer sub-form -->
       <div id="stampForm-headfoot" class="form-grid-3 hidden" style="margin-top:14px;">
         <div class="field"><label class="field-label" for="hfHL">Header Left</label><input id="hfHL" type="text" class="input" placeholder="Company Name"></div>
         <div class="field"><label class="field-label" for="hfHC">Header Center</label><input id="hfHC" type="text" class="input" placeholder="Document Title"></div>
@@ -476,32 +719,17 @@
         <div class="field"><label class="field-label" for="hfFL">Footer Left</label><input id="hfFL" type="text" class="input" placeholder="Confidential"></div>
         <div class="field"><label class="field-label" for="hfFC">Footer Center</label><input id="hfFC" type="text" class="input" placeholder="Page {page} of {total}"></div>
         <div class="field"><label class="field-label" for="hfFR">Footer Right</label><input id="hfFR" type="text" class="input" placeholder="Ref #"></div>
-        <div class="field form-full">
-          <div class="action-row" style="gap:18px;">
-            <label class="check-inline"><input id="hfRules" type="checkbox" checked><span>Draw hairline divider lines</span></label>
-            <label class="check-inline"><input id="hfSkipFirst" type="checkbox"><span>Skip first page</span></label>
-            <span class="field-hint">Placeholders: <span class="mono">{page}</span>, <span class="mono">{total}</span>, <span class="mono">{date}</span></span>
-          </div>
-        </div>
+        <div class="field form-full"><div class="action-row" style="gap:18px;"><label class="check-inline"><input id="hfRules" type="checkbox" checked><span>Draw hairline divider lines</span></label><label class="check-inline"><input id="hfSkipFirst" type="checkbox"><span>Skip first page</span></label><span class="field-hint">Placeholders: <span class="mono">{page}</span>, <span class="mono">{total}</span>, <span class="mono">{date}</span></span></div></div>
       </div>
 
-      <!-- Add Text sub-form -->
       <div id="stampForm-addtext" class="form-grid hidden" style="margin-top:14px;">
-        <div class="field form-full">
-          <label class="field-label" for="atText">Text Content</label>
-          <textarea id="atText" class="textarea" rows="3" placeholder="Enter text to stamp onto the PDF..."></textarea>
-        </div>
+        <div class="field form-full"><label class="field-label" for="atText">Text Content</label><textarea id="atText" class="textarea" rows="3" placeholder="Enter text to stamp onto the PDF..."></textarea></div>
         <div class="field"><label class="field-label" for="atPage">Target Page #</label><input id="atPage" type="number" min="1" value="1" class="input mono"></div>
         <div class="field"><label class="field-label" for="atSize">Font Size (pt)</label><input id="atSize" type="number" min="8" max="64" value="14" class="input mono"></div>
         <div class="field"><label class="field-label" for="atX">X Position from Left (pt)</label><input id="atX" type="number" min="0" max="800" value="48" class="input mono"></div>
         <div class="field"><label class="field-label" for="atY">Y Position from Top (pt)</label><input id="atY" type="number" min="0" max="1000" value="64" class="input mono"></div>
         <div class="field"><label class="field-label" for="atColor">Text Color</label><input id="atColor" type="color" value="#0f172a" class="color-swatch"></div>
-        <div class="field" style="justify-content:flex-end;">
-          <div class="action-row" style="gap:16px;">
-            <label class="check-inline"><input id="atBold" type="checkbox"><span>Bold</span></label>
-            <label class="check-inline"><input id="atAll" type="checkbox"><span>Apply to all pages</span></label>
-          </div>
-        </div>
+        <div class="field" style="justify-content:flex-end;"><div class="action-row" style="gap:16px;"><label class="check-inline"><input id="atBold" type="checkbox"><span>Bold</span></label><label class="check-inline"><input id="atAll" type="checkbox"><span>Apply to all pages</span></label></div></div>
       </div>
 
       <div class="action-row" style="margin-top:14px;">
@@ -509,27 +737,27 @@
       </div>
     </section>
 
-    <!-- 9. EXTRACT TEXT, EMBEDDED IMAGES & METADATA -->
+    <!-- 12. EXTRACT TEXT, EMBEDDED IMAGES, METADATA SCRUB & ATTACHMENTS -->
     <section id="panel-inspect" class="panel pdf-panel hidden">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">Extract Text, Embedded Images &amp; Inspect Metadata</h2>
-          <p class="panel-sub">Pull selectable text layers, extract embedded raster images, or inspect and edit document metadata.</p>
+          <h2 class="panel-title">Extract Text, Images, Attachments &amp; Metadata</h2>
+          <p class="panel-sub">Pull selectable text layers, embedded raster images, embedded file attachments, or inspect, edit, and completely scrub PDF metadata.</p>
         </div>
         <div class="segmented" id="inspectSubSeg">
           <button type="button" class="seg-btn active" data-ins="text">Extract Text</button>
-          <button type="button" class="seg-btn" data-ins="images">Extract Images</button>
-          <button type="button" class="seg-btn" data-ins="meta">View &amp; Edit Metadata</button>
+          <button type="button" class="seg-btn" data-ins="images">Images</button>
+          <button type="button" class="seg-btn" data-ins="meta">Metadata &amp; Scrub</button>
+          <button type="button" class="seg-btn" data-ins="attach">Attachments</button>
         </div>
       </div>
 
       <div id="inspectDropzone" class="dropzone">
         <div class="dropzone-title">Drop a PDF to inspect or extract content</div>
-        <div id="inspectFileMeta" class="dropzone-sub">Note: Extracting text works on native digital PDFs. Scanned image-only PDFs require OCR and will be flagged clearly.</div>
+        <div id="inspectFileMeta" class="dropzone-sub">For scanned image-only PDFs without selectable text, switch to Local OCR.</div>
         <input id="inspectFileInput" type="file" accept="application/pdf,.pdf">
       </div>
 
-      <!-- Extract Text View -->
       <div id="insView-text" class="hidden" style="margin-top:14px;">
         <div class="action-row-spread" style="margin-bottom:8px;">
           <span id="extTextStats" class="field-hint mono"></span>
@@ -538,10 +766,9 @@
             <button id="extTextDlBtn" type="button" class="btn btn-primary btn-sm">Download TXT</button>
           </div>
         </div>
-        <textarea id="extTextOut" class="textarea mono" rows="12" readonly></textarea>
+        <textarea id="extTextOut" class="textarea mono" rows="11" readonly></textarea>
       </div>
 
-      <!-- Extract Images View -->
       <div id="insView-images" class="hidden" style="margin-top:14px;">
         <div class="action-row-spread" style="margin-bottom:10px;">
           <span id="extImgStats" class="field-hint mono"></span>
@@ -550,7 +777,6 @@
         <div id="extImgGrid" class="extract-img-grid"></div>
       </div>
 
-      <!-- Metadata View -->
       <div id="insView-meta" class="hidden" style="margin-top:14px;">
         <table class="meta-table" id="metaReadonlyTable" style="margin-bottom:14px;"></table>
         <div class="form-grid">
@@ -561,6 +787,103 @@
         </div>
         <div class="action-row" style="margin-top:12px;">
           <button id="metaSaveBtn" type="button" class="btn btn-primary">Save Updated Metadata PDF</button>
+          <button id="metaScrubBtn" type="button" class="btn btn-danger">Scrub All Metadata (Privacy Clean)</button>
+        </div>
+      </div>
+
+      <div id="insView-attach" class="hidden" style="margin-top:14px;">
+        <div id="attachListMount" class="file-list"></div>
+      </div>
+    </section>
+
+    <!-- 13. COMPARE TWO PDFs, REPAIR, BATES NUMBERING & CONTACT SHEET -->
+    <section id="panel-enterprise" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Compare PDFs, Repair, Bates Numbering &amp; Contact Sheet</h2>
+          <p class="panel-sub">Enterprise PDF utilities: visual + text diff between two PDFs, tolerant PDF structure repair, legal Bates stamps, and N-up thumbnail contact sheets.</p>
+        </div>
+        <div class="segmented" id="entModeSeg">
+          <button type="button" class="seg-btn active" data-ent="compare">Compare 2 PDFs</button>
+          <button type="button" class="seg-btn" data-ent="bates">Bates Numbering</button>
+          <button type="button" class="seg-btn" data-ent="contact">Contact Sheet</button>
+          <button type="button" class="seg-btn" data-ent="repair">Repair PDF</button>
+        </div>
+      </div>
+
+      <!-- Compare 2 PDFs -->
+      <div id="entView-compare">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label class="field-label" for="cmpFileA">PDF A (Original)</label>
+            <input id="cmpFileA" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+          </div>
+          <div class="field">
+            <label class="field-label" for="cmpFileB">PDF B (Revised)</label>
+            <input id="cmpFileB" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+          </div>
+        </div>
+        <div class="action-row-spread" style="margin-bottom:12px;">
+          <div class="action-row">
+            <button id="cmpRunBtn" type="button" class="btn btn-primary btn-sm">Compare PDFs</button>
+            <button id="cmpPrevBtn" type="button" class="btn btn-sm hidden">Prev Page</button>
+            <span id="cmpPageMeta" class="mono field-hint"></span>
+            <button id="cmpNextBtn" type="button" class="btn btn-sm hidden">Next Page</button>
+          </div>
+          <span id="cmpDiffSummary" class="mono field-hint"></span>
+        </div>
+        <div id="cmpWorkspace" class="hidden stack" style="gap:12px;">
+          <div class="cmp-grid">
+            <div class="cmp-pane"><span class="field-label" id="cmpLabelA">PDF A</span><canvas id="cmpCanvasA"></canvas></div>
+            <div class="cmp-pane"><span class="field-label" id="cmpLabelB">PDF B</span><canvas id="cmpCanvasB"></canvas></div>
+          </div>
+          <div>
+            <span class="field-label">Page Text Diff</span>
+            <div id="cmpTextDiff" class="diff-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bates Numbering -->
+      <div id="entView-bates" class="hidden">
+        <div id="batesDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a PDF for sequential Bates numbering</div>
+          <div id="batesFileMeta" class="dropzone-sub">Stamps sequential identifiers like CASE-000001 on every page.</div>
+          <input id="batesFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="form-grid-3" style="margin-top:14px;">
+          <div class="field"><label class="field-label" for="batesPrefix">Prefix</label><input id="batesPrefix" type="text" class="input mono" value="CASE-"></div>
+          <div class="field"><label class="field-label" for="batesStart">Start Number</label><input id="batesStart" type="number" min="0" value="1" class="input mono"></div>
+          <div class="field"><label class="field-label" for="batesDigits">Zero-Padding Digits</label><input id="batesDigits" type="number" min="1" max="10" value="6" class="input mono"></div>
+          <div class="field"><label class="field-label" for="batesSuffix">Suffix (Optional)</label><input id="batesSuffix" type="text" class="input mono" placeholder=""></div>
+          <div class="field"><label class="field-label" for="batesPos">Corner Position</label><select id="batesPos" class="select"><option value="bottom-right" selected>Bottom Right</option><option value="bottom-left">Bottom Left</option><option value="bottom-center">Bottom Center</option><option value="top-right">Top Right</option><option value="top-left">Top Left</option></select></div>
+          <div class="field" style="justify-content:flex-end;"><button id="batesRunBtn" type="button" class="btn btn-primary" disabled>Apply Bates Numbers</button></div>
+        </div>
+      </div>
+
+      <!-- Contact Sheet -->
+      <div id="entView-contact" class="hidden">
+        <div id="csDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a PDF to create a thumbnail Contact Sheet PDF</div>
+          <div id="csFileMeta" class="dropzone-sub">Combines multiple pages per sheet in a crisp 2×2, 3×3, or 4×4 grid.</div>
+          <input id="csFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="form-grid-3" style="margin-top:14px;">
+          <div class="field"><label class="field-label" for="csGrid">Grid Layout</label><select id="csGrid" class="select"><option value="2" selected>2 × 2 (4 pages / sheet)</option><option value="3">3 × 3 (9 pages / sheet)</option><option value="4">4 × 4 (16 pages / sheet)</option></select></div>
+          <div class="field"><label class="field-label" for="csPageSize">Sheet Size</label><select id="csPageSize" class="select"><option value="A4" selected>A4</option><option value="Letter">US Letter</option></select></div>
+          <div class="field" style="justify-content:flex-end;"><button id="csRunBtn" type="button" class="btn btn-primary" disabled>Generate Contact Sheet</button></div>
+        </div>
+      </div>
+
+      <!-- Repair PDF -->
+      <div id="entView-repair" class="hidden">
+        <div id="repairDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a damaged or non-standard PDF to rebuild cleanly</div>
+          <div id="repairFileMeta" class="dropzone-sub">Re-parses recoverable pages tolerantly and writes a fresh xref table &amp; clean PDF stream structure.</div>
+          <input id="repairFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="action-row" style="margin-top:14px;">
+          <button id="repairRunBtn" type="button" class="btn btn-primary" disabled>Repair &amp; Download PDF</button>
         </div>
       </div>
     </section>
@@ -575,37 +898,56 @@
       downloadBlob,
       downloadText,
       downloadFilesAsZip,
+      loadScript,
       wireDropzone,
       showStatusBanner,
       yieldToBrowser,
+      validateFileSize,
+      createToolPrefs,
     } from '/tools/tool-common.js';
     import {
       parsePageRanges,
       mergePdfBuffers,
       splitPdfBuffer,
       buildOrganizedPdf,
+      reversePdfPages,
+      resizePdfPages,
       imagesToPdfBytes,
       addWatermarkToPdf,
       addPageNumbersToPdf,
+      addBatesNumberingToPdf,
       addHeaderFooterToPdf,
       addTextOverlayToPdf,
+      applyVisualAnnotationsToPdf,
+      applyPermanentRasterRedaction,
       protectPdfWithPassword,
       unlockPdfWithPassword,
       readPdfMetadata,
       updatePdfMetadata,
+      stripAllMetadataFromPdf,
+      repairPdfBuffer,
       losslessOptimizePdf,
+      getPdfFormFields,
+      fillAndOptionallyFlattenForm,
+      addBasicFormField,
+      createContactSheetPdf,
+      extractPdfAttachments,
+      tableRowsFromTextItems,
+      buildDocxFromPdfPages,
+      xlsxToPdfBytes,
+      parsePptxXmlSlides,
+      pptxSlidesToPdfBytes,
+      buildSearchablePdfFromOcr,
     } from '/tools/pdf-logic.js';
+    import { structuredTextToPdfBytes, buildStandaloneHtmlDocument } from '/tools/converter-logic.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
+    const prefs = createToolPrefs('pdf');
 
-    // Lazy load @cantoo/pdf-lib and pdfjs-dist (with Web Worker) only when first needed
+    // Lazy vendor loaders (zero upfront cost until invoked)
     let _pdfLib = null;
-    async function getPdfLib() {
-      if (!_pdfLib) _pdfLib = await import('/vendor/pdf-lib.esm.min.js');
-      return _pdfLib;
-    }
-
+    const getPdfLib = async () => (_pdfLib ||= await import('/vendor/pdf-lib.esm.min.js'));
     let _pdfJs = null;
     async function getPdfJs() {
       if (!_pdfJs) {
@@ -615,17 +957,38 @@
       }
       return _pdfJs;
     }
+    const getDocx = async () => { if (!window.docx) await loadScript('/vendor/docx.iife.js'); return window.docx; };
+    const getXlsx = async () => { if (!window.XLSX) await loadScript('/vendor/xlsx.mini.min.js'); return window.XLSX; };
+    const getMammoth = async () => { if (!window.mammoth) await loadScript('/vendor/mammoth.browser.min.js'); return window.mammoth; };
+    const getJsZip = async () => { if (!window.JSZip) await loadScript('/vendor/jszip.min.js'); return window.JSZip; };
+    let _tesseract = null;
+    const getTesseract = async () => (_tesseract ||= await import('/vendor/tesseract.esm.min.js'));
 
     function notify(msg, type = 'info', title = '') {
       showStatusBanner($('pdfNotice'), msg, type, title);
     }
 
+    function logHistory(tool, detail) {
+      prefs.addHistory({ tool, detail });
+      renderHistoryDrawer();
+    }
+
+    function renderHistoryDrawer() {
+      const list = prefs.getHistory();
+      $('pdfHistoryList').innerHTML = list.length
+        ? list.map((h) => `<div class="history-row"><span class="truncate"><strong>${escHtml(h.tool)}</strong> — ${escHtml(h.detail)}</span><span class="history-row-time">${new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')
+        : `<div class="field-hint">No local PDF processing history yet.</div>`;
+    }
+
+    $('pdfHistoryToggleBtn').addEventListener('click', () => {
+      renderHistoryDrawer();
+      $('pdfHistoryDrawer').classList.toggle('hidden');
+    });
+    $('pdfClearHistoryBtn').addEventListener('click', () => { prefs.clearHistory(); renderHistoryDrawer(); });
+
     function setProgress(pct, label = '') {
       const wrap = $('pdfProgressWrap');
-      if (pct == null) {
-        wrap.classList.add('hidden');
-        return;
-      }
+      if (pct == null) { wrap.classList.add('hidden'); return; }
       wrap.classList.remove('hidden');
       $('pdfProgressLabel').textContent = label;
       $('pdfProgressPct').textContent = `${pct}%`;
@@ -633,48 +996,86 @@
       $('pdfProgressFill').classList.toggle('done', pct >= 100);
     }
 
-    // Tool Catalog
+    // Tool Catalog (13 tools covering all basic + master-upgrade capabilities)
     const TOOLS = [
-      { id: 'organize', cat: 'organize', name: 'Organize & Preview', desc: 'Thumbnails, zoom, drag reorder, rotate, delete, duplicate, blank page, crop, extract' },
-      { id: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDFs in custom order' },
+      { id: 'organize', cat: 'organize', name: 'Organize & Preview', desc: 'Thumbnails, reorder, reverse, normalize A4/Letter, duplicates, rotate, crop' },
+      { id: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDFs in custom drag order' },
       { id: 'split', cat: 'organize', name: 'Split PDF', desc: 'Split by ranges, every N pages, or individual pages' },
+      { id: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'PDF→DOCX/XLSX/HTML · DOCX/XLSX/PPTX/HTML→PDF' },
       { id: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to JPG, PNG, or WebP' },
       { id: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Convert JPG, PNG, WebP into one PDF' },
-      { id: 'compress', cat: 'optimize', name: 'Compress PDF', desc: 'Reduce file size with honest byte verification' },
-      { id: 'security', cat: 'security', name: 'Protect / Unlock', desc: 'Add password encryption or remove password' },
-      { id: 'stamp', cat: 'security', name: 'Watermark & Stamp', desc: 'Watermarks, page numbers, headers/footers, text' },
-      { id: 'inspect', cat: 'security', name: 'Extract & Metadata', desc: 'Extract text, embedded images, edit metadata' },
+      { id: 'edit', cat: 'edit', name: 'Visual Editor & Forms', desc: 'Draw, highlight, stamps, visual sign, fill & create forms' },
+      { id: 'ocr', cat: 'edit', name: 'Local OCR & Searchable PDF', desc: 'Extract text from scanned PDFs & build searchable PDFs' },
+      { id: 'compress', cat: 'organize', name: 'Compress PDF', desc: 'Lossless or visual compression with honest byte check' },
+      { id: 'security', cat: 'security', name: 'Security & Redact', desc: 'Password protect, unlock, & verified permanent redaction' },
+      { id: 'stamp', cat: 'edit', name: 'Watermark & Stamp', desc: 'Watermarks, page numbers, headers/footers, quick text' },
+      { id: 'inspect', cat: 'security', name: 'Extract & Metadata', desc: 'Text, embedded images, attachments, edit & scrub metadata' },
+      { id: 'enterprise', cat: 'security', name: 'Compare, Bates & Repair', desc: 'Visual/text diff 2 PDFs, Bates stamps, contact sheet, repair' },
     ];
 
     let activeTool = 'organize';
     let activeCat = 'all';
+    let searchQuery = '';
+
+    function renderRecentStrip() {
+      const rec = prefs.getRecent().slice(0, 4);
+      if (!rec.length) { $('pdfRecentStrip').innerHTML = ''; return; }
+      $('pdfRecentStrip').innerHTML = `<span class="field-hint">Recent:</span>` +
+        rec.map((id) => {
+          const t = TOOLS.find((x) => x.id === id);
+          return t ? `<button type="button" class="btn btn-sm" data-recent-tool="${id}">${escHtml(t.name)}</button>` : '';
+        }).join('');
+    }
 
     function renderToolCards() {
-      const filtered = activeCat === 'all' ? TOOLS : TOOLS.filter((t) => t.cat === activeCat);
-      $('pdfToolGrid').innerHTML = filtered
-        .map(
-          (t) =>
-            `<button type="button" class="tool-card${t.id === activeTool ? ' active' : ''}" data-tool="${t.id}">` +
-              `<div class="tool-card-top"><span class="tool-card-name">${escHtml(t.name)}</span></div>` +
+      const favs = new Set(prefs.getFavorites());
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = TOOLS.filter((t) => {
+        if (activeCat === 'favorites' && !favs.has(t.id)) return false;
+        if (activeCat !== 'all' && activeCat !== 'favorites' && t.cat !== activeCat) return false;
+        if (q && !`${t.name} ${t.desc} ${t.id}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $('pdfToolGrid').innerHTML = filtered.length
+        ? filtered.map((t) =>
+            `<div class="tool-card${t.id === activeTool ? ' active' : ''}" role="button" tabindex="0" data-tool="${t.id}">` +
+              `<div class="tool-card-top">` +
+                `<span class="tool-card-name">${escHtml(t.name)}</span>` +
+                `<button type="button" class="tool-card-star${favs.has(t.id) ? ' fav' : ''}" data-fav="${t.id}" title="Toggle favorite" aria-label="Toggle favorite">${favs.has(t.id) ? '★' : '☆'}</button>` +
+              `</div>` +
               `<div class="tool-card-desc">${escHtml(t.desc)}</div>` +
-            `</button>`
-        )
-        .join('');
+            `</div>`
+          ).join('')
+        : `<div class="empty-box" style="grid-column:1/-1;"><strong>No matching PDF tools</strong><p>Clear your search query or switch back to All tools.</p></div>`;
     }
 
     function selectTool(toolId) {
       activeTool = toolId;
+      prefs.recordRecent(toolId);
       document.querySelectorAll('.pdf-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `panel-${toolId}`));
       const t = TOOLS.find((x) => x.id === toolId);
       $('activeToolMeta').textContent = `Active: ${t ? t.name : toolId}`;
       renderToolCards();
+      renderRecentStrip();
       notify('');
       setProgress(null);
     }
 
     $('pdfToolGrid').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-tool]');
-      if (btn) selectTool(btn.dataset.tool);
+      const star = e.target.closest('[data-fav]');
+      if (star) { e.stopPropagation(); prefs.toggleFavorite(star.dataset.fav); renderToolCards(); return; }
+      const card = e.target.closest('[data-tool]');
+      if (card) selectTool(card.dataset.tool);
+    });
+    $('pdfToolGrid').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest('[data-tool]');
+        if (card) { e.preventDefault(); selectTool(card.dataset.tool); }
+      }
+    });
+    $('pdfRecentStrip').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-recent-tool]');
+      if (btn) selectTool(btn.dataset.recentTool);
     });
     $('pdfCatFilter').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-cat]');
@@ -683,50 +1084,43 @@
       $('pdfCatFilter').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       renderToolCards();
     });
+    $('pdfToolSearch').addEventListener('input', (e) => { searchQuery = e.target.value; renderToolCards(); });
 
     // =========================================================================
     // 1. ORGANIZE & VISUAL PREVIEW WORKSPACE
     // =========================================================================
-    let orgState = {
-      name: '',
-      bytes: null,
-      pdfJsDoc: null,
-      pages: [], // { uid, type: 'source'|'blank', sourceIndex, rotationDelta, selected, thumbUrl }
-      activeIdx: 0,
-      zoom: 1.0,
-    };
+    let orgState = { name: '', bytes: null, pdfJsDoc: null, pages: [], activeIdx: 0, zoom: 1.0 };
     let orgDragIdx = null;
     let orgUidSeq = 1;
 
     async function loadOrganizePdf(file) {
       if (!file || !file.name.toLowerCase().endsWith('.pdf')) return notify('Please select a valid PDF file.', 'danger');
+      const chk = validateFileSize(file, 150);
+      if (!chk.ok) return notify(chk.error, 'danger');
       try {
         setProgress(10, `Opening ${file.name}...`);
         const raw = new Uint8Array(await file.arrayBuffer());
         const pdfJs = await getPdfJs();
         const pdfJsDoc = await pdfJs.getDocument({ data: raw.slice() }).promise;
-
-        // Clean previous thumbs
         orgState.pages.forEach((p) => { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
         orgState = { name: file.name, bytes: raw, pdfJsDoc, pages: [], activeIdx: 0, zoom: 1.0 };
 
         const total = pdfJsDoc.numPages;
         for (let i = 1; i <= total; i++) {
           const page = await pdfJsDoc.getPage(i);
-          const vp = page.getViewport({ scale: 0.36 });
+          const vp = page.getViewport({ scale: 0.34 });
           const c = document.createElement('canvas');
-          c.width = vp.width;
-          c.height = vp.height;
+          c.width = vp.width; c.height = vp.height;
           await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
           const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8));
-          orgState.pages.push({
-            uid: orgUidSeq++,
-            type: 'source',
-            sourceIndex: i - 1,
-            rotationDelta: 0,
-            selected: false,
-            thumbUrl: URL.createObjectURL(blob),
-          });
+          // Compact perceptual hash (16×16 avg) for duplicate page detection
+          const mini = document.createElement('canvas');
+          mini.width = 16; mini.height = 16;
+          mini.getContext('2d').drawImage(c, 0, 0, 16, 16);
+          const d = mini.getContext('2d').getImageData(0, 0, 16, 16).data;
+          let fp = '';
+          for (let k = 0; k < d.length; k += 4) fp += Math.round((d[k] + d[k + 1] + d[k + 2]) / 48).toString(16);
+          orgState.pages.push({ uid: orgUidSeq++, type: 'source', sourceIndex: i - 1, rotationDelta: 0, selected: false, dup: false, fp, thumbUrl: URL.createObjectURL(blob) });
           setProgress(Math.round((i / total) * 100), `Rendering thumbnail ${i} of ${total}...`);
           if (i % 4 === 0) await yieldToBrowser();
         }
@@ -738,7 +1132,7 @@
         notify(`Loaded ${file.name} (${total} pages, ${formatBytes(raw.byteLength)}).`, 'success');
       } catch (err) {
         setProgress(null);
-        notify(err.message || 'Could not open PDF (if encrypted, unlock it first in Protect / Unlock).', 'danger');
+        notify(err.message || 'Could not open PDF (if encrypted, unlock it first in Security & Redact).', 'danger');
       }
     }
 
@@ -746,29 +1140,23 @@
       const grid = $('orgThumbGrid');
       const selCount = orgState.pages.filter((p) => p.selected).length;
       $('orgSummaryMeta').textContent = `${orgState.name} · ${orgState.pages.length} pages · ${selCount} selected`;
-
-      grid.innerHTML = orgState.pages
-        .map((p, idx) => {
-          const rotStyle = p.rotationDelta ? `transform:rotate(${p.rotationDelta}deg);` : '';
-          const media =
-            p.type === 'blank'
-              ? `<span class="field-hint mono">Blank A4</span>`
-              : `<img src="${p.thumbUrl}" alt="Page ${idx + 1}" style="${rotStyle}">`;
-          return (
-            `<div class="pdf-thumb${p.selected ? ' selected' : ''}${idx === orgState.activeIdx ? ' active' : ''}" draggable="true" data-pidx="${idx}">` +
-              `<div class="pdf-thumb-canvas-wrap" data-preview-idx="${idx}">${media}</div>` +
-              `<div class="pdf-thumb-foot">` +
-                `<label class="check-inline" style="gap:5px;font-size:12px;"><input type="checkbox" data-sel-idx="${idx}"${p.selected ? ' checked' : ''}><span class="pdf-thumb-num">#${idx + 1}</span></label>` +
-                `<div class="pdf-thumb-btns">` +
-                  `<button type="button" class="mini-icon-btn" data-rot-idx="${idx}" title="Rotate 90°">↻</button>` +
-                  `<button type="button" class="mini-icon-btn" data-dup-idx="${idx}" title="Duplicate">+</button>` +
-                  `<button type="button" class="mini-icon-btn danger" data-del-idx="${idx}" title="Delete">×</button>` +
-                `</div>` +
+      grid.innerHTML = orgState.pages.map((p, idx) => {
+        const rotStyle = p.rotationDelta ? `transform:rotate(${p.rotationDelta}deg);` : '';
+        const media = p.type === 'blank' ? `<span class="field-hint mono">Blank A4</span>` : `<img src="${p.thumbUrl}" alt="Page ${idx + 1}" style="${rotStyle}">`;
+        return (
+          `<div class="pdf-thumb${p.selected ? ' selected' : ''}${idx === orgState.activeIdx ? ' active' : ''}${p.dup ? ' dup-flag' : ''}" draggable="true" data-pidx="${idx}">` +
+            `<div class="pdf-thumb-canvas-wrap" data-preview-idx="${idx}">${media}</div>` +
+            `<div class="pdf-thumb-foot">` +
+              `<label class="check-inline" style="gap:5px;font-size:12px;"><input type="checkbox" data-sel-idx="${idx}"${p.selected ? ' checked' : ''}><span class="pdf-thumb-num">#${idx + 1}${p.dup ? ' (dup)' : ''}</span></label>` +
+              `<div class="pdf-thumb-btns">` +
+                `<button type="button" class="mini-icon-btn" data-rot-idx="${idx}" title="Rotate 90°">↻</button>` +
+                `<button type="button" class="mini-icon-btn" data-dup-idx="${idx}" title="Duplicate">+</button>` +
+                `<button type="button" class="mini-icon-btn danger" data-del-idx="${idx}" title="Delete">×</button>` +
               `</div>` +
-            `</div>`
-          );
-        })
-        .join('');
+            `</div>` +
+          `</div>`
+        );
+      }).join('');
     }
 
     async function renderViewerPage() {
@@ -777,102 +1165,44 @@
       $('viewerPageNum').textContent = String(orgState.activeIdx + 1);
       $('viewerPageTotal').textContent = String(orgState.pages.length);
       $('viewerZoomVal').textContent = `${Math.round(orgState.zoom * 100)}%`;
-
       const item = orgState.pages[orgState.activeIdx];
       const canvas = $('viewerCanvas');
       const ctx = canvas.getContext('2d');
       if (item.type === 'blank') {
-        canvas.width = Math.round(420 * orgState.zoom);
-        canvas.height = Math.round(594 * orgState.zoom);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 14px sans-serif';
-        ctx.textAlign = 'center';
+        canvas.width = Math.round(420 * orgState.zoom); canvas.height = Math.round(594 * orgState.zoom);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('Blank Page (A4)', canvas.width / 2, canvas.height / 2);
         return;
       }
       const page = await orgState.pdfJsDoc.getPage(item.sourceIndex + 1);
       const vp = page.getViewport({ scale: 1.15 * orgState.zoom, rotation: (page.rotate + item.rotationDelta) % 360 });
-      canvas.width = vp.width;
-      canvas.height = vp.height;
+      canvas.width = vp.width; canvas.height = vp.height;
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
     }
 
     $('orgThumbGrid').addEventListener('click', (e) => {
       const sel = e.target.closest('[data-sel-idx]');
-      if (sel) {
-        orgState.pages[Number(sel.dataset.selIdx)].selected = sel.checked;
-        renderOrgThumbs();
-        return;
-      }
+      if (sel) { orgState.pages[Number(sel.dataset.selIdx)].selected = sel.checked; renderOrgThumbs(); return; }
       const rot = e.target.closest('[data-rot-idx]');
-      if (rot) {
-        const i = Number(rot.dataset.rotIdx);
-        orgState.pages[i].rotationDelta = (orgState.pages[i].rotationDelta + 90) % 360;
-        renderOrgThumbs();
-        if (i === orgState.activeIdx) renderViewerPage();
-        return;
-      }
+      if (rot) { const i = Number(rot.dataset.rotIdx); orgState.pages[i].rotationDelta = (orgState.pages[i].rotationDelta + 90) % 360; renderOrgThumbs(); if (i === orgState.activeIdx) renderViewerPage(); return; }
       const dup = e.target.closest('[data-dup-idx]');
-      if (dup) {
-        const i = Number(dup.dataset.dupIdx);
-        const clone = { ...orgState.pages[i], uid: orgUidSeq++, selected: false };
-        orgState.pages.splice(i + 1, 0, clone);
-        renderOrgThumbs();
-        return;
-      }
+      if (dup) { const i = Number(dup.dataset.dupIdx); orgState.pages.splice(i + 1, 0, { ...orgState.pages[i], uid: orgUidSeq++, selected: false }); renderOrgThumbs(); return; }
       const del = e.target.closest('[data-del-idx]');
-      if (del) {
-        if (orgState.pages.length <= 1) return notify('A PDF must retain at least 1 page.', 'warning');
-        orgState.pages.splice(Number(del.dataset.delIdx), 1);
-        renderOrgThumbs();
-        renderViewerPage();
-        return;
-      }
+      if (del) { if (orgState.pages.length <= 1) return notify('A PDF must retain at least 1 page.', 'warning'); orgState.pages.splice(Number(del.dataset.delIdx), 1); renderOrgThumbs(); renderViewerPage(); return; }
       const prev = e.target.closest('[data-preview-idx]');
-      if (prev) {
-        orgState.activeIdx = Number(prev.dataset.previewIdx);
-        renderOrgThumbs();
-        renderViewerPage();
-      }
+      if (prev) { orgState.activeIdx = Number(prev.dataset.previewIdx); renderOrgThumbs(); renderViewerPage(); }
     });
-
-    // Drag-and-drop page reordering
-    $('orgThumbGrid').addEventListener('dragstart', (e) => {
-      const card = e.target.closest('[data-pidx]');
-      if (!card) return;
-      orgDragIdx = Number(card.dataset.pidx);
-      card.classList.add('dragging');
-    });
-    $('orgThumbGrid').addEventListener('dragover', (e) => {
-      const card = e.target.closest('[data-pidx]');
-      if (!card) return;
-      e.preventDefault();
-      card.classList.add('drag-over');
-    });
-    $('orgThumbGrid').addEventListener('dragleave', (e) => {
-      const card = e.target.closest('[data-pidx]');
-      if (card) card.classList.remove('drag-over');
-    });
+    $('orgThumbGrid').addEventListener('dragstart', (e) => { const c = e.target.closest('[data-pidx]'); if (c) { orgDragIdx = Number(c.dataset.pidx); c.classList.add('dragging'); } });
+    $('orgThumbGrid').addEventListener('dragover', (e) => { const c = e.target.closest('[data-pidx]'); if (c) { e.preventDefault(); c.classList.add('drag-over'); } });
+    $('orgThumbGrid').addEventListener('dragleave', (e) => { const c = e.target.closest('[data-pidx]'); if (c) c.classList.remove('drag-over'); });
     $('orgThumbGrid').addEventListener('drop', (e) => {
-      const card = e.target.closest('[data-pidx]');
-      if (!card || orgDragIdx === null) return;
-      e.preventDefault();
-      const targetIdx = Number(card.dataset.pidx);
-      if (targetIdx !== orgDragIdx) {
-        const [moved] = orgState.pages.splice(orgDragIdx, 1);
-        orgState.pages.splice(targetIdx, 0, moved);
-        orgState.activeIdx = targetIdx;
-        renderOrgThumbs();
-        renderViewerPage();
-      }
+      const c = e.target.closest('[data-pidx]'); if (!c || orgDragIdx === null) return;
+      e.preventDefault(); const t = Number(c.dataset.pidx);
+      if (t !== orgDragIdx) { const [m] = orgState.pages.splice(orgDragIdx, 1); orgState.pages.splice(t, 0, m); orgState.activeIdx = t; renderOrgThumbs(); renderViewerPage(); }
       orgDragIdx = null;
     });
-    $('orgThumbGrid').addEventListener('dragend', () => {
-      orgDragIdx = null;
-      $('orgThumbGrid').querySelectorAll('.dragging,.drag-over').forEach((el) => el.classList.remove('dragging', 'drag-over'));
-    });
+    $('orgThumbGrid').addEventListener('dragend', () => { orgDragIdx = null; $('orgThumbGrid').querySelectorAll('.dragging,.drag-over').forEach((el) => el.classList.remove('dragging', 'drag-over')); });
 
     wireDropzone($('orgDropzone'), $('orgDropInput'), (files) => loadOrganizePdf(files[0]));
     $('orgFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) loadOrganizePdf(e.target.files[0]); e.target.value = ''; });
@@ -882,63 +1212,52 @@
     $('viewerZoomOut').addEventListener('click', () => { orgState.zoom = Math.max(0.5, +(orgState.zoom - 0.25).toFixed(2)); renderViewerPage(); });
 
     $('orgSelectAllBtn').addEventListener('click', () => { orgState.pages.forEach((p) => { p.selected = true; }); renderOrgThumbs(); });
-    $('orgClearSelBtn').addEventListener('click', () => { orgState.pages.forEach((p) => { p.selected = false; }); renderOrgThumbs(); });
-    $('orgRotateSelBtn').addEventListener('click', () => {
-      const sel = orgState.pages.filter((p) => p.selected);
-      if (!sel.length) return notify('Select at least one page to rotate.', 'warning');
-      sel.forEach((p) => { p.rotationDelta = (p.rotationDelta + 90) % 360; });
+    $('orgClearSelBtn').addEventListener('click', () => { orgState.pages.forEach((p) => { p.selected = false; p.dup = false; }); renderOrgThumbs(); });
+    $('orgReverseBtn').addEventListener('click', () => { orgState.pages.reverse(); renderOrgThumbs(); renderViewerPage(); notify('Reversed page order. Click Download Final PDF to save.', 'info'); });
+    $('orgRotateSelBtn').addEventListener('click', () => { const s = orgState.pages.filter((p) => p.selected); if (!s.length) return notify('Select at least one page.', 'warning'); s.forEach((p) => { p.rotationDelta = (p.rotationDelta + 90) % 360; }); renderOrgThumbs(); renderViewerPage(); });
+    $('orgDupSelBtn').addEventListener('click', () => { const next = []; let c = 0; for (const p of orgState.pages) { next.push(p); if (p.selected) { next.push({ ...p, uid: orgUidSeq++, selected: false }); c++; } } if (!c) return notify('Select at least one page.', 'warning'); orgState.pages = next; renderOrgThumbs(); });
+    $('orgDelSelBtn').addEventListener('click', () => { const rem = orgState.pages.filter((p) => !p.selected); if (rem.length === orgState.pages.length) return notify('Select at least one page.', 'warning'); if (!rem.length) return notify('Cannot delete every page.', 'warning'); orgState.pages = rem; renderOrgThumbs(); renderViewerPage(); });
+    $('orgAddBlankBtn').addEventListener('click', () => { orgState.pages.push({ uid: orgUidSeq++, type: 'blank', width: 595.28, height: 841.89, rotationDelta: 0, selected: false, dup: false, fp: 'blank', thumbUrl: '' }); renderOrgThumbs(); });
+    $('orgDetectDupBtn').addEventListener('click', () => {
+      const seen = new Set(); let dups = 0;
+      orgState.pages.forEach((p) => {
+        if (p.fp && seen.has(p.fp)) { p.dup = true; p.selected = true; dups++; }
+        else { p.dup = false; if (p.fp) seen.add(p.fp); }
+      });
       renderOrgThumbs();
-      renderViewerPage();
-    });
-    $('orgDupSelBtn').addEventListener('click', () => {
-      const next = [];
-      let count = 0;
-      for (const p of orgState.pages) {
-        next.push(p);
-        if (p.selected) { next.push({ ...p, uid: orgUidSeq++, selected: false }); count++; }
-      }
-      if (!count) return notify('Select at least one page to duplicate.', 'warning');
-      orgState.pages = next;
-      renderOrgThumbs();
-    });
-    $('orgDelSelBtn').addEventListener('click', () => {
-      const remaining = orgState.pages.filter((p) => !p.selected);
-      if (remaining.length === orgState.pages.length) return notify('Select at least one page to delete.', 'warning');
-      if (!remaining.length) return notify('Cannot delete every page in the PDF.', 'warning');
-      orgState.pages = remaining;
-      renderOrgThumbs();
-      renderViewerPage();
-    });
-    $('orgAddBlankBtn').addEventListener('click', () => {
-      orgState.pages.push({ uid: orgUidSeq++, type: 'blank', width: 595.28, height: 841.89, rotationDelta: 0, selected: false, thumbUrl: '' });
-      renderOrgThumbs();
+      notify(dups ? `Found & selected ${dups} visually duplicate page(s). Click Delete to remove them.` : 'No duplicate pages detected.', dups ? 'warning' : 'success');
     });
 
-    function readCropValues() {
-      return {
-        top: Number($('cropTop').value) || 0,
-        right: Number($('cropRight').value) || 0,
-        bottom: Number($('cropBottom').value) || 0,
-        left: Number($('cropLeft').value) || 0,
-      };
+    async function normalizeOrgPdf(targetSize) {
+      if (!orgState.bytes) return;
+      try {
+        setProgress(40, `Normalizing all pages to ${targetSize}...`);
+        const pdfLib = await getPdfLib();
+        const built = await buildOrganizedPdf(pdfLib, orgState.bytes, orgState.pages, readCropValues());
+        const { bytes, pageCount } = await resizePdfPages(pdfLib, built.bytes, targetSize);
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-${targetSize}.pdf`);
+        logHistory('Normalize PDF', `${orgState.name} → ${targetSize} (${pageCount}p)`);
+        setProgress(null);
+        notify(`Normalized ${pageCount} pages to ${targetSize} cleanly.`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Normalization failed.', 'danger'); }
     }
+    $('orgNormA4Btn').addEventListener('click', () => normalizeOrgPdf('A4'));
+    $('orgNormLetterBtn').addEventListener('click', () => normalizeOrgPdf('Letter'));
 
+    const readCropValues = () => ({ top: Number($('cropTop').value) || 0, right: Number($('cropRight').value) || 0, bottom: Number($('cropBottom').value) || 0, left: Number($('cropLeft').value) || 0 });
     $('orgExtractSelBtn').addEventListener('click', async () => {
       const sel = orgState.pages.filter((p) => p.selected);
-      if (!sel.length) return notify('Select pages using the checkboxes first.', 'warning');
+      if (!sel.length) return notify('Select pages first.', 'warning');
       try {
         setProgress(40, 'Extracting selected pages...');
         const pdfLib = await getPdfLib();
         const { bytes, pageCount } = await buildOrganizedPdf(pdfLib, orgState.bytes, sel, readCropValues());
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-extracted-${pageCount}p.pdf`);
+        logHistory('Extract Pages', `${orgState.name} (${pageCount}p)`);
         setProgress(null);
-        notify(`Extracted ${pageCount} selected page(s) to PDF.`, 'success');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Extraction failed.', 'danger');
-      }
+        notify(`Extracted ${pageCount} selected page(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Extraction failed.', 'danger'); }
     });
-
     $('orgSaveBtn').addEventListener('click', async () => {
       if (!orgState.bytes) return;
       try {
@@ -946,20 +1265,16 @@
         const pdfLib = await getPdfLib();
         const { bytes, pageCount } = await buildOrganizedPdf(pdfLib, orgState.bytes, orgState.pages, readCropValues());
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-edited.pdf`);
+        logHistory('Organize PDF', `${orgState.name} (${pageCount}p)`);
         setProgress(null);
         notify(`Saved edited PDF (${pageCount} pages, ${formatBytes(bytes.byteLength)}).`, 'success');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Could not save edited PDF.', 'danger');
-      }
+      } catch (err) { setProgress(null); notify(err.message || 'Save failed.', 'danger'); }
     });
 
     // =========================================================================
     // 2. MERGE PDFs
     // =========================================================================
-    let mergeFiles = []; // { id, name, size, pageCount, bytes }
-    let mergeDragIdx = null;
-
+    let mergeFiles = [], mergeDragIdx = null;
     async function addMergeFiles(files) {
       const pdfLib = await getPdfLib();
       for (const f of files) {
@@ -968,68 +1283,42 @@
           const bytes = new Uint8Array(await f.arrayBuffer());
           const doc = await pdfLib.PDFDocument.load(bytes);
           mergeFiles.push({ id: orgUidSeq++, name: f.name, size: f.size, pageCount: doc.getPageCount(), bytes });
-        } catch (err) {
-          notify(`Could not add "${f.name}": ${err.message}`, 'danger');
-        }
+        } catch (err) { notify(`Could not add "${f.name}": ${err.message}`, 'danger'); }
       }
       renderMergeList();
     }
-
     function renderMergeList() {
       const list = $('mergeFileList');
       $('mergeRunBtn').disabled = mergeFiles.length < 2;
       if (!mergeFiles.length) { list.classList.add('hidden'); return; }
       list.classList.remove('hidden');
-      list.innerHTML = mergeFiles
-        .map(
-          (f, i) =>
-            `<div class="file-row" draggable="true" data-midx="${i}">` +
-              `<div class="file-row-info">` +
-                `<div class="file-row-thumb">PDF</div>` +
-                `<div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${f.pageCount} pages · ${formatBytes(f.size)}</div></div>` +
-              `</div>` +
-              `<div class="file-row-actions">` +
-                `<button type="button" class="btn btn-sm" data-mup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button>` +
-                `<button type="button" class="btn btn-sm" data-mdown="${i}" ${i === mergeFiles.length - 1 ? 'disabled' : ''}>Down</button>` +
-                `<button type="button" class="btn btn-sm btn-danger" data-mdel="${i}">Remove</button>` +
-              `</div>` +
-            `</div>`
-        )
-        .join('');
+      list.innerHTML = mergeFiles.map((f, i) =>
+        `<div class="file-row" draggable="true" data-midx="${i}">` +
+          `<div class="file-row-info"><div class="file-row-thumb">PDF</div><div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${f.pageCount} pages · ${formatBytes(f.size)}</div></div></div>` +
+          `<div class="file-row-actions"><button type="button" class="btn btn-sm" data-mup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button><button type="button" class="btn btn-sm" data-mdown="${i}" ${i === mergeFiles.length - 1 ? 'disabled' : ''}>Down</button><button type="button" class="btn btn-sm btn-danger" data-mdel="${i}">Remove</button></div>` +
+        `</div>`
+      ).join('');
     }
-
     wireDropzone($('mergeDropzone'), $('mergeFileInput'), addMergeFiles);
     $('mergeFileList').addEventListener('click', (e) => {
-      const up = e.target.closest('[data-mup]');
-      const dn = e.target.closest('[data-mdown]');
-      const dl = e.target.closest('[data-mdel]');
+      const up = e.target.closest('[data-mup]'), dn = e.target.closest('[data-mdown]'), dl = e.target.closest('[data-mdel]');
       if (up) { const i = Number(up.dataset.mup); [mergeFiles[i - 1], mergeFiles[i]] = [mergeFiles[i], mergeFiles[i - 1]]; renderMergeList(); }
       if (dn) { const i = Number(dn.dataset.mdown); [mergeFiles[i + 1], mergeFiles[i]] = [mergeFiles[i], mergeFiles[i + 1]]; renderMergeList(); }
       if (dl) { mergeFiles.splice(Number(dl.dataset.mdel), 1); renderMergeList(); }
     });
     $('mergeFileList').addEventListener('dragstart', (e) => { const r = e.target.closest('[data-midx]'); if (r) { mergeDragIdx = Number(r.dataset.midx); r.classList.add('dragging'); } });
     $('mergeFileList').addEventListener('dragover', (e) => { if (e.target.closest('[data-midx]')) e.preventDefault(); });
-    $('mergeFileList').addEventListener('drop', (e) => {
-      const r = e.target.closest('[data-midx]');
-      if (!r || mergeDragIdx === null) return;
-      e.preventDefault();
-      const t = Number(r.dataset.midx);
-      if (t !== mergeDragIdx) { const [m] = mergeFiles.splice(mergeDragIdx, 1); mergeFiles.splice(t, 0, m); renderMergeList(); }
-      mergeDragIdx = null;
-    });
-
+    $('mergeFileList').addEventListener('drop', (e) => { const r = e.target.closest('[data-midx]'); if (!r || mergeDragIdx === null) return; e.preventDefault(); const t = Number(r.dataset.midx); if (t !== mergeDragIdx) { const [m] = mergeFiles.splice(mergeDragIdx, 1); mergeFiles.splice(t, 0, m); renderMergeList(); } mergeDragIdx = null; });
     $('mergeRunBtn').addEventListener('click', async () => {
       try {
         setProgress(10, 'Merging PDFs...');
         const pdfLib = await getPdfLib();
         const { bytes, pageCount } = await mergePdfBuffers(pdfLib, mergeFiles.map((f) => f.bytes), (p) => setProgress(p, `Merging... ${p}%`));
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `merged-${mergeFiles.length}-files-${pageCount}p.pdf`);
+        logHistory('Merge PDF', `${mergeFiles.length} files → ${pageCount} pages`);
         setProgress(null);
         notify(`Merged ${mergeFiles.length} PDFs (${pageCount} pages, ${formatBytes(bytes.byteLength)}).`, 'success');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Merge failed.', 'danger');
-      }
+      } catch (err) { setProgress(null); notify(err.message || 'Merge failed.', 'danger'); }
     });
 
     // =========================================================================
@@ -1038,173 +1327,100 @@
     let splitState = null;
     wireDropzone($('splitDropzone'), $('splitFileInput'), async (files) => {
       const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF file.', 'danger');
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        const pdfLib = await getPdfLib();
-        const doc = await pdfLib.PDFDocument.load(bytes);
+        const doc = await (await getPdfLib()).PDFDocument.load(bytes);
         const total = doc.getPageCount();
         splitState = { name: f.name, bytes, total };
         $('splitFileMeta').textContent = `${f.name} · ${total} pages · ${formatBytes(f.size)}`;
         $('splitSpec').value = total > 1 ? `1-${Math.ceil(total / 2)}, ${Math.ceil(total / 2) + 1}-${total}` : '1-1';
         $('splitRunBtn').disabled = false;
-      } catch (err) {
-        notify(err.message || 'Could not load PDF.', 'danger');
-      }
+      } catch (err) { notify(err.message || 'Could not load PDF.', 'danger'); }
     });
-
     $('splitMode').addEventListener('change', () => {
       const m = $('splitMode').value;
       $('splitSpecWrap').classList.toggle('hidden', m === 'all');
       $('splitSpecLabel').textContent = m === 'everyN' ? 'Pages per Split File' : 'Page Ranges';
       if (m === 'everyN') $('splitSpec').value = '2';
     });
-
     $('splitRunBtn').addEventListener('click', async () => {
       if (!splitState) return;
       try {
         setProgress(35, 'Splitting PDF...');
-        const pdfLib = await getPdfLib();
-        const parts = await splitPdfBuffer(pdfLib, splitState.bytes, $('splitMode').value, $('splitSpec').value);
+        const parts = await splitPdfBuffer(await getPdfLib(), splitState.bytes, $('splitMode').value, $('splitSpec').value);
         if (parts.length === 1) {
           downloadBlob(new Blob([parts[0].bytes], { type: 'application/pdf' }), `${stripExt(splitState.name)}_${parts[0].label}.pdf`);
-          notify(`Extracted 1 PDF (${parts[0].pageCount} pages).`, 'success');
         } else {
-          await downloadFilesAsZip(
-            parts.map((p) => ({ name: `${stripExt(splitState.name)}_${p.label}.pdf`, data: p.bytes })),
-            `${stripExt(splitState.name)}-split-${parts.length}-parts.zip`
-          );
-          notify(`Split into ${parts.length} PDFs and downloaded ZIP.`, 'success');
+          await downloadFilesAsZip(parts.map((p) => ({ name: `${stripExt(splitState.name)}_${p.label}.pdf`, data: p.bytes })), `${stripExt(splitState.name)}-split-${parts.length}-parts.zip`);
         }
+        logHistory('Split PDF', `${splitState.name} → ${parts.length} file(s)`);
         setProgress(null);
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Split failed.', 'danger');
-      }
+        notify(`Split into ${parts.length} PDF(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Split failed.', 'danger'); }
     });
 
     // =========================================================================
     // 4. PDF TO IMAGES
     // =========================================================================
-    let p2iState = null;
-    let p2iOutputs = [];
-
+    let p2iState = null, p2iOutputs = [];
     wireDropzone($('pdf2imgDropzone'), $('pdf2imgFileInput'), async (files) => {
-      const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        const pdfJs = await getPdfJs();
-        const doc = await pdfJs.getDocument({ data: bytes.slice() }).promise;
+        const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
         p2iState = { name: f.name, bytes, total: doc.numPages };
         $('pdf2imgFileMeta').textContent = `${f.name} · ${doc.numPages} pages · ${formatBytes(f.size)}`;
         $('pdf2imgRunBtn').disabled = false;
-      } catch (err) {
-        notify(err.message || 'Could not read PDF.', 'danger');
-      }
+      } catch (err) { notify(err.message || 'Could not read PDF.', 'danger'); }
     });
-
     $('pdf2imgRunBtn').addEventListener('click', async () => {
       if (!p2iState) return;
-      p2iOutputs.forEach((o) => URL.revokeObjectURL(o.url));
-      p2iOutputs = [];
-      $('pdf2imgGrid').innerHTML = '';
+      p2iOutputs.forEach((o) => URL.revokeObjectURL(o.url)); p2iOutputs = []; $('pdf2imgGrid').innerHTML = '';
       try {
-        const pdfJs = await getPdfJs();
-        const doc = await pdfJs.getDocument({ data: p2iState.bytes.slice() }).promise;
+        const doc = await (await getPdfJs()).getDocument({ data: p2iState.bytes.slice() }).promise;
         const rangeText = $('p2iRange').value.trim();
-        const indices = rangeText
-          ? parsePageRanges(rangeText, doc.numPages)
-          : Array.from({ length: doc.numPages }, (_, i) => i);
+        const indices = rangeText ? parsePageRanges(rangeText, doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i);
         const mime = $('p2iFormat').value;
         const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
         const scale = Number($('p2iScale').value) || 2;
-
         for (let k = 0; k < indices.length; k++) {
           const pageNo = indices[k] + 1;
-          setProgress(Math.round(((k + 1) / indices.length) * 100), `Rendering page ${pageNo} of ${doc.numPages}...`);
+          setProgress(Math.round(((k + 1) / indices.length) * 100), `Rendering page ${pageNo}...`);
           const page = await doc.getPage(pageNo);
           const vp = page.getViewport({ scale });
-          const c = document.createElement('canvas');
-          c.width = vp.width;
-          c.height = vp.height;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, c.width, c.height);
+          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
           await page.render({ canvasContext: ctx, viewport: vp }).promise;
           const blob = await new Promise((r) => c.toBlob(r, mime, 0.92));
-          if (!blob || blob.size === 0) throw new Error(`Failed to render page ${pageNo} as ${ext.toUpperCase()}.`);
-          p2iOutputs.push({
-            name: `${stripExt(p2iState.name)}_page_${String(pageNo).padStart(3, '0')}.${ext}`,
-            blob,
-            url: URL.createObjectURL(blob),
-            pageNo,
-          });
+          p2iOutputs.push({ name: `${stripExt(p2iState.name)}_page_${String(pageNo).padStart(3, '0')}.${ext}`, blob, url: URL.createObjectURL(blob), pageNo });
           await yieldToBrowser();
         }
-
         setProgress(null);
         $('pdf2imgZipBtn').classList.toggle('hidden', p2iOutputs.length === 0);
-        $('pdf2imgGrid').innerHTML = p2iOutputs
-          .map(
-            (o, i) =>
-              `<div class="bulk-card">` +
-                `<div class="bulk-card-media"><img src="${o.url}" alt="Page ${o.pageNo}"></div>` +
-                `<div class="bulk-card-label">Page ${o.pageNo} · ${formatBytes(o.blob.size)}</div>` +
-                `<button type="button" class="btn btn-sm" data-p2i-dl="${i}">Download ${ext.toUpperCase()}</button>` +
-              `</div>`
-          )
-          .join('');
-        notify(`Rendered ${p2iOutputs.length} page image(s).`, 'success');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Conversion failed.', 'danger');
-      }
+        $('pdf2imgGrid').innerHTML = p2iOutputs.map((o, i) =>
+          `<div class="bulk-card"><div class="bulk-card-media"><img src="${o.url}" alt="Page ${o.pageNo}"></div><div class="bulk-card-label">Page ${o.pageNo} · ${formatBytes(o.blob.size)}</div><button type="button" class="btn btn-sm" data-p2i-dl="${i}">Download ${ext.toUpperCase()}</button></div>`
+        ).join('');
+        logHistory('PDF to Images', `${p2iState.name} → ${p2iOutputs.length} ${ext.toUpperCase()}`);
+        notify(`Rendered ${p2iOutputs.length} image(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Conversion failed.', 'danger'); }
     });
-
-    $('pdf2imgGrid').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-p2i-dl]');
-      if (!btn) return;
-      const item = p2iOutputs[Number(btn.dataset.p2iDl)];
-      if (item) downloadBlob(item.blob, item.name);
-    });
-    $('pdf2imgZipBtn').addEventListener('click', async () => {
-      if (!p2iOutputs.length) return;
-      await downloadFilesAsZip(
-        p2iOutputs.map((o) => ({ name: o.name, data: o.blob })),
-        `${stripExt(p2iState.name)}-images.zip`
-      );
-      notify(`Downloaded ZIP with ${p2iOutputs.length} images.`, 'success');
-    });
+    $('pdf2imgGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-p2i-dl]'); if (b) { const it = p2iOutputs[Number(b.dataset.p2iDl)]; if (it) downloadBlob(it.blob, it.name); } });
+    $('pdf2imgZipBtn').addEventListener('click', async () => { if (p2iOutputs.length) await downloadFilesAsZip(p2iOutputs.map((o) => ({ name: o.name, data: o.blob })), `${stripExt(p2iState.name)}-images.zip`); });
 
     // =========================================================================
     // 5. IMAGES TO PDF
     // =========================================================================
-    let i2pFiles = []; // { name, size, file, url }
-
+    let i2pFiles = [];
     function renderImg2PdfList() {
-      const list = $('img2pdfList');
-      $('img2pdfRunBtn').disabled = i2pFiles.length === 0;
+      const list = $('img2pdfList'); $('img2pdfRunBtn').disabled = i2pFiles.length === 0;
       if (!i2pFiles.length) { list.classList.add('hidden'); return; }
       list.classList.remove('hidden');
-      list.innerHTML = i2pFiles
-        .map(
-          (f, i) =>
-            `<div class="file-row">` +
-              `<div class="file-row-info">` +
-                `<div class="file-row-thumb"><img src="${f.url}" alt=""></div>` +
-                `<div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${formatBytes(f.size)}</div></div>` +
-              `</div>` +
-              `<div class="file-row-actions">` +
-                `<button type="button" class="btn btn-sm" data-iup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button>` +
-                `<button type="button" class="btn btn-sm" data-idn="${i}" ${i === i2pFiles.length - 1 ? 'disabled' : ''}>Down</button>` +
-                `<button type="button" class="btn btn-sm btn-danger" data-idel="${i}">Remove</button>` +
-              `</div>` +
-            `</div>`
-        )
-        .join('');
+      list.innerHTML = i2pFiles.map((f, i) =>
+        `<div class="file-row"><div class="file-row-info"><div class="file-row-thumb"><img src="${f.url}" alt=""></div><div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${formatBytes(f.size)}</div></div></div>` +
+        `<div class="file-row-actions"><button type="button" class="btn btn-sm" data-iup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button><button type="button" class="btn btn-sm" data-idn="${i}" ${i === i2pFiles.length - 1 ? 'disabled' : ''}>Down</button><button type="button" class="btn btn-sm btn-danger" data-idel="${i}">Remove</button></div></div>`
+      ).join('');
     }
-
     wireDropzone($('img2pdfDropzone'), $('img2pdfFileInput'), (files) => {
       for (const f of files) {
         if (!/^image\/(jpeg|png|webp)$/i.test(f.type) && !/\.(jpe?g|png|webp)$/i.test(f.name)) continue;
@@ -1212,163 +1428,654 @@
       }
       renderImg2PdfList();
     });
-
     $('img2pdfList').addEventListener('click', (e) => {
-      const up = e.target.closest('[data-iup]');
-      const dn = e.target.closest('[data-idn]');
-      const dl = e.target.closest('[data-idel]');
+      const up = e.target.closest('[data-iup]'), dn = e.target.closest('[data-idn]'), dl = e.target.closest('[data-idel]');
       if (up) { const i = Number(up.dataset.iup); [i2pFiles[i - 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i - 1]]; renderImg2PdfList(); }
       if (dn) { const i = Number(dn.dataset.idn); [i2pFiles[i + 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i + 1]]; renderImg2PdfList(); }
       if (dl) { const i = Number(dl.dataset.idel); URL.revokeObjectURL(i2pFiles[i].url); i2pFiles.splice(i, 1); renderImg2PdfList(); }
     });
-
-    async function normalizeImageForPdf(file) {
-      if (file.type === 'image/jpeg' || file.type === 'image/png') {
-        return { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type };
-      }
-      // Convert WebP to PNG via Canvas so pdf-lib embeds cleanly
-      const bmp = await createImageBitmap(file);
-      const c = document.createElement('canvas');
-      c.width = bmp.width;
-      c.height = bmp.height;
-      c.getContext('2d').drawImage(bmp, 0, 0);
-      bmp.close();
-      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-      return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/png' };
-    }
-
     $('img2pdfRunBtn').addEventListener('click', async () => {
       try {
         setProgress(20, 'Preparing images...');
         const prepared = [];
         for (let i = 0; i < i2pFiles.length; i++) {
-          prepared.push(await normalizeImageForPdf(i2pFiles[i].file));
-          setProgress(Math.round(((i + 1) / i2pFiles.length) * 80), `Embedding image ${i + 1} of ${i2pFiles.length}...`);
+          const f = i2pFiles[i].file;
+          if (f.type === 'image/jpeg' || f.type === 'image/png') {
+            prepared.push({ bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type });
+          } else {
+            const bmp = await createImageBitmap(f);
+            const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+            c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+            const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+            prepared.push({ bytes: new Uint8Array(await b.arrayBuffer()), mime: 'image/png' });
+          }
+          setProgress(Math.round(((i + 1) / i2pFiles.length) * 80), `Embedding ${i + 1}/${i2pFiles.length}...`);
         }
-        const pdfLib = await getPdfLib();
-        const { bytes, pageCount } = await imagesToPdfBytes(pdfLib, prepared, {
-          pageSize: $('i2pSize').value,
-          orientation: $('i2pOrient').value,
-          margin: Number($('i2pMargin').value) || 0,
-        });
+        const { bytes, pageCount } = await imagesToPdfBytes(await getPdfLib(), prepared, { pageSize: $('i2pSize').value, orientation: $('i2pOrient').value, margin: Number($('i2pMargin').value) || 0 });
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `images-to-pdf-${pageCount}p.pdf`);
+        logHistory('Images to PDF', `${pageCount} images`);
         setProgress(null);
-        notify(`Created PDF with ${pageCount} page(s) (${formatBytes(bytes.byteLength)}).`, 'success');
-      } catch (err) {
+        notify(`Created PDF with ${pageCount} page(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Failed.', 'danger'); }
+    });
+
+    // =========================================================================
+    // 6. OFFICE & DATA CONVERSION STUDIO
+    // =========================================================================
+    let officeFile = null;
+    const OFFICE_HINTS = {
+      pdf_to_docx: 'Upload a PDF to extract page text into a genuine Microsoft Word (.docx) document.',
+      pdf_to_xlsx: 'Upload a PDF containing tabular data to group X/Y coordinates into Excel (.xlsx) rows & columns.',
+      pdf_to_html: 'Upload a PDF to convert text pages into a clean standalone HTML file.',
+      docx_to_pdf: 'Upload a Word (.docx) file to convert headings & paragraphs into a paginated A4 PDF.',
+      xlsx_to_pdf: 'Upload an Excel (.xlsx / .xls) workbook to render sheets as crisp landscape PDF tables.',
+      pptx_to_pdf: 'Upload a PowerPoint (.pptx) deck to convert slide titles & bullet points into a 16:9 PDF.',
+      html_to_pdf: 'Upload an HTML or plain TXT file to convert into a formatted paginated PDF.',
+    };
+    $('officeDirection').addEventListener('change', () => {
+      $('officeAcceptHint').textContent = OFFICE_HINTS[$('officeDirection').value] || '';
+    });
+    wireDropzone($('officeDropzone'), $('officeFileInput'), (files) => {
+      const f = files[0]; if (!f) return;
+      officeFile = f;
+      $('officeFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
+      $('officeRunBtn').disabled = false;
+    });
+    $('officeRunBtn').addEventListener('click', async () => {
+      if (!officeFile) return;
+      const dir = $('officeDirection').value;
+      const base = stripExt(officeFile.name);
+      try {
+        setProgress(20, 'Converting document locally...');
+        if (dir === 'pdf_to_docx' || dir === 'pdf_to_xlsx' || dir === 'pdf_to_html') {
+          const pdfJs = await getPdfJs();
+          const doc = await pdfJs.getDocument({ data: new Uint8Array(await officeFile.arrayBuffer()) }).promise;
+          if (dir === 'pdf_to_docx') {
+            const pageTexts = [];
+            for (let p = 1; p <= doc.numPages; p++) {
+              const tc = await (await doc.getPage(p)).getTextContent();
+              pageTexts.push(tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim());
+              setProgress(Math.round((p / doc.numPages) * 80), `Extracting page ${p}/${doc.numPages}...`);
+            }
+            if (!pageTexts.join('').trim()) throw new Error('No selectable text found in this PDF. Run Local OCR first for scanned PDFs.');
+            const docxLib = await getDocx();
+            const outBytes = await buildDocxFromPdfPages(docxLib, pageTexts, base);
+            downloadBlob(new Blob([outBytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${base}.docx`);
+          } else if (dir === 'pdf_to_xlsx') {
+            const XLSX = await getXlsx();
+            const wb = XLSX.utils.book_new();
+            let totalRows = 0;
+            for (let p = 1; p <= doc.numPages; p++) {
+              const tc = await (await doc.getPage(p)).getTextContent();
+              const rows = tableRowsFromTextItems(tc.items);
+              totalRows += rows.length;
+              XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows.length ? rows : [['(No text detected on page)']]), `Page_${p}`);
+              setProgress(Math.round((p / doc.numPages) * 85), `Parsing tables on page ${p}...`);
+            }
+            if (!totalRows) throw new Error('No selectable table text found. Run Local OCR first if this is a scanned PDF.');
+            const xlsxBytes = new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+            downloadBlob(new Blob([xlsxBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${base}-tables.xlsx`);
+          } else {
+            const sections = [];
+            for (let p = 1; p <= doc.numPages; p++) {
+              const tc = await (await doc.getPage(p)).getTextContent();
+              const text = tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
+              sections.push(`<section><h2>Page ${p}</h2><p>${escHtml(text).replace(/\n+/g, '</p><p>')}</p></section>`);
+            }
+            const html = buildStandaloneHtmlDocument(sections.join('\n<hr>\n'), base);
+            downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${base}.html`);
+          }
+        } else if (dir === 'docx_to_pdf') {
+          const [mammoth, pdfLib] = await Promise.all([getMammoth(), getPdfLib()]);
+          const res = await mammoth.convertToHtml({ arrayBuffer: await officeFile.arrayBuffer() });
+          const { bytes } = await structuredTextToPdfBytes(pdfLib, res.value || '', { title: base, isHtml: true });
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`);
+        } else if (dir === 'xlsx_to_pdf') {
+          const [XLSX, pdfLib] = await Promise.all([getXlsx(), getPdfLib()]);
+          const { bytes } = await xlsxToPdfBytes(pdfLib, XLSX, await officeFile.arrayBuffer(), base);
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`);
+        } else if (dir === 'pptx_to_pdf') {
+          const [JSZip, pdfLib] = await Promise.all([getJsZip(), getPdfLib()]);
+          const zip = await JSZip.loadAsync(await officeFile.arrayBuffer());
+          const slides = await parsePptxXmlSlides(zip);
+          const { bytes } = await pptxSlidesToPdfBytes(pdfLib, slides, base);
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`);
+        } else {
+          const pdfLib = await getPdfLib();
+          const txt = await officeFile.text();
+          const isHtml = /\.html?$/i.test(officeFile.name);
+          const { bytes } = await structuredTextToPdfBytes(pdfLib, txt, { title: base, isHtml });
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`);
+        }
+        logHistory('Office Convert', `${officeFile.name} (${dir.replace(/_/g, ' ')})`);
         setProgress(null);
-        notify(err.message || 'Image-to-PDF conversion failed.', 'danger');
+        notify(`Converted ${officeFile.name} successfully.`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Office conversion failed.', 'danger'); }
+    });
+
+    // =========================================================================
+    // 7. INTERACTIVE PDF EDITING STUDIO & FORMS
+    // =========================================================================
+    let edMode = 'annotate';
+    let edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], tool: 'pen', pendingImg: null };
+    let edDrawing = false, edStartPt = null, edCurrentPts = [];
+
+    $('editModeSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-emode]'); if (!btn) return;
+      edMode = btn.dataset.emode;
+      $('editModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      if (edState.bytes) syncEditModeVisibility();
+    });
+    function syncEditModeVisibility() {
+      $('editAnnotateWrap').classList.toggle('hidden', edMode !== 'annotate');
+      $('editFormsWrap').classList.toggle('hidden', edMode !== 'forms');
+      if (edMode === 'forms') loadFormFieldsUI();
+    }
+
+    wireDropzone($('editDropzone'), $('editFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      try {
+        setProgress(20, 'Opening PDF editor...');
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const pdfJsDoc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
+        edState = { name: f.name, bytes, pdfJsDoc, pageIdx: 0, total: pdfJsDoc.numPages, annotations: [], tool: edState.tool, pendingImg: null };
+        $('editFileMeta').textContent = `${f.name} · ${pdfJsDoc.numPages} pages · ${formatBytes(f.size)}`;
+        syncEditModeVisibility();
+        await renderEditorPage();
+        setProgress(null);
+      } catch (err) { setProgress(null); notify(err.message || 'Could not open PDF in editor.', 'danger'); }
+    });
+
+    $('edToolPalette').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-edtool]'); if (!b) return;
+      edState.tool = b.dataset.edtool;
+      $('edToolPalette').querySelectorAll('[data-edtool]').forEach((x) => x.classList.toggle('active', x === b));
+      $('edSigPanel').classList.toggle('hidden', edState.tool !== 'sign');
+      if (edState.tool === 'image') $('edImgPicker').click();
+    });
+
+    $('edImgPicker').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      await new Promise((r) => { img.onload = r; });
+      edState.pendingImg = { bytes, mime: f.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', img, aspect: img.width / Math.max(1, img.height) };
+      notify('Image loaded! Click anywhere on the PDF page to place it.', 'info');
+      e.target.value = '';
+    });
+
+    // Visual Signature Pad
+    const sigCanvas = $('edSigCanvas');
+    const sigCtx = sigCanvas.getContext('2d');
+    let sigDown = false;
+    function sigPos(e) {
+      const r = sigCanvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return { x: (pt.clientX - r.left) * (sigCanvas.width / r.width), y: (pt.clientY - r.top) * (sigCanvas.height / r.height) };
+    }
+    const startSig = (e) => { e.preventDefault(); sigDown = true; const p = sigPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); sigCtx.lineWidth = 2.6; sigCtx.lineCap = 'round'; sigCtx.strokeStyle = '#0f172a'; };
+    const moveSig = (e) => { if (!sigDown) return; e.preventDefault(); const p = sigPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+    const endSig = () => { sigDown = false; };
+    sigCanvas.addEventListener('mousedown', startSig); sigCanvas.addEventListener('mousemove', moveSig); window.addEventListener('mouseup', endSig);
+    sigCanvas.addEventListener('touchstart', startSig, { passive: false }); sigCanvas.addEventListener('touchmove', moveSig, { passive: false }); window.addEventListener('touchend', endSig);
+    $('edSigClearBtn').addEventListener('click', () => sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height));
+    $('edSigUseBtn').addEventListener('click', async () => {
+      const blob = await new Promise((r) => sigCanvas.toBlob(r, 'image/png'));
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const img = new Image(); img.src = URL.createObjectURL(blob); await new Promise((r) => { img.onload = r; });
+      edState.pendingImg = { bytes, mime: 'image/png', img, aspect: sigCanvas.width / sigCanvas.height };
+      edState.tool = 'image';
+      notify('Visual signature ready! Click anywhere on the PDF page to stamp your signature.', 'success');
+    });
+
+    async function renderEditorPage() {
+      if (!edState.pdfJsDoc) return;
+      $('edPageNum').textContent = String(edState.pageIdx + 1);
+      $('edPageTotal').textContent = String(edState.total);
+      const page = await edState.pdfJsDoc.getPage(edState.pageIdx + 1);
+      const vp = page.getViewport({ scale: 1.25 });
+      const base = $('edBaseCanvas'), ov = $('edOverlayCanvas');
+      base.width = ov.width = vp.width;
+      base.height = ov.height = vp.height;
+      await page.render({ canvasContext: base.getContext('2d'), viewport: vp }).promise;
+      redrawEditorOverlay();
+    }
+
+    function redrawEditorOverlay(previewItem = null) {
+      const ov = $('edOverlayCanvas');
+      const ctx = ov.getContext('2d');
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      const list = edState.annotations.filter((a) => a.pageIndex === edState.pageIdx);
+      if (previewItem) list.push(previewItem);
+      $('edAnnCount').textContent = `${edState.annotations.length} annotation(s) total`;
+
+      for (const a of list) {
+        const px = (a.x || 0) * ov.width, py = (a.y || 0) * ov.height, pw = (a.w || 0) * ov.width, ph = (a.h || 0) * ov.height;
+        ctx.save();
+        ctx.strokeStyle = a.color || '#1d4ed8';
+        ctx.fillStyle = a.color || '#1d4ed8';
+        ctx.lineWidth = a.strokeWidth || 2.2;
+        if (a.type === 'highlight') { ctx.globalAlpha = 0.35; ctx.fillRect(px, py, pw, ph); }
+        else if (a.type === 'rect') { ctx.strokeRect(px, py, pw, ph); }
+        else if (a.type === 'circle') { ctx.beginPath(); ctx.ellipse(px + pw / 2, py + ph / 2, Math.abs(pw / 2), Math.abs(ph / 2), 0, 0, Math.PI * 2); ctx.stroke(); }
+        else if (a.type === 'line' || a.type === 'underline') { ctx.beginPath(); ctx.moveTo((a.x1 ?? a.x) * ov.width, (a.y1 ?? a.y) * ov.height); ctx.lineTo((a.x2 ?? (a.x + a.w)) * ov.width, (a.y2 ?? a.y) * ov.height); ctx.stroke(); }
+        else if (a.type === 'path' && a.points?.length > 1) { ctx.beginPath(); ctx.moveTo(a.points[0].x * ov.width, a.points[0].y * ov.height); for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i].x * ov.width, a.points[i].y * ov.height); ctx.stroke(); }
+        else if (a.type === 'text') { ctx.font = '600 16px sans-serif'; ctx.fillText(a.text || 'Text', px, py + 16); }
+        else if (a.type === 'comment') { ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#ca8a04'; ctx.fillRect(px, py, 160, 28); ctx.strokeRect(px, py, 160, 28); ctx.fillStyle = '#713f12'; ctx.font = '600 12px sans-serif'; ctx.fillText((a.text || 'Comment').slice(0, 26), px + 8, py + 18); }
+        else if (a.type === 'stamp') { ctx.lineWidth = 2.5; ctx.strokeRect(px, py, 138, 32); ctx.font = '800 15px sans-serif'; ctx.fillText(a.text || 'APPROVED', px + 12, py + 22); }
+        else if (a.type === 'image' && a._imgEl) { ctx.drawImage(a._imgEl, px, py, pw, ph); }
+        ctx.restore();
+      }
+    }
+
+    function getNormPt(canvas, e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) };
+    }
+
+    const edOv = $('edOverlayCanvas');
+    edOv.addEventListener('mousedown', (e) => {
+      if (!edState.pdfJsDoc) return;
+      const pt = getNormPt(edOv, e);
+      const color = $('edColor').value;
+      if (edState.tool === 'text' || edState.tool === 'comment' || edState.tool === 'stamp') {
+        edState.annotations.push({
+          pageIndex: edState.pageIdx,
+          type: edState.tool,
+          x: pt.x, y: pt.y,
+          text: edState.tool === 'stamp' ? $('edStampChoice').value : ($('edTextVal').value.trim() || 'Note'),
+          color: edState.tool === 'stamp' ? '#dc2626' : color,
+          fontSize: 14,
+        });
+        redrawEditorOverlay();
+        return;
+      }
+      if (edState.tool === 'image') {
+        if (!edState.pendingImg) return notify('Choose an image or click "Use Signature on Page" first.', 'warning');
+        const w = 0.24;
+        const h = (w * edOv.width) / (edState.pendingImg.aspect * edOv.height);
+        edState.annotations.push({ pageIndex: edState.pageIdx, type: 'image', x: pt.x, y: pt.y, w, h, imageBytes: edState.pendingImg.bytes, imageMime: edState.pendingImg.mime, _imgEl: edState.pendingImg.img });
+        redrawEditorOverlay();
+        return;
+      }
+      edDrawing = true; edStartPt = pt; edCurrentPts = [pt];
+    });
+    edOv.addEventListener('mousemove', (e) => {
+      if (!edDrawing || !edStartPt) return;
+      const pt = getNormPt(edOv, e);
+      const color = edState.tool === 'highlight' ? '#facc15' : $('edColor').value;
+      if (edState.tool === 'pen') {
+        edCurrentPts.push(pt);
+        redrawEditorOverlay({ pageIndex: edState.pageIdx, type: 'path', points: edCurrentPts, color });
+      } else if (edState.tool === 'line' || edState.tool === 'underline') {
+        redrawEditorOverlay({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: edState.tool === 'underline' ? edStartPt.y : pt.y, color });
+      } else {
+        redrawEditorOverlay({ pageIndex: edState.pageIdx, type: edState.tool, x: Math.min(edStartPt.x, pt.x), y: Math.min(edStartPt.y, pt.y), w: Math.abs(pt.x - edStartPt.x), h: Math.abs(pt.y - edStartPt.y), color });
       }
     });
-
-    // =========================================================================
-    // 6. COMPRESS PDF (HONEST BEFORE/AFTER VERIFICATION)
-    // =========================================================================
-    let compState = null;
-    let compOutputBytes = null;
-
-    wireDropzone($('compressDropzone'), $('compressFileInput'), async (files) => {
-      const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
-      compState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
-      $('compressFileMeta').textContent = `${f.name} · Original size: ${formatBytes(compState.bytes.byteLength)}`;
-      $('compressRunBtn').disabled = false;
-      $('compressResultBox').classList.add('hidden');
+    window.addEventListener('mouseup', (e) => {
+      if (!edDrawing || !edStartPt) return;
+      edDrawing = false;
+      const pt = getNormPt(edOv, e);
+      const color = edState.tool === 'highlight' ? '#facc15' : $('edColor').value;
+      if (edState.tool === 'pen' && edCurrentPts.length > 1) {
+        edState.annotations.push({ pageIndex: edState.pageIdx, type: 'path', points: edCurrentPts.slice(), color });
+      } else if (edState.tool === 'line' || edState.tool === 'underline') {
+        edState.annotations.push({ pageIndex: edState.pageIdx, type: edState.tool, x1: edStartPt.x, y1: edStartPt.y, x2: pt.x, y2: edState.tool === 'underline' ? edStartPt.y : pt.y, color });
+      } else if (Math.abs(pt.x - edStartPt.x) > 0.005 || Math.abs(pt.y - edStartPt.y) > 0.005) {
+        edState.annotations.push({ pageIndex: edState.pageIdx, type: edState.tool, x: Math.min(edStartPt.x, pt.x), y: Math.min(edStartPt.y, pt.y), w: Math.abs(pt.x - edStartPt.x), h: Math.abs(pt.y - edStartPt.y), color });
+      }
+      edStartPt = null; edCurrentPts = [];
+      redrawEditorOverlay();
     });
 
+    $('edPrevPageBtn').addEventListener('click', () => { if (edState.pageIdx > 0) { edState.pageIdx--; renderEditorPage(); } });
+    $('edNextPageBtn').addEventListener('click', () => { if (edState.pageIdx < edState.total - 1) { edState.pageIdx++; renderEditorPage(); } });
+    $('edUndoBtn').addEventListener('click', () => { edState.annotations.pop(); redrawEditorOverlay(); });
+    $('edClearPageBtn').addEventListener('click', () => { edState.annotations = edState.annotations.filter((a) => a.pageIndex !== edState.pageIdx); redrawEditorOverlay(); });
+    $('edExportBtn').addEventListener('click', async () => {
+      if (!edState.bytes) return;
+      try {
+        setProgress(45, 'Burning annotations into PDF...');
+        const out = await applyVisualAnnotationsToPdf(await getPdfLib(), edState.bytes, edState.annotations);
+        downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(edState.name)}-annotated.pdf`);
+        logHistory('Visual Edit PDF', `${edState.name} (${edState.annotations.length} annotations)`);
+        setProgress(null);
+        notify(`Exported PDF with ${edState.annotations.length} annotation(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Export failed.', 'danger'); }
+    });
+
+    // Forms sub-panel
+    let detectedFormFields = [];
+    async function loadFormFieldsUI() {
+      if (!edState.bytes) return;
+      const mount = $('formFieldsMount');
+      try {
+        detectedFormFields = await getPdfFormFields(await getPdfLib(), edState.bytes);
+        $('formSaveFilledBtn').disabled = detectedFormFields.length === 0;
+        if (!detectedFormFields.length) {
+          mount.innerHTML = `<div class="field-hint">This PDF has no existing AcroForm fields. You can add a new fillable field on the right.</div>`;
+          return;
+        }
+        mount.innerHTML = detectedFormFields.map((f, idx) => {
+          if (f.type === 'checkbox') {
+            return `<label class="check-inline"><input type="checkbox" data-ff-idx="${idx}" ${f.value ? 'checked' : ''}><span>${escHtml(f.name)}</span></label>`;
+          }
+          if ((f.type === 'select' || f.type === 'radio') && f.options.length) {
+            return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><select class="select" data-ff-idx="${idx}">${f.options.map((o) => `<option value="${escHtml(o)}"${o === f.value ? ' selected' : ''}>${escHtml(o)}</option>`).join('')}</select></div>`;
+          }
+          return `<div class="field"><label class="field-label">${escHtml(f.name)}</label><input type="text" class="input" data-ff-idx="${idx}" value="${escHtml(f.value)}"></div>`;
+        }).join('');
+      } catch (err) { mount.innerHTML = `<div class="field-hint">Could not inspect form fields: ${escHtml(err.message)}</div>`; }
+    }
+    $('formSaveFilledBtn').addEventListener('click', async () => {
+      if (!edState.bytes) return;
+      try {
+        const vals = {};
+        $('formFieldsMount').querySelectorAll('[data-ff-idx]').forEach((el) => {
+          const f = detectedFormFields[Number(el.dataset.ffIdx)];
+          if (f) vals[f.name] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        const flatten = $('formFlattenChk').checked;
+        const out = await fillAndOptionallyFlattenForm(await getPdfLib(), edState.bytes, vals, flatten);
+        downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(edState.name)}-${flatten ? 'flattened' : 'filled'}.pdf`);
+        logHistory('Fill PDF Form', `${edState.name} (${Object.keys(vals).length} fields${flatten ? ', flattened' : ''})`);
+        notify(`Saved ${flatten ? 'flattened' : 'filled'} PDF form.`, 'success');
+      } catch (err) { notify(err.message || 'Could not save form.', 'danger'); }
+    });
+    $('nfAddBtn').addEventListener('click', async () => {
+      if (!edState.bytes) return;
+      try {
+        const out = await addBasicFormField(await getPdfLib(), edState.bytes, {
+          name: $('nfName').value,
+          fieldType: $('nfType').value,
+          pageNum: Number($('nfPage').value),
+          defaultValue: $('nfDefault').value,
+          x: Number($('nfX').value),
+          yFromTop: Number($('nfY').value),
+        });
+        edState.bytes = out;
+        downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(edState.name)}-with-field.pdf`);
+        await loadFormFieldsUI();
+        logHistory('Add Form Field', `${edState.name} (+${$('nfName').value})`);
+        notify(`Added fillable field "${$('nfName').value}" to PDF.`, 'success');
+      } catch (err) { notify(err.message || 'Could not add form field.', 'danger'); }
+    });
+
+    // =========================================================================
+    // 8. LOCAL OCR & SEARCHABLE PDF (TESSERACT.JS — LAZY LOADED)
+    // =========================================================================
+    let ocrFile = null, ocrCancelled = false, ocrPageEntries = [];
+    wireDropzone($('ocrDropzone'), $('ocrFileInput'), (files) => {
+      const f = files[0]; if (!f) return;
+      ocrFile = f;
+      $('ocrFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
+      $('ocrRunBtn').disabled = false;
+      $('ocrResultWrap').classList.add('hidden');
+    });
+    $('ocrCancelBtn').addEventListener('click', () => { ocrCancelled = true; });
+    $('ocrRunBtn').addEventListener('click', async () => {
+      if (!ocrFile) return;
+      ocrCancelled = false; ocrPageEntries = [];
+      $('ocrRunBtn').disabled = true; $('ocrCancelBtn').classList.remove('hidden');
+      let worker = null;
+      try {
+        setProgress(5, 'Loading local Tesseract.js OCR worker...');
+        const Tesseract = await getTesseract();
+        const lang = $('ocrLang').value;
+        worker = await Tesseract.createWorker(lang, 1, {
+          workerPath: '/vendor/tesseract-worker.min.js',
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              setProgress(Math.min(95, Math.round(15 + m.progress * 80)), `OCR recognizing (${lang})... ${Math.round(m.progress * 100)}%`);
+            }
+          },
+        });
+
+        const isPdf = ocrFile.name.toLowerCase().endsWith('.pdf');
+        const allText = [];
+        if (isPdf) {
+          const pdfJs = await getPdfJs();
+          const doc = await pdfJs.getDocument({ data: new Uint8Array(await ocrFile.arrayBuffer()) }).promise;
+          const rng = $('ocrPageRange').value.trim();
+          const indices = rng ? parsePageRanges(rng, doc.numPages) : Array.from({ length: Math.min(doc.numPages, 15) }, (_, i) => i);
+          const scale = Number($('ocrScale').value) || 2.25;
+          for (let k = 0; k < indices.length; k++) {
+            if (ocrCancelled) break;
+            const pNo = indices[k] + 1;
+            setProgress(Math.round((k / indices.length) * 90), `Rendering & scanning page ${pNo} of ${doc.numPages}...`);
+            const page = await doc.getPage(pNo);
+            const baseVp = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale });
+            const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const { data } = await worker.recognize(c);
+            const jpgBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+            const words = (data.words || []).map((w) => ({ text: w.text, x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0 }));
+            ocrPageEntries.push({ imageBytes: new Uint8Array(await jpgBlob.arrayBuffer()), imageMime: 'image/jpeg', widthPt: baseVp.width, heightPt: baseVp.height, imageWidthPx: c.width, imageHeightPx: c.height, words, text: data.text });
+            allText.push(`--- Page ${pNo} ---\n${(data.text || '').trim()}`);
+            await yieldToBrowser();
+          }
+        } else {
+          const bmp = await createImageBitmap(ocrFile);
+          const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+          c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+          const { data } = await worker.recognize(c);
+          const pngBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
+          const words = (data.words || []).map((w) => ({ text: w.text, x0: w.bbox?.x0 || 0, y0: w.bbox?.y0 || 0, x1: w.bbox?.x1 || 0, y1: w.bbox?.y1 || 0 }));
+          ocrPageEntries.push({ imageBytes: new Uint8Array(await pngBlob.arrayBuffer()), imageMime: 'image/png', widthPt: c.width * 0.75, heightPt: c.height * 0.75, imageWidthPx: c.width, imageHeightPx: c.height, words, text: data.text });
+          allText.push((data.text || '').trim());
+        }
+
+        const outStr = allText.join('\n\n');
+        $('ocrTextOut').value = outStr;
+        $('ocrStatsMeta').textContent = `${ocrPageEntries.length} page(s) processed · ${outStr.length.toLocaleString()} characters${ocrCancelled ? ' (stopped early)' : ''}`;
+        $('ocrResultWrap').classList.remove('hidden');
+        logHistory('Local OCR', `${ocrFile.name} (${ocrPageEntries.length}p, ${lang})`);
+        notify(ocrCancelled ? 'OCR stopped early; partial results kept.' : `Local OCR complete (${ocrPageEntries.length} page(s)).`, ocrCancelled ? 'warning' : 'success');
+      } catch (err) {
+        notify(err.message || 'OCR failed. Ensure internet access on first run to fetch language training data.', 'danger');
+      } finally {
+        if (worker) try { await worker.terminate(); } catch {}
+        setProgress(null); $('ocrRunBtn').disabled = false; $('ocrCancelBtn').classList.add('hidden');
+      }
+    });
+    $('ocrCopyBtn').addEventListener('click', async () => { if ($('ocrTextOut').value) { await navigator.clipboard.writeText($('ocrTextOut').value); notify('OCR text copied.', 'success'); } });
+    $('ocrTxtBtn').addEventListener('click', () => { if (ocrFile) downloadText($('ocrTextOut').value, `${stripExt(ocrFile.name)}-ocr.txt`); });
+    $('ocrCsvBtn').addEventListener('click', () => {
+      if (!ocrFile) return;
+      const lines = $('ocrTextOut').value.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split(/\s{2,}|\t/).map((c) => `"${c.replace(/"/g, '""')}"`).join(','));
+      downloadText('\ufeff' + lines.join('\r\n'), `${stripExt(ocrFile.name)}-ocr-table.csv`, 'text/csv;charset=utf-8');
+    });
+    $('ocrSearchablePdfBtn').addEventListener('click', async () => {
+      if (!ocrPageEntries.length) return;
+      try {
+        setProgress(50, 'Building searchable PDF with invisible text layer...');
+        const { bytes, pageCount } = await buildSearchablePdfFromOcr(await getPdfLib(), ocrPageEntries);
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(ocrFile.name)}-searchable.pdf`);
+        logHistory('Searchable PDF', `${ocrFile.name} (${pageCount}p)`);
+        setProgress(null);
+        notify(`Searchable PDF generated (${pageCount} pages). Text is now selectable and searchable!`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Could not build searchable PDF.', 'danger'); }
+    });
+
+    // =========================================================================
+    // 9. COMPRESS PDF
+    // =========================================================================
+    let compState = null, compOutputBytes = null;
+    wireDropzone($('compressDropzone'), $('compressFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      compState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('compressFileMeta').textContent = `${f.name} · Original size: ${formatBytes(compState.bytes.byteLength)}`;
+      $('compressRunBtn').disabled = false; $('compressResultBox').classList.add('hidden');
+    });
     $('compressRunBtn').addEventListener('click', async () => {
       if (!compState) return;
-      const mode = $('compressMode').value;
-      const origSize = compState.bytes.byteLength;
+      const mode = $('compressMode').value, origSize = compState.bytes.byteLength;
       try {
         const pdfLib = await getPdfLib();
         let outBytes;
         if (mode === 'lossless') {
           setProgress(45, 'Optimizing PDF object streams...');
-          const res = await losslessOptimizePdf(pdfLib, compState.bytes);
-          outBytes = res.bytes;
+          outBytes = (await losslessOptimizePdf(pdfLib, compState.bytes)).bytes;
         } else {
-          const preset =
-            mode === 'maximum' ? { scale: 1.15, q: 0.52 } :
-            mode === 'strong' ? { scale: 1.45, q: 0.65 } :
-            { scale: 1.85, q: 0.78 };
-          const pdfJs = await getPdfJs();
-          const doc = await pdfJs.getDocument({ data: compState.bytes.slice() }).promise;
+          const preset = mode === 'maximum' ? { scale: 1.15, q: 0.52 } : mode === 'strong' ? { scale: 1.45, q: 0.65 } : { scale: 1.85, q: 0.78 };
+          const doc = await (await getPdfJs()).getDocument({ data: compState.bytes.slice() }).promise;
           const outDoc = await pdfLib.PDFDocument.create();
           for (let i = 1; i <= doc.numPages; i++) {
-            setProgress(Math.round((i / doc.numPages) * 90), `Recompressing page ${i} of ${doc.numPages}...`);
+            setProgress(Math.round((i / doc.numPages) * 90), `Recompressing page ${i}/${doc.numPages}...`);
             const page = await doc.getPage(i);
-            const baseVp = page.getViewport({ scale: 1 });
-            const vp = page.getViewport({ scale: preset.scale });
-            const c = document.createElement('canvas');
-            c.width = vp.width;
-            c.height = vp.height;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, c.width, c.height);
+            const baseVp = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: preset.scale });
+            const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
             await page.render({ canvasContext: ctx, viewport: vp }).promise;
             const jpgBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', preset.q));
             const jpgImg = await outDoc.embedJpg(new Uint8Array(await jpgBlob.arrayBuffer()));
-            const p = outDoc.addPage([baseVp.width, baseVp.height]);
-            p.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+            outDoc.addPage([baseVp.width, baseVp.height]).drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
             await yieldToBrowser();
           }
-          setProgress(96, 'Finalizing PDF...');
           outBytes = await outDoc.save({ useObjectStreams: true });
         }
-
-        setProgress(null);
-        compOutputBytes = outBytes;
-        const newSize = outBytes.byteLength;
-        const diff = origSize - newSize;
-        const pct = origSize > 0 ? (diff / origSize) * 100 : 0;
-        const isSmaller = newSize < origSize;
-
+        setProgress(null); compOutputBytes = outBytes;
+        const newSize = outBytes.byteLength, diff = origSize - newSize, pct = origSize > 0 ? (diff / origSize) * 100 : 0, isSmaller = newSize < origSize;
         $('compressStats').innerHTML =
           `<div class="stat-box"><div class="stat-box-label">Original Size</div><div class="stat-box-val">${formatBytes(origSize)}</div></div>` +
           `<div class="stat-box"><div class="stat-box-label">Output Size</div><div class="stat-box-val ${isSmaller ? 'ok' : 'warn'}">${formatBytes(newSize)}</div></div>` +
           `<div class="stat-box"><div class="stat-box-label">Size Change</div><div class="stat-box-val ${isSmaller ? 'ok' : 'warn'}">${isSmaller ? `-${pct.toFixed(1)}%` : `+${Math.abs(pct).toFixed(1)}%`}</div></div>`;
-
-        showStatusBanner(
-          $('compressVerdict'),
-          isSmaller
-            ? `Saved ${formatBytes(diff)} (${pct.toFixed(1)}% smaller). Verified output is ready to download.`
-            : `Output (${formatBytes(newSize)}) is not smaller than your original PDF (${formatBytes(origSize)}). Your original file is already compact — try Strong/Maximum visual mode if it contains heavy scans, or keep the original file.`,
-          isSmaller ? 'success' : 'warning',
-          isSmaller ? 'Compression verified' : 'No size reduction achieved'
-        );
+        showStatusBanner($('compressVerdict'), isSmaller ? `Saved ${formatBytes(diff)} (${pct.toFixed(1)}% smaller).` : `Output (${formatBytes(newSize)}) is not smaller than original (${formatBytes(origSize)}).`, isSmaller ? 'success' : 'warning', isSmaller ? 'Compression verified' : 'No size reduction achieved');
         $('compressResultBox').classList.remove('hidden');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Compression failed.', 'danger');
-      }
+        logHistory('Compress PDF', `${compState.name} (${formatBytes(origSize)} → ${formatBytes(newSize)})`);
+      } catch (err) { setProgress(null); notify(err.message || 'Compression failed.', 'danger'); }
     });
-
-    $('compressDownloadBtn').addEventListener('click', () => {
-      if (!compOutputBytes || !compState) return;
-      downloadBlob(new Blob([compOutputBytes], { type: 'application/pdf' }), `${stripExt(compState.name)}-compressed.pdf`);
-    });
+    $('compressDownloadBtn').addEventListener('click', () => { if (compOutputBytes && compState) downloadBlob(new Blob([compOutputBytes], { type: 'application/pdf' }), `${stripExt(compState.name)}-compressed.pdf`); });
 
     // =========================================================================
-    // 7. SECURITY (PROTECT & UNLOCK)
+    // 10. SECURITY (PROTECT, UNLOCK & VERIFIED PERMANENT REDACTION)
     // =========================================================================
-    let secMode = 'protect';
-    let secState = null;
+    let secMode = 'protect', secState = null;
+    let redState = { pdfJsDoc: null, pageIdx: 0, total: 0, boxes: [] }; // boxes: { pageIndex, x, y, w, h } normalized 0..1
+    let redDragging = false, redStart = null;
 
     $('secModeSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-sec]');
-      if (!btn) return;
+      const btn = e.target.closest('[data-sec]'); if (!btn) return;
       secMode = btn.dataset.sec;
       $('secModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       $('secProtectFields').classList.toggle('hidden', secMode !== 'protect');
       $('secUnlockFields').classList.toggle('hidden', secMode !== 'unlock');
+      $('secRedactFields').classList.toggle('hidden', secMode !== 'redact');
+      $('secActionRow').classList.toggle('hidden', secMode === 'redact');
+      if (secMode === 'redact' && secState) initRedactViewer();
     });
 
     wireDropzone($('secDropzone'), $('secFileInput'), async (files) => {
-      const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
       secState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
       $('secFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
       $('secRunBtn').disabled = false;
+      if (secMode === 'redact') await initRedactViewer();
+    });
+
+    async function initRedactViewer() {
+      if (!secState) return;
+      try {
+        const doc = await (await getPdfJs()).getDocument({ data: secState.bytes.slice() }).promise;
+        redState = { pdfJsDoc: doc, pageIdx: 0, total: doc.numPages, boxes: [] };
+        $('redactWorkspace').classList.remove('hidden');
+        $('redVerifyBanner').classList.add('hidden');
+        await renderRedactPage();
+      } catch (err) { notify(err.message || 'Could not preview PDF for redaction.', 'danger'); }
+    }
+
+    async function renderRedactPage() {
+      if (!redState.pdfJsDoc) return;
+      $('redPageNum').textContent = String(redState.pageIdx + 1);
+      $('redPageTotal').textContent = String(redState.total);
+      const page = await redState.pdfJsDoc.getPage(redState.pageIdx + 1);
+      const vp = page.getViewport({ scale: 1.25 });
+      const base = $('redBaseCanvas'), ov = $('redOverlayCanvas');
+      base.width = ov.width = vp.width; base.height = ov.height = vp.height;
+      await page.render({ canvasContext: base.getContext('2d'), viewport: vp }).promise;
+      redrawRedactOverlay();
+    }
+
+    function redrawRedactOverlay(previewBox = null) {
+      const ov = $('redOverlayCanvas'), ctx = ov.getContext('2d');
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      const list = redState.boxes.filter((b) => b.pageIndex === redState.pageIdx);
+      if (previewBox) list.push(previewBox);
+      $('redBoxCount').textContent = `${redState.boxes.length} redaction box(es)`;
+      for (const b of list) {
+        ctx.fillStyle = 'rgba(0,0,0,0.88)';
+        ctx.fillRect(b.x * ov.width, b.y * ov.height, b.w * ov.width, b.h * ov.height);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(b.x * ov.width, b.y * ov.height, b.w * ov.width, b.h * ov.height);
+      }
+    }
+
+    const redOv = $('redOverlayCanvas');
+    redOv.addEventListener('mousedown', (e) => { if (!redState.pdfJsDoc) return; redDragging = true; redStart = getNormPt(redOv, e); });
+    redOv.addEventListener('mousemove', (e) => {
+      if (!redDragging || !redStart) return;
+      const pt = getNormPt(redOv, e);
+      redrawRedactOverlay({ pageIndex: redState.pageIdx, x: Math.min(redStart.x, pt.x), y: Math.min(redStart.y, pt.y), w: Math.abs(pt.x - redStart.x), h: Math.abs(pt.y - redStart.y) });
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (!redDragging || !redStart) return;
+      redDragging = false;
+      const pt = getNormPt(redOv, e);
+      const w = Math.abs(pt.x - redStart.x), h = Math.abs(pt.y - redStart.y);
+      if (w > 0.008 && h > 0.008) redState.boxes.push({ pageIndex: redState.pageIdx, x: Math.min(redStart.x, pt.x), y: Math.min(redStart.y, pt.y), w, h });
+      redStart = null; redrawRedactOverlay();
+    });
+    $('redPrevBtn').addEventListener('click', () => { if (redState.pageIdx > 0) { redState.pageIdx--; renderRedactPage(); } });
+    $('redNextBtn').addEventListener('click', () => { if (redState.pageIdx < redState.total - 1) { redState.pageIdx++; renderRedactPage(); } });
+    $('redUndoBtn').addEventListener('click', () => { redState.boxes.pop(); redrawRedactOverlay(); });
+    $('redClearBtn').addEventListener('click', () => { redState.boxes = redState.boxes.filter((b) => b.pageIndex !== redState.pageIdx); redrawRedactOverlay(); });
+
+    $('redApplyBtn').addEventListener('click', async () => {
+      if (!secState || !redState.boxes.length) return notify('Draw at least one redaction rectangle on the page first.', 'warning');
+      try {
+        const affected = Array.from(new Set(redState.boxes.map((b) => b.pageIndex))).sort((a, b) => a - b);
+        const pageMap = new Map();
+        for (let k = 0; k < affected.length; k++) {
+          const pIdx = affected[k];
+          setProgress(Math.round(((k + 1) / (affected.length + 1)) * 80), `Permanently flattening page ${pIdx + 1} at 216 DPI...`);
+          const page = await redState.pdfJsDoc.getPage(pIdx + 1);
+          const baseVp = page.getViewport({ scale: 1 });
+          const hiVp = page.getViewport({ scale: 3 }); // 216 DPI crisp raster
+          const c = document.createElement('canvas'); c.width = hiVp.width; c.height = hiVp.height;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: hiVp }).promise;
+          // Permanently burn solid #000000 pixels over every redacted rectangle
+          ctx.fillStyle = '#000000';
+          redState.boxes.filter((b) => b.pageIndex === pIdx).forEach((b) => {
+            ctx.fillRect(Math.floor(b.x * c.width), Math.floor(b.y * c.height), Math.ceil(b.w * c.width), Math.ceil(b.h * c.height));
+          });
+          const pngBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
+          pageMap.set(pIdx, { pngBytes: new Uint8Array(await pngBlob.arrayBuffer()), widthPt: baseVp.width, heightPt: baseVp.height });
+          await yieldToBrowser();
+        }
+        setProgress(88, 'Rebuilding redacted PDF & running verification check...');
+        const { bytes, redactedPages } = await applyPermanentRasterRedaction(await getPdfLib(), secState.bytes, pageMap);
+
+        // CRITICAL VERIFICATION: re-open the exported PDF with PDF.js and confirm 0 selectable text exists on redacted pages
+        const verifyDoc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
+        let residualChars = 0;
+        for (const pNo of redactedPages) {
+          const tc = await (await verifyDoc.getPage(pNo)).getTextContent();
+          residualChars += tc.items.map((it) => it.str).join('').trim().length;
+        }
+        setProgress(null);
+        if (residualChars > 0) {
+          showStatusBanner($('redVerifyBanner'), `Verification warning: ${residualChars} text characters remained on a redacted page. Download blocked for safety.`, 'danger', 'Redaction Verification Failed');
+          return;
+        }
+        showStatusBanner($('redVerifyBanner'), `Verified: 0 selectable text characters remain on redacted page(s) ${redactedPages.join(', ')}. Underlying text and vector content permanently destroyed.`, 'success', 'Redaction Verified');
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(secState.name)}-redacted-verified.pdf`);
+        logHistory('Permanent Redact', `${secState.name} (pages ${redactedPages.join(',')}, verified 0 residual text)`);
+      } catch (err) { setProgress(null); notify(err.message || 'Permanent redaction failed.', 'danger'); }
     });
 
     $('secRunBtn').addEventListener('click', async () => {
@@ -1377,341 +2084,327 @@
         setProgress(40, secMode === 'protect' ? 'Encrypting PDF...' : 'Decrypting PDF...');
         const pdfLib = await getPdfLib();
         if (secMode === 'protect') {
-          const out = await protectPdfWithPassword(pdfLib, secState.bytes, {
-            userPassword: $('secUserPw').value,
-            ownerPassword: $('secOwnerPw').value,
-            allowPrint: $('secAllowPrint').checked,
-            allowCopy: $('secAllowCopy').checked,
-            allowModify: $('secAllowModify').checked,
-          });
+          const out = await protectPdfWithPassword(pdfLib, secState.bytes, { userPassword: $('secUserPw').value, ownerPassword: $('secOwnerPw').value, allowPrint: $('secAllowPrint').checked, allowCopy: $('secAllowCopy').checked, allowModify: $('secAllowModify').checked });
           downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(secState.name)}-protected.pdf`);
+          logHistory('Protect PDF', secState.name);
           notify('PDF encrypted with password protection.', 'success');
         } else {
           const { bytes, pageCount } = await unlockPdfWithPassword(pdfLib, secState.bytes, $('secUnlockPw').value);
           downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(secState.name)}-unlocked.pdf`);
+          logHistory('Unlock PDF', `${secState.name} (${pageCount}p)`);
           notify(`Password removed cleanly (${pageCount} pages).`, 'success');
         }
         setProgress(null);
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Security operation failed. Check your password.', 'danger');
-      }
+      } catch (err) { setProgress(null); notify(err.message || 'Security operation failed.', 'danger'); }
     });
 
     // =========================================================================
-    // 8. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & ADD TEXT
+    // 11. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & QUICK TEXT
     // =========================================================================
-    let stampSub = 'watermark';
-    let stampState = null;
-
+    let stampSub = 'watermark', stampState = null;
     $('stampSubSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-stamp]');
-      if (!btn) return;
+      const btn = e.target.closest('[data-stamp]'); if (!btn) return;
       stampSub = btn.dataset.stamp;
       $('stampSubSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['watermark', 'pagenums', 'headfoot', 'addtext'].forEach((k) => {
-        $(`stampForm-${k}`).classList.toggle('hidden', k !== stampSub);
-      });
+      ['watermark', 'pagenums', 'headfoot', 'addtext'].forEach((k) => $(`stampForm-${k}`).classList.toggle('hidden', k !== stampSub));
     });
-
-    $('wmType').addEventListener('change', () => {
-      const isImg = $('wmType').value === 'image';
-      $('wmTextWrap').classList.toggle('hidden', isImg);
-      $('wmImgWrap').classList.toggle('hidden', !isImg);
-    });
+    $('wmType').addEventListener('change', () => { const isImg = $('wmType').value === 'image'; $('wmTextWrap').classList.toggle('hidden', isImg); $('wmImgWrap').classList.toggle('hidden', !isImg); });
     $('wmOpacity').addEventListener('input', () => { $('wmOpacityVal').textContent = $('wmOpacity').value + '%'; });
-
     wireDropzone($('stampDropzone'), $('stampFileInput'), async (files) => {
-      const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
       stampState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
-      $('stampFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
-      $('stampRunBtn').disabled = false;
+      $('stampFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`; $('stampRunBtn').disabled = false;
     });
-
     $('stampRunBtn').addEventListener('click', async () => {
       if (!stampState) return;
       try {
-        setProgress(45, 'Applying PDF overlay...');
+        setProgress(45, 'Applying overlay...');
         const pdfLib = await getPdfLib();
         let outBytes;
         if (stampSub === 'watermark') {
-          const isImg = $('wmType').value === 'image';
-          let imgBytes = null, imgMime = '';
-          if (isImg) {
-            const imgFile = $('wmImgFile').files?.[0];
-            if (!imgFile) throw new Error('Select a PNG or JPG image for the watermark.');
-            imgBytes = new Uint8Array(await imgFile.arrayBuffer());
-            imgMime = imgFile.type;
-          }
-          outBytes = await addWatermarkToPdf(pdfLib, stampState.bytes, {
-            mode: isImg ? 'image' : 'text',
-            text: $('wmText').value,
-            imageBytes: imgBytes,
-            imageMime: imgMime,
-            opacity: Number($('wmOpacity').value) / 100,
-            angle: Number($('wmAngle').value),
-            fontSize: Number($('wmSize').value),
-            color: $('wmColor').value,
-            tiled: $('wmTiled').checked,
-          });
+          const isImg = $('wmType').value === 'image'; let imgBytes = null, imgMime = '';
+          if (isImg) { const im = $('wmImgFile').files?.[0]; if (!im) throw new Error('Select a PNG or JPG image.'); imgBytes = new Uint8Array(await im.arrayBuffer()); imgMime = im.type; }
+          outBytes = await addWatermarkToPdf(pdfLib, stampState.bytes, { mode: isImg ? 'image' : 'text', text: $('wmText').value, imageBytes: imgBytes, imageMime: imgMime, opacity: Number($('wmOpacity').value) / 100, angle: Number($('wmAngle').value), fontSize: Number($('wmSize').value), color: $('wmColor').value, tiled: $('wmTiled').checked });
         } else if (stampSub === 'pagenums') {
-          outBytes = await addPageNumbersToPdf(pdfLib, stampState.bytes, {
-            format: $('pnFormat').value,
-            position: $('pnPosition').value,
-            startNum: Number($('pnStart').value),
-            fontSize: Number($('pnSize').value),
-            skipFirst: $('pnSkipFirst').checked,
-          });
+          outBytes = await addPageNumbersToPdf(pdfLib, stampState.bytes, { format: $('pnFormat').value, position: $('pnPosition').value, startNum: Number($('pnStart').value), fontSize: Number($('pnSize').value), skipFirst: $('pnSkipFirst').checked });
         } else if (stampSub === 'headfoot') {
-          outBytes = await addHeaderFooterToPdf(pdfLib, stampState.bytes, {
-            headerLeft: $('hfHL').value,
-            headerCenter: $('hfHC').value,
-            headerRight: $('hfHR').value,
-            footerLeft: $('hfFL').value,
-            footerCenter: $('hfFC').value,
-            footerRight: $('hfFR').value,
-            drawRules: $('hfRules').checked,
-            skipFirst: $('hfSkipFirst').checked,
-          });
+          outBytes = await addHeaderFooterToPdf(pdfLib, stampState.bytes, { headerLeft: $('hfHL').value, headerCenter: $('hfHC').value, headerRight: $('hfHR').value, footerLeft: $('hfFL').value, footerCenter: $('hfFC').value, footerRight: $('hfFR').value, drawRules: $('hfRules').checked, skipFirst: $('hfSkipFirst').checked });
         } else {
-          outBytes = await addTextOverlayToPdf(pdfLib, stampState.bytes, {
-            text: $('atText').value,
-            pageNum: Number($('atPage').value),
-            fontSize: Number($('atSize').value),
-            x: Number($('atX').value),
-            yFromTop: Number($('atY').value),
-            color: $('atColor').value,
-            bold: $('atBold').checked,
-            applyAll: $('atAll').checked,
-          });
+          outBytes = await addTextOverlayToPdf(pdfLib, stampState.bytes, { text: $('atText').value, pageNum: Number($('atPage').value), fontSize: Number($('atSize').value), x: Number($('atX').value), yFromTop: Number($('atY').value), color: $('atColor').value, bold: $('atBold').checked, applyAll: $('atAll').checked });
         }
-        setProgress(null);
         downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${stripExt(stampState.name)}-${stampSub}.pdf`);
-        notify('Updated PDF generated and downloaded.', 'success');
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Could not update PDF.', 'danger');
-      }
+        logHistory('PDF Stamp', `${stampState.name} (${stampSub})`);
+        setProgress(null); notify('Updated PDF downloaded.', 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Stamp failed.', 'danger'); }
     });
 
     // =========================================================================
-    // 9. EXTRACT TEXT, EMBEDDED IMAGES & METADATA
+    // 12. EXTRACT TEXT, EMBEDDED IMAGES, METADATA SCRUB & ATTACHMENTS
     // =========================================================================
-    let inspectSub = 'text';
-    let inspectState = null;
-    let extractedImgs = [];
-
+    let inspectSub = 'text', inspectState = null, extractedImgs = [], extractedAttachments = [];
     function updateInspectSubView() {
-      ['text', 'images', 'meta'].forEach((k) => {
-        $(`insView-${k}`).classList.toggle('hidden', !inspectState || k !== inspectSub);
-      });
+      ['text', 'images', 'meta', 'attach'].forEach((k) => $(`insView-${k}`).classList.toggle('hidden', !inspectState || k !== inspectSub));
     }
-
     $('inspectSubSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-ins]');
-      if (!btn) return;
+      const btn = e.target.closest('[data-ins]'); if (!btn) return;
       inspectSub = btn.dataset.ins;
       $('inspectSubSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       if (inspectState) runInspectMode();
     });
-
     wireDropzone($('inspectDropzone'), $('inspectFileInput'), async (files) => {
-      const f = files[0];
-      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
       inspectState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
       $('inspectFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
       runInspectMode();
     });
-
     async function runInspectMode() {
       if (!inspectState) return;
       updateInspectSubView();
       try {
         if (inspectSub === 'text') {
           setProgress(20, 'Extracting text layer...');
-          const pdfJs = await getPdfJs();
-          const doc = await pdfJs.getDocument({ data: inspectState.bytes.slice() }).promise;
+          const doc = await (await getPdfJs()).getDocument({ data: inspectState.bytes.slice() }).promise;
           const parts = [];
           for (let i = 1; i <= doc.numPages; i++) {
-            const page = await doc.getPage(i);
-            const tc = await page.getTextContent();
-            const str = tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
-            parts.push(`--- Page ${i} ---\n${str}`);
-            setProgress(Math.round((i / doc.numPages) * 100), `Reading page ${i} of ${doc.numPages}...`);
+            const tc = await (await doc.getPage(i)).getTextContent();
+            parts.push(`--- Page ${i} ---\n${tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim()}`);
+            setProgress(Math.round((i / doc.numPages) * 100), `Reading page ${i}/${doc.numPages}...`);
           }
           setProgress(null);
-          const fullText = parts.join('\n\n');
-          $('extTextOut').value = fullText;
-          const charCount = fullText.replace(/--- Page \d+ ---/g, '').trim().length;
-          $('extTextStats').textContent = `${doc.numPages} pages · ${charCount.toLocaleString()} characters extracted`;
-          if (charCount === 0) {
-            notify('No selectable text layer found in this PDF. It appears to be a scanned image PDF, which requires OCR.', 'warning', 'Scanned PDF detected');
-          } else {
-            notify(`Extracted text from ${doc.numPages} pages.`, 'success');
-          }
+          const full = parts.join('\n\n'); $('extTextOut').value = full;
+          const chars = full.replace(/--- Page \d+ ---/g, '').trim().length;
+          $('extTextStats').textContent = `${doc.numPages} pages · ${chars.toLocaleString()} characters`;
+          if (!chars) notify('No selectable text found. Use Local OCR & Searchable PDF for scanned documents.', 'warning');
         } else if (inspectSub === 'images') {
-          extractedImgs.forEach((im) => URL.revokeObjectURL(im.url));
-          extractedImgs = [];
-          $('extImgGrid').innerHTML = '';
-          setProgress(15, 'Scanning PDF pages for embedded images...');
+          extractedImgs.forEach((im) => URL.revokeObjectURL(im.url)); extractedImgs = []; $('extImgGrid').innerHTML = '';
           const pdfJs = await getPdfJs();
           const doc = await pdfJs.getDocument({ data: inspectState.bytes.slice() }).promise;
           const seen = new Set();
-
           for (let p = 1; p <= doc.numPages; p++) {
-            setProgress(Math.round((p / doc.numPages) * 95), `Scanning page ${p} of ${doc.numPages}...`);
-            const page = await doc.getPage(p);
-            const ops = await page.getOperatorList();
+            const page = await doc.getPage(p); const ops = await page.getOperatorList();
             const imgOps = [pdfJs.OPS.paintImageXObject, pdfJs.OPS.paintJpegXObject, pdfJs.OPS.paintImageXObjectRepeat].filter(Boolean);
             for (let j = 0; j < ops.fnArray.length; j++) {
               if (!imgOps.includes(ops.fnArray[j])) continue;
-              const imgName = ops.argsArray[j][0];
-              const key = `${p}:${imgName}`;
-              if (seen.has(key)) continue;
-              seen.add(key);
+              const nm = ops.argsArray[j][0]; if (seen.has(`${p}:${nm}`)) continue; seen.add(`${p}:${nm}`);
               try {
-                const imgObj = await new Promise((resolve, reject) => {
-                  if (page.objs.has(imgName)) resolve(page.objs.get(imgName));
-                  else page.objs.get(imgName, resolve);
-                  setTimeout(() => reject(new Error('timeout')), 1500);
-                });
-                if (!imgObj || !imgObj.width || !imgObj.height) continue;
-                const c = document.createElement('canvas');
-                c.width = imgObj.width;
-                c.height = imgObj.height;
+                const imgObj = await new Promise((res, rej) => { if (page.objs.has(nm)) res(page.objs.get(nm)); else page.objs.get(nm, res); setTimeout(() => rej(new Error('timeout')), 1500); });
+                if (!imgObj?.width || !imgObj?.height) continue;
+                const c = document.createElement('canvas'); c.width = imgObj.width; c.height = imgObj.height;
                 const ctx = c.getContext('2d');
-                if (imgObj.bitmap) {
-                  ctx.drawImage(imgObj.bitmap, 0, 0);
-                } else if (imgObj.data) {
+                if (imgObj.bitmap) ctx.drawImage(imgObj.bitmap, 0, 0);
+                else if (imgObj.data) {
                   const rgba = new Uint8ClampedArray(imgObj.width * imgObj.height * 4);
-                  const d = imgObj.data;
-                  if (d.length === imgObj.width * imgObj.height * 4) {
-                    rgba.set(d);
-                  } else if (d.length === imgObj.width * imgObj.height * 3) {
-                    for (let s = 0, t = 0; s < d.length; s += 3, t += 4) {
-                      rgba[t] = d[s]; rgba[t + 1] = d[s + 1]; rgba[t + 2] = d[s + 2]; rgba[t + 3] = 255;
-                    }
-                  } else {
-                    continue;
-                  }
+                  if (imgObj.data.length === rgba.length) rgba.set(imgObj.data);
+                  else if (imgObj.data.length === imgObj.width * imgObj.height * 3) { for (let s = 0, t = 0; s < imgObj.data.length; s += 3, t += 4) { rgba[t] = imgObj.data[s]; rgba[t + 1] = imgObj.data[s + 1]; rgba[t + 2] = imgObj.data[s + 2]; rgba[t + 3] = 255; } }
+                  else continue;
                   ctx.putImageData(new ImageData(rgba, imgObj.width, imgObj.height), 0, 0);
-                } else {
-                  continue;
-                }
+                } else continue;
                 const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-                if (blob && blob.size > 0) {
-                  extractedImgs.push({
-                    name: `${stripExt(inspectState.name)}_p${p}_img${extractedImgs.length + 1}.png`,
-                    width: imgObj.width,
-                    height: imgObj.height,
-                    blob,
-                    url: URL.createObjectURL(blob),
-                  });
-                }
+                if (blob?.size) extractedImgs.push({ name: `${stripExt(inspectState.name)}_p${p}_img${extractedImgs.length + 1}.png`, width: imgObj.width, height: imgObj.height, blob, url: URL.createObjectURL(blob) });
               } catch {}
             }
           }
-          setProgress(null);
           $('extImgStats').textContent = `${extractedImgs.length} embedded raster image(s) found`;
-          $('extImgZipBtn').classList.toggle('hidden', extractedImgs.length === 0);
+          $('extImgZipBtn').classList.toggle('hidden', !extractedImgs.length);
           $('extImgGrid').innerHTML = extractedImgs.length
-            ? extractedImgs
-                .map(
-                  (im, idx) =>
-                    `<div class="bulk-card">` +
-                      `<div class="bulk-card-media"><img src="${im.url}" alt="Extracted image ${idx + 1}"></div>` +
-                      `<div class="bulk-card-label">${im.width}×${im.height} · ${formatBytes(im.blob.size)}</div>` +
-                      `<button type="button" class="btn btn-sm" data-extimg-dl="${idx}">Download PNG</button>` +
-                    `</div>`
-                )
-                .join('')
-            : `<div class="empty-box" style="grid-column:1/-1;"><strong>No embedded raster images found</strong><p>This PDF may contain only vector text/shapes. Use "PDF to Images" to render full pages as PNG or JPG.</p></div>`;
-        } else {
-          const pdfLib = await getPdfLib();
-          const meta = await readPdfMetadata(pdfLib, inspectState.bytes);
+            ? extractedImgs.map((im, i) => `<div class="bulk-card"><div class="bulk-card-media"><img src="${im.url}" alt=""></div><div class="bulk-card-label">${im.width}×${im.height} · ${formatBytes(im.blob.size)}</div><button type="button" class="btn btn-sm" data-extimg-dl="${i}">Download PNG</button></div>`).join('')
+            : `<div class="empty-box" style="grid-column:1/-1;"><strong>No embedded raster images found</strong></div>`;
+        } else if (inspectSub === 'meta') {
+          const meta = await readPdfMetadata(await getPdfLib(), inspectState.bytes);
           $('metaReadonlyTable').innerHTML = [
             ['File Name', inspectState.name],
             ['File Size', formatBytes(inspectState.bytes.byteLength)],
             ['Page Count', String(meta.pageCount)],
+            ['Form Fields', String(meta.formFieldCount)],
             ['First Page Dimensions', meta.firstPageSize],
             ['Encrypted', meta.isEncrypted ? 'Yes' : 'No'],
             ['Creator / Producer', `${meta.creator || '—'} / ${meta.producer || '—'}`],
             ['Created / Modified', `${meta.creationDate || '—'} · ${meta.modificationDate || '—'}`],
-          ]
-            .map(([k, v]) => `<tr><th>${escHtml(k)}</th><td class="mono">${escHtml(v)}</td></tr>`)
-            .join('');
-          $('metaTitle').value = meta.title;
-          $('metaAuthor').value = meta.author;
-          $('metaSubject').value = meta.subject;
-          $('metaKeywords').value = meta.keywords;
+          ].map(([k, v]) => `<tr><th>${escHtml(k)}</th><td class="mono">${escHtml(v)}</td></tr>`).join('');
+          $('metaTitle').value = meta.title; $('metaAuthor').value = meta.author; $('metaSubject').value = meta.subject; $('metaKeywords').value = meta.keywords;
+        } else {
+          extractedAttachments = await extractPdfAttachments(await getPdfLib(), inspectState.bytes);
+          $('attachListMount').innerHTML = extractedAttachments.length
+            ? extractedAttachments.map((a, i) => `<div class="file-row"><div class="file-row-info"><div class="file-row-thumb">FILE</div><div class="file-row-text"><div class="file-row-name">${escHtml(a.name)}</div><div class="file-row-meta mono">${formatBytes(a.bytes.byteLength)}</div></div></div><button type="button" class="btn btn-primary btn-sm" data-att-dl="${i}">Download</button></div>`).join('')
+            : `<div class="empty-box"><strong>No embedded file attachments found</strong><p>This PDF does not contain any /EmbeddedFiles entries.</p></div>`;
         }
-      } catch (err) {
-        setProgress(null);
-        notify(err.message || 'Inspection failed.', 'danger');
-      }
+      } catch (err) { setProgress(null); notify(err.message || 'Inspection failed.', 'danger'); }
     }
-
-    $('extTextCopyBtn').addEventListener('click', async () => {
-      if (!$('extTextOut').value) return;
-      await navigator.clipboard.writeText($('extTextOut').value);
-      notify('Extracted text copied to clipboard.', 'success');
-    });
-    $('extTextDlBtn').addEventListener('click', () => {
-      if (!inspectState) return;
-      downloadText($('extTextOut').value, `${stripExt(inspectState.name)}-text.txt`);
-    });
-    $('extImgGrid').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-extimg-dl]');
-      if (!btn) return;
-      const im = extractedImgs[Number(btn.dataset.extimgDl)];
-      if (im) downloadBlob(im.blob, im.name);
-    });
-    $('extImgZipBtn').addEventListener('click', async () => {
-      if (!extractedImgs.length) return;
-      await downloadFilesAsZip(
-        extractedImgs.map((im) => ({ name: im.name, data: im.blob })),
-        `${stripExt(inspectState.name)}-embedded-images.zip`
-      );
-      notify(`Downloaded ZIP with ${extractedImgs.length} extracted images.`, 'success');
-    });
+    $('extTextCopyBtn').addEventListener('click', async () => { if ($('extTextOut').value) { await navigator.clipboard.writeText($('extTextOut').value); notify('Copied.', 'success'); } });
+    $('extTextDlBtn').addEventListener('click', () => { if (inspectState) downloadText($('extTextOut').value, `${stripExt(inspectState.name)}-text.txt`); });
+    $('extImgGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-extimg-dl]'); if (b) downloadBlob(extractedImgs[Number(b.dataset.extimgDl)].blob, extractedImgs[Number(b.dataset.extimgDl)].name); });
+    $('extImgZipBtn').addEventListener('click', async () => { if (extractedImgs.length) await downloadFilesAsZip(extractedImgs.map((im) => ({ name: im.name, data: im.blob })), `${stripExt(inspectState.name)}-embedded-images.zip`); });
+    $('attachListMount').addEventListener('click', (e) => { const b = e.target.closest('[data-att-dl]'); if (b) { const a = extractedAttachments[Number(b.dataset.attDl)]; if (a) downloadBlob(new Blob([a.bytes]), a.name); } });
     $('metaSaveBtn').addEventListener('click', async () => {
       if (!inspectState) return;
+      const out = await updatePdfMetadata(await getPdfLib(), inspectState.bytes, { title: $('metaTitle').value, author: $('metaAuthor').value, subject: $('metaSubject').value, keywords: $('metaKeywords').value });
+      downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(inspectState.name)}-metadata.pdf`);
+      logHistory('Update Metadata', inspectState.name); notify('Metadata updated.', 'success');
+    });
+    $('metaScrubBtn').addEventListener('click', async () => {
+      if (!inspectState) return;
+      const out = await stripAllMetadataFromPdf(await getPdfLib(), inspectState.bytes);
+      downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(inspectState.name)}-scrubbed.pdf`);
+      logHistory('Scrub Metadata', inspectState.name); notify('All metadata fields stripped cleanly.', 'success');
+    });
+
+    // =========================================================================
+    // 13. COMPARE 2 PDFs, BATES NUMBERING, CONTACT SHEET & REPAIR PDF
+    // =========================================================================
+    let entMode = 'compare';
+    $('entModeSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ent]'); if (!btn) return;
+      entMode = btn.dataset.ent;
+      $('entModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      ['compare', 'bates', 'contact', 'repair'].forEach((k) => $(`entView-${k}`).classList.toggle('hidden', k !== entMode));
+    });
+
+    // Compare 2 PDFs
+    let cmpState = { docA: null, docB: null, nameA: '', nameB: '', page: 1, maxPages: 0 };
+    $('cmpRunBtn').addEventListener('click', async () => {
+      const fA = $('cmpFileA').files?.[0], fB = $('cmpFileB').files?.[0];
+      if (!fA || !fB) return notify('Select both PDF A and PDF B to compare.', 'warning');
       try {
-        const pdfLib = await getPdfLib();
-        const out = await updatePdfMetadata(pdfLib, inspectState.bytes, {
-          title: $('metaTitle').value,
-          author: $('metaAuthor').value,
-          subject: $('metaSubject').value,
-          keywords: $('metaKeywords').value,
-        });
-        downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(inspectState.name)}-metadata.pdf`);
-        notify('Metadata updated and PDF downloaded.', 'success');
-      } catch (err) {
-        notify(err.message || 'Failed to save metadata.', 'danger');
+        setProgress(25, 'Loading both PDFs for comparison...');
+        const pdfJs = await getPdfJs();
+        const [docA, docB] = await Promise.all([
+          pdfJs.getDocument({ data: new Uint8Array(await fA.arrayBuffer()) }).promise,
+          pdfJs.getDocument({ data: new Uint8Array(await fB.arrayBuffer()) }).promise,
+        ]);
+        cmpState = { docA, docB, nameA: fA.name, nameB: fB.name, page: 1, maxPages: Math.max(docA.numPages, docB.numPages) };
+        $('cmpLabelA').textContent = `PDF A: ${fA.name} (${docA.numPages}p)`;
+        $('cmpLabelB').textContent = `PDF B: ${fB.name} (${docB.numPages}p)`;
+        $('cmpWorkspace').classList.remove('hidden');
+        $('cmpPrevBtn').classList.remove('hidden'); $('cmpNextBtn').classList.remove('hidden');
+        await renderComparePage();
+        setProgress(null);
+      } catch (err) { setProgress(null); notify(err.message || 'Compare failed.', 'danger'); }
+    });
+    async function renderComparePage() {
+      const { docA, docB, page, maxPages } = cmpState;
+      $('cmpPageMeta').textContent = `Page ${page} / ${maxPages}`;
+      const renderSide = async (doc, canvasId) => {
+        const c = $(canvasId), ctx = c.getContext('2d');
+        if (!doc || page > doc.numPages) { c.width = 400; c.height = 520; ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 400, 520); ctx.fillStyle = '#64748b'; ctx.fillText('(No page)', 160, 260); return ''; }
+        const p = await doc.getPage(page);
+        const vp = p.getViewport({ scale: 1.0 });
+        c.width = vp.width; c.height = vp.height;
+        await p.render({ canvasContext: ctx, viewport: vp }).promise;
+        const tc = await p.getTextContent();
+        return tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
+      };
+      const [txtA, txtB] = await Promise.all([renderSide(docA, 'cmpCanvasA'), renderSide(docB, 'cmpCanvasB')]);
+      // Pixel diff percentage
+      const cA = $('cmpCanvasA'), cB = $('cmpCanvasB');
+      const w = Math.min(cA.width, cB.width), h = Math.min(cA.height, cB.height);
+      const dA = cA.getContext('2d').getImageData(0, 0, w, h).data;
+      const dB = cB.getContext('2d').getImageData(0, 0, w, h).data;
+      let diffPx = 0;
+      for (let i = 0; i < dA.length; i += 16) { // sample every 4th pixel for speed
+        if (Math.abs(dA[i] - dB[i]) + Math.abs(dA[i + 1] - dB[i + 1]) + Math.abs(dA[i + 2] - dB[i + 2]) > 30) diffPx++;
       }
+      const pixDiffPct = ((diffPx / (dA.length / 16)) * 100).toFixed(2);
+      $('cmpDiffSummary').textContent = `Visual pixel difference: ${pixDiffPct}%`;
+      // Line-level text diff
+      const linesA = txtA.split('\n').filter(Boolean), linesB = txtB.split('\n').filter(Boolean);
+      const setA = new Set(linesA), setB = new Set(linesB);
+      const removed = linesA.filter((l) => !setB.has(l)).map((l) => `<span class="diff-del">- ${escHtml(l)}</span>`);
+      const added = linesB.filter((l) => !setA.has(l)).map((l) => `<span class="diff-add">+ ${escHtml(l)}</span>`);
+      $('cmpTextDiff').innerHTML = removed.length || added.length ? removed.concat(added).join('') : `<span style="color:var(--success);font-weight:600;">✓ Page text is identical on page ${page}.</span>`;
+    }
+    $('cmpPrevBtn').addEventListener('click', () => { if (cmpState.page > 1) { cmpState.page--; renderComparePage(); } });
+    $('cmpNextBtn').addEventListener('click', () => { if (cmpState.page < cmpState.maxPages) { cmpState.page++; renderComparePage(); } });
+
+    // Bates Numbering
+    let batesState = null;
+    wireDropzone($('batesDropzone'), $('batesFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      batesState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('batesFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`; $('batesRunBtn').disabled = false;
+    });
+    $('batesRunBtn').addEventListener('click', async () => {
+      if (!batesState) return;
+      try {
+        const { bytes, labels } = await addBatesNumberingToPdf(await getPdfLib(), batesState.bytes, {
+          prefix: $('batesPrefix').value, startNum: Number($('batesStart').value), digits: Number($('batesDigits').value), suffix: $('batesSuffix').value, position: $('batesPos').value,
+        });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(batesState.name)}-bates.pdf`);
+        logHistory('Bates Stamp', `${batesState.name} (${labels[0]}..${labels[labels.length - 1]})`);
+        notify(`Applied Bates numbers ${labels[0]} through ${labels[labels.length - 1]}.`, 'success');
+      } catch (err) { notify(err.message || 'Bates numbering failed.', 'danger'); }
+    });
+
+    // Contact Sheet PDF
+    let csState = null;
+    wireDropzone($('csDropzone'), $('csFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      csState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('csFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`; $('csRunBtn').disabled = false;
+    });
+    $('csRunBtn').addEventListener('click', async () => {
+      if (!csState) return;
+      try {
+        const doc = await (await getPdfJs()).getDocument({ data: csState.bytes.slice() }).promise;
+        const pageImages = [];
+        for (let i = 1; i <= doc.numPages; i++) {
+          setProgress(Math.round((i / doc.numPages) * 85), `Rendering thumbnail ${i}/${doc.numPages}...`);
+          const p = await doc.getPage(i); const vp = p.getViewport({ scale: 0.9 });
+          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          await p.render({ canvasContext: ctx, viewport: vp }).promise;
+          const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+          pageImages.push({ bytes: new Uint8Array(await b.arrayBuffer()), mime: 'image/jpeg', label: `Page ${i}` });
+          await yieldToBrowser();
+        }
+        const g = Number($('csGrid').value) || 2;
+        const { bytes, pageCount } = await createContactSheetPdf(await getPdfLib(), pageImages, { cols: g, rows: g, pageSize: $('csPageSize').value });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(csState.name)}-contact-${g}x${g}.pdf`);
+        logHistory('Contact Sheet', `${csState.name} (${g}×${g}, ${pageCount} sheet(s))`);
+        setProgress(null); notify(`Created ${g}×${g} Contact Sheet (${pageCount} sheet(s)).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Contact sheet failed.', 'danger'); }
+    });
+
+    // Repair PDF
+    let repairState = null;
+    wireDropzone($('repairDropzone'), $('repairFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      repairState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('repairFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`; $('repairRunBtn').disabled = false;
+    });
+    $('repairRunBtn').addEventListener('click', async () => {
+      if (!repairState) return;
+      try {
+        setProgress(50, 'Rebuilding PDF structure...');
+        const { bytes, pageCount, originalSize, repairedSize } = await repairPdfBuffer(await getPdfLib(), repairState.bytes);
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(repairState.name)}-repaired.pdf`);
+        logHistory('Repair PDF', `${repairState.name} (${pageCount}p, ${formatBytes(originalSize)} → ${formatBytes(repairedSize)})`);
+        setProgress(null); notify(`Rebuilt PDF cleanly (${pageCount} pages recovered).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Repair failed — file may be severely corrupted.', 'danger'); }
     });
 
     // Clear Workspace
     $('pdfClearAllBtn').addEventListener('click', () => {
       orgState.pages.forEach((p) => { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
       orgState = { name: '', bytes: null, pdfJsDoc: null, pages: [], activeIdx: 0, zoom: 1.0 };
-      $('orgDropzone').classList.remove('hidden');
-      $('orgWorkspace').classList.add('hidden');
+      $('orgDropzone').classList.remove('hidden'); $('orgWorkspace').classList.add('hidden');
       mergeFiles = []; renderMergeList();
-      splitState = null; $('splitRunBtn').disabled = true; $('splitFileMeta').textContent = 'Supports single-file range extraction or multi-part ZIP archive export.';
+      splitState = null; $('splitRunBtn').disabled = true;
       p2iState = null; p2iOutputs.forEach((o) => URL.revokeObjectURL(o.url)); p2iOutputs = []; $('pdf2imgGrid').innerHTML = ''; $('pdf2imgRunBtn').disabled = true; $('pdf2imgZipBtn').classList.add('hidden');
       i2pFiles.forEach((f) => URL.revokeObjectURL(f.url)); i2pFiles = []; renderImg2PdfList();
+      officeFile = null; $('officeRunBtn').disabled = true;
+      edState = { name: '', bytes: null, pdfJsDoc: null, pageIdx: 0, total: 0, annotations: [], tool: 'pen', pendingImg: null };
+      $('editAnnotateWrap').classList.add('hidden'); $('editFormsWrap').classList.add('hidden');
+      ocrFile = null; ocrPageEntries = []; $('ocrRunBtn').disabled = true; $('ocrResultWrap').classList.add('hidden');
       compState = null; compOutputBytes = null; $('compressRunBtn').disabled = true; $('compressResultBox').classList.add('hidden');
-      secState = null; $('secRunBtn').disabled = true;
+      secState = null; $('secRunBtn').disabled = true; $('redactWorkspace').classList.add('hidden');
       stampState = null; $('stampRunBtn').disabled = true;
       inspectState = null; updateInspectSubView();
-      setProgress(null);
-      notify('Workspace cleared.', 'info');
+      setProgress(null); notify('Workspace cleared.', 'info');
     });
 
     // Initial mount
     renderToolCards();
+    renderRecentStrip();
     selectTool('organize');
   </script>
 </body>

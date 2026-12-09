@@ -7,7 +7,7 @@ export function initEmbeddedMode() {
       document.documentElement.classList.add('in-iframe');
     }
   } catch {
-    // Cross-origin preview iframe — keep standalone controls visible if accessed directly
+    // Cross-origin preview iframe
   }
 }
 
@@ -55,6 +55,18 @@ export function getExt(filename) {
   return m ? m[1] : '';
 }
 
+export function validateFileSize(file, maxMb = 150) {
+  if (!file) return { ok: false, error: 'No file selected.' };
+  if (file.size === 0) return { ok: false, error: `"${file.name}" is empty (0 bytes).` };
+  if (file.size > maxMb * 1024 * 1024) {
+    return {
+      ok: false,
+      error: `"${file.name}" (${formatBytes(file.size)}) exceeds the ${maxMb} MB browser memory limit.`,
+    };
+  }
+  return { ok: true };
+}
+
 export function downloadBlob(blob, filename) {
   if (!blob || blob.size === 0) {
     throw new Error('Output file is empty and cannot be downloaded.');
@@ -97,9 +109,7 @@ export function loadScript(src) {
 }
 
 export async function getJSZip() {
-  if (!window.JSZip) {
-    await loadScript('/vendor/jszip.min.js');
-  }
+  if (!window.JSZip) await loadScript('/vendor/jszip.min.js');
   if (!window.JSZip) throw new Error('JSZip library failed to initialize.');
   return window.JSZip;
 }
@@ -181,4 +191,58 @@ export function showStatusBanner(el, message, type = 'info', title = '') {
 
 export function yieldToBrowser() {
   return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+// ============================================================================
+// LOCAL PREFERENCES: FAVORITES, RECENT TOOLS & PROCESSING HISTORY
+// ============================================================================
+function readStore(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStore(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+export function createToolPrefs(namespace) {
+  const favKey = `ds_fav_${namespace}`;
+  const recKey = `ds_rec_${namespace}`;
+  const histKey = `ds_hist_${namespace}`;
+
+  return {
+    getFavorites: () => readStore(favKey, []),
+    toggleFavorite(id) {
+      const list = readStore(favKey, []);
+      const idx = list.indexOf(id);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.unshift(id);
+      writeStore(favKey, list.slice(0, 20));
+      return list;
+    },
+    getRecent: () => readStore(recKey, []),
+    pushRecent(id) {
+      const list = readStore(recKey, []).filter((x) => x !== id);
+      list.unshift(id);
+      writeStore(recKey, list.slice(0, 8));
+      return list;
+    },
+    getHistory: () => readStore(histKey, []),
+    pushHistory(entry) {
+      const list = readStore(histKey, []);
+      list.unshift({ ...entry, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      writeStore(histKey, list.slice(0, 25));
+      return list;
+    },
+    clearHistory() {
+      writeStore(histKey, []);
+      return [];
+    },
+  };
 }

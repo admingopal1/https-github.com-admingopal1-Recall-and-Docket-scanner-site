@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>File Format Converter — Docket Scanner Cloud App</title>
-  <meta name="description" content="Convert images (JPG, PNG, WebP, BMP, GIF, TIFF, SVG, AVIF), documents (DOCX, PDF, Markdown, HTML, TXT, CSV, XLSX, JSON), audio (MP3, WAV, OGG), and video (WebM, MP4, GIF, Audio, Thumbnails) locally in your browser.">
+  <meta name="description" content="Universal private browser-side file converter: images (with rotate, crop, DPI, chroma-key bg removal, before/after compare), documents & data (DOCX, PDF, XLSX, CSV, JSON, XML, RTF, MD), audio DSP studio, video & GIF studio, ZIP/TAR archives, and EPUB eBooks.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="File Format Converter — Docket Scanner Cloud App">
-  <meta property="og:description" content="Universal private browser-side file converter with batch queue and ZIP export.">
+  <meta property="og:description" content="Universal private browser-side file converter with batch queue, audio DSP, before/after compare, ZIP/TAR archives, and EPUB eBooks.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,13 +33,13 @@
     <header class="tool-header">
       <div class="tool-header-copy">
         <h1 class="tool-title">Universal File Format Converter</h1>
-        <p class="tool-subtitle">Convert images, documents, spreadsheets, audio, and video locally in your browser with batch processing, ZIP downloads, and real format validation.</p>
+        <p class="tool-subtitle">Convert images, documents, spreadsheets, XML/RTF, audio DSP, video/GIF, ZIP/TAR archives, and DRM-free EPUB eBooks locally in your browser with batch controls and verified outputs.</p>
         <div class="tool-meta-line">
           <span>Zero server uploads</span>
           <span aria-hidden="true">·</span>
-          <span>Batch queue with retry</span>
+          <span>Batch queue, cancel &amp; retry</span>
           <span aria-hidden="true">·</span>
-          <span>Verified playable &amp; openable outputs</span>
+          <span>EXIF-clean &amp; playable outputs</span>
         </div>
       </div>
       <div class="tool-header-actions">
@@ -47,17 +47,34 @@
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span>Back to Main</span>
         </a>
+        <button id="convHistoryBtn" type="button" class="btn btn-sm">History</button>
         <button id="convResetBtn" type="button" class="btn btn-sm">Clear Active Tab</button>
       </div>
     </header>
 
-    <!-- Converter Category Tabs -->
-    <nav class="tool-tabs" role="tablist" aria-label="Converter categories">
-      <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-ctab="imgTab">Images (Batch)</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="docTab">Documents &amp; Data</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="audioTab">Audio Converter</button>
-      <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="videoTab">Video &amp; GIF Tools</button>
-    </nav>
+    <!-- Local Conversion History Drawer -->
+    <section id="convHistoryDrawer" class="panel panel-tight hidden" aria-label="Recent conversions">
+      <div class="action-row-spread" style="margin-bottom:8px;">
+        <span class="field-label" style="margin:0;">Recent Local Conversions</span>
+        <button id="convClearHistoryBtn" type="button" class="btn btn-sm">Clear History</button>
+      </div>
+      <div id="convHistoryList" class="history-list"></div>
+    </section>
+
+    <!-- Smart Format Finder & Category Tabs -->
+    <section class="panel panel-tight" aria-label="Format finder">
+      <div class="tool-search-row" style="margin-bottom:10px;">
+        <input id="convFormatSearch" type="search" class="input tool-search-input" placeholder="Find format or workflow (e.g. PNG, WebP, XML, RTF, XLSX, MP3, GIF, ZIP, TAR, EPUB)...">
+        <span id="convFormatMatchHint" class="field-hint mono">5 conversion studios ready</span>
+      </div>
+      <nav class="tool-tabs" style="margin:0;border-bottom:none;padding-bottom:0;" role="tablist" aria-label="Converter categories">
+        <button type="button" role="tab" aria-selected="true" class="tool-tab active" data-ctab="imgTab">Images Studio</button>
+        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="docTab">Documents &amp; Data</button>
+        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="audioTab">Audio Studio</button>
+        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="videoTab">Video &amp; GIF</button>
+        <button type="button" role="tab" aria-selected="false" class="tool-tab" data-ctab="archiveTab">Archives &amp; eBooks</button>
+      </nav>
+    </section>
 
     <div id="convNotice" class="notice hidden" role="status" aria-live="polite"></div>
 
@@ -72,17 +89,18 @@
     </div>
 
     <!-- ================================================================
-         TAB 1: IMAGE CONVERTER (SINGLE & BULK + RESIZE + QUALITY + BG)
+         TAB 1: IMAGE CONVERTER STUDIO (ROTATE, FLIP, CROP, DPI, CHROMA-KEY, COMPARE)
          ================================================================ -->
     <section id="imgTab" class="stack conv-tab" style="gap:16px;" aria-label="Image Converter">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Image Format Converter &amp; Resizer</h2>
-            <p class="panel-sub">Supports JPG, PNG, WebP, BMP, GIF, TIFF, SVG, and browser-supported AVIF/HEIC inputs. Convert one or dozens of files in one batch.</p>
+            <h2 class="panel-title">Image Format Converter &amp; Optimization Studio</h2>
+            <p class="panel-sub">Convert JPG, PNG, WebP, BMP, GIF, TIFF, SVG, and browser-supported AVIF/HEIC in bulk — with resize, rotate, flip, crop ratio, real DPI headers, EXIF stripping, solid-color background removal, and before/after slider.</p>
           </div>
           <div class="action-row">
             <button id="imgConvertAllBtn" type="button" class="btn btn-primary" disabled>Convert All</button>
+            <button id="imgCancelBtn" type="button" class="btn btn-danger btn-sm hidden">Cancel</button>
             <button id="imgRetryBtn" type="button" class="btn btn-sm hidden">Retry Failed</button>
             <button id="imgZipBtn" type="button" class="btn hidden">Download All as ZIP</button>
           </div>
@@ -93,7 +111,7 @@
             <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           </div>
           <div class="dropzone-title">Drop images here or click to select multiple files</div>
-          <div class="dropzone-sub">JPG, PNG, WebP, BMP, GIF, TIFF, SVG, AVIF (and HEIC on Safari/supported OS decoders)</div>
+          <div class="dropzone-sub">JPG, PNG, WebP, BMP, GIF, TIFF, SVG, AVIF (HEIC on Safari/OS-supported decoders). Canvas export strips camera EXIF GPS metadata automatically.</div>
           <input id="imgFileInput" type="file" accept="image/*,.tif,.tiff,.heic,.heif,.svg,.bmp,.avif" multiple>
         </div>
 
@@ -101,45 +119,107 @@
           <div class="field">
             <label class="field-label" for="imgTargetFmt">Default Output Format</label>
             <select id="imgTargetFmt" class="select">
-              <option value="png" selected>PNG (Lossless)</option>
+              <option value="png" selected>PNG (Lossless + Alpha)</option>
               <option value="jpg">JPG (Compressed)</option>
               <option value="webp">WebP (Modern)</option>
               <option value="bmp">BMP (24-bit Bitmap)</option>
             </select>
           </div>
-
           <div class="field">
             <label class="field-label" for="imgQuality">Compression Quality (JPG / WebP)</label>
-            <div class="range-row">
-              <input id="imgQuality" type="range" min="15" max="100" step="1" value="88">
-              <span id="imgQualityVal" class="range-val">88%</span>
-            </div>
+            <div class="range-row"><input id="imgQuality" type="range" min="15" max="100" step="1" value="88"><span id="imgQualityVal" class="range-val">88%</span></div>
           </div>
-
           <div class="field">
-            <label class="field-label" for="imgBgColor">Background Fill (for Transparent → JPG/BMP)</label>
+            <label class="field-label" for="imgDpi">Print DPI Metadata (PNG / JPG / BMP)</label>
+            <select id="imgDpi" class="select">
+              <option value="72" selected>72 DPI (Screen Default)</option>
+              <option value="150">150 DPI (Draft Print)</option>
+              <option value="300">300 DPI (High-Res Print)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="imgResizeW">Resize Width (px · blank = original)</label>
+            <input id="imgResizeW" type="number" min="16" max="8000" placeholder="Original width" class="input mono">
+          </div>
+          <div class="field">
+            <label class="field-label" for="imgResizeH">Resize Height (px · blank = original)</label>
+            <input id="imgResizeH" type="number" min="16" max="8000" placeholder="Original height" class="input mono">
+          </div>
+          <div class="field">
+            <label class="field-label" for="imgCropRatio">Aspect Crop</label>
+            <select id="imgCropRatio" class="select">
+              <option value="none" selected>No Crop (Original Aspect)</option>
+              <option value="1:1">1:1 Square (Center Crop)</option>
+              <option value="16:9">16:9 Widescreen</option>
+              <option value="4:3">4:3 Standard</option>
+              <option value="3:2">3:2 Photo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="imgRotate">Rotate</label>
+            <select id="imgRotate" class="select">
+              <option value="0" selected>0° (None)</option>
+              <option value="90">90° Clockwise</option>
+              <option value="180">180°</option>
+              <option value="270">270° Clockwise</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="imgBgColor">Transparent Fill (for JPG / BMP)</label>
             <div class="color-field">
               <input id="imgBgColor" type="color" value="#ffffff" class="color-swatch">
               <input id="imgBgHex" type="text" value="#ffffff" class="input mono" maxlength="7">
             </div>
           </div>
-
-          <div class="field">
-            <label class="field-label" for="imgResizeW">Resize Width (px · blank = original)</label>
-            <input id="imgResizeW" type="number" min="16" max="8000" placeholder="Original width" class="input mono">
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="imgResizeH">Resize Height (px · blank = original)</label>
-            <input id="imgResizeH" type="number" min="16" max="8000" placeholder="Original height" class="input mono">
-          </div>
-
           <div class="field" style="justify-content:flex-end;">
-            <label class="check-inline">
-              <input id="imgLockAspect" type="checkbox" checked>
-              <span>Lock aspect ratio when resizing</span>
-            </label>
-            <span class="field-hint">Tip: fill only Width or Height to scale proportionally.</span>
+            <div class="action-row" style="gap:14px;">
+              <label class="check-inline"><input id="imgLockAspect" type="checkbox" checked><span>Lock aspect</span></label>
+              <label class="check-inline"><input id="imgFlipH" type="checkbox"><span>Flip H</span></label>
+              <label class="check-inline"><input id="imgFlipV" type="checkbox"><span>Flip V</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Local Solid-Color Background Removal -->
+        <details style="margin-top:14px;border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--surface-hover);">
+          <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--text);">Optional Solid-Color Background Removal (Local Chroma-Key → PNG/WebP)</summary>
+          <div class="form-grid-3" style="margin-top:10px;">
+            <div class="field" style="justify-content:center;">
+              <label class="check-inline"><input id="imgChromaEnable" type="checkbox"><span>Remove solid background color</span></label>
+              <span class="field-hint">Works best on white/green/solid studio backgrounds (local pixel key, not cloud AI segmentation).</span>
+            </div>
+            <div class="field">
+              <label class="field-label" for="imgChromaColor">Key Color to Make Transparent</label>
+              <input id="imgChromaColor" type="color" value="#ffffff" class="color-swatch">
+            </div>
+            <div class="field">
+              <label class="field-label" for="imgChromaTol">Color Tolerance</label>
+              <div class="range-row"><input id="imgChromaTol" type="range" min="5" max="140" value="34"><span id="imgChromaTolVal" class="range-val">34</span></div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Interactive Before/After Comparison Slider -->
+      <div id="imgComparePanel" class="panel hidden">
+        <div class="action-row-spread" style="margin-bottom:10px;">
+          <div>
+            <h2 class="panel-title">Before / After Visual Comparison</h2>
+            <p id="imgCompareMeta" class="panel-sub mono"></p>
+          </div>
+          <button id="imgCompareCloseBtn" type="button" class="btn btn-sm">Close Compare</button>
+        </div>
+        <div class="compare-box">
+          <div class="compare-inner" id="imgCompareInner">
+            <img id="imgCmpBefore" alt="Original image">
+            <div id="imgCmpAfterWrap" class="compare-after-wrap" style="width:50%;">
+              <img id="imgCmpAfter" alt="Converted image">
+            </div>
+          </div>
+          <div class="range-row" style="width:100%;max-width:520px;">
+            <span class="field-hint">Original</span>
+            <input id="imgCmpSlider" type="range" min="0" max="100" value="50">
+            <span class="field-hint">Converted</span>
           </div>
         </div>
       </div>
@@ -158,17 +238,18 @@
     </section>
 
     <!-- ================================================================
-         TAB 2: DOCUMENT & DATA CONVERTER (DOCX, PDF, MD, HTML, TXT, CSV, XLSX, JSON)
+         TAB 2: DOCUMENT & DATA CONVERTER (DOCX, PDF, XLSX, CSV, JSON, XML, RTF, MD, HTML, TXT)
          ================================================================ -->
     <section id="docTab" class="stack conv-tab hidden" style="gap:16px;" aria-label="Document and Data Converter">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Document &amp; Data Format Converter</h2>
-            <p class="panel-sub">Reliable local conversions: DOCX → PDF/HTML/TXT · PDF → PNG/JPG/WebP · Markdown → HTML/PDF · TXT/HTML → PDF · CSV ↔ XLSX · CSV ↔ JSON.</p>
+            <h2 class="panel-title">Document &amp; Structured Data Converter</h2>
+            <p class="panel-sub">DOCX → PDF/HTML/TXT · PDF → PNG/JPG/WebP/TXT · RTF → TXT/HTML/PDF · Markdown → HTML/PDF · TXT/HTML → PDF · CSV ↔ XLSX/PDF · CSV ↔ JSON ↔ XML.</p>
           </div>
           <div class="action-row">
             <button id="docConvertAllBtn" type="button" class="btn btn-primary" disabled>Convert All</button>
+            <button id="docCancelBtn" type="button" class="btn btn-danger btn-sm hidden">Cancel</button>
             <button id="docRetryBtn" type="button" class="btn btn-sm hidden">Retry Failed</button>
             <button id="docZipBtn" type="button" class="btn hidden">Download All as ZIP</button>
           </div>
@@ -178,9 +259,9 @@
           <div class="dropzone-ico">
             <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
           </div>
-          <div class="dropzone-title">Drop DOCX, PDF, CSV, XLSX, JSON, Markdown, HTML, or TXT files</div>
-          <div class="dropzone-sub">Each file automatically lists only reliable, supported output formats.</div>
-          <input id="docFileInput" type="file" accept=".docx,.pdf,.csv,.xlsx,.xls,.json,.md,.markdown,.txt,.html,.htm" multiple>
+          <div class="dropzone-title">Drop DOCX, PDF, RTF, CSV, XLSX, JSON, XML, Markdown, HTML, or TXT files</div>
+          <div class="dropzone-sub">Each file automatically exposes only reliable, browser-verified output targets.</div>
+          <input id="docFileInput" type="file" accept=".docx,.pdf,.rtf,.csv,.xlsx,.xls,.json,.xml,.md,.markdown,.txt,.html,.htm" multiple>
         </div>
 
         <div id="docQueueList" class="file-list hidden" style="margin-top:16px;"></div>
@@ -188,14 +269,14 @@
     </section>
 
     <!-- ================================================================
-         TAB 3: AUDIO CONVERTER (MP3 <-> WAV <-> OGG)
+         TAB 3: AUDIO CONVERTER & DSP STUDIO
          ================================================================ -->
     <section id="audioTab" class="stack conv-tab hidden" style="gap:16px;" aria-label="Audio Converter">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Audio Format Converter</h2>
-            <p class="panel-sub">Decode MP3, WAV, OGG, M4A, FLAC, or WebM audio locally and export genuine playable WAV (16-bit PCM), MP3 (LAME), or browser-supported OGG.</p>
+            <h2 class="panel-title">Audio Format Converter &amp; DSP Studio</h2>
+            <p class="panel-sub">Decode MP3, WAV, OGG, M4A, FLAC, or WebM locally — resample, mix mono/stereo, trim, normalize, adjust volume, add fade-in/out, and export verified playable WAV, MP3 (LAME), or browser-native OGG.</p>
           </div>
           <div class="action-row">
             <button id="audioConvertAllBtn" type="button" class="btn btn-primary" disabled>Convert All</button>
@@ -210,11 +291,11 @@
             <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           </div>
           <div class="dropzone-title">Drop audio files here (MP3, WAV, OGG, M4A, FLAC, WebM)</div>
-          <div class="dropzone-sub">Every converted file is verified playable with an inline audio player before download.</div>
+          <div class="dropzone-sub">Every converted file includes an inline audio player for immediate verification before download.</div>
           <input id="audioFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.webm" multiple>
         </div>
 
-        <div class="form-grid" style="margin-top:14px;">
+        <div class="form-grid-3" style="margin-top:14px;">
           <div class="field">
             <label class="field-label" for="audioTargetFmt">Output Format</label>
             <select id="audioTargetFmt" class="select">
@@ -224,13 +305,53 @@
             </select>
           </div>
           <div class="field">
-            <label class="field-label" for="audioBitrate">MP3 Bitrate Quality</label>
+            <label class="field-label" for="audioBitrate">MP3 Bitrate</label>
             <select id="audioBitrate" class="select">
-              <option value="128">128 kbps (Standard / Compact)</option>
+              <option value="128">128 kbps (Compact)</option>
               <option value="192" selected>192 kbps (High Quality)</option>
               <option value="256">256 kbps (Studio)</option>
               <option value="320">320 kbps (Maximum)</option>
             </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioSampleRate">Sample Rate</label>
+            <select id="audioSampleRate" class="select">
+              <option value="0" selected>Keep Original</option>
+              <option value="48000">48,000 Hz (Video / Broadcast)</option>
+              <option value="44100">44,100 Hz (CD Standard)</option>
+              <option value="22050">22,050 Hz (Voice Compact)</option>
+              <option value="16000">16,000 Hz (Speech / Telephony)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioChannels">Channels</label>
+            <select id="audioChannels" class="select">
+              <option value="original" selected>Keep Original</option>
+              <option value="mono">Mono (1 Channel)</option>
+              <option value="stereo">Stereo (2 Channels)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioTrimStart">Trim Start (sec)</label>
+            <input id="audioTrimStart" type="number" min="0" step="0.1" value="0" class="input mono">
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioTrimEnd">Trim End (sec · blank = full)</label>
+            <input id="audioTrimEnd" type="number" min="0" step="0.1" placeholder="Full length" class="input mono">
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioGainDb">Volume Gain (dB)</label>
+            <div class="range-row"><input id="audioGainDb" type="range" min="-18" max="18" step="1" value="0"><span id="audioGainVal" class="range-val">0 dB</span></div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="audioFadeIn">Fade In / Fade Out (sec)</label>
+            <div class="action-row">
+              <input id="audioFadeIn" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade in seconds">
+              <input id="audioFadeOut" type="number" min="0" max="10" step="0.2" value="0" class="input input-sm mono" style="width:90px;" title="Fade out seconds">
+            </div>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <label class="check-inline"><input id="audioNormalize" type="checkbox"><span>Peak Normalize Audio (-0.5 dBFS)</span></label>
           </div>
         </div>
 
@@ -239,14 +360,14 @@
     </section>
 
     <!-- ================================================================
-         TAB 4: VIDEO TOOLS & CONVERTER
+         TAB 4: VIDEO & GIF STUDIO (TRIM, RESOLUTION, FPS, BITRATE)
          ================================================================ -->
     <section id="videoTab" class="stack conv-tab hidden" style="gap:16px;" aria-label="Video Converter and Tools">
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Video Converter, Audio Extractor, GIF &amp; Thumbnails</h2>
-            <p class="panel-sub">Extract high-res thumbnails, convert clips to animated GIFs, extract WAV/MP3 audio tracks, or transcode between WebM and MP4 where natively supported by your browser.</p>
+            <h2 class="panel-title">Video Converter, Trim, Resize, Audio Extractor, GIF &amp; Thumbnails</h2>
+            <p class="panel-sub">Extract frames/storyboards, create animated GIFs, extract WAV/MP3 audio tracks, or transcode/compress WebM/MP4 with trim, target resolution, FPS, and bitrate controls.</p>
           </div>
         </div>
 
@@ -266,35 +387,21 @@
             <div class="field">
               <label class="field-label" for="videoAction">Operation</label>
               <select id="videoAction" class="select">
-                <option value="thumb" selected>Extract Thumbnail / Storyboard Frames (PNG / JPG)</option>
+                <option value="thumb" selected>Extract Thumbnail / Storyboard Frames (PNG / JPG / WebP)</option>
                 <option value="gif">Convert Video Clip to Animated GIF</option>
                 <option value="audio_wav">Extract Audio Track → WAV (Lossless)</option>
                 <option value="audio_mp3">Extract Audio Track → MP3 (192 kbps)</option>
-                <option value="transcode_webm" id="vidWebmOpt">Convert Video → WebM (VP9/VP8)</option>
-                <option value="transcode_mp4" id="vidMp4Opt">Convert Video → MP4 (Browser Native H.264)</option>
+                <option value="transcode_webm" id="vidWebmOpt">Convert / Compress Video → WebM (VP9/VP8)</option>
+                <option value="transcode_mp4" id="vidMp4Opt">Convert / Compress Video → MP4 (Browser Native H.264)</option>
               </select>
             </div>
 
-            <!-- Sub-options: Thumbnail -->
             <div id="vopt-thumb" class="form-grid">
-              <div class="field">
-                <label class="field-label" for="vThumbTime">Capture Timestamp (sec)</label>
-                <input id="vThumbTime" type="number" min="0" step="0.1" value="1" class="input mono">
-              </div>
-              <div class="field">
-                <label class="field-label" for="vThumbFmt">Image Format</label>
-                <select id="vThumbFmt" class="select">
-                  <option value="image/png" selected>PNG</option>
-                  <option value="image/jpeg">JPG</option>
-                  <option value="image/webp">WebP</option>
-                </select>
-              </div>
-              <div class="field form-full">
-                <label class="check-inline"><input id="vThumbStoryboard" type="checkbox"><span>Extract 6 evenly spaced storyboard thumbnails (ZIP)</span></label>
-              </div>
+              <div class="field"><label class="field-label" for="vThumbTime">Capture Timestamp (sec)</label><input id="vThumbTime" type="number" min="0" step="0.1" value="1" class="input mono"></div>
+              <div class="field"><label class="field-label" for="vThumbFmt">Image Format</label><select id="vThumbFmt" class="select"><option value="image/png" selected>PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></div>
+              <div class="field form-full"><label class="check-inline"><input id="vThumbStoryboard" type="checkbox"><span>Extract 6 evenly spaced storyboard thumbnails (ZIP)</span></label></div>
             </div>
 
-            <!-- Sub-options: GIF -->
             <div id="vopt-gif" class="form-grid hidden">
               <div class="field"><label class="field-label" for="vGifStart">Start Time (sec)</label><input id="vGifStart" type="number" min="0" step="0.1" value="0" class="input mono"></div>
               <div class="field"><label class="field-label" for="vGifDur">Duration (sec · max 12s)</label><input id="vGifDur" type="number" min="0.5" max="12" step="0.5" value="4" class="input mono"></div>
@@ -302,11 +409,18 @@
               <div class="field"><label class="field-label" for="vGifWidth">Max Width (px)</label><input id="vGifWidth" type="number" min="160" max="640" step="20" value="400" class="input mono"></div>
             </div>
 
-            <!-- Sub-options: Transcode info -->
-            <div id="vopt-transcode" class="notice is-warning hidden">
-              <div class="notice-body">
-                <div class="notice-title">Real-time browser transcoding</div>
-                <div>Browser-native MediaRecorder transcodes at 1× playback speed while capturing video and audio locally without uploading files. Keep this tab active until progress reaches 100%.</div>
+            <div id="vopt-transcode" class="stack hidden" style="gap:10px;">
+              <div class="form-grid">
+                <div class="field"><label class="field-label" for="vTrStart">Trim Start (sec)</label><input id="vTrStart" type="number" min="0" step="0.1" value="0" class="input mono"></div>
+                <div class="field"><label class="field-label" for="vTrEnd">Trim End (sec · blank = full)</label><input id="vTrEnd" type="number" min="0" step="0.1" placeholder="Full video" class="input mono"></div>
+                <div class="field"><label class="field-label" for="vTrRes">Target Resolution</label><select id="vTrRes" class="select"><option value="0" selected>Original</option><option value="1080">1080p</option><option value="720">720p (HD)</option><option value="480">480p (SD)</option><option value="360">360p (Compact)</option></select></div>
+                <div class="field"><label class="field-label" for="vTrFps">Frame Rate &amp; Bitrate</label><select id="vTrBitrate" class="select"><option value="5000000">High (5 Mbps · 30 FPS)</option><option value="2500000" selected>Balanced (2.5 Mbps · 30 FPS)</option><option value="1000000">Compact (1 Mbps · 24 FPS)</option></select></div>
+              </div>
+              <div class="notice is-warning">
+                <div class="notice-body">
+                  <div class="notice-title">Real-time browser transcoding</div>
+                  <div>Browser-native MediaRecorder encodes at 1× playback speed without uploading files. Keep this tab open until completion.</div>
+                </div>
               </div>
             </div>
 
@@ -330,6 +444,67 @@
         </div>
       </div>
     </section>
+
+    <!-- ================================================================
+         TAB 5: ARCHIVES (ZIP / TAR) & EBOOKS (EPUB -> TXT / HTML / PDF)
+         ================================================================ -->
+    <section id="archiveTab" class="stack conv-tab hidden" style="gap:16px;" aria-label="Archives and eBooks">
+      <div class="form-grid" style="align-items:start;">
+        <!-- ZIP & TAR Archive Studio -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">ZIP &amp; TAR Archive Creator / Extractor</h2>
+              <p class="panel-sub">Inspect and extract files from .zip or .tar archives locally — or drop multiple files to bundle a new .zip or .tar archive.</p>
+            </div>
+          </div>
+          <div id="arcInspectDrop" class="dropzone" style="margin-bottom:12px;">
+            <div class="dropzone-title">Drop a .ZIP or .TAR archive to inspect &amp; extract</div>
+            <div id="arcInspectMeta" class="dropzone-sub">Proprietary RAR/7z archives require native desktop utilities and are not supported natively in browser JS.</div>
+            <input id="arcInspectInput" type="file" accept=".zip,.tar">
+          </div>
+          <div id="arcEntryList" class="file-list hidden" style="margin-bottom:14px;"></div>
+
+          <div style="border-top:1px solid var(--border);padding-top:14px;">
+            <div class="action-row-spread" style="margin-bottom:8px;">
+              <span class="field-label" style="margin:0;">Create New Archive from Files</span>
+              <div class="action-row">
+                <button id="arcMakeZipBtn" type="button" class="btn btn-primary btn-sm" disabled>Create ZIP</button>
+                <button id="arcMakeTarBtn" type="button" class="btn btn-sm" disabled>Create TAR</button>
+              </div>
+            </div>
+            <input id="arcCreateInput" type="file" multiple class="input" style="padding-top:6px;">
+            <div id="arcCreateMeta" class="field-hint mono" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <!-- EPUB eBook Converter -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">eBook Converter (DRM-Free EPUB → TXT / HTML / PDF)</h2>
+              <p class="panel-sub">Extract ordered chapters from standard EPUB files and export clean plain text, standalone HTML, or a paginated A4 PDF.</p>
+            </div>
+          </div>
+          <div class="notice is-info" style="margin-bottom:12px;">
+            <div class="notice-body">
+              <div class="notice-title">Supported eBook Formats</div>
+              <div>DRM-free <strong>.epub</strong> is fully supported locally. Legacy proprietary Amazon binary formats (<code>.mobi</code>, <code>.azw3</code>) and DRM-encrypted books cannot be legally or natively decoded in the browser.</div>
+            </div>
+          </div>
+          <div id="epubDropzone" class="dropzone">
+            <div class="dropzone-title">Drop a DRM-free .EPUB file here</div>
+            <div id="epubFileMeta" class="dropzone-sub">Parses META-INF/container.xml, OPF manifest, and spine chapters cleanly.</div>
+            <input id="epubFileInput" type="file" accept=".epub">
+          </div>
+          <div id="epubActions" class="action-row hidden" style="margin-top:14px;">
+            <button id="epubToTxtBtn" type="button" class="btn btn-sm">Download TXT</button>
+            <button id="epubToHtmlBtn" type="button" class="btn btn-sm">Download HTML</button>
+            <button id="epubToPdfBtn" type="button" class="btn btn-primary btn-sm">Convert to PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script type="module">
@@ -341,32 +516,47 @@
       stripExt,
       getExt,
       downloadBlob,
+      downloadText,
       downloadFilesAsZip,
+      getJSZip,
       loadScript,
       wireDropzone,
       showStatusBanner,
       yieldToBrowser,
+      createToolPrefs,
     } from '/tools/tool-common.js';
     import {
       csvToJsonObjects,
       jsonToCsvText,
+      xmlToJson,
+      jsonToXml,
+      rtfToPlainText,
+      rtfToHtml,
       csvToXlsxBytes,
       xlsxToCsvText,
       structuredTextToPdfBytes,
       buildStandaloneHtmlDocument,
       encodeRgbaToBmp,
+      setPngDpi,
+      setJpegDpi,
+      applyChromaKeyTransparency,
+      applyAudioDsp,
       encodePcmToWav,
       encodePcmToMp3,
+      createTarArchive,
+      parseTarArchive,
+      extractEpubChaptersFromZip,
       getDocumentTargetsForExt,
     } from '/tools/converter-logic.js';
+    import { xlsxToPdfBytes } from '/tools/pdf-logic.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
+    const prefs = createToolPrefs('converter');
 
-    // Lazy vendor loaders (loaded ONLY when user converts that specific format!)
+    // Lazy vendor loaders
     let _pdfLib = null;
     const getPdfLib = async () => (_pdfLib ||= await import('/vendor/pdf-lib.esm.min.js'));
-
     let _pdfJs = null;
     async function getPdfJs() {
       if (!_pdfJs) {
@@ -376,21 +566,25 @@
       }
       return _pdfJs;
     }
-
     let _marked = null;
     const getMarked = async () => (_marked ||= await import('/vendor/marked.esm.js'));
-
     let _gifenc = null;
     const getGifenc = async () => (_gifenc ||= await import('/vendor/gifenc.esm.js'));
-
     const getXlsx = async () => { if (!window.XLSX) await loadScript('/vendor/xlsx.mini.min.js'); return window.XLSX; };
     const getMammoth = async () => { if (!window.mammoth) await loadScript('/vendor/mammoth.browser.min.js'); return window.mammoth; };
     const getUtif = async () => { if (!window.UTIF) await loadScript('/vendor/utif.min.js'); return window.UTIF; };
     const getLamejs = async () => { if (!window.lamejs) await loadScript('/vendor/lamejs.iife.js'); return window.lamejs; };
 
-    function notify(msg, type = 'info', title = '') {
-      showStatusBanner($('convNotice'), msg, type, title);
+    function notify(msg, type = 'info', title = '') { showStatusBanner($('convNotice'), msg, type, title); }
+    function logHistory(tool, detail) { prefs.addHistory({ tool, detail }); renderHistory(); }
+    function renderHistory() {
+      const h = prefs.getHistory();
+      $('convHistoryList').innerHTML = h.length
+        ? h.map((x) => `<div class="history-row"><span class="truncate"><strong>${escHtml(x.tool)}</strong> — ${escHtml(x.detail)}</span><span class="history-row-time">${new Date(x.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')
+        : `<div class="field-hint">No local conversion history yet.</div>`;
     }
+    $('convHistoryBtn').addEventListener('click', () => { renderHistory(); $('convHistoryDrawer').classList.toggle('hidden'); });
+    $('convClearHistoryBtn').addEventListener('click', () => { prefs.clearHistory(); renderHistory(); });
 
     function setProgress(pct, label = '') {
       const wrap = $('convProgressWrap');
@@ -402,34 +596,47 @@
       $('convProgressFill').classList.toggle('done', pct >= 100);
     }
 
-    // Tab switching
+    // Tab switching + Smart Format Finder
     let activeTab = 'imgTab';
-    document.querySelectorAll('.tool-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeTab = btn.dataset.ctab;
-        document.querySelectorAll('.tool-tab').forEach((b) => {
-          const on = b.dataset.ctab === activeTab;
-          b.classList.toggle('active', on);
-          b.setAttribute('aria-selected', String(on));
-        });
-        document.querySelectorAll('.conv-tab').forEach((p) => p.classList.toggle('hidden', p.id !== activeTab));
-        notify('');
-        setProgress(null);
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tool-tab').forEach((b) => {
+        const on = b.dataset.ctab === activeTab;
+        b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
       });
+      document.querySelectorAll('.conv-tab').forEach((p) => p.classList.toggle('hidden', p.id !== activeTab));
+      notify(''); setProgress(null);
+    }
+    document.querySelectorAll('.tool-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.ctab)));
+
+    const FORMAT_ROUTES = [
+      { keys: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'tif', 'tiff', 'svg', 'avif', 'heic', 'dpi', 'crop', 'chroma', 'exif'], tab: 'imgTab', label: 'Images Studio' },
+      { keys: ['docx', 'pdf', 'rtf', 'csv', 'xlsx', 'xls', 'json', 'xml', 'md', 'markdown', 'html', 'txt'], tab: 'docTab', label: 'Documents & Data' },
+      { keys: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'audio', 'normalize', 'fade', 'mono'], tab: 'audioTab', label: 'Audio Studio' },
+      { keys: ['mp4', 'webm', 'mov', 'gif', 'video', 'thumbnail', 'storyboard'], tab: 'videoTab', label: 'Video & GIF' },
+      { keys: ['zip', 'tar', 'epub', 'ebook', 'archive'], tab: 'archiveTab', label: 'Archives & eBooks' },
+    ];
+    $('convFormatSearch').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      if (!q) { $('convFormatMatchHint').textContent = '5 conversion studios ready'; return; }
+      const hit = FORMAT_ROUTES.find((r) => r.keys.some((k) => k.includes(q) || q.includes(k)));
+      if (hit) {
+        switchTab(hit.tab);
+        $('convFormatMatchHint').textContent = `Matched: ${hit.label}`;
+      } else {
+        $('convFormatMatchHint').textContent = `No built-in converter for "${q}"`;
+      }
     });
 
-    // Probe real browser capabilities dynamically (AVIF encode, OGG audio encode, WebM/MP4 video encode)
+    // Dynamic browser capability probes
     let supportsAvifEncode = false;
     (async () => {
       try {
-        const c = document.createElement('canvas');
-        c.width = 4; c.height = 4;
+        const c = document.createElement('canvas'); c.width = 4; c.height = 4;
         const b = await new Promise((r) => c.toBlob(r, 'image/avif', 0.8));
         if (b && b.type === 'image/avif' && b.size > 0) {
           supportsAvifEncode = true;
-          const opt = document.createElement('option');
-          opt.value = 'avif';
-          opt.textContent = 'AVIF (High Compression · Browser Supported)';
+          const opt = document.createElement('option'); opt.value = 'avif'; opt.textContent = 'AVIF (High Compression · Browser Supported)';
           $('imgTargetFmt').appendChild(opt);
         }
       } catch {}
@@ -437,63 +644,48 @@
 
     const audioOggMime = (() => {
       if (typeof MediaRecorder === 'undefined') return '';
-      for (const m of ['audio/ogg;codecs=opus', 'audio/ogg']) {
-        if (MediaRecorder.isTypeSupported(m)) return m;
-      }
+      for (const m of ['audio/ogg;codecs=opus', 'audio/ogg']) if (MediaRecorder.isTypeSupported(m)) return m;
       return '';
     })();
-
     const videoWebmMime = (() => {
       if (typeof MediaRecorder === 'undefined') return '';
-      for (const m of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']) {
-        if (MediaRecorder.isTypeSupported(m)) return m;
-      }
+      for (const m of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) return m;
       return '';
     })();
-
     const videoMp4Mime = (() => {
       if (typeof MediaRecorder === 'undefined') return '';
-      for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4']) {
-        if (MediaRecorder.isTypeSupported(m)) return m;
-      }
+      for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4']) if (MediaRecorder.isTypeSupported(m)) return m;
       return '';
     })();
 
-    // Populate honest compatibility banners
     $('audioCompatBanner').innerHTML =
-      `<div class="notice-body"><div class="notice-title">Browser Audio Codec Support</div>` +
-      `<div class="compat-list">` +
-        `<span class="compat-item compat-yes">✓ WAV (16-bit PCM): Supported</span>` +
-        `<span class="compat-item compat-yes">✓ MP3 (LAME): Supported</span>` +
-        `<span class="compat-item ${audioOggMime ? 'compat-yes' : 'compat-no'}">${audioOggMime ? '✓ OGG Opus: Supported natively' : '✕ OGG Opus encoding: Not supported by this browser (use MP3 or WAV)'}</span>` +
+      `<div class="notice-body"><div class="notice-title">Browser Audio Codec Support</div><div class="compat-list">` +
+      `<span class="compat-item compat-yes">✓ WAV (16-bit PCM): Supported</span>` +
+      `<span class="compat-item compat-yes">✓ MP3 (LAME): Supported</span>` +
+      `<span class="compat-item ${audioOggMime ? 'compat-yes' : 'compat-no'}">${audioOggMime ? '✓ OGG Opus: Supported natively' : '✕ OGG Opus encoding: Not supported by this browser (use MP3 or WAV)'}</span>` +
       `</div></div>`;
-    if (!audioOggMime) {
-      $('audioOggOpt').disabled = true;
-      $('audioOggOpt').textContent = 'OGG Opus (Not supported in this browser)';
-    }
+    if (!audioOggMime) { $('audioOggOpt').disabled = true; $('audioOggOpt').textContent = 'OGG Opus (Not supported in this browser)'; }
 
     $('videoCompatBanner').innerHTML =
-      `<div class="notice-body"><div class="notice-title">Browser Video &amp; Media Codec Support</div>` +
-      `<div class="compat-list">` +
-        `<span class="compat-item compat-yes">✓ Thumbnails &amp; Animated GIF: Supported</span>` +
-        `<span class="compat-item compat-yes">✓ Audio Extraction (WAV/MP3): Supported</span>` +
-        `<span class="compat-item ${videoWebmMime ? 'compat-yes' : 'compat-no'}">${videoWebmMime ? '✓ WebM Transcode: Supported' : '✕ WebM Transcode: Unavailable'}</span>` +
-        `<span class="compat-item ${videoMp4Mime ? 'compat-yes' : 'compat-no'}">${videoMp4Mime ? '✓ MP4 Transcode: Supported natively' : '✕ MP4 Encoding: Not supported natively in this browser (WebM works)'}</span>` +
+      `<div class="notice-body"><div class="notice-title">Browser Video &amp; Media Codec Support</div><div class="compat-list">` +
+      `<span class="compat-item compat-yes">✓ Thumbnails &amp; Animated GIF: Supported</span>` +
+      `<span class="compat-item compat-yes">✓ Audio Extraction (WAV/MP3): Supported</span>` +
+      `<span class="compat-item ${videoWebmMime ? 'compat-yes' : 'compat-no'}">${videoWebmMime ? '✓ WebM Transcode: Supported' : '✕ WebM Transcode: Unavailable'}</span>` +
+      `<span class="compat-item ${videoMp4Mime ? 'compat-yes' : 'compat-no'}">${videoMp4Mime ? '✓ MP4 Transcode: Supported natively' : '✕ MP4 Encoding: Not supported natively in this browser (WebM works)'}</span>` +
       `</div></div>`;
     if (!videoWebmMime) { $('vidWebmOpt').disabled = true; $('vidWebmOpt').textContent = 'Convert Video → WebM (Unsupported in this browser)'; }
     if (!videoMp4Mime) { $('vidMp4Opt').disabled = true; $('vidMp4Opt').textContent = 'Convert Video → MP4 (Unsupported natively in this browser)'; }
 
     // =========================================================================
-    // TAB 1: IMAGE CONVERTER (BATCH QUEUE)
+    // TAB 1: IMAGE CONVERTER STUDIO
     // =========================================================================
-    let imgQueue = []; // { id, file, srcUrl, width, height, target, status, error, outBlob, outName, outUrl }
-    let qId = 1;
-
+    let imgQueue = [], qId = 1, imgBatchCancelled = false;
     $('imgQuality').addEventListener('input', () => { $('imgQualityVal').textContent = $('imgQuality').value + '%'; });
+    $('imgChromaTol').addEventListener('input', () => { $('imgChromaTolVal').textContent = $('imgChromaTol').value; });
     $('imgBgColor').addEventListener('input', () => { $('imgBgHex').value = $('imgBgColor').value; });
     $('imgBgHex').addEventListener('input', () => { if (/^#[0-9a-fA-F]{6}$/.test($('imgBgHex').value)) $('imgBgColor').value = $('imgBgHex').value; });
 
-    async function decodeImageToCanvas(file, targetW, targetH, lockAspect, fillBg) {
+    async function decodeAndTransformImage(file, opts) {
       const ext = getExt(file.name);
       let srcCanvas;
       if (ext === 'tif' || ext === 'tiff') {
@@ -503,599 +695,468 @@
         if (!ifds || !ifds.length) throw new Error('Invalid or unsupported TIFF image.');
         UTIF.decodeImage(buf, ifds[0]);
         const rgba = UTIF.toRGBA8(ifds[0]);
-        srcCanvas = document.createElement('canvas');
-        srcCanvas.width = ifds[0].width;
-        srcCanvas.height = ifds[0].height;
+        srcCanvas = document.createElement('canvas'); srcCanvas.width = ifds[0].width; srcCanvas.height = ifds[0].height;
         srcCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), ifds[0].width, ifds[0].height), 0, 0);
       } else {
         const url = URL.createObjectURL(file);
         try {
           const img = await new Promise((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () =>
-              reject(
-                new Error(
-                  ext === 'heic' || ext === 'heif'
-                    ? 'Your browser does not natively decode HEIC/HEIF files. Try opening on Safari/macOS or convert from PNG/JPG/WebP.'
-                    : `Browser could not decode ${ext.toUpperCase()} image.`
-                )
-              );
+            const el = new Image(); el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error(ext === 'heic' || ext === 'heif' ? 'Browser does not natively decode HEIC/HEIF.' : `Could not decode ${ext.toUpperCase()} image.`));
             el.src = url;
           });
           srcCanvas = document.createElement('canvas');
           srcCanvas.width = img.naturalWidth || img.width || 1024;
           srcCanvas.height = img.naturalHeight || img.height || 1024;
           srcCanvas.getContext('2d').drawImage(img, 0, 0, srcCanvas.width, srcCanvas.height);
-        } finally {
-          URL.revokeObjectURL(url);
+        } finally { URL.revokeObjectURL(url); }
+      }
+
+      // 1. Optional Center Aspect Crop
+      let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
+      if (opts.cropRatio && opts.cropRatio !== 'none') {
+        const [rw, rh] = opts.cropRatio.split(':').map(Number);
+        const targetRatio = rw / rh;
+        const curRatio = sw / sh;
+        if (curRatio > targetRatio) {
+          const newW = Math.round(sh * targetRatio);
+          sx = Math.floor((sw - newW) / 2); sw = newW;
+        } else {
+          const newH = Math.round(sw / targetRatio);
+          sy = Math.floor((sh - newH) / 2); sh = newH;
         }
       }
 
-      const sw = srcCanvas.width;
-      const sh = srcCanvas.height;
-      let dw = Number(targetW) || 0;
-      let dh = Number(targetH) || 0;
-      if (!dw && !dh) { dw = sw; dh = sh; }
-      else if (dw && !dh) { dh = lockAspect ? Math.max(1, Math.round((sh / sw) * dw)) : sh; }
-      else if (!dw && dh) { dw = lockAspect ? Math.max(1, Math.round((sw / sh) * dh)) : sw; }
-      else if (lockAspect) {
-        const ratio = Math.min(dw / sw, dh / sh);
-        dw = Math.max(1, Math.round(sw * ratio));
-        dh = Math.max(1, Math.round(sh * ratio));
+      // 2. Target dimensions (account for 90°/270° swap)
+      const rot = Number(opts.rotate) || 0;
+      const swap = rot === 90 || rot === 270;
+      const baseW = swap ? sh : sw, baseH = swap ? sw : sh;
+      let dw = Number(opts.targetW) || 0, dh = Number(opts.targetH) || 0;
+      if (!dw && !dh) { dw = baseW; dh = baseH; }
+      else if (dw && !dh) { dh = opts.lockAspect ? Math.max(1, Math.round((baseH / baseW) * dw)) : baseH; }
+      else if (!dw && dh) { dw = opts.lockAspect ? Math.max(1, Math.round((baseW / baseH) * dh)) : baseW; }
+      else if (opts.lockAspect) {
+        const r = Math.min(dw / baseW, dh / baseH);
+        dw = Math.max(1, Math.round(baseW * r)); dh = Math.max(1, Math.round(baseH * r));
       }
 
       const outCanvas = document.createElement('canvas');
-      outCanvas.width = dw;
-      outCanvas.height = dh;
+      outCanvas.width = dw; outCanvas.height = dh;
       const ctx = outCanvas.getContext('2d');
-      if (fillBg) {
-        ctx.fillStyle = fillBg;
-        ctx.fillRect(0, 0, dw, dh);
+      if (opts.fillBg) { ctx.fillStyle = opts.fillBg; ctx.fillRect(0, 0, dw, dh); }
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+
+      ctx.save();
+      ctx.translate(dw / 2, dh / 2);
+      if (rot) ctx.rotate((rot * Math.PI) / 180);
+      ctx.scale(opts.flipH ? -1 : 1, opts.flipV ? -1 : 1);
+      const drawW = swap ? dh : dw, drawH = swap ? dw : dh;
+      ctx.drawImage(srcCanvas, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      // 3. Optional solid-color chroma-key background removal
+      if (opts.chromaEnable && !opts.fillBg) {
+        const imgData = ctx.getImageData(0, 0, dw, dh);
+        const { rgba } = applyChromaKeyTransparency(imgData.data, dw, dh, opts.chromaColor, opts.chromaTol);
+        ctx.putImageData(new ImageData(rgba, dw, dh), 0, 0);
       }
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(srcCanvas, 0, 0, dw, dh);
       return outCanvas;
     }
 
     async function convertSingleImageItem(item) {
       const target = item.target;
       const quality = Math.max(0.15, Math.min(1, Number($('imgQuality').value) / 100));
+      const dpi = Number($('imgDpi').value) || 72;
       const fillBg = target === 'jpg' || target === 'bmp' ? $('imgBgColor').value : null;
-      const canvas = await decodeImageToCanvas(
-        item.file,
-        $('imgResizeW').value,
-        $('imgResizeH').value,
-        $('imgLockAspect').checked,
-        fillBg
-      );
+      const canvas = await decodeAndTransformImage(item.file, {
+        targetW: $('imgResizeW').value,
+        targetH: $('imgResizeH').value,
+        lockAspect: $('imgLockAspect').checked,
+        cropRatio: $('imgCropRatio').value,
+        rotate: $('imgRotate').value,
+        flipH: $('imgFlipH').checked,
+        flipV: $('imgFlipV').checked,
+        fillBg,
+        chromaEnable: $('imgChromaEnable').checked,
+        chromaColor: $('imgChromaColor').value,
+        chromaTol: Number($('imgChromaTol').value),
+      });
+
       let blob;
       if (target === 'bmp') {
-        const imgData = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-        const bmpBytes = encodeRgbaToBmp(imgData.data, canvas.width, canvas.height);
+        const bmpBytes = encodeRgbaToBmp(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, dpi);
         blob = new Blob([bmpBytes], { type: 'image/bmp' });
       } else {
-        const mime =
-          target === 'jpg' ? 'image/jpeg' :
-          target === 'webp' ? 'image/webp' :
-          target === 'avif' ? 'image/avif' : 'image/png';
+        const mime = target === 'jpg' ? 'image/jpeg' : target === 'webp' ? 'image/webp' : target === 'avif' ? 'image/avif' : 'image/png';
         blob = await new Promise((r) => canvas.toBlob(r, mime, quality));
-        if (!blob || blob.size === 0 || (target === 'avif' && blob.type !== 'image/avif')) {
-          throw new Error(`Browser failed to encode ${target.toUpperCase()}.`);
+        if (!blob || blob.size === 0 || (target === 'avif' && blob.type !== 'image/avif')) throw new Error(`Browser failed to encode ${target.toUpperCase()}.`);
+        // Inject real DPI metadata headers for PNG/JPG when requested
+        if (dpi !== 72 && (target === 'png' || target === 'jpg')) {
+          const raw = new Uint8Array(await blob.arrayBuffer());
+          const stamped = target === 'png' ? setPngDpi(raw, dpi) : setJpegDpi(raw, dpi);
+          blob = new Blob([stamped], { type: mime });
         }
       }
       if (item.outUrl) URL.revokeObjectURL(item.outUrl);
-      item.outBlob = blob;
-      item.outName = `${stripExt(item.file.name)}.${target}`;
-      item.outUrl = URL.createObjectURL(blob);
-      item.outDims = `${canvas.width}×${canvas.height}`;
-      item.status = 'done';
-      item.error = '';
+      item.outBlob = blob; item.outName = `${stripExt(item.file.name)}.${target}`;
+      item.outUrl = URL.createObjectURL(blob); item.outDims = `${canvas.width}×${canvas.height} · ${dpi} DPI`;
+      item.status = 'done'; item.error = '';
     }
 
+    function openImageCompare(item) {
+      if (!item?.srcUrl || !item?.outUrl) return;
+      $('imgCmpBefore').src = item.srcUrl;
+      $('imgCmpAfter').src = item.outUrl;
+      $('imgCmpSlider').value = '50';
+      $('imgCmpAfterWrap').style.width = '50%';
+      $('imgCompareMeta').textContent = `${item.file.name} (${formatBytes(item.file.size)}) → ${item.outName} (${formatBytes(item.outBlob.size)}, ${formatDelta(item.file.size, item.outBlob.size)})`;
+      $('imgComparePanel').classList.remove('hidden');
+      $('imgComparePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    $('imgCmpSlider').addEventListener('input', () => { $('imgCmpAfterWrap').style.width = $('imgCmpSlider').value + '%'; });
+    $('imgCompareCloseBtn').addEventListener('click', () => $('imgComparePanel').classList.add('hidden'));
+
     function renderImgQueue() {
-      const panel = $('imgQueuePanel');
-      const list = $('imgQueueList');
+      const panel = $('imgQueuePanel'), list = $('imgQueueList');
       $('imgConvertAllBtn').disabled = imgQueue.length === 0;
       const doneCount = imgQueue.filter((i) => i.status === 'done').length;
       const failCount = imgQueue.filter((i) => i.status === 'error').length;
       $('imgZipBtn').classList.toggle('hidden', doneCount === 0);
       $('imgRetryBtn').classList.toggle('hidden', failCount === 0);
-
       if (!imgQueue.length) { panel.classList.add('hidden'); return; }
       panel.classList.remove('hidden');
       $('imgQueueSummary').textContent = `${imgQueue.length} file(s) · ${doneCount} converted${failCount ? ` · ${failCount} failed` : ''}`;
-
       const fmtOptions = ['png', 'jpg', 'webp', 'bmp'].concat(supportsAvifEncode ? ['avif'] : []);
-      list.innerHTML = imgQueue
-        .map((it) => {
-          const thumb = it.outUrl || it.srcUrl;
-          const opts = fmtOptions.map((f) => `<option value="${f}"${it.target === f ? ' selected' : ''}>${f.toUpperCase()}</option>`).join('');
-          const statusHtml =
-            it.status === 'done'
-              ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)} (${formatDelta(it.file.size, it.outBlob.size)})</span>`
-              : it.status === 'busy'
-                ? `<span class="status-txt busy">Converting...</span>`
-                : it.status === 'error'
-                  ? `<span class="status-txt err" title="${escHtml(it.error)}">Failed: ${escHtml(it.error)}</span>`
-                  : `<span class="status-txt idle">Queued</span>`;
-          return (
-            `<div class="file-row">` +
-              `<div class="file-row-info">` +
-                `<div class="file-row-thumb">${thumb ? `<img src="${thumb}" alt="">` : getExt(it.file.name).toUpperCase()}</div>` +
-                `<div class="file-row-text">` +
-                  `<div class="file-row-name truncate">${escHtml(it.file.name)}</div>` +
-                  `<div class="file-row-meta mono">${formatBytes(it.file.size)}${it.outDims ? ` → ${it.outDims}` : ''} · ${statusHtml}</div>` +
-                `</div>` +
-              `</div>` +
-              `<div class="file-row-actions">` +
-                `<select class="select select-sm" data-img-fmt="${it.id}">${opts}</select>` +
-                (it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-img-dl="${it.id}">Download</button>` : '') +
-                (it.status === 'error' ? `<button type="button" class="btn btn-sm" data-img-retry="${it.id}">Retry</button>` : '') +
-                `<button type="button" class="btn btn-sm btn-danger" data-img-del="${it.id}">Remove</button>` +
-              `</div>` +
-            `</div>`
-          );
-        })
-        .join('');
+      list.innerHTML = imgQueue.map((it) => {
+        const thumb = it.outUrl || it.srcUrl;
+        const opts = fmtOptions.map((f) => `<option value="${f}"${it.target === f ? ' selected' : ''}>${f.toUpperCase()}</option>`).join('');
+        const statusHtml =
+          it.status === 'done' ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)} (${formatDelta(it.file.size, it.outBlob.size)})</span>` :
+          it.status === 'busy' ? `<span class="status-txt busy">Converting...</span>` :
+          it.status === 'error' ? `<span class="status-txt err" title="${escHtml(it.error)}">Failed: ${escHtml(it.error)}</span>` :
+          `<span class="status-txt idle">Queued</span>`;
+        return (
+          `<div class="file-row">` +
+            `<div class="file-row-info"><div class="file-row-thumb">${thumb ? `<img src="${thumb}" alt="">` : getExt(it.file.name).toUpperCase()}</div><div class="file-row-text"><div class="file-row-name truncate">${escHtml(it.file.name)}</div><div class="file-row-meta mono">${formatBytes(it.file.size)}${it.outDims ? ` → ${it.outDims}` : ''} · ${statusHtml}</div></div></div>` +
+            `<div class="file-row-actions">` +
+              `<select class="select select-sm" data-img-fmt="${it.id}">${opts}</select>` +
+              (it.status === 'done' && it.srcUrl ? `<button type="button" class="btn btn-sm" data-img-cmp="${it.id}">Compare</button>` : '') +
+              (it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-img-dl="${it.id}">Download</button>` : '') +
+              (it.status === 'error' ? `<button type="button" class="btn btn-sm" data-img-retry="${it.id}">Retry</button>` : '') +
+              `<button type="button" class="btn btn-sm btn-danger" data-img-del="${it.id}">Remove</button>` +
+            `</div>` +
+          `</div>`
+        );
+      }).join('');
     }
 
     wireDropzone($('imgDropzone'), $('imgFileInput'), (files) => {
       const defTarget = $('imgTargetFmt').value;
       for (const f of files) {
         const ext = getExt(f.name);
-        const canPreview = !['tif', 'tiff', 'heic', 'heif'].includes(ext);
-        imgQueue.push({
-          id: qId++,
-          file: f,
-          srcUrl: canPreview ? URL.createObjectURL(f) : '',
-          target: defTarget,
-          status: 'idle',
-          error: '',
-          outBlob: null,
-          outName: '',
-          outUrl: '',
-          outDims: '',
-        });
+        imgQueue.push({ id: qId++, file: f, srcUrl: !['tif', 'tiff', 'heic', 'heif'].includes(ext) ? URL.createObjectURL(f) : '', target: defTarget, status: 'idle', error: '', outBlob: null, outName: '', outUrl: '', outDims: '' });
       }
       renderImgQueue();
     });
-
-    $('imgApplyAllFmtBtn').addEventListener('click', () => {
-      const fmt = $('imgTargetFmt').value;
-      imgQueue.forEach((it) => { it.target = fmt; it.status = 'idle'; });
-      renderImgQueue();
-    });
-
-    $('imgQueueList').addEventListener('change', (e) => {
-      const sel = e.target.closest('[data-img-fmt]');
-      if (!sel) return;
-      const it = imgQueue.find((x) => x.id === Number(sel.dataset.imgFmt));
-      if (it) { it.target = sel.value; it.status = 'idle'; renderImgQueue(); }
-    });
-
+    $('imgApplyAllFmtBtn').addEventListener('click', () => { const f = $('imgTargetFmt').value; imgQueue.forEach((it) => { it.target = f; it.status = 'idle'; }); renderImgQueue(); });
+    $('imgQueueList').addEventListener('change', (e) => { const s = e.target.closest('[data-img-fmt]'); if (s) { const it = imgQueue.find((x) => x.id === Number(s.dataset.imgFmt)); if (it) { it.target = s.value; it.status = 'idle'; renderImgQueue(); } } });
     $('imgQueueList').addEventListener('click', async (e) => {
-      const dl = e.target.closest('[data-img-dl]');
-      const del = e.target.closest('[data-img-del]');
-      const ret = e.target.closest('[data-img-retry]');
-      if (dl) {
-        const it = imgQueue.find((x) => x.id === Number(dl.dataset.imgDl));
-        if (it?.outBlob) downloadBlob(it.outBlob, it.outName);
-      }
-      if (del) {
-        const idx = imgQueue.findIndex((x) => x.id === Number(del.dataset.imgDel));
-        if (idx >= 0) {
-          if (imgQueue[idx].srcUrl) URL.revokeObjectURL(imgQueue[idx].srcUrl);
-          if (imgQueue[idx].outUrl) URL.revokeObjectURL(imgQueue[idx].outUrl);
-          imgQueue.splice(idx, 1);
-          renderImgQueue();
-        }
-      }
-      if (ret) {
-        const it = imgQueue.find((x) => x.id === Number(ret.dataset.imgRetry));
-        if (it) {
-          it.status = 'busy'; renderImgQueue();
-          try { await convertSingleImageItem(it); } catch (err) { it.status = 'error'; it.error = err.message; }
-          renderImgQueue();
-        }
-      }
+      const cmp = e.target.closest('[data-img-cmp]'), dl = e.target.closest('[data-img-dl]'), del = e.target.closest('[data-img-del]'), ret = e.target.closest('[data-img-retry]');
+      if (cmp) openImageCompare(imgQueue.find((x) => x.id === Number(cmp.dataset.imgCmp)));
+      if (dl) { const it = imgQueue.find((x) => x.id === Number(dl.dataset.imgDl)); if (it?.outBlob) downloadBlob(it.outBlob, it.outName); }
+      if (del) { const i = imgQueue.findIndex((x) => x.id === Number(del.dataset.imgDel)); if (i >= 0) { if (imgQueue[i].srcUrl) URL.revokeObjectURL(imgQueue[i].srcUrl); if (imgQueue[i].outUrl) URL.revokeObjectURL(imgQueue[i].outUrl); imgQueue.splice(i, 1); renderImgQueue(); } }
+      if (ret) { const it = imgQueue.find((x) => x.id === Number(ret.dataset.imgRetry)); if (it) { it.status = 'busy'; renderImgQueue(); try { await convertSingleImageItem(it); } catch (err) { it.status = 'error'; it.error = err.message; } renderImgQueue(); } }
     });
-
+    $('imgCancelBtn').addEventListener('click', () => { imgBatchCancelled = true; });
     async function runImageBatch(onlyFailed = false) {
       const targets = onlyFailed ? imgQueue.filter((i) => i.status === 'error') : imgQueue;
       if (!targets.length) return;
-      $('imgConvertAllBtn').disabled = true;
+      imgBatchCancelled = false; $('imgConvertAllBtn').disabled = true; $('imgCancelBtn').classList.remove('hidden');
       for (let i = 0; i < targets.length; i++) {
-        const it = targets[i];
-        it.status = 'busy';
+        if (imgBatchCancelled) break;
+        const it = targets[i]; it.status = 'busy';
         setProgress(Math.round((i / targets.length) * 100), `Converting ${it.file.name} (${i + 1}/${targets.length})...`);
         renderImgQueue();
-        try {
-          await convertSingleImageItem(it);
-        } catch (err) {
-          it.status = 'error';
-          it.error = err.message || 'Conversion failed';
-        }
+        try { await convertSingleImageItem(it); } catch (err) { it.status = 'error'; it.error = err.message || 'Conversion failed'; }
         await yieldToBrowser();
       }
-      setProgress(null);
-      $('imgConvertAllBtn').disabled = false;
+      setProgress(null); $('imgConvertAllBtn').disabled = false; $('imgCancelBtn').classList.add('hidden');
       renderImgQueue();
       const ok = imgQueue.filter((x) => x.status === 'done').length;
       const fail = imgQueue.filter((x) => x.status === 'error').length;
-      notify(`Finished: ${ok} converted${fail ? `, ${fail} failed` : ''}.`, fail && !ok ? 'danger' : 'success');
+      logHistory('Image Batch', `${ok} converted${fail ? `, ${fail} failed` : ''}`);
+      notify(imgBatchCancelled ? `Cancelled batch (${ok} completed).` : `Finished: ${ok} converted${fail ? `, ${fail} failed` : ''}.`, fail && !ok ? 'danger' : 'success');
     }
-
     $('imgConvertAllBtn').addEventListener('click', () => runImageBatch(false));
     $('imgRetryBtn').addEventListener('click', () => runImageBatch(true));
-    $('imgZipBtn').addEventListener('click', async () => {
-      const done = imgQueue.filter((x) => x.status === 'done' && x.outBlob);
-      if (!done.length) return;
-      await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-images-${done.length}.zip`);
-      notify(`Downloaded ZIP with ${done.length} converted images.`, 'success');
-    });
+    $('imgZipBtn').addEventListener('click', async () => { const done = imgQueue.filter((x) => x.status === 'done' && x.outBlob); if (done.length) await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-images-${done.length}.zip`); });
 
     // =========================================================================
-    // TAB 2: DOCUMENT & DATA CONVERTER
+    // TAB 2: DOCUMENT & DATA CONVERTER (+ XML, RTF, PDF->TXT, XLSX->PDF)
     // =========================================================================
-    let docQueue = []; // { id, file, ext, targets, target, status, error, outBlob, outName }
-
+    let docQueue = [], docBatchCancelled = false;
     function renderDocQueue() {
-      const list = $('docQueueList');
-      $('docConvertAllBtn').disabled = docQueue.length === 0;
-      const doneCount = docQueue.filter((i) => i.status === 'done').length;
-      const failCount = docQueue.filter((i) => i.status === 'error').length;
-      $('docZipBtn').classList.toggle('hidden', doneCount === 0);
-      $('docRetryBtn').classList.toggle('hidden', failCount === 0);
-
+      const list = $('docQueueList'); $('docConvertAllBtn').disabled = docQueue.length === 0;
+      const done = docQueue.filter((i) => i.status === 'done').length;
+      const fail = docQueue.filter((i) => i.status === 'error').length;
+      $('docZipBtn').classList.toggle('hidden', done === 0);
+      $('docRetryBtn').classList.toggle('hidden', fail === 0);
       if (!docQueue.length) { list.classList.add('hidden'); return; }
       list.classList.remove('hidden');
-      list.innerHTML = docQueue
-        .map((it) => {
-          const opts = it.targets.map((t) => `<option value="${t}"${it.target === t ? ' selected' : ''}>${t.toUpperCase()}</option>`).join('');
-          const statusHtml =
-            it.status === 'done'
-              ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)}</span>`
-              : it.status === 'busy'
-                ? `<span class="status-txt busy">Converting...</span>`
-                : it.status === 'error'
-                  ? `<span class="status-txt err">${escHtml(it.error)}</span>`
-                  : `<span class="status-txt idle">Ready</span>`;
-          return (
-            `<div class="file-row">` +
-              `<div class="file-row-info">` +
-                `<div class="file-row-thumb">${escHtml(it.ext.toUpperCase())}</div>` +
-                `<div class="file-row-text">` +
-                  `<div class="file-row-name truncate">${escHtml(it.file.name)}</div>` +
-                  `<div class="file-row-meta mono">${formatBytes(it.file.size)} · ${statusHtml}</div>` +
-                `</div>` +
-              `</div>` +
-              `<div class="file-row-actions">` +
-                `<select class="select select-sm" data-doc-fmt="${it.id}">${opts}</select>` +
-                (it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-doc-dl="${it.id}">Download</button>` : '') +
-                `<button type="button" class="btn btn-sm btn-danger" data-doc-del="${it.id}">Remove</button>` +
-              `</div>` +
-            `</div>`
-          );
-        })
-        .join('');
+      list.innerHTML = docQueue.map((it) => {
+        const opts = it.targets.map((t) => `<option value="${t}"${it.target === t ? ' selected' : ''}>${t.toUpperCase()}</option>`).join('');
+        const statusHtml =
+          it.status === 'done' ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)}</span>` :
+          it.status === 'busy' ? `<span class="status-txt busy">Converting...</span>` :
+          it.status === 'error' ? `<span class="status-txt err">${escHtml(it.error)}</span>` : `<span class="status-txt idle">Ready</span>`;
+        return (
+          `<div class="file-row">` +
+            `<div class="file-row-info"><div class="file-row-thumb">${escHtml(it.ext.toUpperCase())}</div><div class="file-row-text"><div class="file-row-name truncate">${escHtml(it.file.name)}</div><div class="file-row-meta mono">${formatBytes(it.file.size)} · ${statusHtml}</div></div></div>` +
+            `<div class="file-row-actions"><select class="select select-sm" data-doc-fmt="${it.id}">${opts}</select>${it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-doc-dl="${it.id}">Download</button>` : ''}<button type="button" class="btn btn-sm btn-danger" data-doc-del="${it.id}">Remove</button></div>` +
+          `</div>`
+        );
+      }).join('');
     }
-
     wireDropzone($('docDropzone'), $('docFileInput'), (files) => {
       for (const f of files) {
-        const ext = getExt(f.name);
-        const targets = getDocumentTargetsForExt(ext);
-        if (!targets.length) {
-          notify(`Unsupported document format ".${ext}" for ${f.name}.`, 'warning');
-          continue;
-        }
+        const ext = getExt(f.name), targets = getDocumentTargetsForExt(ext);
+        if (!targets.length) { notify(`Unsupported document format ".${ext}" for ${f.name}.`, 'warning'); continue; }
         docQueue.push({ id: qId++, file: f, ext, targets, target: targets[0], status: 'idle', error: '', outBlob: null, outName: '' });
       }
       renderDocQueue();
     });
 
     async function convertSingleDocItem(it) {
-      const base = stripExt(it.file.name);
-      const ext = it.ext;
-      const target = it.target;
-
+      const base = stripExt(it.file.name), ext = it.ext, target = it.target;
       if (ext === 'csv' && target === 'xlsx') {
-        const XLSX = await getXlsx();
-        const bytes = csvToXlsxBytes(XLSX, await it.file.text(), base);
-        it.outBlob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        it.outName = `${base}.xlsx`;
+        const bytes = csvToXlsxBytes(await getXlsx(), await it.file.text(), base);
+        it.outBlob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); it.outName = `${base}.xlsx`;
       } else if (ext === 'csv' && target === 'json') {
-        const objs = csvToJsonObjects(await it.file.text());
-        it.outBlob = new Blob([JSON.stringify(objs, null, 2)], { type: 'application/json;charset=utf-8' });
-        it.outName = `${base}.json`;
+        it.outBlob = new Blob([JSON.stringify(csvToJsonObjects(await it.file.text()), null, 2)], { type: 'application/json;charset=utf-8' }); it.outName = `${base}.json`;
       } else if (ext === 'csv' && target === 'pdf') {
-        const pdfLib = await getPdfLib();
-        const { bytes } = await structuredTextToPdfBytes(pdfLib, await it.file.text(), { title: base, monospace: true });
-        it.outBlob = new Blob([bytes], { type: 'application/pdf' });
-        it.outName = `${base}.pdf`;
+        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base, monospace: true });
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
+      } else if ((ext === 'xlsx' || ext === 'xls') && target === 'pdf') {
+        const [XLSX, pdfLib] = await Promise.all([getXlsx(), getPdfLib()]);
+        const { bytes } = await xlsxToPdfBytes(pdfLib, XLSX, await it.file.arrayBuffer(), base);
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'xlsx' || ext === 'xls') && (target === 'csv' || target === 'json')) {
-        const XLSX = await getXlsx();
-        const csv = xlsxToCsvText(XLSX, await it.file.arrayBuffer());
-        if (target === 'csv') {
-          it.outBlob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-          it.outName = `${base}.csv`;
-        } else {
-          const objs = csvToJsonObjects(csv);
-          it.outBlob = new Blob([JSON.stringify(objs, null, 2)], { type: 'application/json;charset=utf-8' });
-          it.outName = `${base}.json`;
-        }
+        const csv = xlsxToCsvText(await getXlsx(), await it.file.arrayBuffer());
+        if (target === 'csv') { it.outBlob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }); it.outName = `${base}.csv`; }
+        else { it.outBlob = new Blob([JSON.stringify(csvToJsonObjects(csv), null, 2)], { type: 'application/json;charset=utf-8' }); it.outName = `${base}.json`; }
       } else if (ext === 'json' && target === 'csv') {
-        const csv = jsonToCsvText(await it.file.text());
-        it.outBlob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-        it.outName = `${base}.csv`;
+        it.outBlob = new Blob(['\ufeff' + jsonToCsvText(await it.file.text())], { type: 'text/csv;charset=utf-8' }); it.outName = `${base}.csv`;
+      } else if (ext === 'json' && target === 'xml') {
+        it.outBlob = new Blob([jsonToXml(await it.file.text(), base)], { type: 'application/xml;charset=utf-8' }); it.outName = `${base}.xml`;
       } else if (ext === 'json' && target === 'txt') {
-        const pretty = JSON.stringify(JSON.parse(await it.file.text()), null, 2);
-        it.outBlob = new Blob([pretty], { type: 'text/plain;charset=utf-8' });
-        it.outName = `${base}.txt`;
+        it.outBlob = new Blob([JSON.stringify(JSON.parse(await it.file.text()), null, 2)], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
+      } else if (ext === 'xml' && target === 'json') {
+        it.outBlob = new Blob([JSON.stringify(xmlToJson(await it.file.text()), null, 2)], { type: 'application/json;charset=utf-8' }); it.outName = `${base}.json`;
+      } else if (ext === 'xml' && target === 'txt') {
+        it.outBlob = new Blob([JSON.stringify(xmlToJson(await it.file.text()), null, 2)], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
+      } else if (ext === 'rtf' && target === 'txt') {
+        it.outBlob = new Blob([rtfToPlainText(await it.file.text())], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
+      } else if (ext === 'rtf' && target === 'html') {
+        it.outBlob = new Blob([rtfToHtml(await it.file.text(), base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
+      } else if (ext === 'rtf' && target === 'pdf') {
+        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), rtfToPlainText(await it.file.text()), { title: base });
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'md' || ext === 'markdown') && target === 'html') {
         const { marked } = await getMarked();
-        const html = buildStandaloneHtmlDocument(marked.parse(await it.file.text()), base);
-        it.outBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        it.outName = `${base}.html`;
+        it.outBlob = new Blob([buildStandaloneHtmlDocument(marked.parse(await it.file.text()), base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
       } else if ((ext === 'md' || ext === 'markdown') && target === 'pdf') {
         const [{ marked }, pdfLib] = await Promise.all([getMarked(), getPdfLib()]);
-        const bodyHtml = marked.parse(await it.file.text());
-        const { bytes } = await structuredTextToPdfBytes(pdfLib, bodyHtml, { title: base, isHtml: true });
-        it.outBlob = new Blob([bytes], { type: 'application/pdf' });
-        it.outName = `${base}.pdf`;
+        const { bytes } = await structuredTextToPdfBytes(pdfLib, marked.parse(await it.file.text()), { title: base, isHtml: true });
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if (ext === 'txt' && target === 'pdf') {
-        const pdfLib = await getPdfLib();
-        const { bytes } = await structuredTextToPdfBytes(pdfLib, await it.file.text(), { title: base });
-        it.outBlob = new Blob([bytes], { type: 'application/pdf' });
-        it.outName = `${base}.pdf`;
+        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base });
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if (ext === 'txt' && target === 'html') {
-        const html = buildStandaloneHtmlDocument(`<pre>${escHtml(await it.file.text())}</pre>`, base);
-        it.outBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        it.outName = `${base}.html`;
+        it.outBlob = new Blob([buildStandaloneHtmlDocument(`<pre>${escHtml(await it.file.text())}</pre>`, base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
       } else if ((ext === 'html' || ext === 'htm') && target === 'pdf') {
-        const pdfLib = await getPdfLib();
-        const { bytes } = await structuredTextToPdfBytes(pdfLib, await it.file.text(), { title: base, isHtml: true });
-        it.outBlob = new Blob([bytes], { type: 'application/pdf' });
-        it.outName = `${base}.pdf`;
+        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base, isHtml: true });
+        it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'html' || ext === 'htm') && target === 'txt') {
-        const doc = new DOMParser().parseFromString(await it.file.text(), 'text/html');
-        const txt = (doc.body?.innerText || doc.body?.textContent || '').trim();
-        it.outBlob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-        it.outName = `${base}.txt`;
+        const d = new DOMParser().parseFromString(await it.file.text(), 'text/html');
+        it.outBlob = new Blob([(d.body?.innerText || d.body?.textContent || '').trim()], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
       } else if (ext === 'docx') {
-        const mammoth = await getMammoth();
-        const buf = await it.file.arrayBuffer();
+        const mammoth = await getMammoth(), buf = await it.file.arrayBuffer();
         if (target === 'txt') {
-          const res = await mammoth.extractRawText({ arrayBuffer: buf });
-          it.outBlob = new Blob([res.value || ''], { type: 'text/plain;charset=utf-8' });
-          it.outName = `${base}.txt`;
+          it.outBlob = new Blob([(await mammoth.extractRawText({ arrayBuffer: buf })).value || ''], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
         } else {
           const res = await mammoth.convertToHtml({ arrayBuffer: buf });
-          if (target === 'html') {
-            it.outBlob = new Blob([buildStandaloneHtmlDocument(res.value || '', base)], { type: 'text/html;charset=utf-8' });
-            it.outName = `${base}.html`;
-          } else {
-            const pdfLib = await getPdfLib();
-            const { bytes } = await structuredTextToPdfBytes(pdfLib, res.value || '', { title: base, isHtml: true });
-            it.outBlob = new Blob([bytes], { type: 'application/pdf' });
-            it.outName = `${base}.pdf`;
-          }
+          if (target === 'html') { it.outBlob = new Blob([buildStandaloneHtmlDocument(res.value || '', base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`; }
+          else { const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), res.value || '', { title: base, isHtml: true }); it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`; }
         }
+      } else if (ext === 'pdf' && target === 'txt') {
+        const doc = await (await getPdfJs()).getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;
+        const parts = [];
+        for (let p = 1; p <= doc.numPages; p++) {
+          const tc = await (await doc.getPage(p)).getTextContent();
+          parts.push(`--- Page ${p} ---\n${tc.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim()}`);
+        }
+        it.outBlob = new Blob([parts.join('\n\n')], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
       } else if (ext === 'pdf' && ['png', 'jpg', 'webp'].includes(target)) {
-        const pdfJs = await getPdfJs();
-        const doc = await pdfJs.getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;
+        const doc = await (await getPdfJs()).getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;
         const mime = target === 'png' ? 'image/png' : target === 'webp' ? 'image/webp' : 'image/jpeg';
         const pageBlobs = [];
         for (let p = 1; p <= doc.numPages; p++) {
-          const page = await doc.getPage(p);
-          const vp = page.getViewport({ scale: 2 });
-          const c = document.createElement('canvas');
-          c.width = vp.width; c.height = vp.height;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          const page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
+          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
           await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          const b = await new Promise((r) => c.toBlob(r, mime, 0.92));
-          pageBlobs.push({ name: `${base}_p${p}.${target}`, data: b });
+          pageBlobs.push({ name: `${base}_p${p}.${target}`, data: await new Promise((r) => c.toBlob(r, mime, 0.92)) });
         }
-        if (pageBlobs.length === 1) {
-          it.outBlob = pageBlobs[0].data;
-          it.outName = pageBlobs[0].name;
-        } else {
-          const { getJSZip } = await import('/tools/tool-common.js');
-          const JSZip = await getJSZip();
-          const zip = new JSZip();
+        if (pageBlobs.length === 1) { it.outBlob = pageBlobs[0].data; it.outName = pageBlobs[0].name; }
+        else {
+          const JSZip = await getJSZip(), zip = new JSZip();
           pageBlobs.forEach((pb) => zip.file(pb.name, pb.data));
-          it.outBlob = await zip.generateAsync({ type: 'blob' });
-          it.outName = `${base}_${target}_pages.zip`;
+          it.outBlob = await zip.generateAsync({ type: 'blob' }); it.outName = `${base}_${target}_pages.zip`;
         }
       } else {
         throw new Error(`Unsupported conversion: ${ext.toUpperCase()} → ${target.toUpperCase()}`);
       }
-
       if (!it.outBlob || it.outBlob.size === 0) throw new Error('Generated output was empty.');
-      it.status = 'done';
-      it.error = '';
+      it.status = 'done'; it.error = '';
     }
 
-    $('docQueueList').addEventListener('change', (e) => {
-      const sel = e.target.closest('[data-doc-fmt]');
-      if (!sel) return;
-      const it = docQueue.find((x) => x.id === Number(sel.dataset.docFmt));
-      if (it) { it.target = sel.value; it.status = 'idle'; renderDocQueue(); }
-    });
+    $('docQueueList').addEventListener('change', (e) => { const s = e.target.closest('[data-doc-fmt]'); if (s) { const it = docQueue.find((x) => x.id === Number(s.dataset.docFmt)); if (it) { it.target = s.value; it.status = 'idle'; renderDocQueue(); } } });
     $('docQueueList').addEventListener('click', (e) => {
-      const dl = e.target.closest('[data-doc-dl]');
-      const del = e.target.closest('[data-doc-del]');
+      const dl = e.target.closest('[data-doc-dl]'), del = e.target.closest('[data-doc-del]');
       if (dl) { const it = docQueue.find((x) => x.id === Number(dl.dataset.docDl)); if (it?.outBlob) downloadBlob(it.outBlob, it.outName); }
       if (del) { docQueue = docQueue.filter((x) => x.id !== Number(del.dataset.docDel)); renderDocQueue(); }
     });
-
+    $('docCancelBtn').addEventListener('click', () => { docBatchCancelled = true; });
     async function runDocBatch(onlyFailed = false) {
       const list = onlyFailed ? docQueue.filter((x) => x.status === 'error') : docQueue;
+      docBatchCancelled = false; $('docConvertAllBtn').disabled = true; $('docCancelBtn').classList.remove('hidden');
       for (let i = 0; i < list.length; i++) {
-        const it = list[i];
-        it.status = 'busy';
+        if (docBatchCancelled) break;
+        const it = list[i]; it.status = 'busy';
         setProgress(Math.round((i / list.length) * 100), `Converting ${it.file.name}...`);
         renderDocQueue();
         try { await convertSingleDocItem(it); } catch (err) { it.status = 'error'; it.error = err.message || 'Conversion failed'; }
         await yieldToBrowser();
       }
-      setProgress(null);
+      setProgress(null); $('docConvertAllBtn').disabled = false; $('docCancelBtn').classList.add('hidden');
       renderDocQueue();
-      const ok = docQueue.filter((x) => x.status === 'done').length;
-      const fail = docQueue.filter((x) => x.status === 'error').length;
+      const ok = docQueue.filter((x) => x.status === 'done').length, fail = docQueue.filter((x) => x.status === 'error').length;
+      logHistory('Document Batch', `${ok} converted${fail ? `, ${fail} failed` : ''}`);
       notify(`Document conversion finished: ${ok} succeeded${fail ? `, ${fail} failed` : ''}.`, fail && !ok ? 'danger' : 'success');
     }
-
     $('docConvertAllBtn').addEventListener('click', () => runDocBatch(false));
     $('docRetryBtn').addEventListener('click', () => runDocBatch(true));
-    $('docZipBtn').addEventListener('click', async () => {
-      const done = docQueue.filter((x) => x.status === 'done' && x.outBlob);
-      if (done.length) await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-documents-${done.length}.zip`);
-    });
+    $('docZipBtn').addEventListener('click', async () => { const done = docQueue.filter((x) => x.status === 'done' && x.outBlob); if (done.length) await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-documents-${done.length}.zip`); });
 
     // =========================================================================
-    // TAB 3: AUDIO CONVERTER (MP3 / WAV / OGG)
+    // TAB 3: AUDIO CONVERTER & DSP STUDIO
     // =========================================================================
-    let audioQueue = []; // { id, file, status, error, outBlob, outName, outUrl, duration }
+    let audioQueue = [];
+    $('audioGainDb').addEventListener('input', () => { $('audioGainVal').textContent = `${$('audioGainDb').value} dB`; });
 
     function renderAudioQueue() {
-      const list = $('audioQueueList');
-      $('audioConvertAllBtn').disabled = audioQueue.length === 0;
-      const done = audioQueue.filter((i) => i.status === 'done').length;
-      $('audioZipBtn').classList.toggle('hidden', done === 0);
+      const list = $('audioQueueList'); $('audioConvertAllBtn').disabled = audioQueue.length === 0;
+      $('audioZipBtn').classList.toggle('hidden', audioQueue.filter((i) => i.status === 'done').length === 0);
       if (!audioQueue.length) { list.classList.add('hidden'); return; }
       list.classList.remove('hidden');
-      list.innerHTML = audioQueue
-        .map((it) => {
-          const statusHtml =
-            it.status === 'done'
-              ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)} (${it.duration}s)</span>`
-              : it.status === 'busy'
-                ? `<span class="status-txt busy">Encoding...</span>`
-                : it.status === 'error'
-                  ? `<span class="status-txt err">${escHtml(it.error)}</span>`
-                  : `<span class="status-txt idle">Queued</span>`;
-          return (
-            `<div class="file-row" style="flex-direction:column;align-items:stretch;gap:8px;">` +
-              `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">` +
-                `<div class="file-row-info"><div class="file-row-thumb">AUD</div><div class="file-row-text"><div class="file-row-name truncate">${escHtml(it.file.name)}</div><div class="file-row-meta mono">${formatBytes(it.file.size)} · ${statusHtml}</div></div></div>` +
-                `<div class="file-row-actions">` +
-                  (it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-aud-dl="${it.id}">Download</button>` : '') +
-                  `<button type="button" class="btn btn-sm btn-danger" data-aud-del="${it.id}">Remove</button>` +
-                `</div>` +
-              `</div>` +
-              (it.outUrl ? `<audio controls src="${it.outUrl}" style="width:100%;height:34px;"></audio>` : '') +
-            `</div>`
-          );
-        })
-        .join('');
+      list.innerHTML = audioQueue.map((it) => {
+        const statusHtml =
+          it.status === 'done' ? `<span class="status-txt ok">Done · ${formatBytes(it.outBlob.size)} (${it.duration}s)</span>` :
+          it.status === 'busy' ? `<span class="status-txt busy">Processing DSP &amp; Encoding...</span>` :
+          it.status === 'error' ? `<span class="status-txt err">${escHtml(it.error)}</span>` : `<span class="status-txt idle">Queued</span>`;
+        return (
+          `<div class="file-row" style="flex-direction:column;align-items:stretch;gap:8px;">` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">` +
+              `<div class="file-row-info"><div class="file-row-thumb">AUD</div><div class="file-row-text"><div class="file-row-name truncate">${escHtml(it.file.name)}</div><div class="file-row-meta mono">${formatBytes(it.file.size)} · ${statusHtml}</div></div></div>` +
+              `<div class="file-row-actions">${it.status === 'done' ? `<button type="button" class="btn btn-primary btn-sm" data-aud-dl="${it.id}">Download</button>` : ''}<button type="button" class="btn btn-sm btn-danger" data-aud-del="${it.id}">Remove</button></div>` +
+            `</div>` +
+            (it.outUrl ? `<audio controls src="${it.outUrl}" style="width:100%;height:34px;"></audio>` : '') +
+          `</div>`
+        );
+      }).join('');
     }
-
     wireDropzone($('audioDropzone'), $('audioFileInput'), (files) => {
-      for (const f of files) {
-        audioQueue.push({ id: qId++, file: f, status: 'idle', error: '', outBlob: null, outName: '', outUrl: '', duration: 0 });
-      }
+      for (const f of files) audioQueue.push({ id: qId++, file: f, status: 'idle', error: '', outBlob: null, outName: '', outUrl: '', duration: 0 });
       renderAudioQueue();
     });
 
-    async function decodeAudioFile(file) {
+    async function decodeAndResampleAudio(file, targetRate = 0) {
       const AC = window.AudioContext || window.webkitAudioContext;
       const ctx = new AC();
       try {
-        const audioBuf = await ctx.decodeAudioData(await file.arrayBuffer());
-        const channels = [];
-        for (let c = 0; c < audioBuf.numberOfChannels; c++) {
-          channels.push(audioBuf.getChannelData(c).slice());
+        let audioBuf = await ctx.decodeAudioData(await file.arrayBuffer());
+        if (targetRate && targetRate !== audioBuf.sampleRate && typeof OfflineAudioContext !== 'undefined') {
+          const outLen = Math.max(1, Math.ceil(audioBuf.duration * targetRate));
+          const off = new OfflineAudioContext(audioBuf.numberOfChannels, outLen, targetRate);
+          const src = off.createBufferSource(); src.buffer = audioBuf; src.connect(off.destination); src.start(0);
+          audioBuf = await off.startRendering();
         }
-        return { channels, sampleRate: audioBuf.sampleRate, duration: audioBuf.duration, audioBuf };
-      } finally {
-        ctx.close().catch(() => {});
-      }
+        const channels = [];
+        for (let c = 0; c < audioBuf.numberOfChannels; c++) channels.push(audioBuf.getChannelData(c).slice());
+        return { channels, sampleRate: audioBuf.sampleRate, duration: audioBuf.duration };
+      } finally { ctx.close().catch(() => {}); }
     }
 
-    async function encodeAudioBufferToOgg(audioBuf) {
-      if (!audioOggMime) throw new Error('Your browser does not natively support OGG Opus encoding. Choose MP3 or WAV instead.');
+    async function encodeChannelsToOgg(channels, sampleRate) {
+      if (!audioOggMime) throw new Error('Browser does not support OGG Opus encoding.');
       const AC = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AC();
+      const ctx = new AC({ sampleRate });
+      const buf = ctx.createBuffer(channels.length, channels[0].length, sampleRate);
+      channels.forEach((ch, idx) => buf.copyToChannel(ch, idx));
       const dest = ctx.createMediaStreamDestination();
-      const src = ctx.createBufferSource();
-      src.buffer = audioBuf;
-      src.connect(dest);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(dest);
       const chunks = [];
       const rec = new MediaRecorder(dest.stream, { mimeType: audioOggMime });
       rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      const donePromise = new Promise((resolve) => { rec.onstop = () => resolve(new Blob(chunks, { type: 'audio/ogg' })); });
-      rec.start();
-      src.start();
-      src.onended = () => { rec.stop(); ctx.close().catch(() => {}); };
-      return await donePromise;
+      const done = new Promise((res) => { rec.onstop = () => res(new Blob(chunks, { type: 'audio/ogg' })); });
+      rec.start(); src.start(); src.onended = () => { rec.stop(); ctx.close().catch(() => {}); };
+      return await done;
     }
 
     $('audioConvertAllBtn').addEventListener('click', async () => {
-      const fmt = $('audioTargetFmt').value;
-      const bitrate = Number($('audioBitrate').value) || 192;
+      const fmt = $('audioTargetFmt').value, bitrate = Number($('audioBitrate').value) || 192;
+      const targetRate = Number($('audioSampleRate').value) || 0;
+      const dspOpts = {
+        startSec: Number($('audioTrimStart').value) || 0,
+        endSec: $('audioTrimEnd').value ? Number($('audioTrimEnd').value) : '',
+        channelMode: $('audioChannels').value,
+        gainDb: Number($('audioGainDb').value) || 0,
+        normalize: $('audioNormalize').checked,
+        fadeInSec: Number($('audioFadeIn').value) || 0,
+        fadeOutSec: Number($('audioFadeOut').value) || 0,
+      };
       for (let i = 0; i < audioQueue.length; i++) {
-        const it = audioQueue[i];
-        it.status = 'busy';
+        const it = audioQueue[i]; it.status = 'busy';
         setProgress(Math.round((i / audioQueue.length) * 100), `Encoding ${it.file.name} → ${fmt.toUpperCase()}...`);
         renderAudioQueue();
         try {
-          const decoded = await decodeAudioFile(it.file);
+          const decoded = await decodeAndResampleAudio(it.file, targetRate);
+          const processed = applyAudioDsp(decoded.channels, decoded.sampleRate, dspOpts);
           let blob;
-          if (fmt === 'wav') {
-            const wavBytes = encodePcmToWav(decoded.channels, decoded.sampleRate);
-            blob = new Blob([wavBytes], { type: 'audio/wav' });
-          } else if (fmt === 'mp3') {
-            const lamejs = await getLamejs();
-            const mp3Bytes = encodePcmToMp3(lamejs, decoded.channels, decoded.sampleRate, bitrate);
-            blob = new Blob([mp3Bytes], { type: 'audio/mpeg' });
-          } else {
-            blob = await encodeAudioBufferToOgg(decoded.audioBuf);
-          }
-          if (!blob || blob.size === 0) throw new Error('Audio encoder produced an empty file.');
+          if (fmt === 'wav') blob = new Blob([encodePcmToWav(processed.channels, processed.sampleRate)], { type: 'audio/wav' });
+          else if (fmt === 'mp3') blob = new Blob([encodePcmToMp3(await getLamejs(), processed.channels, processed.sampleRate, bitrate)], { type: 'audio/mpeg' });
+          else blob = await encodeChannelsToOgg(processed.channels, processed.sampleRate);
+          if (!blob || blob.size === 0) throw new Error('Audio encoder produced empty output.');
           if (it.outUrl) URL.revokeObjectURL(it.outUrl);
-          it.outBlob = blob;
-          it.outName = `${stripExt(it.file.name)}.${fmt}`;
-          it.outUrl = URL.createObjectURL(blob);
-          it.duration = decoded.duration.toFixed(1);
-          it.status = 'done';
-          it.error = '';
-        } catch (err) {
-          it.status = 'error';
-          it.error = err.message || 'Audio conversion failed';
-        }
+          it.outBlob = blob; it.outName = `${stripExt(it.file.name)}.${fmt}`; it.outUrl = URL.createObjectURL(blob);
+          it.duration = processed.durationSec.toFixed(1); it.status = 'done'; it.error = '';
+        } catch (err) { it.status = 'error'; it.error = err.message || 'Audio conversion failed'; }
         await yieldToBrowser();
       }
-      setProgress(null);
-      renderAudioQueue();
+      setProgress(null); renderAudioQueue();
+      logHistory('Audio Studio', `${audioQueue.filter((x) => x.status === 'done').length} file(s) → ${fmt.toUpperCase()}`);
     });
-
     $('audioQueueList').addEventListener('click', (e) => {
-      const dl = e.target.closest('[data-aud-dl]');
-      const del = e.target.closest('[data-aud-del]');
+      const dl = e.target.closest('[data-aud-dl]'), del = e.target.closest('[data-aud-del]');
       if (dl) { const it = audioQueue.find((x) => x.id === Number(dl.dataset.audDl)); if (it?.outBlob) downloadBlob(it.outBlob, it.outName); }
-      if (del) {
-        const idx = audioQueue.findIndex((x) => x.id === Number(del.dataset.audDel));
-        if (idx >= 0) { if (audioQueue[idx].outUrl) URL.revokeObjectURL(audioQueue[idx].outUrl); audioQueue.splice(idx, 1); renderAudioQueue(); }
-      }
+      if (del) { const i = audioQueue.findIndex((x) => x.id === Number(del.dataset.audDel)); if (i >= 0) { if (audioQueue[i].outUrl) URL.revokeObjectURL(audioQueue[i].outUrl); audioQueue.splice(i, 1); renderAudioQueue(); } }
     });
-    $('audioZipBtn').addEventListener('click', async () => {
-      const done = audioQueue.filter((x) => x.status === 'done' && x.outBlob);
-      if (done.length) await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-audio-${done.length}.zip`);
-    });
+    $('audioZipBtn').addEventListener('click', async () => { const done = audioQueue.filter((x) => x.status === 'done' && x.outBlob); if (done.length) await downloadFilesAsZip(done.map((x) => ({ name: x.outName, data: x.outBlob })), `converted-audio-${done.length}.zip`); });
 
     // =========================================================================
-    // TAB 4: VIDEO TOOLS (THUMBNAILS, GIF, AUDIO EXTRACT, WEBM/MP4 TRANSCODE)
+    // TAB 4: VIDEO & GIF STUDIO
     // =========================================================================
-    let videoFile = null;
-    let videoSrcUrl = '';
-    let videoOutBlob = null;
-    let videoOutName = '';
-    let videoOutUrl = '';
-    let activeRecorder = null;
-
+    let videoFile = null, videoSrcUrl = '', videoOutBlob = null, videoOutName = '', videoOutUrl = '', activeRecorder = null;
     function updateVideoOptionPanels() {
       const act = $('videoAction').value;
       $('vopt-thumb').classList.toggle('hidden', act !== 'thumb');
@@ -1103,41 +1164,28 @@
       $('vopt-transcode').classList.toggle('hidden', !act.startsWith('transcode_'));
     }
     $('videoAction').addEventListener('change', updateVideoOptionPanels);
-
     wireDropzone($('videoDropzone'), $('videoFileInput'), (files) => {
-      const f = files[0];
-      if (!f) return;
+      const f = files[0]; if (!f) return;
       if (videoSrcUrl) URL.revokeObjectURL(videoSrcUrl);
-      videoFile = f;
-      videoSrcUrl = URL.createObjectURL(f);
-      const vid = $('videoSourceEl');
-      vid.src = videoSrcUrl;
+      videoFile = f; videoSrcUrl = URL.createObjectURL(f);
+      const vid = $('videoSourceEl'); vid.src = videoSrcUrl;
       vid.onloadedmetadata = () => {
         $('videoFileMeta').textContent = `${f.name} · ${vid.videoWidth}×${vid.videoHeight} · ${vid.duration.toFixed(1)}s · ${formatBytes(f.size)}`;
         $('vThumbTime').max = String(Math.max(0, vid.duration - 0.1).toFixed(1));
         $('vThumbTime').value = String(Math.min(1, vid.duration / 2).toFixed(1));
       };
-      $('videoWorkspace').classList.remove('hidden');
-      $('videoOutputMount').classList.add('hidden');
+      $('videoWorkspace').classList.remove('hidden'); $('videoOutputMount').classList.add('hidden');
       updateVideoOptionPanels();
     });
-
-    function seekVideo(videoEl, timeSec) {
-      return new Promise((resolve, reject) => {
-        const onSeek = () => { cleanup(); resolve(); };
-        const onErr = () => { cleanup(); reject(new Error('Could not seek video frame.')); };
-        const cleanup = () => { videoEl.removeEventListener('seeked', onSeek); videoEl.removeEventListener('error', onErr); };
-        videoEl.addEventListener('seeked', onSeek, { once: true });
-        videoEl.addEventListener('error', onErr, { once: true });
-        videoEl.currentTime = Math.max(0, Math.min(videoEl.duration || 0, timeSec));
-      });
-    }
-
+    const seekVideo = (el, t) => new Promise((res, rej) => {
+      const ok = () => { clean(); res(); }, bad = () => { clean(); rej(new Error('Could not seek video frame.')); };
+      const clean = () => { el.removeEventListener('seeked', ok); el.removeEventListener('error', bad); };
+      el.addEventListener('seeked', ok, { once: true }); el.addEventListener('error', bad, { once: true });
+      el.currentTime = Math.max(0, Math.min(el.duration || 0, t));
+    });
     function showVideoOutput(blob, name, kind) {
       if (videoOutUrl) URL.revokeObjectURL(videoOutUrl);
-      videoOutBlob = blob;
-      videoOutName = name;
-      videoOutUrl = URL.createObjectURL(blob);
+      videoOutBlob = blob; videoOutName = name; videoOutUrl = URL.createObjectURL(blob);
       $('videoOutputMeta').textContent = `${name} · ${formatBytes(blob.size)}`;
       const media = $('videoOutputMedia');
       if (kind === 'image') media.innerHTML = `<img src="${videoOutUrl}" alt="Converted output">`;
@@ -1146,177 +1194,230 @@
       else media.innerHTML = `<span class="field-hint">ZIP archive ready to download.</span>`;
       $('videoOutputMount').classList.remove('hidden');
     }
-
-    $('videoDownloadBtn').addEventListener('click', () => {
-      if (videoOutBlob) downloadBlob(videoOutBlob, videoOutName);
-    });
-
-    $('videoCancelBtn').addEventListener('click', () => {
-      if (activeRecorder && activeRecorder.state !== 'inactive') activeRecorder.stop();
-    });
+    $('videoDownloadBtn').addEventListener('click', () => { if (videoOutBlob) downloadBlob(videoOutBlob, videoOutName); });
+    $('videoCancelBtn').addEventListener('click', () => { if (activeRecorder && activeRecorder.state !== 'inactive') activeRecorder.stop(); });
 
     $('videoRunBtn').addEventListener('click', async () => {
       if (!videoFile) return;
-      const act = $('videoAction').value;
-      const base = stripExt(videoFile.name);
-      const vid = $('videoSourceEl');
+      const act = $('videoAction').value, base = stripExt(videoFile.name), vid = $('videoSourceEl');
       $('videoRunBtn').disabled = true;
-
       try {
         if (act === 'thumb') {
-          const mime = $('vThumbFmt').value;
-          const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-          const c = document.createElement('canvas');
-          c.width = vid.videoWidth; c.height = vid.videoHeight;
+          const mime = $('vThumbFmt').value, ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+          const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
           const ctx = c.getContext('2d');
-
           if ($('vThumbStoryboard').checked) {
-            const count = 6;
-            const frames = [];
+            const count = 6, frames = [];
             for (let i = 0; i < count; i++) {
-              const t = (vid.duration * (i + 0.5)) / count;
-              setProgress(Math.round(((i + 1) / count) * 100), `Capturing frame ${i + 1} of ${count}...`);
-              await seekVideo(vid, t);
+              setProgress(Math.round(((i + 1) / count) * 100), `Capturing frame ${i + 1}/${count}...`);
+              await seekVideo(vid, (vid.duration * (i + 0.5)) / count);
               ctx.drawImage(vid, 0, 0, c.width, c.height);
-              const b = await new Promise((r) => c.toBlob(r, mime, 0.92));
-              frames.push({ name: `${base}_thumb_${i + 1}.${ext}`, data: b });
+              frames.push({ name: `${base}_thumb_${i + 1}.${ext}`, data: await new Promise((r) => c.toBlob(r, mime, 0.92)) });
             }
-            const { getJSZip } = await import('/tools/tool-common.js');
-            const JSZip = await getJSZip();
-            const zip = new JSZip();
+            const JSZip = await getJSZip(), zip = new JSZip();
             frames.forEach((fr) => zip.file(fr.name, fr.data));
-            const zipBlob = await zip.generateAsync({ type: 'blob' });
-            showVideoOutput(zipBlob, `${base}_storyboard_${count}.zip`, 'zip');
-            notify(`Captured ${count} storyboard thumbnails into ZIP.`, 'success');
+            showVideoOutput(await zip.generateAsync({ type: 'blob' }), `${base}_storyboard_${count}.zip`, 'zip');
           } else {
-            setProgress(50, 'Capturing thumbnail...');
             await seekVideo(vid, Number($('vThumbTime').value) || 0);
             ctx.drawImage(vid, 0, 0, c.width, c.height);
-            const blob = await new Promise((r) => c.toBlob(r, mime, 0.92));
-            showVideoOutput(blob, `${base}_thumb.${ext}`, 'image');
-            notify('Thumbnail extracted cleanly.', 'success');
+            showVideoOutput(await new Promise((r) => c.toBlob(r, mime, 0.92)), `${base}_thumb.${ext}`, 'image');
           }
+          logHistory('Video Thumbnails', videoFile.name); notify('Thumbnail(s) extracted cleanly.', 'success');
         } else if (act === 'gif') {
           const { GIFEncoder, quantize, applyPalette } = await getGifenc();
           const start = Math.max(0, Number($('vGifStart').value) || 0);
           const dur = Math.min(12, Math.max(0.5, Number($('vGifDur').value) || 4), Math.max(0.5, vid.duration - start));
           const fps = Math.min(15, Math.max(4, Number($('vGifFps').value) || 10));
-          const maxW = Math.min(640, Math.max(160, Number($('vGifWidth').value) || 400));
-          const scale = Math.min(1, maxW / (vid.videoWidth || 400));
-          const w = Math.max(2, Math.round(vid.videoWidth * scale));
-          const h = Math.max(2, Math.round(vid.videoHeight * scale));
-          const totalFrames = Math.max(2, Math.round(dur * fps));
-          const delayMs = Math.round(1000 / fps);
-
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          const ctx = c.getContext('2d', { willReadFrequently: true });
-          const gif = GIFEncoder();
-
+          const scale = Math.min(1, Math.min(640, Math.max(160, Number($('vGifWidth').value) || 400)) / (vid.videoWidth || 400));
+          const w = Math.max(2, Math.round(vid.videoWidth * scale)), h = Math.max(2, Math.round(vid.videoHeight * scale));
+          const totalFrames = Math.max(2, Math.round(dur * fps)), delayMs = Math.round(1000 / fps);
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true }), gif = GIFEncoder();
           for (let i = 0; i < totalFrames; i++) {
-            const t = start + i / fps;
-            setProgress(Math.round(((i + 1) / totalFrames) * 100), `Encoding GIF frame ${i + 1} of ${totalFrames}...`);
-            await seekVideo(vid, t);
+            setProgress(Math.round(((i + 1) / totalFrames) * 100), `Encoding GIF frame ${i + 1}/${totalFrames}...`);
+            await seekVideo(vid, start + i / fps);
             ctx.drawImage(vid, 0, 0, w, h);
             const rgba = ctx.getImageData(0, 0, w, h).data;
             const palette = quantize(rgba, 256);
-            const index = applyPalette(rgba, palette);
-            gif.writeFrame(index, w, h, { palette, delay: delayMs });
+            gif.writeFrame(applyPalette(rgba, palette), w, h, { palette, delay: delayMs });
             if (i % 3 === 0) await yieldToBrowser();
           }
           gif.finish();
-          const gifBlob = new Blob([gif.bytes()], { type: 'image/gif' });
-          showVideoOutput(gifBlob, `${base}.gif`, 'image');
-          notify(`Created animated GIF (${totalFrames} frames, ${w}×${h}).`, 'success');
+          showVideoOutput(new Blob([gif.bytes()], { type: 'image/gif' }), `${base}.gif`, 'image');
+          logHistory('Video to GIF', `${videoFile.name} (${totalFrames}f)`); notify(`Created animated GIF (${totalFrames} frames).`, 'success');
         } else if (act === 'audio_wav' || act === 'audio_mp3') {
-          setProgress(30, 'Decoding audio track from video...');
-          const decoded = await decodeAudioFile(videoFile);
-          if (act === 'audio_wav') {
-            setProgress(80, 'Encoding WAV...');
-            const wav = encodePcmToWav(decoded.channels, decoded.sampleRate);
-            showVideoOutput(new Blob([wav], { type: 'audio/wav' }), `${base}.wav`, 'audio');
-          } else {
-            setProgress(70, 'Encoding MP3...');
-            const lamejs = await getLamejs();
-            const mp3 = encodePcmToMp3(lamejs, decoded.channels, decoded.sampleRate, 192);
-            showVideoOutput(new Blob([mp3], { type: 'audio/mpeg' }), `${base}.mp3`, 'audio');
-          }
-          notify('Audio track extracted and verified playable.', 'success');
+          const decoded = await decodeAndResampleAudio(videoFile, 0);
+          if (act === 'audio_wav') showVideoOutput(new Blob([encodePcmToWav(decoded.channels, decoded.sampleRate)], { type: 'audio/wav' }), `${base}.wav`, 'audio');
+          else showVideoOutput(new Blob([encodePcmToMp3(await getLamejs(), decoded.channels, decoded.sampleRate, 192)], { type: 'audio/mpeg' }), `${base}.mp3`, 'audio');
+          logHistory('Extract Audio', `${videoFile.name} → ${act.slice(6).toUpperCase()}`); notify('Audio track extracted.', 'success');
         } else if (act === 'transcode_webm' || act === 'transcode_mp4') {
-          const isMp4 = act === 'transcode_mp4';
-          const mime = isMp4 ? videoMp4Mime : videoWebmMime;
-          if (!mime) throw new Error(`This browser does not support native ${isMp4 ? 'MP4' : 'WebM'} encoding.`);
-
-          const tempVid = document.createElement('video');
-          tempVid.src = videoSrcUrl;
-          tempVid.muted = false;
-          tempVid.playsInline = true;
+          const isMp4 = act === 'transcode_mp4', mime = isMp4 ? videoMp4Mime : videoWebmMime;
+          if (!mime) throw new Error(`Browser does not support native ${isMp4 ? 'MP4' : 'WebM'} encoding.`);
+          const tempVid = document.createElement('video'); tempVid.src = videoSrcUrl; tempVid.muted = false; tempVid.playsInline = true;
           await new Promise((res, rej) => { tempVid.onloadedmetadata = res; tempVid.onerror = rej; });
-          const stream = tempVid.captureStream ? tempVid.captureStream() : tempVid.mozCaptureStream ? tempVid.mozCaptureStream() : null;
+
+          const startT = Math.max(0, Number($('vTrStart').value) || 0);
+          const endT = $('vTrEnd').value ? Math.min(tempVid.duration, Math.max(startT + 0.5, Number($('vTrEnd').value))) : tempVid.duration;
+          const targetH = Number($('vTrRes').value) || 0;
+          const bps = Number($('vTrBitrate').value) || 2500000;
+          const fps = bps <= 1000000 ? 24 : 30;
+
+          let stream;
+          let drawLoop = null;
+          if (targetH > 0 && tempVid.videoHeight > targetH) {
+            const scale = targetH / tempVid.videoHeight;
+            const c = document.createElement('canvas'); c.width = Math.round(tempVid.videoWidth * scale); c.height = targetH;
+            const ctx = c.getContext('2d');
+            stream = c.captureStream(fps);
+            const srcStream = tempVid.captureStream ? tempVid.captureStream() : null;
+            if (srcStream) srcStream.getAudioTracks().forEach((t) => stream.addTrack(t));
+            const pump = () => { if (!tempVid.paused && !tempVid.ended) { ctx.drawImage(tempVid, 0, 0, c.width, c.height); drawLoop = requestAnimationFrame(pump); } };
+            tempVid.addEventListener('play', pump, { once: true });
+          } else {
+            stream = tempVid.captureStream ? tempVid.captureStream() : tempVid.mozCaptureStream ? tempVid.mozCaptureStream() : null;
+          }
           if (!stream) throw new Error('Video stream capture is not supported in this browser.');
 
           const chunks = [];
-          const rec = new MediaRecorder(stream, { mimeType: mime });
-          activeRecorder = rec;
-          $('videoCancelBtn').classList.remove('hidden');
+          const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps });
+          activeRecorder = rec; $('videoCancelBtn').classList.remove('hidden');
           rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+          const finished = new Promise((res) => { rec.onstop = () => res(new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' })); });
 
-          const finished = new Promise((resolve) => {
-            rec.onstop = () => resolve(new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' }));
-          });
+          const span = Math.max(0.1, endT - startT);
+          const timer = setInterval(() => {
+            const p = Math.min(99, Math.round(((tempVid.currentTime - startT) / span) * 100));
+            setProgress(Math.max(0, p), `Transcoding (${(tempVid.currentTime - startT).toFixed(1)}s / ${span.toFixed(1)}s)...`);
+            if (tempVid.currentTime >= endT && rec.state !== 'inactive') { tempVid.pause(); rec.stop(); }
+          }, 200);
 
-          const progressTimer = setInterval(() => {
-            if (tempVid.duration) {
-              const p = Math.min(99, Math.round((tempVid.currentTime / tempVid.duration) * 100));
-              setProgress(p, `Transcoding to ${isMp4 ? 'MP4' : 'WebM'} (${tempVid.currentTime.toFixed(1)}s / ${tempVid.duration.toFixed(1)}s)...`);
-            }
-          }, 250);
-
-          rec.start(250);
-          tempVid.currentTime = 0;
-          await tempVid.play();
+          rec.start(250); tempVid.currentTime = startT; await tempVid.play();
           tempVid.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
-
           const outBlob = await finished;
-          clearInterval(progressTimer);
-          activeRecorder = null;
-          $('videoCancelBtn').classList.add('hidden');
-          if (!outBlob || outBlob.size === 0) throw new Error('Transcoder produced an empty output.');
+          clearInterval(timer); if (drawLoop) cancelAnimationFrame(drawLoop);
+          activeRecorder = null; $('videoCancelBtn').classList.add('hidden');
           showVideoOutput(outBlob, `${base}.${isMp4 ? 'mp4' : 'webm'}`, 'video');
+          logHistory('Video Transcode', `${videoFile.name} → ${isMp4 ? 'MP4' : 'WebM'}`);
           notify(`Video transcoded cleanly to ${isMp4 ? 'MP4' : 'WebM'}.`, 'success');
         }
         setProgress(null);
-      } catch (err) {
-        setProgress(null);
-        $('videoCancelBtn').classList.add('hidden');
-        notify(err.message || 'Video processing failed.', 'danger');
-      } finally {
-        $('videoRunBtn').disabled = false;
-      }
+      } catch (err) { setProgress(null); $('videoCancelBtn').classList.add('hidden'); notify(err.message || 'Video processing failed.', 'danger'); }
+      finally { $('videoRunBtn').disabled = false; }
+    });
+
+    // =========================================================================
+    // TAB 5: ARCHIVES (ZIP / TAR) & EBOOKS (EPUB)
+    // =========================================================================
+    let arcEntries = []; // { name, size, getBlob }
+    wireDropzone($('arcInspectDrop'), $('arcInspectInput'), async (files) => {
+      const f = files[0]; if (!f) return;
+      const ext = getExt(f.name);
+      arcEntries = [];
+      try {
+        if (ext === 'zip') {
+          const JSZip = await getJSZip();
+          const zip = await JSZip.loadAsync(await f.arrayBuffer());
+          for (const [path, entry] of Object.entries(zip.files)) {
+            if (entry.dir) continue;
+            arcEntries.push({ name: path, size: entry._data?.uncompressedSize || 0, getBlob: () => entry.async('blob') });
+          }
+        } else if (ext === 'tar') {
+          const parsed = parseTarArchive(new Uint8Array(await f.arrayBuffer()));
+          parsed.forEach((p) => arcEntries.push({ name: p.name, size: p.size, getBlob: async () => new Blob([p.data]) }));
+        } else {
+          return notify('Only .zip and .tar archives can be inspected locally in the browser.', 'warning');
+        }
+        $('arcInspectMeta').textContent = `${f.name} · ${arcEntries.length} file(s)`;
+        const list = $('arcEntryList');
+        list.classList.remove('hidden');
+        list.innerHTML = arcEntries.length
+          ? arcEntries.map((e, i) => `<div class="file-row"><div class="file-row-info"><div class="file-row-thumb">${escHtml(getExt(e.name).toUpperCase() || 'FILE')}</div><div class="file-row-text"><div class="file-row-name truncate">${escHtml(e.name)}</div><div class="file-row-meta mono">${e.size ? formatBytes(e.size) : 'Compressed'}</div></div></div><button type="button" class="btn btn-primary btn-sm" data-arc-dl="${i}">Extract</button></div>`).join('')
+          : `<div class="empty-box"><strong>Archive contains no files</strong></div>`;
+      } catch (err) { notify(err.message || 'Could not read archive.', 'danger'); }
+    });
+    $('arcEntryList').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-arc-dl]'); if (!b) return;
+      const ent = arcEntries[Number(b.dataset.arcDl)];
+      if (ent) { downloadBlob(await ent.getBlob(), ent.name.split('/').pop() || ent.name); }
+    });
+
+    let arcCreateFiles = [];
+    $('arcCreateInput').addEventListener('change', (e) => {
+      arcCreateFiles = Array.from(e.target.files || []);
+      $('arcMakeZipBtn').disabled = arcCreateFiles.length === 0;
+      $('arcMakeTarBtn').disabled = arcCreateFiles.length === 0;
+      $('arcCreateMeta').textContent = arcCreateFiles.length ? `${arcCreateFiles.length} file(s) ready (${formatBytes(arcCreateFiles.reduce((a, f) => a + f.size, 0))})` : '';
+    });
+    $('arcMakeZipBtn').addEventListener('click', async () => {
+      if (!arcCreateFiles.length) return;
+      await downloadFilesAsZip(arcCreateFiles.map((f) => ({ name: f.name, data: f })), `archive-${arcCreateFiles.length}-files.zip`);
+      logHistory('Create ZIP', `${arcCreateFiles.length} files`); notify('ZIP archive created & downloaded.', 'success');
+    });
+    $('arcMakeTarBtn').addEventListener('click', async () => {
+      if (!arcCreateFiles.length) return;
+      const entries = [];
+      for (const f of arcCreateFiles) entries.push({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) });
+      const tarBytes = createTarArchive(entries);
+      downloadBlob(new Blob([tarBytes], { type: 'application/x-tar' }), `archive-${arcCreateFiles.length}-files.tar`);
+      logHistory('Create TAR', `${arcCreateFiles.length} files`); notify('TAR archive created & downloaded.', 'success');
+    });
+
+    // EPUB eBook Converter
+    let epubData = null, epubName = '';
+    wireDropzone($('epubDropzone'), $('epubFileInput'), async (files) => {
+      const f = files[0]; if (!f) return;
+      if (getExt(f.name) !== 'epub') return notify('Please upload a DRM-free .epub file.', 'warning');
+      try {
+        const JSZip = await getJSZip();
+        const zip = await JSZip.loadAsync(await f.arrayBuffer());
+        epubData = await extractEpubChaptersFromZip(zip);
+        epubName = stripExt(f.name);
+        $('epubFileMeta').textContent = `"${epubData.title}" · ${epubData.chapters.length} chapter(s) parsed`;
+        $('epubActions').classList.remove('hidden');
+        notify(`Loaded EPUB "${epubData.title}" (${epubData.chapters.length} chapters).`, 'success');
+      } catch (err) { notify(err.message || 'Could not parse EPUB.', 'danger'); }
+    });
+    $('epubToTxtBtn').addEventListener('click', () => {
+      if (!epubData) return;
+      const txt = `${epubData.title}\n${'='.repeat(epubData.title.length)}\n\n` + epubData.chapters.map((c) => c.text).join('\n\n---\n\n');
+      downloadText(txt, `${epubName}.txt`); logHistory('EPUB to TXT', epubData.title);
+    });
+    $('epubToHtmlBtn').addEventListener('click', () => {
+      if (!epubData) return;
+      const body = `<h1>${escHtml(epubData.title)}</h1>` + epubData.chapters.map((c) => `<article>${c.html}</article>`).join('<hr>');
+      downloadBlob(new Blob([buildStandaloneHtmlDocument(body, epubData.title)], { type: 'text/html;charset=utf-8' }), `${epubName}.html`);
+      logHistory('EPUB to HTML', epubData.title);
+    });
+    $('epubToPdfBtn').addEventListener('click', async () => {
+      if (!epubData) return;
+      try {
+        setProgress(40, 'Building paginated EPUB PDF...');
+        const combinedHtml = `<h1>${escHtml(epubData.title)}</h1>\n` + epubData.chapters.map((c) => c.html).join('\n<p></p>\n');
+        const { bytes, pageCount } = await structuredTextToPdfBytes(await getPdfLib(), combinedHtml, { title: epubData.title, isHtml: true });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${epubName}.pdf`);
+        logHistory('EPUB to PDF', `${epubData.title} (${pageCount}p)`);
+        setProgress(null); notify(`Converted EPUB to PDF (${pageCount} pages).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'EPUB to PDF failed.', 'danger'); }
     });
 
     // Clear active tab
     $('convResetBtn').addEventListener('click', () => {
       if (activeTab === 'imgTab') {
         imgQueue.forEach((it) => { if (it.srcUrl) URL.revokeObjectURL(it.srcUrl); if (it.outUrl) URL.revokeObjectURL(it.outUrl); });
-        imgQueue = [];
-        renderImgQueue();
+        imgQueue = []; renderImgQueue(); $('imgComparePanel').classList.add('hidden');
       } else if (activeTab === 'docTab') {
-        docQueue = [];
-        renderDocQueue();
+        docQueue = []; renderDocQueue();
       } else if (activeTab === 'audioTab') {
         audioQueue.forEach((it) => { if (it.outUrl) URL.revokeObjectURL(it.outUrl); });
-        audioQueue = [];
-        renderAudioQueue();
-      } else {
-        if (videoSrcUrl) URL.revokeObjectURL(videoSrcUrl);
-        if (videoOutUrl) URL.revokeObjectURL(videoOutUrl);
+        audioQueue = []; renderAudioQueue();
+      } else if (activeTab === 'videoTab') {
+        if (videoSrcUrl) URL.revokeObjectURL(videoSrcUrl); if (videoOutUrl) URL.revokeObjectURL(videoOutUrl);
         videoFile = null; videoSrcUrl = ''; videoOutBlob = null; videoOutUrl = '';
-        $('videoWorkspace').classList.add('hidden');
-        $('videoOutputMount').classList.add('hidden');
+        $('videoWorkspace').classList.add('hidden'); $('videoOutputMount').classList.add('hidden');
+      } else {
+        arcEntries = []; $('arcEntryList').classList.add('hidden'); epubData = null; $('epubActions').classList.add('hidden');
       }
-      setProgress(null);
-      notify('Active converter queue cleared.', 'info');
+      setProgress(null); notify('Active studio cleared.', 'info');
     });
   </script>
 </body>

@@ -119,6 +119,13 @@ async function runBuild() {
     outfile: path.join(DIST, 'vendor/utif.min.js'),
   });
 
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'node_modules/jsqr/dist/jsQR.js')],
+    bundle: false,
+    minify: true,
+    outfile: path.join(DIST, 'vendor/jsqr.min.js'),
+  });
+
   const vendorCopies = [
     ['node_modules/jsbarcode/dist/JsBarcode.all.min.js', 'vendor/jsbarcode.min.js'],
     ['node_modules/jszip/dist/jszip.min.js', 'vendor/jszip.min.js'],
@@ -130,6 +137,9 @@ async function runBuild() {
     ['node_modules/mammoth/mammoth.browser.min.js', 'vendor/mammoth.browser.min.js'],
     ['node_modules/gifenc/dist/gifenc.esm.js', 'vendor/gifenc.esm.js'],
     ['node_modules/@breezystack/lamejs/dist/lamejs.iife.js', 'vendor/lamejs.iife.js'],
+    ['node_modules/docx/dist/index.iife.js', 'vendor/docx.iife.js'],
+    ['node_modules/tesseract.js/dist/tesseract.esm.min.js', 'vendor/tesseract.esm.min.js'],
+    ['node_modules/tesseract.js/dist/worker.min.js', 'vendor/tesseract-worker.min.js'],
   ];
 
   for (const [srcRel, destRel] of vendorCopies) {

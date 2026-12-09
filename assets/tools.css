@@ -629,6 +629,157 @@
   .print-cell span { font-family: monospace; font-size: 11px; color: #0f172a; word-break: break-all; text-align: center; }
 }
 
+/* Tool Search, Favorites & History Utilities */
+.tool-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tool-search-input {
+  width: 240px;
+  max-width: 100%;
+}
+.tool-card-star {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  transition: color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.tool-card-star:hover { background: var(--surface-subtle); color: var(--text); }
+.tool-card-star.starred { color: #d97706; }
+
+.preset-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.preset-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-hover); }
+.preset-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  flex-shrink: 0;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-hover);
+  font-size: 12.5px;
+}
+
+/* Interactive Canvas Editor & Compare Stage */
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-hover);
+}
+.editor-stage-wrap {
+  position: relative;
+  overflow: auto;
+  max-height: 620px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #e2e8f0;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+.editor-canvas-stack {
+  position: relative;
+  display: inline-block;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+}
+.editor-canvas-stack canvas { display: block; }
+.editor-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Before / After Image Compare Slider */
+.compare-box {
+  position: relative;
+  width: 100%;
+  max-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+}
+.compare-inner {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: 340px;
+  overflow: hidden;
+}
+.compare-inner img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  user-select: none;
+}
+.compare-after-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-right: 2px solid var(--accent);
+}
+
 /* Responsive */
 @media (max-width: 1040px) {
   .tool-split, .tool-split-balanced { grid-template-columns: 1fr; }
@@ -640,6 +791,7 @@
   .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .file-row { flex-direction: column; align-items: stretch; }
   .file-row-actions { justify-content: flex-end; }
+  .tool-search-input { width: 100%; }
 }
 @media (max-width: 440px) {
   .tool-grid { grid-template-columns: 1fr; }
