@@ -12,8 +12,12 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="dns-prefetch" href="https://script.googleusercontent.com">
+  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
   <style>
     :root {
       --c-ro: #2563eb;
@@ -385,7 +389,7 @@
         sortKey = k;
         sortDir = 1;
       }
-      render();
+      renderTable();
     }
 
     function setFilter(f) {
@@ -444,6 +448,10 @@
         )
         .join("");
 
+      renderTable();
+    }
+
+    function renderTable() {
       renderHead();
       const rows = visibleRows();
       const tbody = $("reportTableBody");
@@ -504,8 +512,12 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
-    $("search").addEventListener("input", render);
-    $("onlyPending").addEventListener("change", render);
+    let reportSearchTimer = null;
+    $("search").addEventListener("input", () => {
+      clearTimeout(reportSearchTimer);
+      reportSearchTimer = setTimeout(renderTable, 100);
+    });
+    $("onlyPending").addEventListener("change", renderTable);
     $("autoRefresh").addEventListener("change", (e) => {
       clearInterval(timer);
       if (e.target.checked) timer = setInterval(fetchSheetData, 300000);

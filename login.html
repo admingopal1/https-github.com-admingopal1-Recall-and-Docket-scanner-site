@@ -16,8 +16,15 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="modulepreload" href="/auth-core.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
   <style>
     .auth-page {
       min-height: 100vh;
@@ -287,7 +294,7 @@
       sendOtp,
       bootstrapDone,
       navigateTo,
-    } from "./auth.js";
+    } from "./auth-core.js";
 
     const $ = (id) => document.getElementById(id);
     const qs = new URLSearchParams(location.search);
@@ -338,11 +345,18 @@
       if (u && !busy && !qs.get("err")) navigateTo("index.html", true);
     });
 
-    bootstrapDone()
-      .then((d) => {
-        if (!d) $("first").classList.remove("hidden");
-      })
-      .catch(() => {});
+    const runBootstrapCheck = () => {
+      bootstrapDone()
+        .then((d) => {
+          if (!d) $("first").classList.remove("hidden");
+        })
+        .catch(() => {});
+    };
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(runBootstrapCheck, { timeout: 1500 });
+    } else {
+      setTimeout(runBootstrapCheck, 900);
+    }
 
     function ui() {
       const up = mode === "up";

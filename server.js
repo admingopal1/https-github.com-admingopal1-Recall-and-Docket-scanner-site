@@ -10,6 +10,8 @@ app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const ROOT_DIR = path.resolve(__dirname);
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const SERVE_DIR = fs.existsSync(path.join(DIST_DIR, 'index.html')) ? DIST_DIR : ROOT_DIR;
 
 const BLOCKED_FILES = new Set([
   'server.js',
@@ -87,10 +89,13 @@ const responseCache = new Map();
 
 function getCacheControl(relPath, ext) {
   if (ext === '.html') return 'no-cache';
+  if (/^assets\/styles\.[a-f0-9]{8}\.css$/i.test(relPath)) {
+    return 'public, max-age=31536000, immutable';
+  }
   if (relPath.startsWith('assets/') || relPath === 'favicon.svg') {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }
-  if (ext === '.js' || ext === '.css') return 'public, max-age=3600, must-revalidate';
+  if (ext === '.js' || ext === '.css') return 'public, max-age=3600, stale-while-revalidate=86400';
   return 'public, max-age=86400';
 }
 
@@ -117,8 +122,8 @@ app.use((req, res, next) => {
     return res.status(404).send('Not found');
   }
 
-  const resolved = path.resolve(ROOT_DIR, relPath);
-  if (resolved !== ROOT_DIR && !resolved.startsWith(ROOT_DIR + path.sep)) {
+  const resolved = path.resolve(SERVE_DIR, relPath);
+  if (resolved !== SERVE_DIR && !resolved.startsWith(SERVE_DIR + path.sep)) {
     return res.status(404).send('Not found');
   }
 

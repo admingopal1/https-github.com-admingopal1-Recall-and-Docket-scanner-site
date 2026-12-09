@@ -17,8 +17,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="modulepreload" href="/auth.js">
+  <link rel="modulepreload" href="/auth-core.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -495,7 +504,9 @@
     let docketLimit = 80;
     let logsLimit = 100;
     let CURRENT_USER = "Operator";
+    let CURRENT_UID = "";
     let IS_ADMIN = false;
+    let usersLoaded = false;
     let pendingScans = {};
     let dataLoaded = false;
     let renderScheduled = false;
@@ -827,13 +838,17 @@
       renderScanLogs();
     }
 
+    let docketSearchTimer = null;
     $("docketSearchInput").addEventListener("input", () => {
       docketLimit = 80;
-      scheduleRender();
+      clearTimeout(docketSearchTimer);
+      docketSearchTimer = setTimeout(scheduleRender, 110);
     });
+    let logsSearchTimer = null;
     $("logsSearchInput").addEventListener("input", () => {
       logsLimit = 100;
-      renderScanLogs();
+      clearTimeout(logsSearchTimer);
+      logsSearchTimer = setTimeout(renderScanLogs, 110);
     });
     $("logsCourierFilter").addEventListener("change", () => {
       logsLimit = 100;
@@ -1136,6 +1151,10 @@
       if (target) target.classList.remove("hidden");
       setActiveNav("nav-" + pageId);
       $("pageHeading").textContent = PAGE_TITLES[pageId] || "Dashboard";
+      if (pageId === "settingsPage" && IS_ADMIN && !usersLoaded && CURRENT_UID) {
+        usersLoaded = true;
+        renderUsers(CURRENT_UID);
+      }
     }
 
     // Admin Users UI
@@ -1186,6 +1205,7 @@
     // Auth guard + real-time Firestore listeners
     guard().then(({ user, profile }) => {
       CURRENT_USER = profile.name || user.email || "Operator";
+      CURRENT_UID = user.uid;
       IS_ADMIN = profile.role === "admin";
       $("userName").textContent = CURRENT_USER;
       $("userRole").textContent = profile.role || "operator";
@@ -1195,7 +1215,10 @@
         document.body.classList.add("not-admin");
       } else {
         $("adminUsersPanel").classList.remove("hidden");
-        renderUsers(user.uid);
+        if (!$("settingsPage").classList.contains("hidden")) {
+          usersLoaded = true;
+          renderUsers(user.uid);
+        }
         $("addUserForm").addEventListener("submit", async (e) => {
           e.preventDefault();
           try {

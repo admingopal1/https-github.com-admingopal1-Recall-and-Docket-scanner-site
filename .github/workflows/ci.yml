@@ -64,10 +64,15 @@ jobs:
             if (!repMatch) throw new Error("Missing script in reports.html");
             new vm.Script(repMatch[1], { filename: "reports.html" });
 
-            const tmpAuth = path.join(os.tmpdir(), "auth-check.mjs");
-            fs.writeFileSync(tmpAuth, fs.readFileSync("dist/auth.js", "utf8"));
-            execFileSync(process.execPath, ["--check", tmpAuth]);
-            fs.unlinkSync(tmpAuth);
+            for (const jsFile of ["auth.js", "auth-core.js"]) {
+              const tmpJs = path.join(os.tmpdir(), jsFile.replace(".js", ".mjs"));
+              fs.writeFileSync(tmpJs, fs.readFileSync(path.join("dist", jsFile), "utf8"));
+              execFileSync(process.execPath, ["--check", tmpJs]);
+              fs.unlinkSync(tmpJs);
+            }
+
+            const cssFiles = fs.readdirSync("dist/assets").filter((f) => /^styles\.[a-f0-9]{8}\.css$/.test(f));
+            if (!cssFiles.length) throw new Error("Missing content-hashed stylesheet in dist/assets");
 
             console.log("All client scripts, dist/ output, and vercel.json verified.");
           '

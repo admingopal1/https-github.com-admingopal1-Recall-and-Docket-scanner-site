@@ -13,8 +13,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="modulepreload" href="/auth.js">
+  <link rel="modulepreload" href="/auth-core.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
   <style>
     .recall-wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 18px; }
     .recall-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
@@ -68,7 +77,7 @@
     .vendor-bar i { display: block; height: 100%; background: var(--v-color, var(--accent)); transition: width 260ms var(--ease); }
 
     .vendor-list { max-height: 270px; overflow-y: auto; }
-    .cn-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .cn-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; content-visibility: auto; contain-intrinsic-size: auto 52px; }
     .cn-item:last-child { border-bottom: 0; }
     .cn-top, .cn-bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .cn-code { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
@@ -661,7 +670,18 @@
       }
       summary.innerHTML = vendorHtml.join("");
 
-      // Overview table with live search + status filter
+      const pctAll = totalExpected ? Math.round((totalScanned / totalExpected) * 100) : 0;
+      $("metricTotalDockets").textContent = fmt(allIds.length);
+      $("metricExpectedBoxes").textContent = fmt(totalExpected);
+      $("metricScannedBoxes").textContent = fmt(totalScanned);
+      $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} left to scan`;
+      $("metricCompletionPct").textContent = `${pctAll}%`;
+      $("metricCompletedCn").textContent = `${fmt(completedCn)} of ${fmt(allIds.length)} CN IDs completed`;
+
+      renderOverviewTable(allIds);
+    }
+
+    function renderOverviewTable(allIds = Object.keys(MASTER_DATA)) {
       const q = ($("cnSearchInput")?.value || "").trim().toLowerCase();
       const stFilter = $("cnStatusSelect")?.value || "all";
       const filtered = [];
@@ -689,14 +709,6 @@
         });
         ovWrap.innerHTML = `<table class="data-table"><thead><tr><th>CN ID</th><th>Vendor</th><th>Scanned</th><th>Status</th></tr></thead><tbody>${trs.join("")}</tbody></table>`;
       }
-
-      const pctAll = totalExpected ? Math.round((totalScanned / totalExpected) * 100) : 0;
-      $("metricTotalDockets").textContent = fmt(allIds.length);
-      $("metricExpectedBoxes").textContent = fmt(totalExpected);
-      $("metricScannedBoxes").textContent = fmt(totalScanned);
-      $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} left to scan`;
-      $("metricCompletionPct").textContent = `${pctAll}%`;
-      $("metricCompletedCn").textContent = `${fmt(completedCn)} of ${fmt(allIds.length)} CN IDs completed`;
     }
 
     // Wire events
@@ -705,8 +717,12 @@
     $("deleteBatchBtn").addEventListener("click", deleteActiveBatch);
     $("downloadScannedCsv").addEventListener("click", downloadCsv);
     $("logoutBtn").addEventListener("click", () => logout());
-    $("cnSearchInput").addEventListener("input", scheduleRender);
-    $("cnStatusSelect").addEventListener("change", scheduleRender);
+    let cnSearchTimer = null;
+    $("cnSearchInput").addEventListener("input", () => {
+      clearTimeout(cnSearchTimer);
+      cnSearchTimer = setTimeout(() => renderOverviewTable(), 110);
+    });
+    $("cnStatusSelect").addEventListener("change", () => renderOverviewTable());
 
     const scanInput = $("manualInput");
     $("scanForm").addEventListener("submit", async (e) => {

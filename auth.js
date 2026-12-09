@@ -1,17 +1,27 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
-  getAuth,
+  cfg,
+  app,
+  auth,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
-  sendPasswordResetEmail,
-  sendEmailVerification,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  getAuth,
+  initializeApp,
+  navigateTo,
+  login,
+  resetPw,
+  logout,
+  makeVerifier,
+  sendOtp,
+  signupEmail,
+  createAccount,
+  bootstrapDone,
+} from "./auth-core.js";
 import {
+  initializeFirestore,
   getFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   getDoc,
   setDoc,
@@ -27,21 +37,31 @@ import {
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-const cfg = {
-  apiKey: "AIzaSyBOWKaefSM270yIHR0CD20PwYuovEZF-GI",
-  authDomain: "docketscanner.firebaseapp.com",
-  projectId: "docketscanner",
-  storageBucket: "docketscanner.firebasestorage.app",
-  messagingSenderId: "867116333853",
-  appId: "1:867116333853:web:e2e068020da5180af87ff4",
-};
-
-export const app = initializeApp(cfg);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Enable multi-tab IndexedDB persistence so repeat visits render cached dockets/logs
+// immediately while live onSnapshot listeners stream fresh server updates.
+let dbInstance;
+try {
+  dbInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
+} catch {
+  dbInstance = getFirestore(app);
+}
+export const db = dbInstance;
 
 export {
+  app,
+  auth,
   onAuthStateChanged,
+  navigateTo,
+  login,
+  resetPw,
+  logout,
+  makeVerifier,
+  sendOtp,
+  signupEmail,
+  createAccount,
+  bootstrapDone,
   doc,
   getDoc,
   setDoc,
@@ -57,42 +77,20 @@ export {
   serverTimestamp,
 };
 
-// Safe navigation helper that works standalone or inside a same-origin/cross-origin iframe
-export function navigateTo(url, replace = false) {
+function markBootstrapped() {
   try {
-    if (window.parent !== window && window.parent.location.origin === window.location.origin) {
-      if (replace) window.parent.location.replace(url);
-      else window.parent.location.href = url;
-      return;
-    }
-  } catch {
-    // Cross-origin parent iframe (e.g. preview shell) — navigate current window instead
-  }
-  if (replace) window.location.replace(url);
-  else window.location.href = url;
+    localStorage.setItem("ds_bootstrapped", "1");
+  } catch {}
 }
-
-export const login = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
-export const resetPw = (email) => sendPasswordResetEmail(auth, email);
-export const logout = async () => {
-  await signOut(auth);
-  navigateTo("login.html", false);
-};
-export const makeVerifier = () => new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
-export const sendOtp = (num, v) => signInWithPhoneNumber(auth, num, v);
-export const signupEmail = async (email, pw) => {
-  const c = await createUserWithEmailAndPassword(auth, email, pw);
-  await sendEmailVerification(c.user);
-  await signOut(auth);
-};
-export const createAccount = (email, pw) => createUserWithEmailAndPassword(auth, email, pw);
-export const bootstrapDone = async () => (await getDoc(doc(db, "meta", "bootstrap"))).exists();
 
 // Loads the user profile; the very first account ever becomes admin.
 async function loadProfile(u) {
   const ref = doc(db, "users", u.uid);
   const snap = await getDoc(ref);
-  if (snap.exists()) return snap.data();
+  if (snap.exists()) {
+    markBootstrapped();
+    return snap.data();
+  }
 
   if (await bootstrapDone()) {
     // Self sign-up: only after phone OTP or verified email; waits for admin approval
@@ -120,6 +118,7 @@ async function loadProfile(u) {
   b.set(ref, p);
   b.set(doc(db, "meta", "bootstrap"), { by: u.uid });
   await b.commit();
+  markBootstrapped();
   return p;
 }
 
