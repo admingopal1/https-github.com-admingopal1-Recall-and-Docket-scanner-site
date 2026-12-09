@@ -13,8 +13,11 @@ const ROOT_DIR = path.resolve(__dirname);
 
 const BLOCKED_FILES = new Set([
   'server.js',
+  'build.js',
+  'vercel.json',
   'package.json',
   'package-lock.json',
+  'bun.lock',
   'metadata.json',
   'README.md',
 ]);
@@ -108,6 +111,7 @@ app.use((req, res, next) => {
   if (
     segments.some((seg) => !seg || seg.startsWith('.') || seg === '..') ||
     segments[0] === 'node_modules' ||
+    segments[0] === 'dist' ||
     (segments.length === 1 && BLOCKED_FILES.has(segments[0]))
   ) {
     return res.status(404).send('Not found');
