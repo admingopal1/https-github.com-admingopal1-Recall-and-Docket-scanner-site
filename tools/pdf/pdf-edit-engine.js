@@ -242,17 +242,28 @@ export async function applyVisualAnnotationsToPdf(pdfLib, buffer, annotations = 
     const pdfY = height - pyTop - ph;
 
     if (ann.type === 'highlight') {
-      page.drawRectangle({ x: px, y: pdfY, width: Math.max(4, pw), height: Math.max(4, ph), color, opacity: 0.35 });
+      const op = Math.max(0.1, Math.min(0.85, Number(ann.opacity ?? 0.35)));
+      page.drawRectangle({ x: px, y: pdfY, width: Math.max(4, pw), height: Math.max(4, ph), color, opacity: op });
     } else if (ann.type === 'rect') {
-      page.drawRectangle({
+      const rectOpts = {
         x: px, y: pdfY, width: Math.max(4, pw), height: Math.max(4, ph),
         borderColor: color, borderWidth: Number(ann.strokeWidth) || 2,
-      });
+      };
+      if (ann.fillColor) {
+        rectOpts.color = hexToPdfRgb(pdfLib, ann.fillColor);
+        rectOpts.opacity = Math.max(0.05, Math.min(1, Number(ann.fillOpacity ?? 0.2)));
+      }
+      page.drawRectangle(rectOpts);
     } else if (ann.type === 'circle') {
-      page.drawEllipse({
+      const ellOpts = {
         x: px + pw / 2, y: pdfY + ph / 2, xScale: Math.max(4, Math.abs(pw) / 2), yScale: Math.max(4, Math.abs(ph) / 2),
         borderColor: color, borderWidth: Number(ann.strokeWidth) || 2,
-      });
+      };
+      if (ann.fillColor) {
+        ellOpts.color = hexToPdfRgb(pdfLib, ann.fillColor);
+        ellOpts.opacity = Math.max(0.05, Math.min(1, Number(ann.fillOpacity ?? 0.2)));
+      }
+      page.drawEllipse(ellOpts);
     } else if (ann.type === 'line' || ann.type === 'underline' || ann.type === 'strike') {
       const x1 = (ann.x1 ?? ann.x ?? 0) * width;
       const y1 = height - (ann.y1 ?? ann.y ?? 0) * height;
@@ -303,7 +314,22 @@ export async function applyVisualAnnotationsToPdf(pdfLib, buffer, annotations = 
       page.drawText(label, { x: px + 12, y: by + 9, size: sz, font: bold, color, opacity: 0.92 });
     } else if (ann.type === 'image' && ann.imageBytes) {
       const embedded = ann.imageMime === 'image/jpeg' ? await doc.embedJpg(ann.imageBytes) : await doc.embedPng(ann.imageBytes);
-      page.drawImage(embedded, { x: px, y: pdfY, width: Math.max(20, pw), height: Math.max(12, ph) });
+      const dw = Math.max(20, pw);
+      const dh = Math.max(12, ph);
+      const rot = ((Number(ann.rotation) || 0) % 360 + 360) % 360;
+      if (rot === 0) {
+        page.drawImage(embedded, { x: px, y: pdfY, width: dw, height: dh });
+      } else {
+        // Rotate around the bounding box center (pdf-lib rotates CCW around bottom-left (x,y))
+        const cx = px + dw / 2;
+        const cy = pdfY + dh / 2;
+        const rad = (-rot * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const rx = cx - (dw / 2) * cos + (dh / 2) * sin;
+        const ry = cy - (dw / 2) * sin - (dh / 2) * cos;
+        page.drawImage(embedded, { x: rx, y: ry, width: dw, height: dh, rotate: pdfLib.degrees(-rot) });
+      }
     }
   }
   return await doc.save({ useObjectStreams: true });

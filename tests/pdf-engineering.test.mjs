@@ -11,6 +11,7 @@ import {
   verifyPdfBytesIntegrity,
   normalizePdfError,
   computeFitZoom,
+  computeDualPagePairs,
   searchPageTextItems,
   createBookletPdf,
   resizePdfPages,
@@ -595,3 +596,30 @@ test('Validation, Accessibility, LCS Diff, Visual Heatmap & 40-Page Optimization
   assert.equal(rep40.pageCount, 40);
   assert.ok(elapsedMs < 5000, `40-page optimize+repair should complete quickly (took ${elapsedMs.toFixed(0)}ms)`);
 });
+
+test('Studio engines: dual-page spreads, dual-page fit zoom, highlight opacity, filled shapes & rotated images', async () => {
+  const { textBasedPdf } = await getCorpus();
+
+  // Dual-page spreads (2-Up): pairs pages cleanly including trailing single odd page
+  assert.deepEqual(computeDualPagePairs(0), []);
+  assert.deepEqual(computeDualPagePairs(1), [[1]]);
+  assert.deepEqual(computeDualPagePairs(4), [[1, 2], [3, 4]]);
+  assert.deepEqual(computeDualPagePairs(5), [[1, 2], [3, 4], [5]]);
+
+  // Dual-page Fit-Width zoom fits 2 side-by-side pages + gap inside viewport
+  const singleFit = computeFitZoom(1200, 800, 595.28, 841.89, 'fit-width', 40);
+  const dualFit = computeFitZoom(1200, 800, 595.28, 841.89, 'fit-width', 40, { dualPage: true, gap: 20 });
+  assert.ok(dualFit > 0.8 && dualFit < singleFit * 0.55, `dualFit (${dualFit}) should be roughly half of singleFit (${singleFit})`);
+
+  // Visual annotations with highlight opacity, filled rect/circle, and rotated PNG overlay
+  const out = await applyVisualAnnotationsToPdf(pdfLib, textBasedPdf, [
+    { pageIndex: 0, type: 'highlight', x: 0.08, y: 0.1, w: 0.45, h: 0.04, color: '#fde047', opacity: 0.42 },
+    { pageIndex: 0, type: 'rect', x: 0.1, y: 0.2, w: 0.3, h: 0.12, color: '#2563eb', fillColor: '#dbeafe', fillOpacity: 0.3, lineWidth: 2 },
+    { pageIndex: 0, type: 'circle', x: 0.55, y: 0.2, w: 0.2, h: 0.14, color: '#16a34a', fillColor: '#dcfce7', fillOpacity: 0.35, lineWidth: 2 },
+    { pageIndex: 0, type: 'image', x: 0.2, y: 0.5, w: 0.22, h: 0.15, bytes: TINY_PNG, mime: 'image/png', rotation: 15 },
+  ]);
+  const verify = await verifyPdfBytesIntegrity(pdfLib, out);
+  assert.equal(verify.ok, true);
+  assert.equal(verify.pageCount, 1);
+});
+

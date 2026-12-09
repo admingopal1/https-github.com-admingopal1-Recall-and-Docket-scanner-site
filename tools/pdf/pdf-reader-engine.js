@@ -3,16 +3,27 @@
 // - Outline / bookmark flattening with resolved page numbers
 // - Cross-page case-insensitive text search returning per-page match counts & highlight boxes
 
-export function computeFitZoom(containerWidth, containerHeight, pageWidthAt1, pageHeightAt1, mode = 'fit-width', pad = 32) {
+export function computeFitZoom(containerWidth, containerHeight, pageWidthAt1, pageHeightAt1, mode = 'fit-width', pad = 32, opts = {}) {
   const availW = Math.max(200, (containerWidth || 800) - pad);
   const availH = Math.max(200, (containerHeight || 600) - pad);
   const w = Math.max(1, pageWidthAt1 || 595.28);
   const h = Math.max(1, pageHeightAt1 || 841.89);
+  const spreadW = opts && opts.dualPage ? w * 2 + (opts.gap || 16) : w;
 
-  const scaleW = availW / w;
+  const scaleW = availW / spreadW;
   const scaleH = availH / h;
   const raw = mode === 'fit-page' ? Math.min(scaleW, scaleH) : scaleW;
-  return Math.max(0.4, Math.min(3.0, Number(raw.toFixed(2))));
+  return Math.max(0.35, Math.min(3.0, Number(raw.toFixed(2))));
+}
+
+// Group 1-based page numbers into side-by-side pairs for Dual-Page (2-up) reading view
+export function computeDualPagePairs(totalPages) {
+  const n = Math.max(0, Math.floor(Number(totalPages) || 0));
+  const pairs = [];
+  for (let p = 1; p <= n; p += 2) {
+    pairs.push(p + 1 <= n ? [p, p + 1] : [p]);
+  }
+  return pairs;
 }
 
 // Flatten PDF.js nested document outline into clickable entries with 1-based page numbers
