@@ -270,6 +270,64 @@ export async function applyVisualAnnotationsToPdf(pdfLib, buffer, annotations = 
       const x2 = (ann.x2 ?? (ann.x + ann.w)) * width;
       const y2 = height - (ann.y2 ?? ann.y ?? 0) * height;
       page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: Number(ann.strokeWidth) || (ann.type === 'strike' ? 2.2 : 2), color });
+    } else if (ann.type === 'squiggly') {
+      const x1 = (ann.x1 ?? ann.x ?? 0) * width;
+      const y1 = height - (ann.y1 ?? ann.y ?? 0) * height;
+      const x2 = (ann.x2 ?? (ann.x + ann.w)) * width;
+      const sw = Number(ann.strokeWidth) || 1.6;
+      const startX = Math.min(x1, x2);
+      const endX = Math.max(x1, x2);
+      const step = 4;
+      const amp = 2.2;
+      let prevX = startX;
+      let prevY = y1;
+      let dir = 1;
+      for (let cx = startX + step; cx <= endX + step * 0.5; cx += step) {
+        const nx = Math.min(cx, endX);
+        const ny = y1 + dir * amp;
+        page.drawLine({ start: { x: prevX, y: prevY }, end: { x: nx, y: ny }, thickness: sw, color });
+        prevX = nx;
+        prevY = ny;
+        dir *= -1;
+      }
+    } else if (ann.type === 'link') {
+      const url = String(ann.url || '').trim();
+      const lw = Math.max(24, pw);
+      const lh = Math.max(14, ph);
+      // Optional visual link outline/underline so the clickable area is visible
+      page.drawRectangle({
+        x: px,
+        y: pdfY,
+        width: lw,
+        height: lh,
+        borderColor: color,
+        borderWidth: 0.9,
+        color,
+        opacity: 0.08,
+        borderOpacity: 0.7,
+      });
+      if (url && /^https?:\/\//i.test(url)) {
+        const { PDFName, PDFString, PDFArray } = pdfLib;
+        const actionRef = doc.context.register(doc.context.obj({
+          Type: PDFName.of('Action'),
+          S: PDFName.of('URI'),
+          URI: PDFString.of(url),
+        }));
+        const linkAnnot = doc.context.obj({
+          Type: PDFName.of('Annot'),
+          Subtype: PDFName.of('Link'),
+          Rect: [px, pdfY, px + lw, pdfY + lh],
+          Border: [0, 0, 0],
+          A: actionRef,
+        });
+        const linkRef = doc.context.register(linkAnnot);
+        const existingAnnots = page.node.lookup(PDFName.of('Annots'));
+        if (existingAnnots instanceof PDFArray) {
+          existingAnnots.push(linkRef);
+        } else {
+          page.node.set(PDFName.of('Annots'), doc.context.obj([linkRef]));
+        }
+      }
     } else if (ann.type === 'path' && Array.isArray(ann.points) && ann.points.length > 1) {
       const sw = Number(ann.strokeWidth) || 2.2;
       for (let i = 1; i < ann.points.length; i++) {

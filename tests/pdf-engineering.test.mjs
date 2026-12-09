@@ -611,15 +611,26 @@ test('Studio engines: dual-page spreads, dual-page fit zoom, highlight opacity, 
   const dualFit = computeFitZoom(1200, 800, 595.28, 841.89, 'fit-width', 40, { dualPage: true, gap: 20 });
   assert.ok(dualFit > 0.8 && dualFit < singleFit * 0.55, `dualFit (${dualFit}) should be roughly half of singleFit (${singleFit})`);
 
-  // Visual annotations with highlight opacity, filled rect/circle, and rotated PNG overlay
+  // Visual annotations with highlight opacity, squiggly underline, clickable URI link, filled shapes & rotated PNG overlay
   const out = await applyVisualAnnotationsToPdf(pdfLib, textBasedPdf, [
     { pageIndex: 0, type: 'highlight', x: 0.08, y: 0.1, w: 0.45, h: 0.04, color: '#fde047', opacity: 0.42 },
-    { pageIndex: 0, type: 'rect', x: 0.1, y: 0.2, w: 0.3, h: 0.12, color: '#2563eb', fillColor: '#dbeafe', fillOpacity: 0.3, lineWidth: 2 },
-    { pageIndex: 0, type: 'circle', x: 0.55, y: 0.2, w: 0.2, h: 0.14, color: '#16a34a', fillColor: '#dcfce7', fillOpacity: 0.35, lineWidth: 2 },
+    { pageIndex: 0, type: 'squiggly', x1: 0.08, y1: 0.16, x2: 0.52, y2: 0.16, color: '#dc2626', lineWidth: 2 },
+    { pageIndex: 0, type: 'link', x: 0.08, y: 0.18, w: 0.32, h: 0.04, url: 'https://example.org/docs', color: '#2563eb' },
+    { pageIndex: 0, type: 'rect', x: 0.1, y: 0.25, w: 0.3, h: 0.12, color: '#2563eb', fillColor: '#dbeafe', fillOpacity: 0.3, lineWidth: 2 },
+    { pageIndex: 0, type: 'circle', x: 0.55, y: 0.25, w: 0.2, h: 0.14, color: '#16a34a', fillColor: '#dcfce7', fillOpacity: 0.35, lineWidth: 2 },
     { pageIndex: 0, type: 'image', x: 0.2, y: 0.5, w: 0.22, h: 0.15, bytes: TINY_PNG, mime: 'image/png', rotation: 15 },
   ]);
   const verify = await verifyPdfBytesIntegrity(pdfLib, out);
   assert.equal(verify.ok, true);
   assert.equal(verify.pageCount, 1);
+
+  // Verify real PDF /Subtype /Link + /URI annotation dictionary is embedded
+  const remnants = await inspectPdfRemnants(pdfLib, out);
+  assert.ok(remnants.linkCount >= 1, `Expected >= 1 embedded PDF link annotation, got ${remnants.linkCount}`);
+  assert.ok(
+    remnants.externalUrls.some((u) => u.includes('https://example.org/docs')),
+    `Expected https://example.org/docs in externalUrls (${JSON.stringify(remnants.externalUrls)})`
+  );
 });
+
 

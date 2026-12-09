@@ -57,7 +57,7 @@
       <div class="suite-topbar-action">
         <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
           <span>Open PDF</span>
-          <input id="topOpenPdfInput" type="file" accept="application/pdf,.pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          <input id="topOpenPdfInput" type="file" accept="application/pdf,.pdf" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;">
         </label>
         <button id="topClearPdfBtn" type="button" class="btn btn-sm">Clear</button>
       </div>
@@ -71,7 +71,10 @@
       <div class="progress-wrap">
         <div class="progress-head">
           <span id="pdfProgressLabel">Processing...</span>
-          <span id="pdfProgressPct" class="mono">0%</span>
+          <div class="action-row" style="gap:8px;">
+            <span id="pdfProgressPct" class="mono">0%</span>
+            <button id="pdfProgressCancelBtn" type="button" class="st-link-btn danger" title="Cancel current operation">Cancel</button>
+          </div>
         </div>
         <div class="progress-bar"><div id="pdfProgressFill" class="progress-bar-fill"></div></div>
       </div>
@@ -79,84 +82,93 @@
   </div>
 
   <!-- =========================================================================
-       STATE 1: PDF HOME (Clean Landing, Hero Open-PDF Area, Quick Actions & All Tools)
+       STATE 1: PDF HOME / TOOL DISCOVERY (8 Organized Categories, Search, Multi-PDF Open)
        ========================================================================= -->
   <main id="pdfHomeShell" class="pdf-home-shell">
     <div class="pdf-home-head">
       <div>
         <h1 class="pdf-home-title">PDF Studio &amp; Document Suite</h1>
-        <p class="pdf-home-sub">Open any PDF in a full-screen workspace to read, annotate, sign, or permanently redact — or launch specialized tools below. Everything runs locally in your browser.</p>
+        <p class="pdf-home-sub">Open one or multiple PDFs in a full-viewport desktop workspace to read, annotate, sign, organize, or permanently redact — or launch specialized workflows below. 100% browser-local processing.</p>
       </div>
       <div class="pdf-home-head-actions">
+        <div class="suite-search-box" style="min-width:240px;max-width:340px;">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="pdfToolSearch" type="search" class="suite-search-input" style="height:36px;font-size:13px;" placeholder="Search PDF tools (OCR, redact, DOCX...)" aria-label="Search PDF tools">
+          <span class="suite-search-kbd" aria-hidden="true">/</span>
+        </div>
         <button id="pdfClearAllBtn" type="button" class="btn btn-sm">Clear Workspace</button>
       </div>
     </div>
 
-    <!-- Resume Open Document Bar (shown when returning to Home with a PDF loaded) -->
+    <!-- Resume Open Document Tabs Bar (shown when returning to Home with open PDFs) -->
     <div id="homeResumeBar" class="pdf-resume-bar hidden">
       <div class="pdf-resume-info">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
         <div>
-          <strong>Document open in PDF Studio</strong>
+          <strong>Open in PDF Studio</strong>
           <span id="homeResumeLabel" class="mono"></span>
         </div>
       </div>
       <button id="homeResumeBtn" type="button" class="btn btn-primary btn-sm">Return to Document</button>
     </div>
 
-    <!-- Primary Hero Open-PDF Dropzone -->
+    <!-- Primary Hero Open-PDF Dropzone (Multi-PDF Tab Support) -->
     <section class="pdf-home-hero" aria-label="Open PDF in Studio">
       <div id="homeOpenDropzone" class="pdf-hero-dropzone">
         <div class="pdf-hero-drop-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
         </div>
         <div class="pdf-hero-drop-copy">
-          <h2>Drop a PDF here to open in Full-Screen Studio</h2>
-          <p>Large crisp page canvas · Single, Continuous &amp; 2-Up spreads · Search &amp; text selection · Highlight, Draw, Shapes, Text, Sign &amp; Verified Redact</p>
+          <h2>Drop PDF files here to open in Full-Screen Studio</h2>
+          <p>Multi-tab document workspace · Ribbon categories · Single, Continuous &amp; 2-Up spreads · Thumbnails, Bookmarks, Attachments &amp; Comments · Live Annotate, Sign &amp; Verified Redact</p>
         </div>
         <span class="btn btn-primary">Open PDF Document</span>
-        <input id="homeOpenInput" type="file" accept="application/pdf,.pdf" aria-label="Open PDF document in Studio">
+        <input id="homeOpenInput" type="file" accept="application/pdf,.pdf" multiple aria-label="Open PDF documents in Studio">
       </div>
 
-      <div class="pdf-quick-strip" aria-label="Quick PDF workflows">
+      <!-- Recently Used Tools Strip (populated dynamically from local preferences) -->
+      <div id="homeRecentToolsBar" class="pdf-recent-bar hidden" aria-label="Recently used PDF tools">
+        <span class="pdf-section-label">Recently Used</span>
+        <div id="homeRecentToolsList" class="pdf-recent-list"></div>
+      </div>
+
+      <!-- Popular Actions Strip -->
+      <div class="pdf-quick-strip" aria-label="Popular PDF workflows">
         <button type="button" class="pdf-quick-card" data-launch-tool="merge"><strong>Merge PDFs</strong><span>Combine multiple files</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="split"><strong>Split PDF</strong><span>Ranges or per-page ZIP</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="compress"><strong>Compress PDF</strong><span>Lossless or image-only</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="office"><strong>Office ↔ PDF</strong><span>DOCX, XLSX, PPTX, HTML</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="ocr"><strong>Browser OCR</strong><span>Searchable scanned PDF</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="security"><strong>Protect &amp; Audit</strong><span>Encrypt, unlock, sanitize</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="office"><strong>Convert PDF</strong><span>DOCX, XLSX, PPTX, HTML</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="ocr"><strong>OCR &amp; Searchable</strong><span>Scan recognition in browser</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact"><strong>Permanent Redact</strong><span>216-DPI verified burn-in</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Visual heatmap &amp; LCS diff</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="organize"><strong>Organize &amp; Booklet</strong><span>Reorder, normalize, 2-up</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="organize"><strong>Organize Pages</strong><span>Reorder, normalize, booklet</span></button>
       </div>
     </section>
 
-    <!-- Searchable All PDF Tools Launcher -->
-    <section class="pdf-home-catalog" aria-label="All PDF Tools">
+    <!-- 8 Visually Organized Tool Categories -->
+    <section class="pdf-home-catalog" aria-label="All PDF Tools by Category">
       <div class="pdf-catalog-head">
-        <div class="suite-search-box" style="flex:1;min-width:220px;max-width:380px;">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="pdfToolSearch" type="search" class="suite-search-input" style="height:38px;font-size:13px;" placeholder="Search all 24 PDF tools (OCR, redact, DOCX, Bates)..." aria-label="Search PDF tools">
-          <span class="suite-search-kbd" aria-hidden="true">/</span>
-        </div>
         <div class="pdf-cat-pills" id="pdfCatFilter" role="tablist" aria-label="Filter tools by category">
-          <button type="button" class="pdf-cat-tab active" data-cat="all">All</button>
+          <button type="button" class="pdf-cat-tab active" data-cat="all">All Categories</button>
           <button type="button" class="pdf-cat-tab" data-cat="favorites">★ Favorites</button>
-          <button type="button" class="pdf-cat-tab" data-cat="organize">Organize</button>
-          <button type="button" class="pdf-cat-tab" data-cat="convert">Convert</button>
-          <button type="button" class="pdf-cat-tab" data-cat="edit">Edit &amp; Sign</button>
+          <button type="button" class="pdf-cat-tab" data-cat="read">Read &amp; Navigate</button>
+          <button type="button" class="pdf-cat-tab" data-cat="edit">Edit PDF</button>
+          <button type="button" class="pdf-cat-tab" data-cat="annotate">Annotate &amp; Sign</button>
+          <button type="button" class="pdf-cat-tab" data-cat="organize">Organize Pages</button>
+          <button type="button" class="pdf-cat-tab" data-cat="convert">Convert PDF</button>
           <button type="button" class="pdf-cat-tab" data-cat="ocr">OCR &amp; Extract</button>
-          <button type="button" class="pdf-cat-tab" data-cat="security">Security</button>
-          <button type="button" class="pdf-cat-tab" data-cat="compare">Compare &amp; Repair</button>
+          <button type="button" class="pdf-cat-tab" data-cat="security">Protect &amp; Secure</button>
+          <button type="button" class="pdf-cat-tab" data-cat="optimize">Optimize &amp; Advanced</button>
         </div>
       </div>
 
-      <div id="pdfToolGrid" class="pdf-catalog-grid"></div>
+      <div id="pdfToolGrid" class="pdf-catalog-sections"></div>
     </section>
 
-    <!-- Compact Recent Activity Strip -->
-    <section id="pdfHistoryDrawer" class="pdf-home-history" aria-label="Recent PDF activity">
+    <!-- Compact Recent Files & Local Activity Strip -->
+    <section id="pdfHistoryDrawer" class="pdf-home-history" aria-label="Recent files and activity">
       <div class="action-row-spread" style="margin-bottom:8px;">
-        <span class="pdf-section-label">Recent Local Activity</span>
+        <span class="pdf-section-label">Recent Files &amp; Local Activity</span>
         <button id="pdfClearHistoryBtn" type="button" class="btn btn-ghost btn-sm" style="height:26px;min-height:26px;padding:0 8px;">Clear</button>
       </div>
       <div id="pdfHistoryList" class="history-list" style="max-height:170px;"></div>
@@ -168,7 +180,7 @@
        100dvh Desktop-Grade Workspace — PDF Document occupies 68%–86%+ of screen
        ========================================================================= -->
   <div id="studioShell" class="studio-shell" aria-label="PDF Document Studio">
-    <!-- A. Compact Top Application Bar (~46px) -->
+    <!-- A. Compact Top Application Bar with Multi-Document Tabs (42px) -->
     <header class="studio-topbar">
       <div class="studio-topbar-left">
         <button id="stHomeBtn" type="button" class="st-btn st-btn-ghost" title="Back to PDF Home">
@@ -176,18 +188,23 @@
           <span>Home</span>
         </button>
         <span class="st-divider" aria-hidden="true"></span>
-        <div class="studio-doc-id">
-          <span class="studio-doc-badge" aria-hidden="true">PDF</span>
-          <span id="stDocTitle" class="studio-doc-title">Untitled.pdf</span>
-          <span id="stDocMeta" class="studio-doc-meta mono"></span>
+        <!-- Multi-Document Tab Strip -->
+        <div class="st-tabs-bar">
+          <div id="studioDocTabs" class="st-doc-tabs" role="tablist" aria-label="Open PDF documents"></div>
+          <label class="st-tab-add" title="Open another PDF tab" aria-label="Open another PDF tab">
+            <span>+</span>
+            <input id="stAddTabInput" type="file" accept="application/pdf,.pdf" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          </label>
         </div>
+        <span id="stDocTitle" class="sr-only">Untitled.pdf</span>
+        <span id="stDocMeta" class="sr-only"></span>
       </div>
 
       <div class="studio-topbar-right">
-        <label class="st-btn" title="Open another PDF">
+        <label class="st-btn st-hide-sm" title="Open PDF files">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span class="st-hide-sm">Open</span>
-          <input id="stOpenFileInput" type="file" accept="application/pdf,.pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          <span>Open</span>
+          <input id="stOpenFileInput" type="file" accept="application/pdf,.pdf" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;">
         </label>
         <button id="stUndoBtn" type="button" class="st-btn st-icon-only" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
@@ -196,6 +213,9 @@
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
         </button>
         <button id="stSaveBtn" type="button" class="st-btn st-btn-primary" disabled>Download PDF</button>
+        <button id="stPrintBtn" type="button" class="st-btn st-icon-only st-hide-xs" title="Print PDF" aria-label="Print PDF" disabled>
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
         <button id="stFullscreenBtn" type="button" class="st-btn st-icon-only st-hide-xs" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
         </button>
@@ -232,154 +252,229 @@
       </div>
     </header>
 
-    <!-- B. Compact Horizontal Editing Ribbon (~42px, horizontally scrollable on small screens) -->
-    <nav id="studioRibbon" class="studio-ribbon" aria-label="PDF Editing Tools">
-      <div class="st-ribbon-group">
+    <!-- B1. Category Ribbon Bar (30px): Home | Edit | Annotate | Organize | Convert | Protect | View + Persistent Search -->
+    <div class="studio-ribbon-bar">
+      <div id="studioRibbonTabs" class="studio-ribbon-tabs" role="tablist" aria-label="PDF Studio categories">
+        <button type="button" class="st-ribbon-tab active" role="tab" aria-selected="true" data-ribbon-cat="home">Home</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="edit">Edit</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="annotate">Annotate</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="organize">Organize</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="convert">Convert</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="protect">Protect</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="view">View</button>
+      </div>
+      <div class="st-search-wrap st-hide-sm">
+        <input id="stSearchInput" type="search" class="st-search-input" placeholder="Find in PDF (Ctrl+F)..." aria-label="Find text in PDF">
+        <span id="stSearchCount" class="st-search-count mono">0/0</span>
+        <button id="stSearchPrevBtn" type="button" class="st-search-nav" title="Previous match" aria-label="Previous match">↑</button>
+        <button id="stSearchNextBtn" type="button" class="st-search-nav" title="Next match" aria-label="Next match">↓</button>
+      </div>
+    </div>
+
+    <!-- B2. Contextual Category Toolbar (38px): Shows ONLY tools belonging to selected category -->
+    <nav id="studioRibbon" class="studio-ribbon" aria-label="Contextual PDF tools">
+      <!-- 1. HOME -->
+      <div class="st-ribbon-pane" data-ribbon-pane="home">
         <button type="button" class="st-tool-btn active" data-st-tool="select" aria-pressed="true" title="Select & copy text">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>
           <span>Select</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="hand" aria-pressed="false" title="Pan & drag document">
+        <button type="button" class="st-tool-btn" data-st-tool="hand" aria-pressed="false" title="Hand pan document">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.5L3.3 16a2 2 0 0 1 2.8-2.8L8 15"/></svg>
           <span>Hand</span>
         </button>
-      </div>
-      <span class="st-ribbon-sep" aria-hidden="true"></span>
-      <div class="st-ribbon-group">
-        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false" title="Add text annotation">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-          <span>Text</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="highlight" aria-pressed="false" title="Highlight area">
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-tool="highlight" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
           <span>Highlight</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="underline" aria-pressed="false" title="Underline">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
-          <span>Underline</span>
+        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          <span>Add Text</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="strike" aria-pressed="false" title="Strike-through">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
-          <span>Strike</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="draw" aria-pressed="false" title="Freehand draw">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-          <span>Draw</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="shapes" aria-pressed="false" title="Rectangle, Circle, Line">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-          <span>Shapes</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="comment" aria-pressed="false" title="Sticky comment note">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Comment</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="stamp" aria-pressed="false" title="Add approval stamp">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/></svg>
-          <span>Stamp</span>
-        </button>
-      </div>
-      <span class="st-ribbon-sep" aria-hidden="true"></span>
-      <div class="st-ribbon-group">
-        <button type="button" class="st-tool-btn" data-st-tool="image" aria-pressed="false" title="Insert PNG/JPG image">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          <span>Image</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false" title="Draw & place visual signature">
+        <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3.333-3.333 5-5 5-5s1 3 2 3 3-4 4-4 1.5 2 3 2 4-1 4-1"/><path d="M3 21h18"/></svg>
           <span>Sign</span>
         </button>
-      </div>
-      <span class="st-ribbon-sep" aria-hidden="true"></span>
-      <div class="st-ribbon-group">
-        <button type="button" class="st-tool-btn st-tool-danger" data-st-tool="redact" aria-pressed="false" title="Permanent verified redaction">
+        <button type="button" class="st-tool-btn st-tool-danger" data-st-tool="redact" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
           <span>Redact</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="page-tools" aria-pressed="false" title="Rotate, delete, crop, normalize, booklet">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></svg>
-          <span>Pages</span>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button id="stCopyPageBtn" type="button" class="st-tool-btn" title="Copy current page text">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy Page Text</span>
         </button>
-        <button type="button" class="st-tool-btn" data-ribbon-suite="security" title="Password protect, unlock & security audit">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Security</span>
+        <button id="stRotateViewBtn" type="button" class="st-tool-btn" data-st-action="rotate" title="Rotate view 90°">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>Rotate View</span>
         </button>
         <button type="button" class="st-tool-btn" data-ribbon-suite="ocr" title="Run Browser OCR">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-          <span>OCR</span>
+          <span>Browser OCR</span>
         </button>
+      </div>
+
+      <!-- 2. EDIT -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="edit">
+        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          <span>Add Text</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="image" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          <span>Add Image</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="link" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Add Link (URL)</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="shapes" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          <span>Shapes</span>
+        </button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
+          <span>Watermarks</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
+          <span>Headers &amp; Footers</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
+          <span>Page Numbers</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="ent_bates">
+          <span>Bates Numbering</span>
+        </button>
+      </div>
+
+      <!-- 3. ANNOTATE -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="annotate">
+        <button type="button" class="st-tool-btn" data-st-tool="highlight" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          <span>Highlight</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="underline" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
+          <span>Underline</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="strike" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
+          <span>Strike</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="squiggly" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16c2-3 4-3 6 0s4 3 6 0 4-3 6 0 2 1 2 0"/></svg>
+          <span>Squiggly</span>
+        </button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-tool="draw" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <span>Pen / Draw</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="shapes" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          <span>Shapes</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="comment" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Comment</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
+          <span>Text Box</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="stamp" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/></svg>
+          <span>Stamp</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3.333-3.333 5-5 5-5s1 3 2 3 3-4 4-4 1.5 2 3 2 4-1 4-1"/><path d="M3 21h18"/></svg>
+          <span>Visual Sign</span>
+        </button>
+      </div>
+
+      <!-- 4. ORGANIZE -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="organize">
+        <button type="button" class="st-tool-btn" data-st-tool="page-tools" aria-pressed="false">
+          <span>Page Properties</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-action="page-rot-cw"><span>Rotate +90°</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="page-rot-ccw"><span>Rotate −90°</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="page-blank"><span>+ Blank Page</span></button>
+        <button type="button" class="st-tool-btn st-tool-danger" data-st-action="page-del"><span>Delete Page</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-action="booklet"><span>Booklet 2-Up</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="organize"><span>Full Page Organizer</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="split"><span>Split / Extract</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="merge"><span>Merge PDFs</span></button>
+      </div>
+
+      <!-- 5. CONVERT -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="convert">
+        <button type="button" class="st-tool-btn" data-ribbon-suite="office" data-office-dir="pdf_to_docx"><span>PDF → Word (.docx)</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="office" data-office-dir="pdf_to_xlsx"><span>PDF → Excel (.xlsx)</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="office" data-office-dir="pdf_to_pptx"><span>PDF → PowerPoint (.pptx)</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="office" data-office-dir="pdf_to_html"><span>PDF → HTML</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="pdf2img"><span>PDF → Images</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="img2pdf"><span>Images → PDF</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="ocr"><span>OCR Searchable PDF</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="compress"><span>Compress PDF</span></button>
+      </div>
+
+      <!-- 6. PROTECT -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="protect">
+        <button type="button" class="st-tool-btn st-tool-danger" data-st-tool="redact" aria-pressed="false">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+          <span>Permanent Redact</span>
+        </button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="security"><span>Password Protect</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="sec_unlock"><span>Unlock PDF</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="sec_audit"><span>Security Audit &amp; Sanitize</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="sec_meta"><span>Metadata Scrub</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="sec_forms"><span>AcroForm Fields</span></button>
+      </div>
+
+      <!-- 7. VIEW -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="view">
+        <button type="button" class="st-tool-btn" data-st-action="single"><span>Single Page</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="continuous"><span>Continuous Scroll</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="dual"><span>Dual-Page 2-Up</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-action="fit-width"><span>Fit Width</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="fit-page"><span>Fit Page</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="rotate"><span>Rotate 90°</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-action="toggle-left"><span>Left Panel</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="doc-info"><span>Document Properties</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="fullscreen"><span>Fullscreen</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="enterprise"><span>Compare 2 PDFs</span></button>
       </div>
     </nav>
 
-    <!-- C. Main Studio Body: Collapsible Left Thumbnails · Dominant Center Viewer · Optional Right Properties -->
+    <!-- C. Main Studio Body: Collapsible Left Nav · Dominant Center Viewer · Optional Right Properties -->
     <div class="studio-body">
       <div id="studioDrawerBackdrop" class="studio-backdrop"></div>
 
-      <!-- Collapsible Left Panel (200px desktop, overlay on <=1024px) -->
-      <aside id="studioLeftPanel" class="studio-left-panel" aria-label="Page thumbnails and bookmarks">
+      <!-- Collapsible Left Navigation Panel (200px Desktop, 4 Tabs: Pages, Outline, Files, Notes) -->
+      <aside id="studioLeftPanel" class="studio-left-panel" aria-label="Document navigation">
         <div class="studio-panel-head">
           <div id="stLeftTabSeg" class="studio-tabs">
-            <button type="button" class="studio-tab-btn active" data-ltab="thumbs">Pages</button>
-            <button type="button" class="studio-tab-btn" data-ltab="outline">Outline</button>
+            <button type="button" class="studio-tab-btn active" data-ltab="thumbs" title="Page thumbnails">Pages</button>
+            <button type="button" class="studio-tab-btn" data-ltab="outline" title="Bookmarks & outline">Outline</button>
+            <button type="button" class="studio-tab-btn" data-ltab="attachments" title="Embedded attachments">Files</button>
+            <button type="button" class="studio-tab-btn" data-ltab="comments" title="Comments & annotations">Notes</button>
           </div>
-          <button id="stLeftCloseBtn" type="button" class="st-icon-close" title="Collapse sidebar" aria-label="Collapse sidebar">✕</button>
+          <button id="stLeftCloseBtn" type="button" class="st-icon-close" title="Collapse navigation" aria-label="Collapse navigation">✕</button>
         </div>
         <div id="stThumbsList" class="studio-thumbs-list"></div>
         <div id="stOutlineList" class="studio-outline-list hidden"></div>
+        <div id="stAttachList" class="studio-side-list hidden"></div>
+        <div id="stCommentsList" class="studio-side-list hidden"></div>
       </aside>
 
       <!-- Dominant Central PDF Document Area -->
       <div class="studio-center">
-        <!-- Compact Document Control Bar (~38px) -->
-        <div class="studio-docbar">
-          <div class="studio-docbar-group">
-            <button id="stToggleLeftBtn" type="button" class="st-mini-btn" aria-pressed="true" title="Toggle page thumbnails">
-              <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-            </button>
-            <button id="stPrevBtn" type="button" class="st-mini-btn" title="Previous page" aria-label="Previous page">‹</button>
-            <input id="stPageInput" type="number" min="1" value="1" class="st-page-input mono" aria-label="Page number">
-            <span class="st-page-sep mono">/ <span id="stPageTotal">0</span></span>
-            <button id="stNextBtn" type="button" class="st-mini-btn" title="Next page" aria-label="Next page">›</button>
-          </div>
-
-          <div class="studio-docbar-group">
-            <div id="stViewModeSeg" class="studio-seg" role="group" aria-label="Page layout mode">
-              <button type="button" class="studio-seg-btn active" data-vmode="single" title="Single page view">Single</button>
-              <button type="button" class="studio-seg-btn" data-vmode="continuous" title="Continuous scroll">Scroll</button>
-              <button type="button" class="studio-seg-btn st-hide-xs" data-vmode="dual" title="Dual-page 2-up spread">2-Up</button>
-            </div>
-            <span class="st-divider-sm" aria-hidden="true"></span>
-            <button id="stZoomOutBtn" type="button" class="st-mini-btn" title="Zoom out (Ctrl+-)" aria-label="Zoom out">−</button>
-            <select id="stZoomSelect" class="st-zoom-select mono" aria-label="Zoom level">
-              <option value="fit-width" selected>Fit Width</option>
-              <option value="fit-page">Fit Page</option>
-              <option value="50">50%</option>
-              <option value="75">75%</option>
-              <option value="100">100%</option>
-              <option value="125">125%</option>
-              <option value="150">150%</option>
-              <option value="200">200%</option>
-              <option id="stZoomCustomOpt" value="custom" hidden>100%</option>
-            </select>
-            <button id="stZoomInBtn" type="button" class="st-mini-btn" title="Zoom in (Ctrl++)" aria-label="Zoom in">+</button>
-            <span id="stZoomReadout" class="st-zoom-readout mono st-hide-md">100%</span>
-            <button id="stRotateViewBtn" type="button" class="st-mini-btn" title="Rotate view 90°" aria-label="Rotate view">↻</button>
-          </div>
-
-          <div class="studio-docbar-group">
-            <div class="st-search-wrap st-hide-sm">
-              <input id="stSearchInput" type="search" class="st-search-input" placeholder="Find..." aria-label="Find text in PDF">
-              <span id="stSearchCount" class="st-search-count mono">0/0</span>
-              <button id="stSearchPrevBtn" type="button" class="st-search-nav" title="Previous match" aria-label="Previous match">↑</button>
-              <button id="stSearchNextBtn" type="button" class="st-search-nav" title="Next match" aria-label="Next match">↓</button>
-            </div>
-            <button id="stCopyPageBtn" type="button" class="st-mini-btn st-hide-md" title="Copy current page text">Copy</button>
-            <button id="stToggleRightBtn" type="button" class="st-mini-btn" aria-pressed="false" title="Toggle properties panel">
-              <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-            </button>
-          </div>
-        </div>
-
         <!-- Slim Conditional Password Bar -->
         <div id="stPwBar" class="studio-inline-bar hidden">
           <span>This PDF is password-protected:</span>
@@ -487,8 +582,18 @@
             <label class="check-inline"><input id="stTextBold" type="checkbox"><span>Bold weight</span></label>
           </div>
 
-          <!-- Draw / Underline / Strike Settings -->
-          <div data-prop-section="draw underline strike" class="st-prop-stack hidden">
+          <!-- Hyperlink (URI) Settings -->
+          <div data-prop-section="link" class="st-prop-stack hidden">
+            <p class="st-prop-hint">Enter a web URL below, then drag a rectangle over any text or area on the PDF page to embed a real clickable PDF hyperlink.</p>
+            <div class="field">
+              <label class="field-label" for="stLinkUrl">Target URL (https://)</label>
+              <input id="stLinkUrl" type="url" class="input input-sm" value="https://example.com" placeholder="https://your-link.com">
+            </div>
+            <p class="st-prop-note">Saved as a native PDF URI link annotation compatible with Acrobat, Chrome, Edge, and Preview.</p>
+          </div>
+
+          <!-- Draw / Underline / Strike / Squiggly Settings -->
+          <div data-prop-section="draw underline strike squiggly" class="st-prop-stack hidden">
             <p class="st-prop-hint">Drag directly on any page using mouse, touch, or stylus.</p>
             <div class="field">
               <label class="field-label">Stroke Color</label>
@@ -669,6 +774,69 @@
         </div>
       </aside>
     </div>
+
+    <!-- D. Compact Bottom Status Bar (34px): Page Nav, View Mode, Fit Width/Page, Zoom Slider + Presets + Custom %, Fullscreen -->
+    <footer id="studioStatusBar" class="studio-statusbar" aria-label="Document status and zoom controls">
+      <div class="studio-status-group">
+        <button id="stToggleLeftBtn" type="button" class="st-mini-btn" aria-pressed="true" title="Toggle left navigation panel">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <button id="stPrevBtn" type="button" class="st-mini-btn" title="Previous page" aria-label="Previous page">‹</button>
+        <input id="stPageInput" type="number" min="1" value="1" class="st-page-input mono" aria-label="Page number">
+        <span class="st-page-sep mono">/ <span id="stPageTotal">0</span></span>
+        <button id="stNextBtn" type="button" class="st-mini-btn" title="Next page" aria-label="Next page">›</button>
+        <span id="stStatusDim" class="st-status-dim mono st-hide-md"></span>
+      </div>
+
+      <div class="studio-status-group">
+        <div id="stViewModeSeg" class="studio-seg" role="group" aria-label="Page layout mode">
+          <button type="button" class="studio-seg-btn active" data-vmode="single" title="Single page view">Single</button>
+          <button type="button" class="studio-seg-btn" data-vmode="continuous" title="Continuous scroll">Scroll</button>
+          <button type="button" class="studio-seg-btn st-hide-xs" data-vmode="dual" title="Dual-page 2-up spread">2-Up</button>
+        </div>
+      </div>
+
+      <div class="studio-status-group">
+        <button id="stFitWidthBtn" type="button" class="st-mini-btn st-hide-sm active" title="Fit page width">Fit Width</button>
+        <button id="stFitPageBtn" type="button" class="st-mini-btn st-hide-md" title="Fit whole page">Fit Page</button>
+        <span class="st-divider-sm st-hide-sm" aria-hidden="true"></span>
+        <button id="stZoomOutBtn" type="button" class="st-mini-btn" title="Zoom out (Ctrl+-)" aria-label="Zoom out">−</button>
+        <input id="stZoomSlider" type="range" min="35" max="300" step="5" value="100" class="st-zoom-slider st-hide-md" aria-label="Zoom slider">
+        <select id="stZoomSelect" class="st-zoom-select mono" aria-label="Zoom presets">
+          <option value="fit-width" selected>Fit Width</option>
+          <option value="fit-page">Fit Page</option>
+          <option value="50">50%</option>
+          <option value="75">75%</option>
+          <option value="100">100%</option>
+          <option value="125">125%</option>
+          <option value="150">150%</option>
+          <option value="200">200%</option>
+          <option id="stZoomCustomOpt" value="custom" hidden>100%</option>
+        </select>
+        <input id="stCustomZoomInput" type="number" min="35" max="300" value="100" class="st-custom-zoom mono st-hide-md" title="Custom zoom percentage" aria-label="Custom zoom percentage">
+        <span id="stZoomReadout" class="sr-only">100%</span>
+        <button id="stZoomInBtn" type="button" class="st-mini-btn" title="Zoom in (Ctrl++)" aria-label="Zoom in">+</button>
+        <span class="st-divider-sm st-hide-xs" aria-hidden="true"></span>
+        <button id="stToggleRightBtn" type="button" class="st-mini-btn" aria-pressed="false" title="Toggle properties panel">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        </button>
+        <button id="stStatusFullscreenBtn" type="button" class="st-mini-btn st-hide-sm" title="Fullscreen" aria-label="Fullscreen">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- E. Mobile Touch Bottom Editing Bar (<=640px only) -->
+    <nav id="studioMobileBar" class="studio-mobile-bar" aria-label="Mobile editing tools">
+      <button type="button" class="st-mob-btn active" data-st-tool="select">Select</button>
+      <button type="button" class="st-mob-btn" data-st-tool="hand">Pan</button>
+      <button type="button" class="st-mob-btn" data-st-tool="highlight">Highlight</button>
+      <button type="button" class="st-mob-btn" data-st-tool="text">Text</button>
+      <button type="button" class="st-mob-btn" data-st-tool="draw">Draw</button>
+      <button type="button" class="st-mob-btn" data-st-tool="sign">Sign</button>
+      <button type="button" class="st-mob-btn danger" data-st-tool="redact">Redact</button>
+      <button type="button" class="st-mob-btn" data-st-action="toggle-left">Pages</button>
+    </nav>
   </div>
 
   <!-- =========================================================================
@@ -1720,10 +1888,27 @@
       }
     }
 
-    function setProgress(pct, label = '') {
+    let activeProgressCancel = null;
+    $('pdfProgressCancelBtn')?.addEventListener('click', () => {
+      if (typeof activeProgressCancel === 'function') {
+        activeProgressCancel();
+      } else {
+        const ocrCancel = $('ocrCancelBtn');
+        if (ocrCancel && !ocrCancel.disabled) ocrCancel.click();
+      }
+      setProgress(null);
+      notify('Operation cancelled.', 'warning');
+    });
+
+    function setProgress(pct, label = '', onCancel = null) {
       const wrap = $('pdfProgressWrap');
       if (!wrap) return;
-      if (pct == null) { wrap.classList.add('hidden'); return; }
+      if (pct == null) {
+        activeProgressCancel = null;
+        wrap.classList.add('hidden');
+        return;
+      }
+      activeProgressCancel = onCancel;
       wrap.classList.remove('hidden');
       $('pdfProgressLabel').textContent = label;
       $('pdfProgressPct').textContent = `${pct}%`;
@@ -1731,53 +1916,62 @@
       $('pdfProgressFill').classList.toggle('done', pct >= 100);
     }
 
-    // 6 Structured PDF Categories mapping all 24 tools
+    // 8 Visually Organized PDF Categories (Read, Edit, Annotate, Organize, Convert, OCR, Security, Optimize)
     const PDF_CATEGORIES = [
-      { id: 'organize', label: 'Organize PDF' },
-      { id: 'convert', label: 'Convert PDF' },
-      { id: 'edit', label: 'Edit & Annotate' },
-      { id: 'ocr', label: 'OCR & Extract' },
-      { id: 'security', label: 'Protect & Secure' },
-      { id: 'compare', label: 'Compare & Repair' },
+      { id: 'read', label: 'Read & Navigate', sub: 'High-clarity multi-tab viewer, dual spreads, bookmarks & cross-page search' },
+      { id: 'edit', label: 'Edit PDF', sub: 'Vector text, clickable hyperlinks, images, watermarks & headers/footers' },
+      { id: 'annotate', label: 'Annotate & Sign', sub: 'Highlight, underline, strike, squiggly, pen drawing, comments, stamps & visual sign' },
+      { id: 'organize', label: 'Organize Pages', sub: 'Drag-and-drop thumbnails, rotate, normalize A4/Letter/Legal, booklet, merge & split' },
+      { id: 'convert', label: 'Convert PDF', sub: 'Browser-local Office (DOCX, XLSX, PPTX), HTML, TXT & high-res image conversion' },
+      { id: 'ocr', label: 'OCR & Extract', sub: 'Scanned PDF auto-detection, local browser OCR, text, images & attachments' },
+      { id: 'security', label: 'Protect & Secure', sub: 'Password encryption, unlock, 216-DPI verified redaction, audit, sanitize & AcroForms' },
+      { id: 'optimize', label: 'Optimize & Advanced Tools', sub: 'Compression, visual & LCS compare, repair, Bates numbering, contact sheets & PDF/UA' },
     ];
 
     const TOOLS = [
-      // A. Organize PDF
-      { id: 'reader', panel: 'reader', cat: 'organize', studioTool: 'select', name: 'Full-Screen PDF Reader', desc: 'Large crisp viewer with Single, Continuous & 2-Up spreads, Fit Width/Page, search, text copy, thumbnails & bookmarks.' },
-      { id: 'organize', panel: 'organize', cat: 'organize', name: 'Organize & Booklet', desc: 'Thumbnails, reorder, rotate, reverse, normalize A4/Letter/Legal, saddle-stitch 2-up booklet, duplicates & crop.' },
+      // 1. Read & Navigate
+      { id: 'reader', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'home', name: 'Full-Screen PDF Reader', desc: 'Crisp multi-tab PDF workspace with Fit Width/Page, Single, Scroll & 2-Up spreads, thumbnails, bookmarks & search.' },
+      { id: 'reader_dual', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'view', name: 'Dual-Page 2-Up Viewer', desc: 'Read two pages side-by-side with automatic viewport fit, outline navigation, and keyboard shortcuts.' },
+      // 2. Edit PDF
+      { id: 'edit_text', panel: 'edit', cat: 'edit', studioTool: 'text', studioRibbon: 'edit', name: 'Add Text & Hyperlinks', desc: 'Place formatted vector text overlays (Helvetica, Times, Courier) and real clickable URI links directly on any page.' },
+      { id: 'edit_image', panel: 'edit', cat: 'edit', studioTool: 'image', studioRibbon: 'edit', name: 'Insert & Rotate Images', desc: 'Stamp PNG or JPG graphics directly on PDF pages with live width scaling and 90°/180°/270° rotation.' },
+      { id: 'stamp', panel: 'stamp', cat: 'edit', name: 'Watermark, Headers & Page Numbers', desc: 'Apply vector text/logo watermarks, running headers/footers with tokens, or custom page numbering.' },
+      // 3. Annotate & Sign
+      { id: 'edit', panel: 'edit', cat: 'annotate', studioTool: 'highlight', studioRibbon: 'annotate', name: 'Markup & Annotate PDF', desc: 'Highlight (custom opacity), underline, strike-through, squiggly, freehand pen, filled shapes, comments & stamps.' },
+      { id: 'edit_sign', panel: 'edit', cat: 'annotate', studioTool: 'sign', studioRibbon: 'annotate', name: 'Visual Signature Pad', desc: 'Draw your handwritten visual signature and place it anywhere on the PDF with resizable width.' },
+      // 4. Organize Pages
+      { id: 'organize', panel: 'organize', cat: 'organize', name: 'Organize Pages & Booklet', desc: 'Visual thumbnails, drag-reorder, rotate, reverse, normalize A4/Letter/Legal, saddle-stitch 2-up booklet & crop.' },
       { id: 'merge', panel: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDF documents in custom drag-and-drop order.' },
-      { id: 'split', panel: 'split', cat: 'organize', name: 'Split PDF', desc: 'Split by custom page ranges, every N pages, or extract individual pages as ZIP.' },
-      { id: 'compress', panel: 'compress', cat: 'organize', name: 'Compress PDF', desc: 'Lossless cleanup, image-only optimization, or visual raster compression with verified byte check.' },
-      // B. Convert PDF
-      { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, PPTX, XLSX, HTML, or TXT — or DOCX, XLSX, PPTX, HTML & TXT to PDF.' },
+      { id: 'split', panel: 'split', cat: 'organize', name: 'Split & Extract Pages', desc: 'Split by custom page ranges, every N pages, or extract individual pages as ZIP.' },
+      // 5. Convert PDF
+      { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, PPTX, XLSX, HTML, or TXT — or DOCX, XLSX, PPTX, HTML & TXT to PDF locally.' },
       { id: 'pdf2img', panel: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to high-resolution JPG, PNG, or WebP images.' },
       { id: 'img2pdf', panel: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Combine JPG, PNG, and WebP images into a clean A4, Letter, or exact-fit PDF.' },
-      // C. Edit & Annotate
-      { id: 'edit', panel: 'edit', cat: 'edit', studioTool: 'draw', name: 'PDF Editor & Visual Sign', desc: 'Full-screen live annotations: text, highlight, underline, strike, draw, shapes, comments, stamps, images & drawn signature.' },
-      { id: 'stamp', panel: 'stamp', cat: 'edit', name: 'Watermark & Stamp', desc: 'Apply vector text/logo watermarks, page numbers, headers/footers, or precise text overlays.' },
-      // D. OCR & Extract
-      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'OCR & Searchable PDF', desc: 'Auto-detect scanned PDFs, preprocess contrast/Otsu binarize, report confidence, and export verified searchable PDFs.' },
+      // 6. OCR & Extract
+      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'OCR & Searchable PDF', desc: 'Auto-detect scanned PDFs, preprocess contrast/Otsu binarize, report confidence, and export searchable PDFs.' },
       { id: 'inspect', panel: 'inspect', cat: 'ocr', name: 'Extract Text & Images', desc: 'Extract selectable text layers and embedded raster images from any PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'text' },
       { id: 'extract_attach', panel: 'inspect', cat: 'ocr', name: 'Extract Attachments', desc: 'Inspect and download embedded file attachments stored inside a PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'attach' },
-      // E. Protect & Secure
-      { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and granular print/copy/modify/annotate/form permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
+      // 7. Protect & Secure
+      { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and granular print, copy, modify, annotate, and form permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
       { id: 'sec_unlock', panel: 'security', cat: 'security', name: 'Unlock PDF', desc: 'Remove password protection from PDFs you own using the valid password.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'unlock' },
-      { id: 'sec_redact', panel: 'security', cat: 'security', studioTool: 'redact', name: 'Permanent Redaction', desc: 'Draw black redaction boxes directly on the full-screen PDF, burn at 216 DPI, and strip metadata/remnants/JS.' },
+      { id: 'sec_redact', panel: 'security', cat: 'security', studioTool: 'redact', studioRibbon: 'protect', name: 'Permanent Redaction', desc: 'Draw black redaction boxes directly on the full-screen PDF, burn at 216 DPI, and verify 0 residual text/JS.' },
       { id: 'sec_audit', panel: 'security', cat: 'security', name: 'Security Audit & Sanitize', desc: 'Inspect JavaScript, unsafe actions, links, attachments & signature fields, and deep-sanitize PDFs.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'audit' },
       { id: 'sec_meta', panel: 'inspect', cat: 'security', name: 'Metadata & Privacy Scrub', desc: 'Inspect, edit, or completely scrub PDF title, author, subject, and XMP metadata.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'meta' },
-      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Fill & Create Forms', desc: 'Inspect, fill, flatten, or add new AcroForm text inputs, checkboxes, and dropdowns.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
-      // F. Compare & Repair
-      { id: 'enterprise', panel: 'enterprise', cat: 'compare', name: 'Compare 2 PDFs', desc: 'Side-by-side visual pages, crimson pixel diff heatmap, and order-preserving LCS text diff.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
-      { id: 'ent_props', panel: 'inspect', cat: 'compare', name: 'Properties & Accessibility', desc: 'Inspect PDF version, mixed page sizes, embedded fonts, and PDF/UA accessibility indicators.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'props' },
-      { id: 'ent_repair', panel: 'enterprise', cat: 'compare', name: 'Repair PDF', desc: 'Tolerantly rebuild damaged or non-standard PDFs with a clean xref structure.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'repair' },
-      { id: 'ent_bates', panel: 'enterprise', cat: 'compare', name: 'Bates Numbering', desc: 'Apply sequential legal/compliance Bates identifiers (e.g. CASE-000001) across pages.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'bates' },
-      { id: 'ent_contact', panel: 'enterprise', cat: 'compare', name: 'Contact Sheet PDF', desc: 'Generate N-up 2×2, 3×3, or 4×4 thumbnail contact sheet PDFs.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'contact' },
+      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Fill & Create AcroForms', desc: 'Inspect, fill, flatten, or add new AcroForm text inputs, checkboxes, and dropdowns.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
+      // 8. Optimize & Advanced Tools
+      { id: 'compress', panel: 'compress', cat: 'optimize', name: 'Compress PDF', desc: 'Lossless cleanup, image-only optimization, or visual raster compression with verified byte comparison.' },
+      { id: 'enterprise', panel: 'enterprise', cat: 'optimize', name: 'Compare 2 PDFs', desc: 'Side-by-side visual pages, crimson pixel diff heatmap, and order-preserving LCS text diff.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
+      { id: 'ent_repair', panel: 'enterprise', cat: 'optimize', name: 'Repair PDF', desc: 'Tolerantly rebuild damaged or non-standard PDFs with a clean xref structure.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'repair' },
+      { id: 'ent_bates', panel: 'enterprise', cat: 'optimize', name: 'Bates Numbering', desc: 'Apply sequential legal/compliance Bates identifiers (e.g. CASE-000001) across pages.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'bates' },
+      { id: 'ent_contact', panel: 'enterprise', cat: 'optimize', name: 'Contact Sheet PDF', desc: 'Generate N-up 2×2, 3×3, or 4×4 thumbnail contact sheet PDFs.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'contact' },
+      { id: 'ent_props', panel: 'inspect', cat: 'optimize', name: 'Properties & PDF/UA Audit', desc: 'Inspect PDF version, mixed page sizes, embedded fonts, and PDF/UA accessibility indicators.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'props' },
     ];
 
     let activeTool = 'organize';
     let activeCat = 'all';
     let searchQuery = '';
     let pendingStudioTool = null;
+    let pendingStudioRibbon = null;
 
     // Instantiate Full-Viewport PDF Document Studio
     const studio = createPdfStudio({
@@ -1790,8 +1984,15 @@
       onStateChange() {
         syncToolContextBar();
       },
-      onOpenSuiteTool(toolId) {
+      onOpenSuiteTool(toolId, stState, extraOpts = {}) {
         selectTool(toolId, { fromStudio: true });
+        if (extraOpts.officeDirection && $('officeDirection')) {
+          $('officeDirection').value = extraOpts.officeDirection;
+          $('officeDirection').dispatchEvent(new Event('change'));
+        }
+        if (extraOpts.autoLoadOpenPdf && stState?.bytes) {
+          setTimeout(() => $('toolUseOpenPdfBtn')?.click(), 30);
+        }
       },
     });
 
@@ -1807,6 +2008,35 @@
       }
     }
 
+    function renderRecentToolsBar() {
+      const bar = $('homeRecentToolsBar');
+      const list = $('homeRecentToolsList');
+      if (!bar || !list) return;
+      const recents = (prefs.getRecent ? prefs.getRecent() : [])
+        .map((id) => TOOLS.find((t) => t.id === id))
+        .filter(Boolean)
+        .slice(0, 6);
+      bar.classList.toggle('hidden', recents.length === 0);
+      if (!recents.length) return;
+      list.innerHTML = recents.map((t) =>
+        `<button type="button" class="pdf-recent-btn" data-launch-recent="${t.id}">${escHtml(t.name)}</button>`
+      ).join('');
+    }
+
+    function renderCardHtml(t, favs, showCatLabel = false) {
+      const catObj = PDF_CATEGORIES.find((c) => c.id === t.cat);
+      return (
+        `<div class="pdf-catalog-card" role="button" tabindex="0" data-tool="${t.id}">` +
+          `<div class="pdf-catalog-card-top">` +
+            `<div class="pdf-catalog-name">${escHtml(t.name)}</div>` +
+            `<button type="button" class="tool-card-star${favs.has(t.id) ? ' fav' : ''}" data-fav="${t.id}" title="Toggle favorite" aria-label="Toggle favorite ${escHtml(t.name)}">${favs.has(t.id) ? '★' : '☆'}</button>` +
+          `</div>` +
+          (showCatLabel ? `<div class="pdf-catalog-cat">${escHtml(catObj?.label || 'PDF')}</div>` : '') +
+          `<p class="pdf-catalog-desc">${escHtml(t.desc)}</p>` +
+        `</div>`
+      );
+    }
+
     function renderToolCards() {
       const favs = new Set(prefs.getFavorites());
       const q = searchQuery.trim().toLowerCase();
@@ -1820,21 +2050,24 @@
       const gridEl = $('pdfToolGrid');
       if (gridEl) {
         if (!filtered.length) {
-          gridEl.innerHTML = `<div class="empty-box" style="grid-column:1/-1;padding:24px 12px;"><strong>No matching tools</strong><p>Try another keyword or clear filters.</p></div>`;
-        } else {
-          gridEl.innerHTML = filtered.map((t) => {
-            const catObj = PDF_CATEGORIES.find((c) => c.id === t.cat);
+          gridEl.innerHTML = `<div class="empty-box" style="padding:24px 12px;"><strong>No matching tools</strong><p>Try another keyword or clear filters.</p></div>`;
+        } else if (activeCat === 'all' && !q) {
+          // Render 8 Visually Organized Category Sections instead of an unorganized flat wall
+          gridEl.innerHTML = PDF_CATEGORIES.map((cat) => {
+            const catTools = filtered.filter((t) => t.cat === cat.id);
+            if (!catTools.length) return '';
             return (
-              `<div class="pdf-catalog-card" role="button" tabindex="0" data-tool="${t.id}">` +
-                `<div class="pdf-catalog-card-top">` +
-                  `<span class="pdf-catalog-cat">${escHtml(catObj?.label || 'PDF')}</span>` +
-                  `<button type="button" class="tool-card-star${favs.has(t.id) ? ' fav' : ''}" data-fav="${t.id}" title="Toggle favorite" aria-label="Toggle favorite ${escHtml(t.name)}">${favs.has(t.id) ? '★' : '☆'}</button>` +
+              `<section class="pdf-cat-group" aria-label="${escHtml(cat.label)}">` +
+                `<div class="pdf-cat-group-head">` +
+                  `<h2 class="pdf-cat-group-title">${escHtml(cat.label)}</h2>` +
+                  `<span class="pdf-cat-group-sub">${escHtml(cat.sub)}</span>` +
                 `</div>` +
-                `<div class="pdf-catalog-name">${escHtml(t.name)}</div>` +
-                `<p class="pdf-catalog-desc">${escHtml(t.desc)}</p>` +
-              `</div>`
+                `<div class="pdf-catalog-grid">${catTools.map((t) => renderCardHtml(t, favs, false)).join('')}</div>` +
+              `</section>`
             );
           }).join('');
+        } else {
+          gridEl.innerHTML = `<div class="pdf-catalog-grid">${filtered.map((t) => renderCardHtml(t, favs, true)).join('')}</div>`;
         }
       }
 
@@ -1844,20 +2077,26 @@
           `<option value="${t.id}"${t.id === activeTool ? ' selected' : ''}>${escHtml(t.name)}</option>`
         ).join('');
       }
+      renderRecentToolsBar();
     }
 
     function selectTool(toolId, opts = {}) {
-      const t = TOOLS.find((x) => x.id === toolId) || TOOLS[1];
+      const t = TOOLS.find((x) => x.id === toolId) || TOOLS[0];
       activeTool = t.id;
       prefs.recordRecent(t.id);
 
-      // Reader, Visual Editor & Permanent Redaction launch directly inside the Full-Viewport PDF Studio!
+      // Reader, Visual Editor, Visual Sign & Permanent Redaction launch directly inside the Full-Viewport PDF Studio!
       if (t.studioTool && !opts.forcePanel) {
         if (studio.state.bytes) {
           studio.resumeDocument();
-          studio.setActiveTool(t.studioTool);
+          if (t.id === 'reader_dual') {
+            studio.state.viewMode = 'dual';
+          }
+          studio.setActiveTool(t.studioTool, { syncRibbon: true });
+          if (t.studioRibbon) studio.setRibbonCategory(t.studioRibbon);
         } else {
           pendingStudioTool = t.studioTool;
+          pendingStudioRibbon = t.studioRibbon || 'home';
           $('homeOpenInput')?.click();
         }
         return;
@@ -1879,24 +2118,35 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    // Wire PDF Home hero dropzone & Top Bar "Open PDF" -> Opens Full-Viewport Studio immediately!
+    // Wire PDF Home hero dropzone & Top Bar "Open PDF" -> Supports Multi-PDF opening into Document Tabs!
     const handleStudioOpenFiles = async (files) => {
-      const f = files?.[0];
-      if (!f) return;
+      const list = Array.from(files || []).filter((f) => f && f.name.toLowerCase().endsWith('.pdf'));
+      if (!list.length) return;
       const openTool = pendingStudioTool || 'select';
+      const openRibbon = pendingStudioRibbon || 'home';
       pendingStudioTool = null;
-      await studio.openDocument(f, '', '', { openTool });
+      pendingStudioRibbon = null;
+      for (let i = 0; i < list.length; i++) {
+        await studio.openDocument(list[i], '', '', {
+          openTool: i === list.length - 1 ? openTool : 'select',
+          openRibbon: i === list.length - 1 ? openRibbon : 'home',
+        });
+      }
     };
     wireDropzone($('homeOpenDropzone'), $('homeOpenInput'), handleStudioOpenFiles);
     $('topOpenPdfInput')?.addEventListener('change', (e) => {
-      if (e.target.files?.[0]) handleStudioOpenFiles(e.target.files);
+      if (e.target.files?.length) handleStudioOpenFiles(e.target.files);
       e.target.value = '';
     });
     $('homeResumeBtn')?.addEventListener('click', () => studio.resumeDocument());
 
-    // Quick Action cards on PDF Home
+    // Quick Action cards & Recently Used tools on PDF Home
     document.querySelectorAll('[data-launch-tool]').forEach((btn) => {
       btn.addEventListener('click', () => selectTool(btn.dataset.launchTool));
+    });
+    $('homeRecentToolsList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-launch-recent]');
+      if (btn) selectTool(btn.dataset.launchRecent);
     });
 
     // All-tools catalog interactions
@@ -1927,6 +2177,7 @@
     // Focused Suite Tool context bar
     $('toolBackHomeBtn')?.addEventListener('click', () => {
       document.body.dataset.pdfState = 'home';
+      renderToolCards();
       renderHistoryDrawer();
     });
     $('toolBackDocBtn')?.addEventListener('click', () => studio.resumeDocument());

@@ -125,7 +125,16 @@ export async function inspectPdfRemnants(pdfLib, buffer) {
         for (let j = 0; j < count; j++) {
           const a = annots.lookup(j);
           const sub = a?.lookup?.(PDFName.of('Subtype'));
-          if (sub && String(sub) === '/Link') linkCount++;
+          if (sub && String(sub) === '/Link') {
+            linkCount++;
+            const act = a?.lookup?.(PDFName.of('A'));
+            const sType = act?.get?.(PDFName.of('S'));
+            if (sType && String(sType) === '/URI') {
+              const uriObj = act.lookup(PDFName.of('URI'));
+              const uriVal = uriObj?.decodeText ? uriObj.decodeText() : (uriObj?.asString ? uriObj.asString() : '');
+              if (uriVal && externalUrls.length < 50 && !externalUrls.includes(uriVal)) externalUrls.push(uriVal);
+            }
+          }
         }
       }
     } catch {}
