@@ -1,0 +1,184 @@
+// Shared browser utilities for the three Productivity Tool pages (QR/Barcode, PDF Tools, File Converter).
+// Lightweight, zero external dependencies; lazy-loads vendor scripts on demand.
+
+export function initEmbeddedMode() {
+  try {
+    if (window.self !== window.top && window.parent.location.origin === window.location.origin) {
+      document.documentElement.classList.add('in-iframe');
+    }
+  } catch {
+    // Cross-origin preview iframe — keep standalone controls visible if accessed directly
+  }
+}
+
+export function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export function formatDelta(beforeBytes, afterBytes) {
+  if (!beforeBytes || afterBytes == null) return '';
+  const diff = beforeBytes - afterBytes;
+  const pct = (diff / beforeBytes) * 100;
+  if (diff > 0) return `-${pct.toFixed(1)}% smaller`;
+  if (diff < 0) return `+${Math.abs(pct).toFixed(1)}% larger`;
+  return 'Same size';
+}
+
+export function sanitizeFilename(name, fallback = 'file') {
+  const clean = String(name || '')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return clean || fallback;
+}
+
+export function stripExt(filename) {
+  return String(filename || 'file').replace(/\.[^.]+$/, '') || 'file';
+}
+
+export function getExt(filename) {
+  const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : '';
+}
+
+export function downloadBlob(blob, filename) {
+  if (!blob || blob.size === 0) {
+    throw new Error('Output file is empty and cannot be downloaded.');
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function downloadText(text, filename, mime = 'text/plain;charset=utf-8') {
+  downloadBlob(new Blob([text], { type: mime }), filename);
+}
+
+const loadedScripts = new Map();
+export function loadScript(src) {
+  if (loadedScripts.has(src)) return loadedScripts.get(src);
+  const promise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing && existing.dataset.loaded === '1') return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => {
+      s.dataset.loaded = '1';
+      resolve();
+    };
+    s.onerror = () => {
+      loadedScripts.delete(src);
+      reject(new Error(`Failed to load library: ${src}`));
+    };
+    document.head.appendChild(s);
+  });
+  loadedScripts.set(src, promise);
+  return promise;
+}
+
+export async function getJSZip() {
+  if (!window.JSZip) {
+    await loadScript('/vendor/jszip.min.js');
+  }
+  if (!window.JSZip) throw new Error('JSZip library failed to initialize.');
+  return window.JSZip;
+}
+
+export async function downloadFilesAsZip(files, zipFilename, onProgress) {
+  const JSZip = await getJSZip();
+  const zip = new JSZip();
+  const usedNames = new Map();
+
+  for (const item of files) {
+    if (!item || !item.data) continue;
+    let name = item.name || 'file.bin';
+    if (usedNames.has(name)) {
+      const count = usedNames.get(name) + 1;
+      usedNames.set(name, count);
+      const ext = getExt(name);
+      const base = stripExt(name);
+      name = ext ? `${base}_${count}.${ext}` : `${base}_${count}`;
+    } else {
+      usedNames.set(name, 1);
+    }
+    zip.file(name, item.data);
+  }
+
+  const blob = await zip.generateAsync(
+    { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+    (meta) => {
+      if (onProgress) onProgress(Math.round(meta.percent));
+    }
+  );
+  if (!blob || blob.size === 0) throw new Error('Generated ZIP archive was empty.');
+  downloadBlob(blob, zipFilename);
+  return blob;
+}
+
+export function wireDropzone(zoneEl, inputEl, onFiles) {
+  if (!zoneEl || !inputEl) return;
+  const prevent = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  ['dragenter', 'dragover'].forEach((ev) => {
+    zoneEl.addEventListener(ev, (e) => {
+      prevent(e);
+      zoneEl.classList.add('drag-over');
+    });
+  });
+  ['dragleave', 'drop'].forEach((ev) => {
+    zoneEl.addEventListener(ev, (e) => {
+      prevent(e);
+      zoneEl.classList.remove('drag-over');
+    });
+  });
+  zoneEl.addEventListener('drop', (e) => {
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length) onFiles(files);
+  });
+  inputEl.addEventListener('change', () => {
+    const files = Array.from(inputEl.files || []);
+    if (files.length) onFiles(files);
+    inputEl.value = '';
+  });
+}
+
+export function showStatusBanner(el, message, type = 'info', title = '') {
+  if (!el) return;
+  if (!message) {
+    el.className = 'notice hidden';
+    el.innerHTML = '';
+    return;
+  }
+  const typeClass =
+    type === 'success' ? 'is-success' :
+    type === 'warning' ? 'is-warning' :
+    type === 'danger' || type === 'error' ? 'is-danger' : 'is-info';
+  el.className = `notice ${typeClass}`;
+  el.innerHTML = `<div class="notice-body">${title ? `<div class="notice-title">${escHtml(title)}</div>` : ''}<div>${escHtml(message)}</div></div>`;
+}
+
+export function yieldToBrowser() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}

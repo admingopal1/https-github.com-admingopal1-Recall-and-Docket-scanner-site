@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All PDF Tools — Docket Scanner Cloud App</title>
+  <meta name="description" content="Merge, split, compress, organize, rotate, crop, watermark, password-protect, unlock, convert PDF to/from images, and extract text or embedded images privately in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="All PDF Tools — Docket Scanner Cloud App">
+  <meta property="og:description" content="Complete browser-side PDF workspace with drag-and-drop page preview, conversion, optimization, security, and extraction.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="/assets/styles.css" as="style">
+  <link rel="preload" href="/assets/tools.css" as="style">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/tools.css">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
+  <style>
+    .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .viewer-canvas-wrap { min-height: 360px; max-height: 600px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; background: #e2e8f0; display: grid; place-items: center; padding: 16px; }
+    .viewer-canvas-wrap canvas { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14); background: #ffffff; max-width: none; }
+    .extract-img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .meta-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .meta-table th, .meta-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .meta-table th { width: 170px; color: var(--text-muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="tool-page">
+    <header class="tool-header">
+      <div class="tool-header-copy">
+        <h1 class="tool-title">All PDF Tools</h1>
+        <p class="tool-subtitle">Convert, merge, split, visually organize, compress, watermark, protect, unlock, and inspect PDF documents locally in your browser.</p>
+        <div class="tool-meta-line">
+          <span>Private local processing</span>
+          <span aria-hidden="true">·</span>
+          <span>Web Worker PDF rendering</span>
+          <span aria-hidden="true">·</span>
+          <span>Verified output downloads</span>
+        </div>
+      </div>
+      <div class="tool-header-actions">
+        <a href="index.html" class="btn standalone-only">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Back to Main</span>
+        </a>
+        <button id="pdfClearAllBtn" type="button" class="btn btn-sm">Clear Workspace</button>
+      </div>
+    </header>
+
+    <!-- Category Filter & Tool Selector -->
+    <section class="panel panel-tight" aria-label="PDF tool selector">
+      <div class="action-row-spread" style="margin-bottom:12px;">
+        <div class="segmented" id="pdfCatFilter" role="tablist" aria-label="Tool categories">
+          <button type="button" class="seg-btn active" data-cat="all">All Tools</button>
+          <button type="button" class="seg-btn" data-cat="organize">Organize &amp; Preview</button>
+          <button type="button" class="seg-btn" data-cat="convert">Convert</button>
+          <button type="button" class="seg-btn" data-cat="optimize">Optimize</button>
+          <button type="button" class="seg-btn" data-cat="security">Security &amp; Utilities</button>
+        </div>
+        <span id="activeToolMeta" class="field-hint mono">Active: Organize &amp; Preview</span>
+      </div>
+      <div id="pdfToolGrid" class="tool-grid"></div>
+    </section>
+
+    <div id="pdfNotice" class="notice hidden" role="status" aria-live="polite"></div>
+
+    <div id="pdfProgressWrap" class="panel panel-tight hidden">
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span id="pdfProgressLabel">Processing...</span>
+          <span id="pdfProgressPct" class="mono">0%</span>
+        </div>
+        <div class="progress-bar"><div id="pdfProgressFill" class="progress-bar-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         DYNAMIC TOOL WORKSPACE PANELS
+         ================================================================ -->
+
+    <!-- 1. ORGANIZE, PREVIEW, ROTATE, DUPLICATE, DELETE, BLANK PAGE, CROP, EXTRACT -->
+    <section id="panel-organize" class="stack pdf-panel" style="gap:16px;">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">PDF Page Organizer &amp; Visual Preview</h2>
+            <p class="panel-sub">Drag and drop thumbnails to reorder pages, rotate, duplicate, delete, insert blank pages, crop margins, or extract selected pages.</p>
+          </div>
+          <div class="action-row">
+            <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
+              <span>Open PDF</span>
+              <input id="orgFileInput" type="file" accept="application/pdf,.pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+            </label>
+          </div>
+        </div>
+
+        <div id="orgDropzone" class="dropzone">
+          <div class="dropzone-ico">
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div class="dropzone-title">Drop a PDF here or click to open</div>
+          <div class="dropzone-sub">Thumbnails render locally via Web Worker. Drag thumbnails to reorder pages.</div>
+          <input id="orgDropInput" type="file" accept="application/pdf,.pdf">
+        </div>
+
+        <div id="orgWorkspace" class="hidden" style="margin-top:14px;">
+          <div class="action-row-spread" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div class="action-row">
+              <button id="orgSelectAllBtn" type="button" class="btn btn-sm">Select All</button>
+              <button id="orgClearSelBtn" type="button" class="btn btn-sm">Deselect</button>
+              <button id="orgRotateSelBtn" type="button" class="btn btn-sm">Rotate Selected +90°</button>
+              <button id="orgDupSelBtn" type="button" class="btn btn-sm">Duplicate Selected</button>
+              <button id="orgDelSelBtn" type="button" class="btn btn-sm btn-danger">Delete Selected</button>
+              <button id="orgAddBlankBtn" type="button" class="btn btn-sm">+ Add Blank Page</button>
+            </div>
+            <div class="action-row">
+              <button id="orgExtractSelBtn" type="button" class="btn btn-sm">Extract Selected PDF</button>
+              <button id="orgSaveBtn" type="button" class="btn btn-primary btn-sm">Download Final PDF</button>
+            </div>
+          </div>
+
+          <!-- Optional Crop Controls -->
+          <details style="margin-bottom:14px;border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--surface-hover);">
+            <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--text);">Optional Page Crop Margins (pt)</summary>
+            <div class="form-grid" style="margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr));">
+              <div class="field"><label class="field-label" for="cropTop">Top (pt)</label><input id="cropTop" type="number" min="0" max="200" value="0" class="input input-sm mono"></div>
+              <div class="field"><label class="field-label" for="cropRight">Right (pt)</label><input id="cropRight" type="number" min="0" max="200" value="0" class="input input-sm mono"></div>
+              <div class="field"><label class="field-label" for="cropBottom">Bottom (pt)</label><input id="cropBottom" type="number" min="0" max="200" value="0" class="input input-sm mono"></div>
+              <div class="field"><label class="field-label" for="cropLeft">Left (pt)</label><input id="cropLeft" type="number" min="0" max="200" value="0" class="input input-sm mono"></div>
+            </div>
+          </details>
+
+          <div class="tool-split" style="grid-template-columns:minmax(0,1.2fr) minmax(320px,0.8fr);">
+            <div>
+              <div class="action-row-spread" style="margin-bottom:8px;">
+                <span id="orgSummaryMeta" class="field-hint mono"></span>
+                <span class="field-hint">Click card to preview · Checkbox to select · Drag to reorder</span>
+              </div>
+              <div id="orgThumbGrid" class="pdf-thumb-grid"></div>
+            </div>
+
+            <!-- Interactive Zoom Page Viewer -->
+            <div class="panel panel-tight sticky-preview">
+              <div class="viewer-bar">
+                <div class="action-row">
+                  <button id="viewerPrevBtn" type="button" class="btn btn-sm">Prev</button>
+                  <span class="mono" style="font-size:12.5px;font-weight:700;">Page <span id="viewerPageNum">1</span> / <span id="viewerPageTotal">1</span></span>
+                  <button id="viewerNextBtn" type="button" class="btn btn-sm">Next</button>
+                </div>
+                <div class="action-row">
+                  <button id="viewerZoomOut" type="button" class="btn btn-sm">−</button>
+                  <span id="viewerZoomVal" class="mono" style="font-size:12px;font-weight:700;min-width:44px;text-align:center;">100%</span>
+                  <button id="viewerZoomIn" type="button" class="btn btn-sm">+</button>
+                </div>
+              </div>
+              <div class="viewer-canvas-wrap">
+                <canvas id="viewerCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MERGE PDFs -->
+    <section id="panel-merge" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Merge Multiple PDFs</h2>
+          <p class="panel-sub">Combine multiple PDF documents into a single PDF. Drag rows to arrange the exact merge order.</p>
+        </div>
+        <button id="mergeRunBtn" type="button" class="btn btn-primary" disabled>Merge &amp; Download PDF</button>
+      </div>
+      <div id="mergeDropzone" class="dropzone">
+        <div class="dropzone-title">Drop 2 or more PDF files here</div>
+        <div class="dropzone-sub">You can add files in multiple batches and drag them to reorder before merging.</div>
+        <input id="mergeFileInput" type="file" accept="application/pdf,.pdf" multiple>
+      </div>
+      <div id="mergeFileList" class="file-list hidden" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- 3. SPLIT PDF -->
+    <section id="panel-split" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Split PDF</h2>
+          <p class="panel-sub">Split a PDF into individual pages, fixed-size chunks, or custom page ranges.</p>
+        </div>
+        <button id="splitRunBtn" type="button" class="btn btn-primary" disabled>Split PDF</button>
+      </div>
+      <div id="splitDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to split</div>
+        <div id="splitFileMeta" class="dropzone-sub">Supports single-file range extraction or multi-part ZIP archive export.</div>
+        <input id="splitFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="form-grid" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="splitMode">Split Mode</label>
+          <select id="splitMode" class="select">
+            <option value="ranges" selected>Custom Page Ranges (e.g. 1-3, 4-6)</option>
+            <option value="everyN">Split Every N Pages</option>
+            <option value="all">Extract Every Page as Separate PDF (ZIP)</option>
+          </select>
+        </div>
+        <div class="field" id="splitSpecWrap">
+          <label class="field-label" for="splitSpec" id="splitSpecLabel">Page Ranges</label>
+          <input id="splitSpec" type="text" class="input mono" placeholder="1-2, 3-5" value="1-1">
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PDF TO IMAGES (JPG / PNG / WebP) -->
+    <section id="panel-pdf2img" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">PDF to Images (JPG, PNG, WebP)</h2>
+          <p class="panel-sub">Render PDF pages to high-resolution images locally with customizable DPI scale and quality.</p>
+        </div>
+        <div class="action-row">
+          <button id="pdf2imgRunBtn" type="button" class="btn btn-primary" disabled>Convert Pages</button>
+          <button id="pdf2imgZipBtn" type="button" class="btn hidden">Download All as ZIP</button>
+        </div>
+      </div>
+      <div id="pdf2imgDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to export as images</div>
+        <div id="pdf2imgFileMeta" class="dropzone-sub">Converts selected or all pages to JPG, PNG, or WebP.</div>
+        <input id="pdf2imgFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="form-grid-3" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="p2iFormat">Output Format</label>
+          <select id="p2iFormat" class="select">
+            <option value="image/jpeg" selected>JPG (Compact)</option>
+            <option value="image/png">PNG (Lossless)</option>
+            <option value="image/webp">WebP (Modern compressed)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="p2iScale">Resolution Scale</label>
+          <select id="p2iScale" class="select">
+            <option value="1">1× (72 DPI · Fast)</option>
+            <option value="1.5">1.5× (108 DPI)</option>
+            <option value="2" selected>2× (144 DPI · Crisp)</option>
+            <option value="3">3× (216 DPI · Print)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="p2iRange">Page Range (blank = all)</label>
+          <input id="p2iRange" type="text" class="input mono" placeholder="e.g. 1-3, 5">
+        </div>
+      </div>
+      <div id="pdf2imgGrid" class="bulk-grid" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- 5. IMAGES TO PDF -->
+    <section id="panel-img2pdf" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Images to PDF (JPG, PNG, WebP)</h2>
+          <p class="panel-sub">Combine one or multiple images into a single clean PDF document. Drag items to reorder pages.</p>
+        </div>
+        <button id="img2pdfRunBtn" type="button" class="btn btn-primary" disabled>Create PDF</button>
+      </div>
+      <div id="img2pdfDropzone" class="dropzone">
+        <div class="dropzone-title">Drop JPG, PNG, or WebP images here</div>
+        <div class="dropzone-sub">WebP and transparent images are cleanly normalized before embedding.</div>
+        <input id="img2pdfFileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
+      </div>
+      <div class="form-grid-3" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="i2pSize">Page Size</label>
+          <select id="i2pSize" class="select">
+            <option value="A4" selected>A4 (210 × 297 mm)</option>
+            <option value="Letter">US Letter (8.5 × 11 in)</option>
+            <option value="fit">Fit to Exact Image Size</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="i2pOrient">Orientation</label>
+          <select id="i2pOrient" class="select">
+            <option value="auto" selected>Auto (match each image)</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="i2pMargin">Page Margin (pt)</label>
+          <input id="i2pMargin" type="number" min="0" max="80" value="20" class="input mono">
+        </div>
+      </div>
+      <div id="img2pdfList" class="file-list hidden" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- 6. COMPRESS PDF (HONEST SIZE VERIFICATION) -->
+    <section id="panel-compress" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Compress PDF</h2>
+          <p class="panel-sub">Reduce PDF file size using lossless object-stream optimization or selectable visual recompression. Exact before/after bytes are always verified.</p>
+        </div>
+        <button id="compressRunBtn" type="button" class="btn btn-primary" disabled>Compress PDF</button>
+      </div>
+      <div id="compressDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to optimize or compress</div>
+        <div id="compressFileMeta" class="dropzone-sub">We never claim savings unless the compressed output is genuinely smaller than the original.</div>
+        <input id="compressFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="form-grid" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="compressMode">Compression Level</label>
+          <select id="compressMode" class="select">
+            <option value="lossless">Lossless Structure Cleanup (Keeps sharp selectable text)</option>
+            <option value="balanced" selected>Balanced Visual (144 DPI JPEG · Great for scans/image PDFs)</option>
+            <option value="strong">Strong Visual (108 DPI JPEG · Smaller size)</option>
+            <option value="maximum">Maximum Visual (86 DPI JPEG · Smallest size)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Note on Text Selectability</label>
+          <p class="field-hint">Lossless mode keeps vector text selectable. Visual modes re-encode pages as optimized JPEG images, which works best on heavy scanned or photo-rich PDFs.</p>
+        </div>
+      </div>
+      <div id="compressResultBox" class="hidden" style="margin-top:16px;">
+        <div class="stat-strip" id="compressStats"></div>
+        <div id="compressVerdict" class="notice" style="margin-top:12px;"></div>
+        <div class="action-row" style="margin-top:12px;">
+          <button id="compressDownloadBtn" type="button" class="btn btn-primary">Download Compressed PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SECURITY (PROTECT & UNLOCK PASSWORD) -->
+    <section id="panel-security" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Protect or Unlock PDF Password</h2>
+          <p class="panel-sub">Encrypt PDFs with user/owner passwords and permissions, or remove password protection when you supply the valid password.</p>
+        </div>
+        <div class="segmented" id="secModeSeg">
+          <button type="button" class="seg-btn active" data-sec="protect">Protect (Add Password)</button>
+          <button type="button" class="seg-btn" data-sec="unlock">Unlock (Remove Password)</button>
+        </div>
+      </div>
+      <div id="secDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF file here</div>
+        <div id="secFileMeta" class="dropzone-sub">Processed strictly inside your browser; passwords are never transmitted anywhere.</div>
+        <input id="secFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+
+      <div id="secProtectFields" class="form-grid" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="secUserPw">Open Password (Required)</label>
+          <input id="secUserPw" type="password" class="input" placeholder="Password required to open PDF">
+        </div>
+        <div class="field">
+          <label class="field-label" for="secOwnerPw">Permissions / Owner Password (Optional)</label>
+          <input id="secOwnerPw" type="password" class="input" placeholder="Defaults to open password">
+        </div>
+        <div class="field form-full">
+          <div class="action-row" style="gap:18px;">
+            <label class="check-inline"><input id="secAllowPrint" type="checkbox" checked><span>Allow Printing</span></label>
+            <label class="check-inline"><input id="secAllowCopy" type="checkbox"><span>Allow Copying Text</span></label>
+            <label class="check-inline"><input id="secAllowModify" type="checkbox"><span>Allow Modifying</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div id="secUnlockFields" class="form-grid hidden" style="margin-top:14px;">
+        <div class="field form-full">
+          <label class="field-label" for="secUnlockPw">Current PDF Password</label>
+          <input id="secUnlockPw" type="password" class="input" placeholder="Enter the valid password for this PDF">
+          <span class="field-hint">Only unlock PDFs you own or have legal permission to decrypt.</span>
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top:14px;">
+        <button id="secRunBtn" type="button" class="btn btn-primary" disabled>Apply &amp; Download PDF</button>
+      </div>
+    </section>
+
+    <!-- 8. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & TEXT OVERLAY -->
+    <section id="panel-stamp" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Watermark, Page Numbers, Headers/Footers &amp; Text</h2>
+          <p class="panel-sub">Stamp clean text or logo watermarks, automatic page numbers, headers/footers, or text annotations onto any PDF.</p>
+        </div>
+        <div class="segmented" id="stampSubSeg">
+          <button type="button" class="seg-btn active" data-stamp="watermark">Watermark</button>
+          <button type="button" class="seg-btn" data-stamp="pagenums">Page Numbers</button>
+          <button type="button" class="seg-btn" data-stamp="headfoot">Header &amp; Footer</button>
+          <button type="button" class="seg-btn" data-stamp="addtext">Add Text</button>
+        </div>
+      </div>
+
+      <div id="stampDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to annotate or stamp</div>
+        <div id="stampFileMeta" class="dropzone-sub">Applies vector typography or transparent images directly into the PDF.</div>
+        <input id="stampFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+
+      <!-- Watermark sub-form -->
+      <div id="stampForm-watermark" class="form-grid" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="wmType">Watermark Type</label>
+          <select id="wmType" class="select">
+            <option value="text" selected>Text Watermark</option>
+            <option value="image">Image / Logo Watermark (PNG/JPG)</option>
+          </select>
+        </div>
+        <div class="field" id="wmTextWrap">
+          <label class="field-label" for="wmText">Watermark Text</label>
+          <input id="wmText" type="text" class="input" value="CONFIDENTIAL">
+        </div>
+        <div class="field hidden" id="wmImgWrap">
+          <label class="field-label" for="wmImgFile">Watermark Image (PNG / JPG)</label>
+          <input id="wmImgFile" type="file" accept="image/png,image/jpeg" class="input" style="padding-top:6px;">
+        </div>
+        <div class="field">
+          <label class="field-label" for="wmOpacity">Opacity</label>
+          <div class="range-row"><input id="wmOpacity" type="range" min="10" max="90" value="25"><span id="wmOpacityVal" class="range-val">25%</span></div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="wmAngle">Angle (degrees)</label>
+          <input id="wmAngle" type="number" min="-90" max="90" value="35" class="input mono">
+        </div>
+        <div class="field">
+          <label class="field-label" for="wmSize">Font Size (pt)</label>
+          <input id="wmSize" type="number" min="14" max="110" value="44" class="input mono">
+        </div>
+        <div class="field">
+          <label class="field-label" for="wmColor">Color</label>
+          <input id="wmColor" type="color" value="#64748b" class="color-swatch">
+        </div>
+        <div class="field form-full">
+          <label class="check-inline"><input id="wmTiled" type="checkbox"><span>Tile watermark diagonally across the entire page</span></label>
+        </div>
+      </div>
+
+      <!-- Page numbers sub-form -->
+      <div id="stampForm-pagenums" class="form-grid hidden" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label" for="pnFormat">Numbering Format</label>
+          <select id="pnFormat" class="select">
+            <option value="n_of_total" selected>1 / N</option>
+            <option value="page_n_of_total">Page 1 of N</option>
+            <option value="page_n">Page 1</option>
+            <option value="n">1 (Number only)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="pnPosition">Position</label>
+          <select id="pnPosition" class="select">
+            <option value="bottom-center" selected>Bottom Center</option>
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="top-right">Top Right</option>
+            <option value="top-center">Top Center</option>
+            <option value="top-left">Top Left</option>
+          </select>
+        </div>
+        <div class="field"><label class="field-label" for="pnStart">Start Number</label><input id="pnStart" type="number" min="1" value="1" class="input mono"></div>
+        <div class="field"><label class="field-label" for="pnSize">Font Size (pt)</label><input id="pnSize" type="number" min="8" max="24" value="11" class="input mono"></div>
+        <div class="field form-full"><label class="check-inline"><input id="pnSkipFirst" type="checkbox"><span>Skip first page (cover sheet)</span></label></div>
+      </div>
+
+      <!-- Header & Footer sub-form -->
+      <div id="stampForm-headfoot" class="form-grid-3 hidden" style="margin-top:14px;">
+        <div class="field"><label class="field-label" for="hfHL">Header Left</label><input id="hfHL" type="text" class="input" placeholder="Company Name"></div>
+        <div class="field"><label class="field-label" for="hfHC">Header Center</label><input id="hfHC" type="text" class="input" placeholder="Document Title"></div>
+        <div class="field"><label class="field-label" for="hfHR">Header Right</label><input id="hfHR" type="text" class="input" placeholder="{date}"></div>
+        <div class="field"><label class="field-label" for="hfFL">Footer Left</label><input id="hfFL" type="text" class="input" placeholder="Confidential"></div>
+        <div class="field"><label class="field-label" for="hfFC">Footer Center</label><input id="hfFC" type="text" class="input" placeholder="Page {page} of {total}"></div>
+        <div class="field"><label class="field-label" for="hfFR">Footer Right</label><input id="hfFR" type="text" class="input" placeholder="Ref #"></div>
+        <div class="field form-full">
+          <div class="action-row" style="gap:18px;">
+            <label class="check-inline"><input id="hfRules" type="checkbox" checked><span>Draw hairline divider lines</span></label>
+            <label class="check-inline"><input id="hfSkipFirst" type="checkbox"><span>Skip first page</span></label>
+            <span class="field-hint">Placeholders: <span class="mono">{page}</span>, <span class="mono">{total}</span>, <span class="mono">{date}</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Text sub-form -->
+      <div id="stampForm-addtext" class="form-grid hidden" style="margin-top:14px;">
+        <div class="field form-full">
+          <label class="field-label" for="atText">Text Content</label>
+          <textarea id="atText" class="textarea" rows="3" placeholder="Enter text to stamp onto the PDF..."></textarea>
+        </div>
+        <div class="field"><label class="field-label" for="atPage">Target Page #</label><input id="atPage" type="number" min="1" value="1" class="input mono"></div>
+        <div class="field"><label class="field-label" for="atSize">Font Size (pt)</label><input id="atSize" type="number" min="8" max="64" value="14" class="input mono"></div>
+        <div class="field"><label class="field-label" for="atX">X Position from Left (pt)</label><input id="atX" type="number" min="0" max="800" value="48" class="input mono"></div>
+        <div class="field"><label class="field-label" for="atY">Y Position from Top (pt)</label><input id="atY" type="number" min="0" max="1000" value="64" class="input mono"></div>
+        <div class="field"><label class="field-label" for="atColor">Text Color</label><input id="atColor" type="color" value="#0f172a" class="color-swatch"></div>
+        <div class="field" style="justify-content:flex-end;">
+          <div class="action-row" style="gap:16px;">
+            <label class="check-inline"><input id="atBold" type="checkbox"><span>Bold</span></label>
+            <label class="check-inline"><input id="atAll" type="checkbox"><span>Apply to all pages</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top:14px;">
+        <button id="stampRunBtn" type="button" class="btn btn-primary" disabled>Apply &amp; Download PDF</button>
+      </div>
+    </section>
+
+    <!-- 9. EXTRACT TEXT, EMBEDDED IMAGES & METADATA -->
+    <section id="panel-inspect" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Extract Text, Embedded Images &amp; Inspect Metadata</h2>
+          <p class="panel-sub">Pull selectable text layers, extract embedded raster images, or inspect and edit document metadata.</p>
+        </div>
+        <div class="segmented" id="inspectSubSeg">
+          <button type="button" class="seg-btn active" data-ins="text">Extract Text</button>
+          <button type="button" class="seg-btn" data-ins="images">Extract Images</button>
+          <button type="button" class="seg-btn" data-ins="meta">View &amp; Edit Metadata</button>
+        </div>
+      </div>
+
+      <div id="inspectDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to inspect or extract content</div>
+        <div id="inspectFileMeta" class="dropzone-sub">Note: Extracting text works on native digital PDFs. Scanned image-only PDFs require OCR and will be flagged clearly.</div>
+        <input id="inspectFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+
+      <!-- Extract Text View -->
+      <div id="insView-text" class="hidden" style="margin-top:14px;">
+        <div class="action-row-spread" style="margin-bottom:8px;">
+          <span id="extTextStats" class="field-hint mono"></span>
+          <div class="action-row">
+            <button id="extTextCopyBtn" type="button" class="btn btn-sm">Copy Text</button>
+            <button id="extTextDlBtn" type="button" class="btn btn-primary btn-sm">Download TXT</button>
+          </div>
+        </div>
+        <textarea id="extTextOut" class="textarea mono" rows="12" readonly></textarea>
+      </div>
+
+      <!-- Extract Images View -->
+      <div id="insView-images" class="hidden" style="margin-top:14px;">
+        <div class="action-row-spread" style="margin-bottom:10px;">
+          <span id="extImgStats" class="field-hint mono"></span>
+          <button id="extImgZipBtn" type="button" class="btn btn-primary btn-sm hidden">Download All Images (ZIP)</button>
+        </div>
+        <div id="extImgGrid" class="extract-img-grid"></div>
+      </div>
+
+      <!-- Metadata View -->
+      <div id="insView-meta" class="hidden" style="margin-top:14px;">
+        <table class="meta-table" id="metaReadonlyTable" style="margin-bottom:14px;"></table>
+        <div class="form-grid">
+          <div class="field"><label class="field-label" for="metaTitle">Title</label><input id="metaTitle" type="text" class="input"></div>
+          <div class="field"><label class="field-label" for="metaAuthor">Author</label><input id="metaAuthor" type="text" class="input"></div>
+          <div class="field"><label class="field-label" for="metaSubject">Subject</label><input id="metaSubject" type="text" class="input"></div>
+          <div class="field"><label class="field-label" for="metaKeywords">Keywords (comma-separated)</label><input id="metaKeywords" type="text" class="input"></div>
+        </div>
+        <div class="action-row" style="margin-top:12px;">
+          <button id="metaSaveBtn" type="button" class="btn btn-primary">Save Updated Metadata PDF</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import {
+      initEmbeddedMode,
+      escHtml,
+      formatBytes,
+      stripExt,
+      downloadBlob,
+      downloadText,
+      downloadFilesAsZip,
+      wireDropzone,
+      showStatusBanner,
+      yieldToBrowser,
+    } from '/tools/tool-common.js';
+    import {
+      parsePageRanges,
+      mergePdfBuffers,
+      splitPdfBuffer,
+      buildOrganizedPdf,
+      imagesToPdfBytes,
+      addWatermarkToPdf,
+      addPageNumbersToPdf,
+      addHeaderFooterToPdf,
+      addTextOverlayToPdf,
+      protectPdfWithPassword,
+      unlockPdfWithPassword,
+      readPdfMetadata,
+      updatePdfMetadata,
+      losslessOptimizePdf,
+    } from '/tools/pdf-logic.js';
+
+    initEmbeddedMode();
+    const $ = (id) => document.getElementById(id);
+
+    // Lazy load @cantoo/pdf-lib and pdfjs-dist (with Web Worker) only when first needed
+    let _pdfLib = null;
+    async function getPdfLib() {
+      if (!_pdfLib) _pdfLib = await import('/vendor/pdf-lib.esm.min.js');
+      return _pdfLib;
+    }
+
+    let _pdfJs = null;
+    async function getPdfJs() {
+      if (!_pdfJs) {
+        const mod = await import('/vendor/pdf.min.mjs');
+        mod.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+        _pdfJs = mod;
+      }
+      return _pdfJs;
+    }
+
+    function notify(msg, type = 'info', title = '') {
+      showStatusBanner($('pdfNotice'), msg, type, title);
+    }
+
+    function setProgress(pct, label = '') {
+      const wrap = $('pdfProgressWrap');
+      if (pct == null) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      $('pdfProgressLabel').textContent = label;
+      $('pdfProgressPct').textContent = `${pct}%`;
+      $('pdfProgressFill').style.width = `${pct}%`;
+      $('pdfProgressFill').classList.toggle('done', pct >= 100);
+    }
+
+    // Tool Catalog
+    const TOOLS = [
+      { id: 'organize', cat: 'organize', name: 'Organize & Preview', desc: 'Thumbnails, zoom, drag reorder, rotate, delete, duplicate, blank page, crop, extract' },
+      { id: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDFs in custom order' },
+      { id: 'split', cat: 'organize', name: 'Split PDF', desc: 'Split by ranges, every N pages, or individual pages' },
+      { id: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to JPG, PNG, or WebP' },
+      { id: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Convert JPG, PNG, WebP into one PDF' },
+      { id: 'compress', cat: 'optimize', name: 'Compress PDF', desc: 'Reduce file size with honest byte verification' },
+      { id: 'security', cat: 'security', name: 'Protect / Unlock', desc: 'Add password encryption or remove password' },
+      { id: 'stamp', cat: 'security', name: 'Watermark & Stamp', desc: 'Watermarks, page numbers, headers/footers, text' },
+      { id: 'inspect', cat: 'security', name: 'Extract & Metadata', desc: 'Extract text, embedded images, edit metadata' },
+    ];
+
+    let activeTool = 'organize';
+    let activeCat = 'all';
+
+    function renderToolCards() {
+      const filtered = activeCat === 'all' ? TOOLS : TOOLS.filter((t) => t.cat === activeCat);
+      $('pdfToolGrid').innerHTML = filtered
+        .map(
+          (t) =>
+            `<button type="button" class="tool-card${t.id === activeTool ? ' active' : ''}" data-tool="${t.id}">` +
+              `<div class="tool-card-top"><span class="tool-card-name">${escHtml(t.name)}</span></div>` +
+              `<div class="tool-card-desc">${escHtml(t.desc)}</div>` +
+            `</button>`
+        )
+        .join('');
+    }
+
+    function selectTool(toolId) {
+      activeTool = toolId;
+      document.querySelectorAll('.pdf-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `panel-${toolId}`));
+      const t = TOOLS.find((x) => x.id === toolId);
+      $('activeToolMeta').textContent = `Active: ${t ? t.name : toolId}`;
+      renderToolCards();
+      notify('');
+      setProgress(null);
+    }
+
+    $('pdfToolGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tool]');
+      if (btn) selectTool(btn.dataset.tool);
+    });
+    $('pdfCatFilter').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      activeCat = btn.dataset.cat;
+      $('pdfCatFilter').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderToolCards();
+    });
+
+    // =========================================================================
+    // 1. ORGANIZE & VISUAL PREVIEW WORKSPACE
+    // =========================================================================
+    let orgState = {
+      name: '',
+      bytes: null,
+      pdfJsDoc: null,
+      pages: [], // { uid, type: 'source'|'blank', sourceIndex, rotationDelta, selected, thumbUrl }
+      activeIdx: 0,
+      zoom: 1.0,
+    };
+    let orgDragIdx = null;
+    let orgUidSeq = 1;
+
+    async function loadOrganizePdf(file) {
+      if (!file || !file.name.toLowerCase().endsWith('.pdf')) return notify('Please select a valid PDF file.', 'danger');
+      try {
+        setProgress(10, `Opening ${file.name}...`);
+        const raw = new Uint8Array(await file.arrayBuffer());
+        const pdfJs = await getPdfJs();
+        const pdfJsDoc = await pdfJs.getDocument({ data: raw.slice() }).promise;
+
+        // Clean previous thumbs
+        orgState.pages.forEach((p) => { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
+        orgState = { name: file.name, bytes: raw, pdfJsDoc, pages: [], activeIdx: 0, zoom: 1.0 };
+
+        const total = pdfJsDoc.numPages;
+        for (let i = 1; i <= total; i++) {
+          const page = await pdfJsDoc.getPage(i);
+          const vp = page.getViewport({ scale: 0.36 });
+          const c = document.createElement('canvas');
+          c.width = vp.width;
+          c.height = vp.height;
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8));
+          orgState.pages.push({
+            uid: orgUidSeq++,
+            type: 'source',
+            sourceIndex: i - 1,
+            rotationDelta: 0,
+            selected: false,
+            thumbUrl: URL.createObjectURL(blob),
+          });
+          setProgress(Math.round((i / total) * 100), `Rendering thumbnail ${i} of ${total}...`);
+          if (i % 4 === 0) await yieldToBrowser();
+        }
+        setProgress(null);
+        $('orgDropzone').classList.add('hidden');
+        $('orgWorkspace').classList.remove('hidden');
+        renderOrgThumbs();
+        await renderViewerPage();
+        notify(`Loaded ${file.name} (${total} pages, ${formatBytes(raw.byteLength)}).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Could not open PDF (if encrypted, unlock it first in Protect / Unlock).', 'danger');
+      }
+    }
+
+    function renderOrgThumbs() {
+      const grid = $('orgThumbGrid');
+      const selCount = orgState.pages.filter((p) => p.selected).length;
+      $('orgSummaryMeta').textContent = `${orgState.name} · ${orgState.pages.length} pages · ${selCount} selected`;
+
+      grid.innerHTML = orgState.pages
+        .map((p, idx) => {
+          const rotStyle = p.rotationDelta ? `transform:rotate(${p.rotationDelta}deg);` : '';
+          const media =
+            p.type === 'blank'
+              ? `<span class="field-hint mono">Blank A4</span>`
+              : `<img src="${p.thumbUrl}" alt="Page ${idx + 1}" style="${rotStyle}">`;
+          return (
+            `<div class="pdf-thumb${p.selected ? ' selected' : ''}${idx === orgState.activeIdx ? ' active' : ''}" draggable="true" data-pidx="${idx}">` +
+              `<div class="pdf-thumb-canvas-wrap" data-preview-idx="${idx}">${media}</div>` +
+              `<div class="pdf-thumb-foot">` +
+                `<label class="check-inline" style="gap:5px;font-size:12px;"><input type="checkbox" data-sel-idx="${idx}"${p.selected ? ' checked' : ''}><span class="pdf-thumb-num">#${idx + 1}</span></label>` +
+                `<div class="pdf-thumb-btns">` +
+                  `<button type="button" class="mini-icon-btn" data-rot-idx="${idx}" title="Rotate 90°">↻</button>` +
+                  `<button type="button" class="mini-icon-btn" data-dup-idx="${idx}" title="Duplicate">+</button>` +
+                  `<button type="button" class="mini-icon-btn danger" data-del-idx="${idx}" title="Delete">×</button>` +
+                `</div>` +
+              `</div>` +
+            `</div>`
+          );
+        })
+        .join('');
+    }
+
+    async function renderViewerPage() {
+      if (!orgState.pages.length) return;
+      orgState.activeIdx = Math.max(0, Math.min(orgState.pages.length - 1, orgState.activeIdx));
+      $('viewerPageNum').textContent = String(orgState.activeIdx + 1);
+      $('viewerPageTotal').textContent = String(orgState.pages.length);
+      $('viewerZoomVal').textContent = `${Math.round(orgState.zoom * 100)}%`;
+
+      const item = orgState.pages[orgState.activeIdx];
+      const canvas = $('viewerCanvas');
+      const ctx = canvas.getContext('2d');
+      if (item.type === 'blank') {
+        canvas.width = Math.round(420 * orgState.zoom);
+        canvas.height = Math.round(594 * orgState.zoom);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Blank Page (A4)', canvas.width / 2, canvas.height / 2);
+        return;
+      }
+      const page = await orgState.pdfJsDoc.getPage(item.sourceIndex + 1);
+      const vp = page.getViewport({ scale: 1.15 * orgState.zoom, rotation: (page.rotate + item.rotationDelta) % 360 });
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    }
+
+    $('orgThumbGrid').addEventListener('click', (e) => {
+      const sel = e.target.closest('[data-sel-idx]');
+      if (sel) {
+        orgState.pages[Number(sel.dataset.selIdx)].selected = sel.checked;
+        renderOrgThumbs();
+        return;
+      }
+      const rot = e.target.closest('[data-rot-idx]');
+      if (rot) {
+        const i = Number(rot.dataset.rotIdx);
+        orgState.pages[i].rotationDelta = (orgState.pages[i].rotationDelta + 90) % 360;
+        renderOrgThumbs();
+        if (i === orgState.activeIdx) renderViewerPage();
+        return;
+      }
+      const dup = e.target.closest('[data-dup-idx]');
+      if (dup) {
+        const i = Number(dup.dataset.dupIdx);
+        const clone = { ...orgState.pages[i], uid: orgUidSeq++, selected: false };
+        orgState.pages.splice(i + 1, 0, clone);
+        renderOrgThumbs();
+        return;
+      }
+      const del = e.target.closest('[data-del-idx]');
+      if (del) {
+        if (orgState.pages.length <= 1) return notify('A PDF must retain at least 1 page.', 'warning');
+        orgState.pages.splice(Number(del.dataset.delIdx), 1);
+        renderOrgThumbs();
+        renderViewerPage();
+        return;
+      }
+      const prev = e.target.closest('[data-preview-idx]');
+      if (prev) {
+        orgState.activeIdx = Number(prev.dataset.previewIdx);
+        renderOrgThumbs();
+        renderViewerPage();
+      }
+    });
+
+    // Drag-and-drop page reordering
+    $('orgThumbGrid').addEventListener('dragstart', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (!card) return;
+      orgDragIdx = Number(card.dataset.pidx);
+      card.classList.add('dragging');
+    });
+    $('orgThumbGrid').addEventListener('dragover', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (!card) return;
+      e.preventDefault();
+      card.classList.add('drag-over');
+    });
+    $('orgThumbGrid').addEventListener('dragleave', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (card) card.classList.remove('drag-over');
+    });
+    $('orgThumbGrid').addEventListener('drop', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (!card || orgDragIdx === null) return;
+      e.preventDefault();
+      const targetIdx = Number(card.dataset.pidx);
+      if (targetIdx !== orgDragIdx) {
+        const [moved] = orgState.pages.splice(orgDragIdx, 1);
+        orgState.pages.splice(targetIdx, 0, moved);
+        orgState.activeIdx = targetIdx;
+        renderOrgThumbs();
+        renderViewerPage();
+      }
+      orgDragIdx = null;
+    });
+    $('orgThumbGrid').addEventListener('dragend', () => {
+      orgDragIdx = null;
+      $('orgThumbGrid').querySelectorAll('.dragging,.drag-over').forEach((el) => el.classList.remove('dragging', 'drag-over'));
+    });
+
+    wireDropzone($('orgDropzone'), $('orgDropInput'), (files) => loadOrganizePdf(files[0]));
+    $('orgFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) loadOrganizePdf(e.target.files[0]); e.target.value = ''; });
+    $('viewerPrevBtn').addEventListener('click', () => { if (orgState.activeIdx > 0) { orgState.activeIdx--; renderOrgThumbs(); renderViewerPage(); } });
+    $('viewerNextBtn').addEventListener('click', () => { if (orgState.activeIdx < orgState.pages.length - 1) { orgState.activeIdx++; renderOrgThumbs(); renderViewerPage(); } });
+    $('viewerZoomIn').addEventListener('click', () => { orgState.zoom = Math.min(2.5, +(orgState.zoom + 0.25).toFixed(2)); renderViewerPage(); });
+    $('viewerZoomOut').addEventListener('click', () => { orgState.zoom = Math.max(0.5, +(orgState.zoom - 0.25).toFixed(2)); renderViewerPage(); });
+
+    $('orgSelectAllBtn').addEventListener('click', () => { orgState.pages.forEach((p) => { p.selected = true; }); renderOrgThumbs(); });
+    $('orgClearSelBtn').addEventListener('click', () => { orgState.pages.forEach((p) => { p.selected = false; }); renderOrgThumbs(); });
+    $('orgRotateSelBtn').addEventListener('click', () => {
+      const sel = orgState.pages.filter((p) => p.selected);
+      if (!sel.length) return notify('Select at least one page to rotate.', 'warning');
+      sel.forEach((p) => { p.rotationDelta = (p.rotationDelta + 90) % 360; });
+      renderOrgThumbs();
+      renderViewerPage();
+    });
+    $('orgDupSelBtn').addEventListener('click', () => {
+      const next = [];
+      let count = 0;
+      for (const p of orgState.pages) {
+        next.push(p);
+        if (p.selected) { next.push({ ...p, uid: orgUidSeq++, selected: false }); count++; }
+      }
+      if (!count) return notify('Select at least one page to duplicate.', 'warning');
+      orgState.pages = next;
+      renderOrgThumbs();
+    });
+    $('orgDelSelBtn').addEventListener('click', () => {
+      const remaining = orgState.pages.filter((p) => !p.selected);
+      if (remaining.length === orgState.pages.length) return notify('Select at least one page to delete.', 'warning');
+      if (!remaining.length) return notify('Cannot delete every page in the PDF.', 'warning');
+      orgState.pages = remaining;
+      renderOrgThumbs();
+      renderViewerPage();
+    });
+    $('orgAddBlankBtn').addEventListener('click', () => {
+      orgState.pages.push({ uid: orgUidSeq++, type: 'blank', width: 595.28, height: 841.89, rotationDelta: 0, selected: false, thumbUrl: '' });
+      renderOrgThumbs();
+    });
+
+    function readCropValues() {
+      return {
+        top: Number($('cropTop').value) || 0,
+        right: Number($('cropRight').value) || 0,
+        bottom: Number($('cropBottom').value) || 0,
+        left: Number($('cropLeft').value) || 0,
+      };
+    }
+
+    $('orgExtractSelBtn').addEventListener('click', async () => {
+      const sel = orgState.pages.filter((p) => p.selected);
+      if (!sel.length) return notify('Select pages using the checkboxes first.', 'warning');
+      try {
+        setProgress(40, 'Extracting selected pages...');
+        const pdfLib = await getPdfLib();
+        const { bytes, pageCount } = await buildOrganizedPdf(pdfLib, orgState.bytes, sel, readCropValues());
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-extracted-${pageCount}p.pdf`);
+        setProgress(null);
+        notify(`Extracted ${pageCount} selected page(s) to PDF.`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Extraction failed.', 'danger');
+      }
+    });
+
+    $('orgSaveBtn').addEventListener('click', async () => {
+      if (!orgState.bytes) return;
+      try {
+        setProgress(40, 'Building final PDF...');
+        const pdfLib = await getPdfLib();
+        const { bytes, pageCount } = await buildOrganizedPdf(pdfLib, orgState.bytes, orgState.pages, readCropValues());
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(orgState.name)}-edited.pdf`);
+        setProgress(null);
+        notify(`Saved edited PDF (${pageCount} pages, ${formatBytes(bytes.byteLength)}).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Could not save edited PDF.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 2. MERGE PDFs
+    // =========================================================================
+    let mergeFiles = []; // { id, name, size, pageCount, bytes }
+    let mergeDragIdx = null;
+
+    async function addMergeFiles(files) {
+      const pdfLib = await getPdfLib();
+      for (const f of files) {
+        if (!f.name.toLowerCase().endsWith('.pdf')) continue;
+        try {
+          const bytes = new Uint8Array(await f.arrayBuffer());
+          const doc = await pdfLib.PDFDocument.load(bytes);
+          mergeFiles.push({ id: orgUidSeq++, name: f.name, size: f.size, pageCount: doc.getPageCount(), bytes });
+        } catch (err) {
+          notify(`Could not add "${f.name}": ${err.message}`, 'danger');
+        }
+      }
+      renderMergeList();
+    }
+
+    function renderMergeList() {
+      const list = $('mergeFileList');
+      $('mergeRunBtn').disabled = mergeFiles.length < 2;
+      if (!mergeFiles.length) { list.classList.add('hidden'); return; }
+      list.classList.remove('hidden');
+      list.innerHTML = mergeFiles
+        .map(
+          (f, i) =>
+            `<div class="file-row" draggable="true" data-midx="${i}">` +
+              `<div class="file-row-info">` +
+                `<div class="file-row-thumb">PDF</div>` +
+                `<div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${f.pageCount} pages · ${formatBytes(f.size)}</div></div>` +
+              `</div>` +
+              `<div class="file-row-actions">` +
+                `<button type="button" class="btn btn-sm" data-mup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button>` +
+                `<button type="button" class="btn btn-sm" data-mdown="${i}" ${i === mergeFiles.length - 1 ? 'disabled' : ''}>Down</button>` +
+                `<button type="button" class="btn btn-sm btn-danger" data-mdel="${i}">Remove</button>` +
+              `</div>` +
+            `</div>`
+        )
+        .join('');
+    }
+
+    wireDropzone($('mergeDropzone'), $('mergeFileInput'), addMergeFiles);
+    $('mergeFileList').addEventListener('click', (e) => {
+      const up = e.target.closest('[data-mup]');
+      const dn = e.target.closest('[data-mdown]');
+      const dl = e.target.closest('[data-mdel]');
+      if (up) { const i = Number(up.dataset.mup); [mergeFiles[i - 1], mergeFiles[i]] = [mergeFiles[i], mergeFiles[i - 1]]; renderMergeList(); }
+      if (dn) { const i = Number(dn.dataset.mdown); [mergeFiles[i + 1], mergeFiles[i]] = [mergeFiles[i], mergeFiles[i + 1]]; renderMergeList(); }
+      if (dl) { mergeFiles.splice(Number(dl.dataset.mdel), 1); renderMergeList(); }
+    });
+    $('mergeFileList').addEventListener('dragstart', (e) => { const r = e.target.closest('[data-midx]'); if (r) { mergeDragIdx = Number(r.dataset.midx); r.classList.add('dragging'); } });
+    $('mergeFileList').addEventListener('dragover', (e) => { if (e.target.closest('[data-midx]')) e.preventDefault(); });
+    $('mergeFileList').addEventListener('drop', (e) => {
+      const r = e.target.closest('[data-midx]');
+      if (!r || mergeDragIdx === null) return;
+      e.preventDefault();
+      const t = Number(r.dataset.midx);
+      if (t !== mergeDragIdx) { const [m] = mergeFiles.splice(mergeDragIdx, 1); mergeFiles.splice(t, 0, m); renderMergeList(); }
+      mergeDragIdx = null;
+    });
+
+    $('mergeRunBtn').addEventListener('click', async () => {
+      try {
+        setProgress(10, 'Merging PDFs...');
+        const pdfLib = await getPdfLib();
+        const { bytes, pageCount } = await mergePdfBuffers(pdfLib, mergeFiles.map((f) => f.bytes), (p) => setProgress(p, `Merging... ${p}%`));
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `merged-${mergeFiles.length}-files-${pageCount}p.pdf`);
+        setProgress(null);
+        notify(`Merged ${mergeFiles.length} PDFs (${pageCount} pages, ${formatBytes(bytes.byteLength)}).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Merge failed.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 3. SPLIT PDF
+    // =========================================================================
+    let splitState = null;
+    wireDropzone($('splitDropzone'), $('splitFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF file.', 'danger');
+      try {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const pdfLib = await getPdfLib();
+        const doc = await pdfLib.PDFDocument.load(bytes);
+        const total = doc.getPageCount();
+        splitState = { name: f.name, bytes, total };
+        $('splitFileMeta').textContent = `${f.name} · ${total} pages · ${formatBytes(f.size)}`;
+        $('splitSpec').value = total > 1 ? `1-${Math.ceil(total / 2)}, ${Math.ceil(total / 2) + 1}-${total}` : '1-1';
+        $('splitRunBtn').disabled = false;
+      } catch (err) {
+        notify(err.message || 'Could not load PDF.', 'danger');
+      }
+    });
+
+    $('splitMode').addEventListener('change', () => {
+      const m = $('splitMode').value;
+      $('splitSpecWrap').classList.toggle('hidden', m === 'all');
+      $('splitSpecLabel').textContent = m === 'everyN' ? 'Pages per Split File' : 'Page Ranges';
+      if (m === 'everyN') $('splitSpec').value = '2';
+    });
+
+    $('splitRunBtn').addEventListener('click', async () => {
+      if (!splitState) return;
+      try {
+        setProgress(35, 'Splitting PDF...');
+        const pdfLib = await getPdfLib();
+        const parts = await splitPdfBuffer(pdfLib, splitState.bytes, $('splitMode').value, $('splitSpec').value);
+        if (parts.length === 1) {
+          downloadBlob(new Blob([parts[0].bytes], { type: 'application/pdf' }), `${stripExt(splitState.name)}_${parts[0].label}.pdf`);
+          notify(`Extracted 1 PDF (${parts[0].pageCount} pages).`, 'success');
+        } else {
+          await downloadFilesAsZip(
+            parts.map((p) => ({ name: `${stripExt(splitState.name)}_${p.label}.pdf`, data: p.bytes })),
+            `${stripExt(splitState.name)}-split-${parts.length}-parts.zip`
+          );
+          notify(`Split into ${parts.length} PDFs and downloaded ZIP.`, 'success');
+        }
+        setProgress(null);
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Split failed.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 4. PDF TO IMAGES
+    // =========================================================================
+    let p2iState = null;
+    let p2iOutputs = [];
+
+    wireDropzone($('pdf2imgDropzone'), $('pdf2imgFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      try {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const pdfJs = await getPdfJs();
+        const doc = await pdfJs.getDocument({ data: bytes.slice() }).promise;
+        p2iState = { name: f.name, bytes, total: doc.numPages };
+        $('pdf2imgFileMeta').textContent = `${f.name} · ${doc.numPages} pages · ${formatBytes(f.size)}`;
+        $('pdf2imgRunBtn').disabled = false;
+      } catch (err) {
+        notify(err.message || 'Could not read PDF.', 'danger');
+      }
+    });
+
+    $('pdf2imgRunBtn').addEventListener('click', async () => {
+      if (!p2iState) return;
+      p2iOutputs.forEach((o) => URL.revokeObjectURL(o.url));
+      p2iOutputs = [];
+      $('pdf2imgGrid').innerHTML = '';
+      try {
+        const pdfJs = await getPdfJs();
+        const doc = await pdfJs.getDocument({ data: p2iState.bytes.slice() }).promise;
+        const rangeText = $('p2iRange').value.trim();
+        const indices = rangeText
+          ? parsePageRanges(rangeText, doc.numPages)
+          : Array.from({ length: doc.numPages }, (_, i) => i);
+        const mime = $('p2iFormat').value;
+        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+        const scale = Number($('p2iScale').value) || 2;
+
+        for (let k = 0; k < indices.length; k++) {
+          const pageNo = indices[k] + 1;
+          setProgress(Math.round(((k + 1) / indices.length) * 100), `Rendering page ${pageNo} of ${doc.numPages}...`);
+          const page = await doc.getPage(pageNo);
+          const vp = page.getViewport({ scale });
+          const c = document.createElement('canvas');
+          c.width = vp.width;
+          c.height = vp.height;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const blob = await new Promise((r) => c.toBlob(r, mime, 0.92));
+          if (!blob || blob.size === 0) throw new Error(`Failed to render page ${pageNo} as ${ext.toUpperCase()}.`);
+          p2iOutputs.push({
+            name: `${stripExt(p2iState.name)}_page_${String(pageNo).padStart(3, '0')}.${ext}`,
+            blob,
+            url: URL.createObjectURL(blob),
+            pageNo,
+          });
+          await yieldToBrowser();
+        }
+
+        setProgress(null);
+        $('pdf2imgZipBtn').classList.toggle('hidden', p2iOutputs.length === 0);
+        $('pdf2imgGrid').innerHTML = p2iOutputs
+          .map(
+            (o, i) =>
+              `<div class="bulk-card">` +
+                `<div class="bulk-card-media"><img src="${o.url}" alt="Page ${o.pageNo}"></div>` +
+                `<div class="bulk-card-label">Page ${o.pageNo} · ${formatBytes(o.blob.size)}</div>` +
+                `<button type="button" class="btn btn-sm" data-p2i-dl="${i}">Download ${ext.toUpperCase()}</button>` +
+              `</div>`
+          )
+          .join('');
+        notify(`Rendered ${p2iOutputs.length} page image(s).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Conversion failed.', 'danger');
+      }
+    });
+
+    $('pdf2imgGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-p2i-dl]');
+      if (!btn) return;
+      const item = p2iOutputs[Number(btn.dataset.p2iDl)];
+      if (item) downloadBlob(item.blob, item.name);
+    });
+    $('pdf2imgZipBtn').addEventListener('click', async () => {
+      if (!p2iOutputs.length) return;
+      await downloadFilesAsZip(
+        p2iOutputs.map((o) => ({ name: o.name, data: o.blob })),
+        `${stripExt(p2iState.name)}-images.zip`
+      );
+      notify(`Downloaded ZIP with ${p2iOutputs.length} images.`, 'success');
+    });
+
+    // =========================================================================
+    // 5. IMAGES TO PDF
+    // =========================================================================
+    let i2pFiles = []; // { name, size, file, url }
+
+    function renderImg2PdfList() {
+      const list = $('img2pdfList');
+      $('img2pdfRunBtn').disabled = i2pFiles.length === 0;
+      if (!i2pFiles.length) { list.classList.add('hidden'); return; }
+      list.classList.remove('hidden');
+      list.innerHTML = i2pFiles
+        .map(
+          (f, i) =>
+            `<div class="file-row">` +
+              `<div class="file-row-info">` +
+                `<div class="file-row-thumb"><img src="${f.url}" alt=""></div>` +
+                `<div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${formatBytes(f.size)}</div></div>` +
+              `</div>` +
+              `<div class="file-row-actions">` +
+                `<button type="button" class="btn btn-sm" data-iup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button>` +
+                `<button type="button" class="btn btn-sm" data-idn="${i}" ${i === i2pFiles.length - 1 ? 'disabled' : ''}>Down</button>` +
+                `<button type="button" class="btn btn-sm btn-danger" data-idel="${i}">Remove</button>` +
+              `</div>` +
+            `</div>`
+        )
+        .join('');
+    }
+
+    wireDropzone($('img2pdfDropzone'), $('img2pdfFileInput'), (files) => {
+      for (const f of files) {
+        if (!/^image\/(jpeg|png|webp)$/i.test(f.type) && !/\.(jpe?g|png|webp)$/i.test(f.name)) continue;
+        i2pFiles.push({ name: f.name, size: f.size, file: f, url: URL.createObjectURL(f) });
+      }
+      renderImg2PdfList();
+    });
+
+    $('img2pdfList').addEventListener('click', (e) => {
+      const up = e.target.closest('[data-iup]');
+      const dn = e.target.closest('[data-idn]');
+      const dl = e.target.closest('[data-idel]');
+      if (up) { const i = Number(up.dataset.iup); [i2pFiles[i - 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i - 1]]; renderImg2PdfList(); }
+      if (dn) { const i = Number(dn.dataset.idn); [i2pFiles[i + 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i + 1]]; renderImg2PdfList(); }
+      if (dl) { const i = Number(dl.dataset.idel); URL.revokeObjectURL(i2pFiles[i].url); i2pFiles.splice(i, 1); renderImg2PdfList(); }
+    });
+
+    async function normalizeImageForPdf(file) {
+      if (file.type === 'image/jpeg' || file.type === 'image/png') {
+        return { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type };
+      }
+      // Convert WebP to PNG via Canvas so pdf-lib embeds cleanly
+      const bmp = await createImageBitmap(file);
+      const c = document.createElement('canvas');
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      bmp.close();
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/png' };
+    }
+
+    $('img2pdfRunBtn').addEventListener('click', async () => {
+      try {
+        setProgress(20, 'Preparing images...');
+        const prepared = [];
+        for (let i = 0; i < i2pFiles.length; i++) {
+          prepared.push(await normalizeImageForPdf(i2pFiles[i].file));
+          setProgress(Math.round(((i + 1) / i2pFiles.length) * 80), `Embedding image ${i + 1} of ${i2pFiles.length}...`);
+        }
+        const pdfLib = await getPdfLib();
+        const { bytes, pageCount } = await imagesToPdfBytes(pdfLib, prepared, {
+          pageSize: $('i2pSize').value,
+          orientation: $('i2pOrient').value,
+          margin: Number($('i2pMargin').value) || 0,
+        });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `images-to-pdf-${pageCount}p.pdf`);
+        setProgress(null);
+        notify(`Created PDF with ${pageCount} page(s) (${formatBytes(bytes.byteLength)}).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Image-to-PDF conversion failed.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 6. COMPRESS PDF (HONEST BEFORE/AFTER VERIFICATION)
+    // =========================================================================
+    let compState = null;
+    let compOutputBytes = null;
+
+    wireDropzone($('compressDropzone'), $('compressFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      compState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('compressFileMeta').textContent = `${f.name} · Original size: ${formatBytes(compState.bytes.byteLength)}`;
+      $('compressRunBtn').disabled = false;
+      $('compressResultBox').classList.add('hidden');
+    });
+
+    $('compressRunBtn').addEventListener('click', async () => {
+      if (!compState) return;
+      const mode = $('compressMode').value;
+      const origSize = compState.bytes.byteLength;
+      try {
+        const pdfLib = await getPdfLib();
+        let outBytes;
+        if (mode === 'lossless') {
+          setProgress(45, 'Optimizing PDF object streams...');
+          const res = await losslessOptimizePdf(pdfLib, compState.bytes);
+          outBytes = res.bytes;
+        } else {
+          const preset =
+            mode === 'maximum' ? { scale: 1.15, q: 0.52 } :
+            mode === 'strong' ? { scale: 1.45, q: 0.65 } :
+            { scale: 1.85, q: 0.78 };
+          const pdfJs = await getPdfJs();
+          const doc = await pdfJs.getDocument({ data: compState.bytes.slice() }).promise;
+          const outDoc = await pdfLib.PDFDocument.create();
+          for (let i = 1; i <= doc.numPages; i++) {
+            setProgress(Math.round((i / doc.numPages) * 90), `Recompressing page ${i} of ${doc.numPages}...`);
+            const page = await doc.getPage(i);
+            const baseVp = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale: preset.scale });
+            const c = document.createElement('canvas');
+            c.width = vp.width;
+            c.height = vp.height;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const jpgBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', preset.q));
+            const jpgImg = await outDoc.embedJpg(new Uint8Array(await jpgBlob.arrayBuffer()));
+            const p = outDoc.addPage([baseVp.width, baseVp.height]);
+            p.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+            await yieldToBrowser();
+          }
+          setProgress(96, 'Finalizing PDF...');
+          outBytes = await outDoc.save({ useObjectStreams: true });
+        }
+
+        setProgress(null);
+        compOutputBytes = outBytes;
+        const newSize = outBytes.byteLength;
+        const diff = origSize - newSize;
+        const pct = origSize > 0 ? (diff / origSize) * 100 : 0;
+        const isSmaller = newSize < origSize;
+
+        $('compressStats').innerHTML =
+          `<div class="stat-box"><div class="stat-box-label">Original Size</div><div class="stat-box-val">${formatBytes(origSize)}</div></div>` +
+          `<div class="stat-box"><div class="stat-box-label">Output Size</div><div class="stat-box-val ${isSmaller ? 'ok' : 'warn'}">${formatBytes(newSize)}</div></div>` +
+          `<div class="stat-box"><div class="stat-box-label">Size Change</div><div class="stat-box-val ${isSmaller ? 'ok' : 'warn'}">${isSmaller ? `-${pct.toFixed(1)}%` : `+${Math.abs(pct).toFixed(1)}%`}</div></div>`;
+
+        showStatusBanner(
+          $('compressVerdict'),
+          isSmaller
+            ? `Saved ${formatBytes(diff)} (${pct.toFixed(1)}% smaller). Verified output is ready to download.`
+            : `Output (${formatBytes(newSize)}) is not smaller than your original PDF (${formatBytes(origSize)}). Your original file is already compact — try Strong/Maximum visual mode if it contains heavy scans, or keep the original file.`,
+          isSmaller ? 'success' : 'warning',
+          isSmaller ? 'Compression verified' : 'No size reduction achieved'
+        );
+        $('compressResultBox').classList.remove('hidden');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Compression failed.', 'danger');
+      }
+    });
+
+    $('compressDownloadBtn').addEventListener('click', () => {
+      if (!compOutputBytes || !compState) return;
+      downloadBlob(new Blob([compOutputBytes], { type: 'application/pdf' }), `${stripExt(compState.name)}-compressed.pdf`);
+    });
+
+    // =========================================================================
+    // 7. SECURITY (PROTECT & UNLOCK)
+    // =========================================================================
+    let secMode = 'protect';
+    let secState = null;
+
+    $('secModeSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sec]');
+      if (!btn) return;
+      secMode = btn.dataset.sec;
+      $('secModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      $('secProtectFields').classList.toggle('hidden', secMode !== 'protect');
+      $('secUnlockFields').classList.toggle('hidden', secMode !== 'unlock');
+    });
+
+    wireDropzone($('secDropzone'), $('secFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      secState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('secFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
+      $('secRunBtn').disabled = false;
+    });
+
+    $('secRunBtn').addEventListener('click', async () => {
+      if (!secState) return;
+      try {
+        setProgress(40, secMode === 'protect' ? 'Encrypting PDF...' : 'Decrypting PDF...');
+        const pdfLib = await getPdfLib();
+        if (secMode === 'protect') {
+          const out = await protectPdfWithPassword(pdfLib, secState.bytes, {
+            userPassword: $('secUserPw').value,
+            ownerPassword: $('secOwnerPw').value,
+            allowPrint: $('secAllowPrint').checked,
+            allowCopy: $('secAllowCopy').checked,
+            allowModify: $('secAllowModify').checked,
+          });
+          downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(secState.name)}-protected.pdf`);
+          notify('PDF encrypted with password protection.', 'success');
+        } else {
+          const { bytes, pageCount } = await unlockPdfWithPassword(pdfLib, secState.bytes, $('secUnlockPw').value);
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(secState.name)}-unlocked.pdf`);
+          notify(`Password removed cleanly (${pageCount} pages).`, 'success');
+        }
+        setProgress(null);
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Security operation failed. Check your password.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 8. WATERMARK, PAGE NUMBERS, HEADERS/FOOTERS & ADD TEXT
+    // =========================================================================
+    let stampSub = 'watermark';
+    let stampState = null;
+
+    $('stampSubSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-stamp]');
+      if (!btn) return;
+      stampSub = btn.dataset.stamp;
+      $('stampSubSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      ['watermark', 'pagenums', 'headfoot', 'addtext'].forEach((k) => {
+        $(`stampForm-${k}`).classList.toggle('hidden', k !== stampSub);
+      });
+    });
+
+    $('wmType').addEventListener('change', () => {
+      const isImg = $('wmType').value === 'image';
+      $('wmTextWrap').classList.toggle('hidden', isImg);
+      $('wmImgWrap').classList.toggle('hidden', !isImg);
+    });
+    $('wmOpacity').addEventListener('input', () => { $('wmOpacityVal').textContent = $('wmOpacity').value + '%'; });
+
+    wireDropzone($('stampDropzone'), $('stampFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      stampState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('stampFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
+      $('stampRunBtn').disabled = false;
+    });
+
+    $('stampRunBtn').addEventListener('click', async () => {
+      if (!stampState) return;
+      try {
+        setProgress(45, 'Applying PDF overlay...');
+        const pdfLib = await getPdfLib();
+        let outBytes;
+        if (stampSub === 'watermark') {
+          const isImg = $('wmType').value === 'image';
+          let imgBytes = null, imgMime = '';
+          if (isImg) {
+            const imgFile = $('wmImgFile').files?.[0];
+            if (!imgFile) throw new Error('Select a PNG or JPG image for the watermark.');
+            imgBytes = new Uint8Array(await imgFile.arrayBuffer());
+            imgMime = imgFile.type;
+          }
+          outBytes = await addWatermarkToPdf(pdfLib, stampState.bytes, {
+            mode: isImg ? 'image' : 'text',
+            text: $('wmText').value,
+            imageBytes: imgBytes,
+            imageMime: imgMime,
+            opacity: Number($('wmOpacity').value) / 100,
+            angle: Number($('wmAngle').value),
+            fontSize: Number($('wmSize').value),
+            color: $('wmColor').value,
+            tiled: $('wmTiled').checked,
+          });
+        } else if (stampSub === 'pagenums') {
+          outBytes = await addPageNumbersToPdf(pdfLib, stampState.bytes, {
+            format: $('pnFormat').value,
+            position: $('pnPosition').value,
+            startNum: Number($('pnStart').value),
+            fontSize: Number($('pnSize').value),
+            skipFirst: $('pnSkipFirst').checked,
+          });
+        } else if (stampSub === 'headfoot') {
+          outBytes = await addHeaderFooterToPdf(pdfLib, stampState.bytes, {
+            headerLeft: $('hfHL').value,
+            headerCenter: $('hfHC').value,
+            headerRight: $('hfHR').value,
+            footerLeft: $('hfFL').value,
+            footerCenter: $('hfFC').value,
+            footerRight: $('hfFR').value,
+            drawRules: $('hfRules').checked,
+            skipFirst: $('hfSkipFirst').checked,
+          });
+        } else {
+          outBytes = await addTextOverlayToPdf(pdfLib, stampState.bytes, {
+            text: $('atText').value,
+            pageNum: Number($('atPage').value),
+            fontSize: Number($('atSize').value),
+            x: Number($('atX').value),
+            yFromTop: Number($('atY').value),
+            color: $('atColor').value,
+            bold: $('atBold').checked,
+            applyAll: $('atAll').checked,
+          });
+        }
+        setProgress(null);
+        downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${stripExt(stampState.name)}-${stampSub}.pdf`);
+        notify('Updated PDF generated and downloaded.', 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Could not update PDF.', 'danger');
+      }
+    });
+
+    // =========================================================================
+    // 9. EXTRACT TEXT, EMBEDDED IMAGES & METADATA
+    // =========================================================================
+    let inspectSub = 'text';
+    let inspectState = null;
+    let extractedImgs = [];
+
+    function updateInspectSubView() {
+      ['text', 'images', 'meta'].forEach((k) => {
+        $(`insView-${k}`).classList.toggle('hidden', !inspectState || k !== inspectSub);
+      });
+    }
+
+    $('inspectSubSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ins]');
+      if (!btn) return;
+      inspectSub = btn.dataset.ins;
+      $('inspectSubSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      if (inspectState) runInspectMode();
+    });
+
+    wireDropzone($('inspectDropzone'), $('inspectFileInput'), async (files) => {
+      const f = files[0];
+      if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      inspectState = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+      $('inspectFileMeta').textContent = `${f.name} · ${formatBytes(f.size)}`;
+      runInspectMode();
+    });
+
+    async function runInspectMode() {
+      if (!inspectState) return;
+      updateInspectSubView();
+      try {
+        if (inspectSub === 'text') {
+          setProgress(20, 'Extracting text layer...');
+          const pdfJs = await getPdfJs();
+          const doc = await pdfJs.getDocument({ data: inspectState.bytes.slice() }).promise;
+          const parts = [];
+          for (let i = 1; i <= doc.numPages; i++) {
+            const page = await doc.getPage(i);
+            const tc = await page.getTextContent();
+            const str = tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim();
+            parts.push(`--- Page ${i} ---\n${str}`);
+            setProgress(Math.round((i / doc.numPages) * 100), `Reading page ${i} of ${doc.numPages}...`);
+          }
+          setProgress(null);
+          const fullText = parts.join('\n\n');
+          $('extTextOut').value = fullText;
+          const charCount = fullText.replace(/--- Page \d+ ---/g, '').trim().length;
+          $('extTextStats').textContent = `${doc.numPages} pages · ${charCount.toLocaleString()} characters extracted`;
+          if (charCount === 0) {
+            notify('No selectable text layer found in this PDF. It appears to be a scanned image PDF, which requires OCR.', 'warning', 'Scanned PDF detected');
+          } else {
+            notify(`Extracted text from ${doc.numPages} pages.`, 'success');
+          }
+        } else if (inspectSub === 'images') {
+          extractedImgs.forEach((im) => URL.revokeObjectURL(im.url));
+          extractedImgs = [];
+          $('extImgGrid').innerHTML = '';
+          setProgress(15, 'Scanning PDF pages for embedded images...');
+          const pdfJs = await getPdfJs();
+          const doc = await pdfJs.getDocument({ data: inspectState.bytes.slice() }).promise;
+          const seen = new Set();
+
+          for (let p = 1; p <= doc.numPages; p++) {
+            setProgress(Math.round((p / doc.numPages) * 95), `Scanning page ${p} of ${doc.numPages}...`);
+            const page = await doc.getPage(p);
+            const ops = await page.getOperatorList();
+            const imgOps = [pdfJs.OPS.paintImageXObject, pdfJs.OPS.paintJpegXObject, pdfJs.OPS.paintImageXObjectRepeat].filter(Boolean);
+            for (let j = 0; j < ops.fnArray.length; j++) {
+              if (!imgOps.includes(ops.fnArray[j])) continue;
+              const imgName = ops.argsArray[j][0];
+              const key = `${p}:${imgName}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              try {
+                const imgObj = await new Promise((resolve, reject) => {
+                  if (page.objs.has(imgName)) resolve(page.objs.get(imgName));
+                  else page.objs.get(imgName, resolve);
+                  setTimeout(() => reject(new Error('timeout')), 1500);
+                });
+                if (!imgObj || !imgObj.width || !imgObj.height) continue;
+                const c = document.createElement('canvas');
+                c.width = imgObj.width;
+                c.height = imgObj.height;
+                const ctx = c.getContext('2d');
+                if (imgObj.bitmap) {
+                  ctx.drawImage(imgObj.bitmap, 0, 0);
+                } else if (imgObj.data) {
+                  const rgba = new Uint8ClampedArray(imgObj.width * imgObj.height * 4);
+                  const d = imgObj.data;
+                  if (d.length === imgObj.width * imgObj.height * 4) {
+                    rgba.set(d);
+                  } else if (d.length === imgObj.width * imgObj.height * 3) {
+                    for (let s = 0, t = 0; s < d.length; s += 3, t += 4) {
+                      rgba[t] = d[s]; rgba[t + 1] = d[s + 1]; rgba[t + 2] = d[s + 2]; rgba[t + 3] = 255;
+                    }
+                  } else {
+                    continue;
+                  }
+                  ctx.putImageData(new ImageData(rgba, imgObj.width, imgObj.height), 0, 0);
+                } else {
+                  continue;
+                }
+                const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+                if (blob && blob.size > 0) {
+                  extractedImgs.push({
+                    name: `${stripExt(inspectState.name)}_p${p}_img${extractedImgs.length + 1}.png`,
+                    width: imgObj.width,
+                    height: imgObj.height,
+                    blob,
+                    url: URL.createObjectURL(blob),
+                  });
+                }
+              } catch {}
+            }
+          }
+          setProgress(null);
+          $('extImgStats').textContent = `${extractedImgs.length} embedded raster image(s) found`;
+          $('extImgZipBtn').classList.toggle('hidden', extractedImgs.length === 0);
+          $('extImgGrid').innerHTML = extractedImgs.length
+            ? extractedImgs
+                .map(
+                  (im, idx) =>
+                    `<div class="bulk-card">` +
+                      `<div class="bulk-card-media"><img src="${im.url}" alt="Extracted image ${idx + 1}"></div>` +
+                      `<div class="bulk-card-label">${im.width}×${im.height} · ${formatBytes(im.blob.size)}</div>` +
+                      `<button type="button" class="btn btn-sm" data-extimg-dl="${idx}">Download PNG</button>` +
+                    `</div>`
+                )
+                .join('')
+            : `<div class="empty-box" style="grid-column:1/-1;"><strong>No embedded raster images found</strong><p>This PDF may contain only vector text/shapes. Use "PDF to Images" to render full pages as PNG or JPG.</p></div>`;
+        } else {
+          const pdfLib = await getPdfLib();
+          const meta = await readPdfMetadata(pdfLib, inspectState.bytes);
+          $('metaReadonlyTable').innerHTML = [
+            ['File Name', inspectState.name],
+            ['File Size', formatBytes(inspectState.bytes.byteLength)],
+            ['Page Count', String(meta.pageCount)],
+            ['First Page Dimensions', meta.firstPageSize],
+            ['Encrypted', meta.isEncrypted ? 'Yes' : 'No'],
+            ['Creator / Producer', `${meta.creator || '—'} / ${meta.producer || '—'}`],
+            ['Created / Modified', `${meta.creationDate || '—'} · ${meta.modificationDate || '—'}`],
+          ]
+            .map(([k, v]) => `<tr><th>${escHtml(k)}</th><td class="mono">${escHtml(v)}</td></tr>`)
+            .join('');
+          $('metaTitle').value = meta.title;
+          $('metaAuthor').value = meta.author;
+          $('metaSubject').value = meta.subject;
+          $('metaKeywords').value = meta.keywords;
+        }
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Inspection failed.', 'danger');
+      }
+    }
+
+    $('extTextCopyBtn').addEventListener('click', async () => {
+      if (!$('extTextOut').value) return;
+      await navigator.clipboard.writeText($('extTextOut').value);
+      notify('Extracted text copied to clipboard.', 'success');
+    });
+    $('extTextDlBtn').addEventListener('click', () => {
+      if (!inspectState) return;
+      downloadText($('extTextOut').value, `${stripExt(inspectState.name)}-text.txt`);
+    });
+    $('extImgGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-extimg-dl]');
+      if (!btn) return;
+      const im = extractedImgs[Number(btn.dataset.extimgDl)];
+      if (im) downloadBlob(im.blob, im.name);
+    });
+    $('extImgZipBtn').addEventListener('click', async () => {
+      if (!extractedImgs.length) return;
+      await downloadFilesAsZip(
+        extractedImgs.map((im) => ({ name: im.name, data: im.blob })),
+        `${stripExt(inspectState.name)}-embedded-images.zip`
+      );
+      notify(`Downloaded ZIP with ${extractedImgs.length} extracted images.`, 'success');
+    });
+    $('metaSaveBtn').addEventListener('click', async () => {
+      if (!inspectState) return;
+      try {
+        const pdfLib = await getPdfLib();
+        const out = await updatePdfMetadata(pdfLib, inspectState.bytes, {
+          title: $('metaTitle').value,
+          author: $('metaAuthor').value,
+          subject: $('metaSubject').value,
+          keywords: $('metaKeywords').value,
+        });
+        downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(inspectState.name)}-metadata.pdf`);
+        notify('Metadata updated and PDF downloaded.', 'success');
+      } catch (err) {
+        notify(err.message || 'Failed to save metadata.', 'danger');
+      }
+    });
+
+    // Clear Workspace
+    $('pdfClearAllBtn').addEventListener('click', () => {
+      orgState.pages.forEach((p) => { if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
+      orgState = { name: '', bytes: null, pdfJsDoc: null, pages: [], activeIdx: 0, zoom: 1.0 };
+      $('orgDropzone').classList.remove('hidden');
+      $('orgWorkspace').classList.add('hidden');
+      mergeFiles = []; renderMergeList();
+      splitState = null; $('splitRunBtn').disabled = true; $('splitFileMeta').textContent = 'Supports single-file range extraction or multi-part ZIP archive export.';
+      p2iState = null; p2iOutputs.forEach((o) => URL.revokeObjectURL(o.url)); p2iOutputs = []; $('pdf2imgGrid').innerHTML = ''; $('pdf2imgRunBtn').disabled = true; $('pdf2imgZipBtn').classList.add('hidden');
+      i2pFiles.forEach((f) => URL.revokeObjectURL(f.url)); i2pFiles = []; renderImg2PdfList();
+      compState = null; compOutputBytes = null; $('compressRunBtn').disabled = true; $('compressResultBox').classList.add('hidden');
+      secState = null; $('secRunBtn').disabled = true;
+      stampState = null; $('stampRunBtn').disabled = true;
+      inspectState = null; updateInspectSubView();
+      setProgress(null);
+      notify('Workspace cleared.', 'info');
+    });
+
+    // Initial mount
+    renderToolCards();
+    selectTool('organize');
+  </script>
+</body>
+</html>

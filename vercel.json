@@ -13,13 +13,19 @@
       ]
     },
     {
-      "source": "/assets/styles\\.[a-f0-9]{8}\\.css",
+      "source": "/assets/(styles|tools)\\.[a-f0-9]{8}\\.css",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
       "source": "/(.*)\\.[a-f0-9]{8}\\.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/vendor/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

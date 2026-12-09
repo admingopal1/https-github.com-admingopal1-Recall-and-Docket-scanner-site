@@ -1,11 +1,20 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const esbuild = require('esbuild');
 
 const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
 
-const HTML_FILES = ['index.html', 'login.html', 'recall.html', 'reports.html'];
+const HTML_FILES = [
+  'index.html',
+  'login.html',
+  'recall.html',
+  'reports.html',
+  'qr-tools.html',
+  'pdf-tools.html',
+  'file-converter.html',
+];
 const AUX_STATIC_FILES = ['favicon.svg', 'robots.txt', 'sitemap.xml'];
 
 function shortHash(content) {
@@ -55,62 +64,155 @@ function minifyHtml(html) {
   return out;
 }
 
-fs.rmSync(DIST, { recursive: true, force: true });
-fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
+async function runBuild() {
+  fs.rmSync(DIST, { recursive: true, force: true });
+  fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
+  fs.mkdirSync(path.join(DIST, 'tools'), { recursive: true });
+  fs.mkdirSync(path.join(DIST, 'vendor'), { recursive: true });
 
-// 1. Minify and content-hash primary stylesheet for immutable 1-year caching
-const rawCss = fs.readFileSync(path.join(ROOT, 'assets/styles.css'), 'utf8');
-const minCss = minifyCss(rawCss);
-const hashedCssRel = `assets/styles.${shortHash(minCss)}.css`;
-fs.writeFileSync(path.join(DIST, hashedCssRel), minCss, 'utf8');
-fs.writeFileSync(path.join(DIST, 'assets/styles.css'), minCss, 'utf8');
-
-// 2. Content-hash JS ES modules (dependency order: auth-core -> auth, barcode-matcher)
-//    so HTML always loads the exact matching module exports and never hits stale browser cache.
-const rawAuthCore = fs.readFileSync(path.join(ROOT, 'auth-core.js'), 'utf8');
-const hashedAuthCore = `auth-core.${shortHash(rawAuthCore)}.js`;
-fs.writeFileSync(path.join(DIST, hashedAuthCore), rawAuthCore, 'utf8');
-fs.writeFileSync(path.join(DIST, 'auth-core.js'), rawAuthCore, 'utf8');
-
-const rawAuth = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
-const rewrittenAuth = rawAuth.replaceAll('./auth-core.js', `./${hashedAuthCore}`);
-const hashedAuth = `auth.${shortHash(rewrittenAuth)}.js`;
-fs.writeFileSync(path.join(DIST, hashedAuth), rewrittenAuth, 'utf8');
-fs.writeFileSync(path.join(DIST, 'auth.js'), rewrittenAuth, 'utf8');
-
-const rawMatcher = fs.readFileSync(path.join(ROOT, 'barcode-matcher.js'), 'utf8');
-const hashedMatcher = `barcode-matcher.${shortHash(rawMatcher)}.js`;
-fs.writeFileSync(path.join(DIST, hashedMatcher), rawMatcher, 'utf8');
-fs.writeFileSync(path.join(DIST, 'barcode-matcher.js'), rawMatcher, 'utf8');
-
-// 3. Minify HTML pages and rewrite asset/module URLs to exact content-hashed filenames
-for (const rel of HTML_FILES) {
-  const src = path.join(ROOT, rel);
-  let html = fs.readFileSync(src, 'utf8');
-  html = html
-    .replaceAll('/assets/styles.css', `/${hashedCssRel}`)
-    .replaceAll('/auth-core.js', `/${hashedAuthCore}`)
-    .replaceAll('./auth-core.js', `./${hashedAuthCore}`)
-    .replaceAll('/auth.js', `/${hashedAuth}`)
-    .replaceAll('./auth.js', `./${hashedAuth}`)
-    .replaceAll('/barcode-matcher.js', `/${hashedMatcher}`)
-    .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`);
-  fs.writeFileSync(path.join(DIST, rel), minifyHtml(html), 'utf8');
-}
-
-// 4. Copy auxiliary static assets
-for (const rel of AUX_STATIC_FILES) {
-  const src = path.join(ROOT, rel);
-  const dest = path.join(DIST, rel);
-  fs.accessSync(src, fs.constants.R_OK);
-  if (rel.endsWith('.svg')) {
-    const svg = fs.readFileSync(src, 'utf8').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim();
-    fs.writeFileSync(dest, svg, 'utf8');
-  } else {
-    fs.copyFileSync(src, dest);
+  // 1. Minify and content-hash stylesheets for immutable 1-year caching
+  const cssRewrites = [];
+  for (const cssName of ['styles.css', 'tools.css']) {
+    const srcPath = path.join(ROOT, 'assets', cssName);
+    if (!fs.existsSync(srcPath)) continue;
+    const rawCss = fs.readFileSync(srcPath, 'utf8');
+    const minCss = minifyCss(rawCss);
+    const base = cssName.replace(/\.css$/, '');
+    const hashedRel = `assets/${base}.${shortHash(minCss)}.css`;
+    fs.writeFileSync(path.join(DIST, hashedRel), minCss, 'utf8');
+    fs.writeFileSync(path.join(DIST, 'assets', cssName), minCss, 'utf8');
+    cssRewrites.push([`/assets/${cssName}`, `/${hashedRel}`]);
   }
+
+  // 2. Content-hash core JS ES modules (dependency order: auth-core -> auth, barcode-matcher)
+  const rawAuthCore = fs.readFileSync(path.join(ROOT, 'auth-core.js'), 'utf8');
+  const hashedAuthCore = `auth-core.${shortHash(rawAuthCore)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedAuthCore), rawAuthCore, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'auth-core.js'), rawAuthCore, 'utf8');
+
+  const rawAuth = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
+  const rewrittenAuth = rawAuth.replaceAll('./auth-core.js', `./${hashedAuthCore}`);
+  const hashedAuth = `auth.${shortHash(rewrittenAuth)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedAuth), rewrittenAuth, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'auth.js'), rewrittenAuth, 'utf8');
+
+  const rawMatcher = fs.readFileSync(path.join(ROOT, 'barcode-matcher.js'), 'utf8');
+  const hashedMatcher = `barcode-matcher.${shortHash(rawMatcher)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedMatcher), rawMatcher, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'barcode-matcher.js'), rawMatcher, 'utf8');
+
+  // 3. Copy & bundle lazy-loaded browser vendor libraries into dist/vendor/
+  //    These are NEVER loaded by Dashboard/Recall/Login/Reports — only loaded on demand by the 3 tool pages.
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'node_modules/qrcode/lib/browser.js')],
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    platform: 'browser',
+    outfile: path.join(DIST, 'vendor/qrcode.esm.js'),
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'node_modules/utif2/UTIF.js')],
+    bundle: false,
+    minify: true,
+    outfile: path.join(DIST, 'vendor/utif.min.js'),
+  });
+
+  const vendorCopies = [
+    ['node_modules/jsbarcode/dist/JsBarcode.all.min.js', 'vendor/jsbarcode.min.js'],
+    ['node_modules/jszip/dist/jszip.min.js', 'vendor/jszip.min.js'],
+    ['node_modules/@cantoo/pdf-lib/dist/pdf-lib.esm.min.js', 'vendor/pdf-lib.esm.min.js'],
+    ['node_modules/pdfjs-dist/build/pdf.min.mjs', 'vendor/pdf.min.mjs'],
+    ['node_modules/pdfjs-dist/build/pdf.worker.min.mjs', 'vendor/pdf.worker.min.mjs'],
+    ['node_modules/xlsx/dist/xlsx.mini.min.js', 'vendor/xlsx.mini.min.js'],
+    ['node_modules/marked/lib/marked.esm.js', 'vendor/marked.esm.js'],
+    ['node_modules/mammoth/mammoth.browser.min.js', 'vendor/mammoth.browser.min.js'],
+    ['node_modules/gifenc/dist/gifenc.esm.js', 'vendor/gifenc.esm.js'],
+    ['node_modules/@breezystack/lamejs/dist/lamejs.iife.js', 'vendor/lamejs.iife.js'],
+  ];
+
+  for (const [srcRel, destRel] of vendorCopies) {
+    fs.copyFileSync(path.join(ROOT, srcRel), path.join(DIST, destRel));
+  }
+
+  // 4. Minify & content-hash tool logic ES modules in tools/
+  const toolRewrites = [];
+  const toolsDir = path.join(ROOT, 'tools');
+  if (fs.existsSync(toolsDir)) {
+    const toolFiles = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.js')).sort();
+    for (const file of toolFiles) {
+      const srcPath = path.join(toolsDir, file);
+      const result = await esbuild.transform(fs.readFileSync(srcPath, 'utf8'), {
+        loader: 'js',
+        minify: true,
+        target: 'es2020',
+      });
+      const base = file.replace(/\.js$/, '');
+      const hashedName = `${base}.${shortHash(result.code)}.js`;
+      fs.writeFileSync(path.join(DIST, 'tools', hashedName), result.code, 'utf8');
+      fs.writeFileSync(path.join(DIST, 'tools', file), result.code, 'utf8');
+      toolRewrites.push([`/tools/${file}`, `/tools/${hashedName}`]);
+      toolRewrites.push([`./tools/${file}`, `./tools/${hashedName}`]);
+    }
+    // Rewrite inter-module relative imports inside dist/tools/*.js
+    for (const outFile of fs.readdirSync(path.join(DIST, 'tools'))) {
+      if (!outFile.endsWith('.js')) continue;
+      const p = path.join(DIST, 'tools', outFile);
+      let code = fs.readFileSync(p, 'utf8');
+      for (const [orig, hashed] of toolRewrites) {
+        if (orig.startsWith('/tools/')) {
+          const shortOrig = './' + orig.slice('/tools/'.length);
+          const shortHashed = './' + hashed.slice('/tools/'.length);
+          code = code.replaceAll(shortOrig, shortHashed).replaceAll(orig, hashed);
+        }
+      }
+      fs.writeFileSync(p, code, 'utf8');
+    }
+  }
+
+  // 5. Minify HTML pages and rewrite asset/module URLs to exact content-hashed filenames
+  let builtHtmlCount = 0;
+  for (const rel of HTML_FILES) {
+    const src = path.join(ROOT, rel);
+    if (!fs.existsSync(src)) continue;
+    let html = fs.readFileSync(src, 'utf8');
+    for (const [orig, hashed] of cssRewrites) {
+      html = html.replaceAll(orig, hashed);
+    }
+    html = html
+      .replaceAll('/auth-core.js', `/${hashedAuthCore}`)
+      .replaceAll('./auth-core.js', `./${hashedAuthCore}`)
+      .replaceAll('/auth.js', `/${hashedAuth}`)
+      .replaceAll('./auth.js', `./${hashedAuth}`)
+      .replaceAll('/barcode-matcher.js', `/${hashedMatcher}`)
+      .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`);
+    for (const [orig, hashed] of toolRewrites) {
+      html = html.replaceAll(orig, hashed);
+    }
+    fs.writeFileSync(path.join(DIST, rel), minifyHtml(html), 'utf8');
+    builtHtmlCount++;
+  }
+
+  // 6. Copy auxiliary static assets
+  for (const rel of AUX_STATIC_FILES) {
+    const src = path.join(ROOT, rel);
+    const dest = path.join(DIST, rel);
+    fs.accessSync(src, fs.constants.R_OK);
+    if (rel.endsWith('.svg')) {
+      const svg = fs.readFileSync(src, 'utf8').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim();
+      fs.writeFileSync(dest, svg, 'utf8');
+    } else {
+      fs.copyFileSync(src, dest);
+    }
+  }
+
+  console.log(
+    `Built ${builtHtmlCount} HTML pages + hashed assets + ${vendorCopies.length + 2} lazy vendor bundles into dist/`
+  );
 }
 
-console.log(
-  `Built ${HTML_FILES.length} HTML pages + immutable hashed assets (/${hashedCssRel}, /${hashedAuthCore}, /${hashedAuth}, /${hashedMatcher}) into dist/`
-);
+runBuild().catch((err) => {
+  console.error('[build failed]', err);
+  process.exit(1);
+});

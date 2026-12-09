@@ -38,9 +38,10 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
+  '.wasm': 'application/wasm',
 };
 
-const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml']);
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.wasm']);
 
 // Lightweight per-IP rate limiting with periodic cleanup
 const rateWindowMs = 60_000;
@@ -89,10 +90,10 @@ const responseCache = new Map();
 
 function getCacheControl(relPath, ext) {
   if (ext === '.html') return 'no-cache';
-  if (/\.[a-f0-9]{8}\.(css|js)$/i.test(relPath)) {
+  if (/\.[a-f0-9]{8}\.(css|js|mjs)$/i.test(relPath) || relPath.startsWith('vendor/')) {
     return 'public, max-age=31536000, immutable';
   }
-  if (ext === '.js' || ext === '.css') return 'no-cache';
+  if (ext === '.js' || ext === '.mjs' || ext === '.css') return 'no-cache';
   if (relPath.startsWith('assets/') || relPath === 'favicon.svg') {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }

@@ -121,6 +121,20 @@
             <span>RO &amp; Recall Report</span>
           </a>
 
+          <div class="nav-section-label">Productivity Tools</div>
+          <a href="#qr-tools" id="nav-qr-tools" onclick="showIntegratedSection('qr-tools'); return false;" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M16 12h1"/><path d="M12 21v-1"/></svg>
+            <span>QR &amp; Barcode Studio</span>
+          </a>
+          <a href="#pdf-tools" id="nav-pdf-tools" onclick="showIntegratedSection('pdf-tools'); return false;" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+            <span>All PDF Tools</span>
+          </a>
+          <a href="#file-converter" id="nav-file-converter" onclick="showIntegratedSection('file-converter'); return false;" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <span>File Converter</span>
+          </a>
+
           <div class="nav-section-label">Records &amp; System</div>
           <button type="button" onclick="showPage('logsPage')" id="nav-logsPage" class="nav-item">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
@@ -486,10 +500,13 @@
         </div>
       </main>
 
-      <!-- INTEGRATED REPORTS & RECALL SEGREGATION VIEWPORT -->
+      <!-- INTEGRATED REPORTS, RECALL SEGREGATION & PRODUCTIVITY TOOLS VIEWPORT -->
       <div id="integratedPageHost" class="iframe-host">
         <section id="integratedReportsPanel" class="iframe-panel" aria-label="RO and Recall Dispatch Report"></section>
         <section id="integratedSegregationPanel" class="iframe-panel" aria-label="Recall Segregation Dashboard"></section>
+        <section id="integratedQrToolsPanel" class="iframe-panel" aria-label="QR Code and Barcode Generator"></section>
+        <section id="integratedPdfToolsPanel" class="iframe-panel" aria-label="All PDF Tools"></section>
+        <section id="integratedFileConverterPanel" class="iframe-panel" aria-label="File Format Converter"></section>
       </div>
     </div>
   </div>
@@ -554,6 +571,9 @@
       settingsPage: "Settings",
       reports: "RO & Recall Report",
       segregation: "Recall Segregation",
+      "qr-tools": "QR & Barcode Studio",
+      "pdf-tools": "All PDF Tools",
+      "file-converter": "File Format Converter",
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1267,15 +1287,23 @@
     }
 
     // Navigation & Integrated Sections
-    const loadedFrames = { reports: false, segregation: false };
+    const INTEGRATED_CONFIG = {
+      reports: { panel: "integratedReportsPanel", src: "reports.html", title: "RO and Recall Dispatch Report" },
+      segregation: { panel: "integratedSegregationPanel", src: "recall.html", title: "Recall Segregation Dashboard", allow: "camera; microphone" },
+      "qr-tools": { panel: "integratedQrToolsPanel", src: "qr-tools.html", title: "QR Code and Barcode Generator" },
+      "pdf-tools": { panel: "integratedPdfToolsPanel", src: "pdf-tools.html", title: "All PDF Tools" },
+      "file-converter": { panel: "integratedFileConverterPanel", src: "file-converter.html", title: "File Format Converter" },
+    };
+    const loadedFrames = { reports: false, segregation: false, "qr-tools": false, "pdf-tools": false, "file-converter": false };
     function loadFrame(section) {
-      if (loadedFrames[section]) return;
-      const panel = $(section === "reports" ? "integratedReportsPanel" : "integratedSegregationPanel");
+      if (loadedFrames[section] || !INTEGRATED_CONFIG[section]) return;
+      const cfg = INTEGRATED_CONFIG[section];
+      const panel = $(cfg.panel);
       const frame = document.createElement("iframe");
-      frame.title = section === "reports" ? "RO and Recall Dispatch Report" : "Recall Segregation Dashboard";
+      frame.title = cfg.title;
       frame.referrerPolicy = "strict-origin-when-cross-origin";
-      if (section === "segregation") frame.allow = "camera; microphone";
-      frame.src = section === "reports" ? "reports.html" : "recall.html";
+      if (cfg.allow) frame.allow = cfg.allow;
+      frame.src = cfg.src;
       panel.appendChild(frame);
       loadedFrames[section] = true;
     }
@@ -1287,14 +1315,16 @@
     }
 
     function showIntegratedSection(section, silent = false) {
-      if (!["home", "reports", "segregation"].includes(section)) section = "home";
+      if (section !== "home" && !INTEGRATED_CONFIG[section]) section = "home";
       setDrawer(false);
       const isHome = section === "home";
       $("mainAppContent").classList.toggle("hidden", !isHome);
       $("scannerHeaderActions").classList.toggle("hidden", !isHome);
       $("integratedPageHost").classList.toggle("active", !isHome);
-      $("integratedReportsPanel").classList.toggle("active", section === "reports");
-      $("integratedSegregationPanel").classList.toggle("active", section === "segregation");
+      Object.entries(INTEGRATED_CONFIG).forEach(([key, cfg]) => {
+        const panel = $(cfg.panel);
+        if (panel) panel.classList.toggle("active", section === key);
+      });
 
       if (!isHome) {
         loadFrame(section);
@@ -1361,7 +1391,7 @@
 
     // Handle initial hash route
     const initialHash = location.hash.replace("#", "");
-    if (initialHash === "reports" || initialHash === "segregation") {
+    if (INTEGRATED_CONFIG[initialHash]) {
       showIntegratedSection(initialHash, true);
     }
 
