@@ -25,6 +25,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
   <link rel="modulepreload" href="/auth.js">
   <link rel="modulepreload" href="/auth-core.js">
+  <link rel="modulepreload" href="/barcode-matcher.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
@@ -56,9 +57,25 @@
     .live-dot-real { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }
     .live-dot-real.pending { background: #d97706; }
     .live-dot-real.err { background: #dc2626; }
+    .scan-result-card { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-hover); display: flex; flex-direction: column; gap: 10px; }
+    .scan-result-card.is-success { background: var(--success-bg); border-color: var(--success-border); }
+    .scan-result-card.is-warning { background: var(--warning-bg); border-color: var(--warning-border); }
+    .scan-result-card.is-danger { background: var(--danger-bg); border-color: var(--danger-border); }
+    .scan-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .scan-result-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+    .scan-result-card.is-success .scan-result-badge { color: var(--success); }
+    .scan-result-card.is-warning .scan-result-badge { color: var(--warning); }
+    .scan-result-card.is-danger .scan-result-badge { color: var(--danger); }
+    .scan-result-msg { font-size: 13px; color: var(--text-secondary); }
+    .scan-result-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 8px; border-top: 1px solid rgba(15, 23, 42, 0.08); }
+    .scan-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .scan-field-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .scan-field-value { font-size: 13.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+    .log-subcode { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 1px; }
     @media (max-width: 900px) {
       .sync-grid, .settings-grid { grid-template-columns: 1fr; }
       .search-compact { width: 100%; }
+      .scan-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
       .add-user-grid { grid-template-columns: 1fr; }
@@ -144,7 +161,7 @@
             <option value="Safexpress" selected>Safexpress</option>
             <option value="Delhivery">Delhivery</option>
             <option value="Shadowfax">Shadowfax</option>
-            <option value="Bluedart">Bluedart</option>
+            <option value="BlueDart">BlueDart</option>
             <option value="Others">Others</option>
           </select>
 
@@ -176,7 +193,7 @@
                   <button type="button" onclick="selectVendor('Safexpress')" id="vendorBtn-Safexpress" class="seg-btn vendor-btn">Safexpress</button>
                   <button type="button" onclick="selectVendor('Delhivery')" id="vendorBtn-Delhivery" class="seg-btn vendor-btn">Delhivery</button>
                   <button type="button" onclick="selectVendor('Shadowfax')" id="vendorBtn-Shadowfax" class="seg-btn vendor-btn">Shadowfax</button>
-                  <button type="button" onclick="selectVendor('Bluedart')" id="vendorBtn-Bluedart" class="seg-btn vendor-btn">Bluedart</button>
+                  <button type="button" onclick="selectVendor('Bluedart')" id="vendorBtn-Bluedart" class="seg-btn vendor-btn">BlueDart</button>
                   <button type="button" onclick="selectVendor('Others')" id="vendorBtn-Others" class="seg-btn vendor-btn">Others</button>
                 </div>
                 <button type="button" onclick="selectFile('ALL')" class="btn btn-ghost btn-sm">View all batches</button>
@@ -225,17 +242,18 @@
                 <div class="filter-bar" style="margin-bottom:10px;">
                   <div>
                     <h2 class="panel-title">Scan Docket</h2>
-                    <p class="panel-sub">Use a handheld barcode scanner or enter a Docket ID and press Enter</p>
+                    <p class="panel-sub">Scan a docket ID or Safexpress / BlueDart multi-box sticker barcode (e.g. 1230001) and press Enter</p>
                   </div>
                 </div>
                 <div class="form-row">
                   <div class="input-icon-wrap">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
-                    <input type="text" id="manualInput" placeholder="Scan or type Docket ID and press Enter..." class="input mono" aria-label="Docket ID">
+                    <input type="text" id="manualInput" placeholder="Scan or type Docket ID / Multi-box sticker and press Enter..." class="input mono" aria-label="Docket ID or Box Sticker Barcode">
                   </div>
                   <button type="submit" class="btn btn-primary">Submit Scan</button>
                 </div>
               </form>
+              <div id="lastScanCard" class="scan-result-card hidden" role="status" aria-live="polite"></div>
             </section>
 
             <!-- Live Docket Progress + Recent Logs Workspace Split -->
@@ -360,7 +378,7 @@
                     <option value="Safexpress">Safexpress</option>
                     <option value="Delhivery">Delhivery</option>
                     <option value="Shadowfax">Shadowfax</option>
-                    <option value="Bluedart">Bluedart</option>
+                    <option value="Bluedart">BlueDart</option>
                     <option value="Others">Others</option>
                   </select>
                   <button type="button" onclick="exportLogsCsv()" class="btn btn-sm">
@@ -491,12 +509,20 @@
       collection,
       addDoc,
       writeBatch,
+      runTransaction,
       onSnapshot,
     } from "./auth.js";
+    import {
+      matchDocketBarcode,
+      recordAtomicDocketScan,
+      computeDocketScanStats,
+      normalizeVendorKey,
+    } from "./barcode-matcher.js";
 
     // Application state
     let MASTER_DATA = {};
     let scannedData = {};
+    let scannedBoxesByDocket = {};
     let ALL_LOGS = [];
     let selectedVendorFilter = "ALL";
     let selectedFileFilter = "ALL";
@@ -507,7 +533,7 @@
     let CURRENT_UID = "";
     let IS_ADMIN = false;
     let usersLoaded = false;
-    let pendingScans = {};
+    const inFlightScans = new Set();
     let dataLoaded = false;
     let renderScheduled = false;
 
@@ -633,48 +659,159 @@
       } catch {}
     }
 
-    // Scan Processing
+    function renderLastScanCard(variant, title, message, details = null) {
+      const card = $("lastScanCard");
+      if (!card) return;
+      const iconSvg =
+        variant === "success"
+          ? '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+          : variant === "warning"
+            ? '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+            : '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>';
+
+      const gridHtml = details
+        ? `<div class="scan-result-grid">` +
+            `<div class="scan-field"><span class="scan-field-label">Docket</span><span class="scan-field-value mono">${esc(details.docket)}</span></div>` +
+            `<div class="scan-field"><span class="scan-field-label">Vendor</span><span class="scan-field-value">${esc(details.vendor)}</span></div>` +
+            `<div class="scan-field"><span class="scan-field-label">Scanned barcode</span><span class="scan-field-value mono">${esc(details.scannedBarcode)}</span></div>` +
+            `<div class="scan-field"><span class="scan-field-label">Box number</span><span class="scan-field-value mono">${esc(details.boxNumber)}</span></div>` +
+            `<div class="scan-field"><span class="scan-field-label">Remaining boxes</span><span class="scan-field-value mono">${esc(details.remainingBoxes)}</span></div>` +
+          `</div>`
+        : "";
+
+      card.className = `scan-result-card is-${variant}`;
+      card.innerHTML =
+        `<div class="scan-result-head">` +
+          `<span class="scan-result-badge">${iconSvg}<span>${esc(title)}</span></span>` +
+          `<span class="scan-result-msg">${esc(message)}</span>` +
+        `</div>` +
+        gridHtml;
+    }
+
+    // Scan Processing (Exact docket + Automatic Safexpress/BlueDart multi-box recognition)
     async function processScan(rawId) {
-      const docketId = String(rawId || "").trim().toUpperCase();
-      if (!docketId) return;
-      if (!MASTER_DATA[docketId]) {
-        showAlert(`Invalid Docket ID (${docketId}). Not found in active master data.`, "danger");
+      const normalizedInput = String(rawId || "").trim().toUpperCase();
+      if (!normalizedInput) return;
+
+      const match = matchDocketBarcode(normalizedInput, MASTER_DATA);
+      if (!match.ok) {
+        const isWarn = match.code === "UNSUPPORTED_VENDOR";
+        renderLastScanCard(
+          isWarn ? "warning" : "danger",
+          isWarn ? "Unsupported Barcode Format" : "Invalid Scan",
+          match.message,
+          match.parentDocketId
+            ? {
+                docket: match.parentDocketId,
+                vendor: match.vendor || "Others",
+                scannedBarcode: match.scannedBarcode,
+                boxNumber: match.boxSequence != null ? `${match.boxSequence} of ${match.expectedBoxes}` : "—",
+                remainingBoxes: Math.max(0, (match.expectedBoxes || 0) - (scannedData[match.parentDocketId] || 0)),
+              }
+            : null
+        );
+        showAlert(match.message, isWarn ? "warning" : "danger");
         return;
       }
-      const record = MASTER_DATA[docketId];
-      const allowed = Number(record.allowedBoxes) || 0;
-      const courier = record.courier || "Others";
-      const currentScanned = (scannedData[docketId] || 0) + (pendingScans[docketId] || 0);
 
-      if (allowed > 0 && currentScanned >= allowed) {
-        showAlert(`Limit reached: all ${allowed} boxes for ${docketId} (${courier}) have already been scanned.`, "warning");
-        return;
-      }
-
-      const boxNum = currentScanned + 1;
-      pendingScans[docketId] = (pendingScans[docketId] || 0) + 1;
-      const timestamp = new Date().toLocaleString();
-
-      try {
-        await addDoc(collection(db, "scan_logs"), {
-          timestamp,
-          docketId,
-          courier,
-          customer: record.customer || "N/A",
-          boxNumber: `Box ${boxNum} of ${allowed}`,
-          scannedBy: CURRENT_USER,
-          createdAt: new Date(),
+      // Guard rapid double-triggers of the exact same barcode while a transaction is in flight
+      const flightKey =
+        match.matchType === "multibox"
+          ? `${match.parentDocketId}::${match.boxSequence}`
+          : `EXACT::${match.parentDocketId}::${Date.now()}`;
+      if (match.matchType === "multibox" && inFlightScans.has(flightKey)) {
+        const dupMsg = `Box ${match.boxSequence} already scanned for docket ${match.parentDocketId} (${match.vendor}).`;
+        const currentCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
+        renderLastScanCard("warning", `Box ${match.boxSequence} already scanned`, dupMsg, {
+          docket: match.parentDocketId,
+          vendor: match.vendor,
+          scannedBarcode: match.scannedBarcode,
+          boxNumber: `${match.boxSequence} of ${match.expectedBoxes}`,
+          remainingBoxes: Math.max(0, match.expectedBoxes - currentCount),
         });
-        scanFeedback();
-        if (allowed > 0 && boxNum === allowed) {
-          showAlert(`Completed: all ${allowed} boxes scanned for ${docketId} (${courier}).`, "success");
-        } else {
-          showAlert(`Saved scan for ${docketId} (${courier}) — Box ${boxNum} of ${allowed}.`, "info");
+        showAlert(dupMsg, "warning");
+        return;
+      }
+
+      inFlightScans.add(flightKey);
+      try {
+        const existingSet = scannedBoxesByDocket[match.parentDocketId] || new Set();
+        const res = await recordAtomicDocketScan({
+          db,
+          runTransaction,
+          doc,
+          collection,
+          addDoc,
+          match,
+          scannedBy: CURRENT_USER,
+          existingScannedBoxes: existingSet,
+        });
+
+        if (!res.ok) {
+          const isDup = res.code === "DUPLICATE_BOX";
+          const isLimit = res.code === "LIMIT_REACHED";
+          const variant = isDup || isLimit ? "warning" : "danger";
+          const heading = isDup
+            ? `Box ${res.boxSequence} already scanned`
+            : isLimit
+              ? "All Boxes Already Scanned"
+              : "Scan Rejected";
+          renderLastScanCard(
+            variant,
+            heading,
+            res.message,
+            res.parentDocketId
+              ? {
+                  docket: res.parentDocketId,
+                  vendor: res.vendor || match.vendor,
+                  scannedBarcode: res.scannedBarcode || match.scannedBarcode,
+                  boxNumber: res.boxSequence != null ? `${res.boxSequence} of ${res.expectedBoxes}` : `${res.expectedBoxes} of ${res.expectedBoxes}`,
+                  remainingBoxes: res.remainingBoxes != null ? res.remainingBoxes : Math.max(0, (res.expectedBoxes || 0) - (scannedData[res.parentDocketId] || 0)),
+                }
+              : null
+          );
+          showAlert(res.message, variant);
+          return;
         }
+
+        // Optimistically record confirmed sequence so rapid consecutive scans see updated progress immediately
+        if (!scannedBoxesByDocket[res.parentDocketId]) {
+          scannedBoxesByDocket[res.parentDocketId] = new Set();
+        }
+        if (res.boxSequence != null) {
+          scannedBoxesByDocket[res.parentDocketId].add(res.boxSequence);
+        }
+        const liveScanned = Math.max(scannedBoxesByDocket[res.parentDocketId].size, res.scannedCount || 0);
+        scannedData[res.parentDocketId] = liveScanned;
+        const remaining = res.expectedBoxes > 0 ? Math.max(0, res.expectedBoxes - liveScanned) : 0;
+
+        scanFeedback();
+        const isDone = res.expectedBoxes > 0 && remaining === 0;
+        const boxLabel = `${res.boxSequence} of ${res.expectedBoxes}`;
+        const summaryMsg = isDone
+          ? `All ${res.expectedBoxes} boxes completed for docket ${res.parentDocketId}.`
+          : `Box ${boxLabel} recorded against parent docket ${res.parentDocketId}.`;
+
+        renderLastScanCard("success", isDone ? "Docket Completed" : "Scan Recorded", summaryMsg, {
+          docket: res.parentDocketId,
+          vendor: res.vendor,
+          scannedBarcode: res.scannedBarcode,
+          boxNumber: boxLabel,
+          remainingBoxes: remaining,
+        });
+        showAlert(
+          isDone
+            ? `Completed: all ${res.expectedBoxes} boxes scanned for ${res.parentDocketId} (${res.vendor}).`
+            : `Saved scan for ${res.parentDocketId} (${res.vendor}) — Box ${boxLabel} (${remaining} remaining).`,
+          isDone ? "success" : "info"
+        );
+        scheduleRender();
       } catch (e) {
-        showAlert("Database save error: " + e.message, "danger");
+        const errMsg = "Database save error: " + (e && e.message ? e.message : String(e));
+        renderLastScanCard("danger", "Database Error", errMsg);
+        showAlert(errMsg, "danger");
       } finally {
-        pendingScans[docketId]--;
+        inFlightScans.delete(flightKey);
       }
     }
 
@@ -799,6 +936,11 @@
       }
     }
 
+    function matchesVendorFilter(courier, filterVal) {
+      if (filterVal === "ALL") return true;
+      return normalizeVendorKey(courier) === normalizeVendorKey(filterVal);
+    }
+
     // Filters
     function selectVendor(vendorName) {
       selectedVendorFilter = vendorName;
@@ -807,9 +949,10 @@
       document.querySelectorAll(".vendor-btn").forEach((b) => b.classList.remove("active"));
       const active = $("vendorBtn-" + vendorName);
       if (active) active.classList.add("active");
-      $("currentVendorName").textContent = vendorName === "ALL" ? "All Vendors" : vendorName;
-      $("activeFilterLabel").textContent = vendorName === "ALL" ? "All Batches" : vendorName;
-      $("metricFilterNote").textContent = vendorName === "ALL" ? "All active batches" : `Filtered: ${vendorName}`;
+      const displayVendor = vendorName === "ALL" ? "All Vendors" : vendorName === "Bluedart" ? "BlueDart" : vendorName;
+      $("currentVendorName").textContent = displayVendor;
+      $("activeFilterLabel").textContent = vendorName === "ALL" ? "All Batches" : displayVendor;
+      $("metricFilterNote").textContent = vendorName === "ALL" ? "All active batches" : `Filtered: ${displayVendor}`;
       renderDashboard();
     }
 
@@ -863,7 +1006,7 @@
       for (const docketId in MASTER_DATA) {
         const item = MASTER_DATA[docketId];
         const courier = item.courier || "Others";
-        if (selectedVendorFilter !== "ALL" && courier !== selectedVendorFilter) continue;
+        if (!matchesVendorFilter(courier, selectedVendorFilter)) continue;
         const key = `${courier} - ${item.fileName || "MasterSheet.csv"} (${item.uploadDate || "Default Date"})`;
         batches.set(key, (batches.get(key) || 0) + 1);
       }
@@ -914,7 +1057,7 @@
         const item = MASTER_DATA[docketId];
         const courier = item.courier || "Others";
         const fileKey = `${courier} - ${item.fileName || "MasterSheet.csv"} (${item.uploadDate || "Default Date"})`;
-        if (selectedVendorFilter !== "ALL" && courier !== selectedVendorFilter) continue;
+        if (!matchesVendorFilter(courier, selectedVendorFilter)) continue;
         if (selectedFileFilter !== "ALL" && fileKey !== selectedFileFilter) continue;
 
         const allowed = Number(item.allowedBoxes) || 0;
@@ -980,7 +1123,8 @@
       const html = [];
       for (const r of slice) {
         const stateCls = r.status === "done" ? "state-done" : r.status === "progress" ? "state-progress" : "state-pending";
-        const stateTxt = r.status === "done" ? "Completed" : r.status === "progress" ? "In Progress" : "Pending";
+        const remaining = Math.max(0, r.allowed - r.scanned);
+        const stateTxt = r.status === "done" ? "Completed" : r.allowed > 0 ? `${remaining} left` : "Pending";
         html.push(
           `<div class="docket-row">` +
             `<div class="docket-row-top">` +
@@ -1015,10 +1159,14 @@
           const max = Math.min(20, ALL_LOGS.length);
           for (let i = 0; i < max; i++) {
             const log = ALL_LOGS[i];
+            const subBarcode =
+              log.scannedBarcode && log.scannedBarcode !== log.docketId
+                ? `<span class="log-subcode">${esc(log.scannedBarcode)}</span>`
+                : "";
             recent.push(
               `<tr>` +
                 `<td class="mono" style="color:var(--text-muted);font-size:12px;">${esc(log.timestamp)}</td>` +
-                `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}</td>` +
+                `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}${subBarcode}</td>` +
                 `<td>${esc(log.customer || "N/A")}</td>` +
                 `<td class="mono">${esc(log.boxNumber)}</td>` +
                 `<td><span class="state-text state-done">Scanned</span></td>` +
@@ -1034,10 +1182,11 @@
         const cFilter = $("logsCourierFilter")?.value || "ALL";
         const filtered = ALL_LOGS.filter((log) => {
           const courier = log.courier || "Others";
-          if (cFilter !== "ALL" && courier !== cFilter) return false;
+          if (!matchesVendorFilter(courier, cFilter)) return false;
           if (!q) return true;
           return (
             String(log.docketId || "").toLowerCase().includes(q) ||
+            String(log.scannedBarcode || "").toLowerCase().includes(q) ||
             String(log.scannedBy || "").toLowerCase().includes(q) ||
             courier.toLowerCase().includes(q) ||
             String(log.customer || "").toLowerCase().includes(q)
@@ -1054,10 +1203,14 @@
 
         const rowsHtml = [];
         for (const log of filtered.slice(0, logsLimit)) {
+          const subBarcode =
+            log.scannedBarcode && log.scannedBarcode !== log.docketId
+              ? `<span class="log-subcode">${esc(log.scannedBarcode)}</span>`
+              : "";
           rowsHtml.push(
             `<tr>` +
               `<td class="mono" style="color:var(--text-muted);font-size:12px;">${esc(log.timestamp)}</td>` +
-              `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}</td>` +
+              `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(log.docketId)}${subBarcode}</td>` +
               `<td style="font-weight:600;">${esc(log.courier || "Others")}</td>` +
               `<td>${esc(log.customer || "N/A")}</td>` +
               `<td class="mono">${esc(log.boxNumber)}</td>` +
@@ -1098,8 +1251,8 @@
       if (!ALL_LOGS.length) return showAlert("No scan logs available to export.", "warning");
       triggerCsvDownload(
         `warehouse-scan-logs-${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Timestamp", "Docket ID", "Courier", "Customer", "Box Number", "Scanned By"],
-        ALL_LOGS.map((l) => [l.timestamp, l.docketId, l.courier || "Others", l.customer || "N/A", l.boxNumber, l.scannedBy || "-"])
+        ["Timestamp", "Docket ID", "Scanned Barcode", "Courier", "Customer", "Box Number", "Scanned By"],
+        ALL_LOGS.map((l) => [l.timestamp, l.docketId, l.scannedBarcode || l.docketId, l.courier || "Others", l.customer || "N/A", l.boxNumber, l.scannedBy || "-"])
       );
     }
 
@@ -1269,15 +1422,14 @@
       onSnapshot(
         collection(db, "scan_logs"),
         (snapshot) => {
-          const counts = {};
           const logs = [];
           snapshot.forEach((d) => {
-            const data = d.data();
-            logs.push(data);
-            counts[data.docketId] = (counts[data.docketId] || 0) + 1;
+            logs.push(d.data());
           });
           logs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-          scannedData = counts;
+          const stats = computeDocketScanStats(logs);
+          scannedData = stats.scannedData;
+          scannedBoxesByDocket = stats.scannedBoxesByDocket;
           ALL_LOGS = logs;
           $("syncLastUpdated").textContent = new Date().toLocaleTimeString();
           scheduleRender();

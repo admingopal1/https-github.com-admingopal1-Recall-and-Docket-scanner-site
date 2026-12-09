@@ -6,7 +6,7 @@ const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
 
 const HTML_FILES = ['index.html', 'login.html', 'recall.html', 'reports.html'];
-const STATIC_FILES = ['auth.js', 'auth-core.js', 'favicon.svg', 'robots.txt', 'sitemap.xml'];
+const STATIC_FILES = ['auth.js', 'auth-core.js', 'barcode-matcher.js', 'favicon.svg', 'robots.txt', 'sitemap.xml'];
 
 function minifyCss(css) {
   return css

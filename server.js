@@ -117,6 +117,7 @@ app.use((req, res, next) => {
     segments.some((seg) => !seg || seg.startsWith('.') || seg === '..') ||
     segments[0] === 'node_modules' ||
     segments[0] === 'dist' ||
+    segments[0] === 'tests' ||
     (segments.length === 1 && BLOCKED_FILES.has(segments[0]))
   ) {
     return res.status(404).send('Not found');

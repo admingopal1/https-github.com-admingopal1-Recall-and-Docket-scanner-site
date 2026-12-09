@@ -64,7 +64,7 @@ jobs:
             if (!repMatch) throw new Error("Missing script in reports.html");
             new vm.Script(repMatch[1], { filename: "reports.html" });
 
-            for (const jsFile of ["auth.js", "auth-core.js"]) {
+            for (const jsFile of ["auth.js", "auth-core.js", "barcode-matcher.js"]) {
               const tmpJs = path.join(os.tmpdir(), jsFile.replace(".js", ".mjs"));
               fs.writeFileSync(tmpJs, fs.readFileSync(path.join("dist", jsFile), "utf8"));
               execFileSync(process.execPath, ["--check", tmpJs]);
@@ -76,3 +76,6 @@ jobs:
 
             console.log("All client scripts, dist/ output, and vercel.json verified.");
           '
+
+      - name: Run automated barcode recognition tests
+        run: npm test
