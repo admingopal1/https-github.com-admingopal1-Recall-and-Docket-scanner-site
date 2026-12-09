@@ -13,21 +13,21 @@
       ]
     },
     {
-      "source": "/assets/styles\\.(.*)\\.css",
+      "source": "/assets/styles\\.[a-f0-9]{8}\\.css",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
-      "source": "/assets/(.*)",
+      "source": "/(.*)\\.[a-f0-9]{8}\\.js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
-      "source": "/(.*\\.js)",
+      "source": "/(auth|auth-core|barcode-matcher)\\.js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
+        { "key": "Cache-Control", "value": "no-cache" }
       ]
     },
     {

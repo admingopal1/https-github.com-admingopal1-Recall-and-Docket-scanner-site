@@ -74,6 +74,13 @@ jobs:
             const cssFiles = fs.readdirSync("dist/assets").filter((f) => /^styles\.[a-f0-9]{8}\.css$/.test(f));
             if (!cssFiles.length) throw new Error("Missing content-hashed stylesheet in dist/assets");
 
+            for (const prefix of ["auth", "auth-core", "barcode-matcher"]) {
+              const re = new RegExp(`^${prefix}\\.[a-f0-9]{8}\\.js$`);
+              if (!fs.readdirSync("dist").some((f) => re.test(f))) {
+                throw new Error("Missing content-hashed module for " + prefix);
+              }
+            }
+
             console.log("All client scripts, dist/ output, and vercel.json verified.");
           '
 

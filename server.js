@@ -89,13 +89,13 @@ const responseCache = new Map();
 
 function getCacheControl(relPath, ext) {
   if (ext === '.html') return 'no-cache';
-  if (/^assets\/styles\.[a-f0-9]{8}\.css$/i.test(relPath)) {
+  if (/\.[a-f0-9]{8}\.(css|js)$/i.test(relPath)) {
     return 'public, max-age=31536000, immutable';
   }
+  if (ext === '.js' || ext === '.css') return 'no-cache';
   if (relPath.startsWith('assets/') || relPath === 'favicon.svg') {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }
-  if (ext === '.js' || ext === '.css') return 'public, max-age=3600, stale-while-revalidate=86400';
   return 'public, max-age=86400';
 }
 
