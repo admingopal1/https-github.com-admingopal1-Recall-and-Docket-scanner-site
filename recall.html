@@ -76,12 +76,13 @@
     .cn-bot b { font-family: var(--font-mono); color: var(--text-secondary); }
     .empty-vendor { padding: 20px 12px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
 
-    .work-split { display: grid; grid-template-columns: minmax(290px, 4fr) minmax(0, 8fr); gap: 18px; align-items: start; }
-    .scan-input-lg { font-size: 15px; font-weight: 700; padding: 11px 13px; }
+    .work-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .scan-input-lg { font-size: 15px; font-weight: 700; padding: 10px 13px; }
+    .scan-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .in-iframe .standalone-only { display: none !important; }
 
     @media (max-width: 1200px) { .vendor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 900px) { .work-split { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .work-split { grid-template-columns: 1fr; } }
     @media (max-width: 700px) {
       .recall-wrap { padding: 14px; }
       .vendor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -129,6 +130,27 @@
       </div>
     </section>
 
+    <!-- Primary Scan Box (Top Position) -->
+    <section class="panel panel-tight" aria-label="Scan barcode">
+      <div class="scan-bar-head">
+        <div>
+          <h2 class="panel-title">Scan Here</h2>
+          <p class="panel-sub">One scan records one box · Scan with handheld scanner or press Enter</p>
+        </div>
+      </div>
+      <form id="scanForm" autocomplete="off">
+        <div class="form-row">
+          <div class="input-icon-wrap">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+            <input id="manualInput" class="input mono scan-input-lg" type="text" autocapitalize="characters" placeholder="Scan or type CN ID / Box Barcode and press Enter..." aria-label="CN ID or Box Barcode">
+          </div>
+          <button type="submit" class="btn btn-primary" style="min-height:42px;">Submit Scan</button>
+          <button type="button" id="clearScanInput" class="btn" style="min-height:42px;">Clear</button>
+        </div>
+      </form>
+      <div id="alertBox" class="alert hidden" role="status" aria-live="polite" style="margin-top:12px;"></div>
+    </section>
+
     <!-- KPI Row -->
     <section class="kpi-grid" aria-label="Recall batch metrics">
       <div class="kpi-card">
@@ -164,28 +186,8 @@
       <div id="vendorSummaryContainer" class="vendor-grid"></div>
     </section>
 
-    <!-- Scan Box + CN-wise Overview -->
-    <section class="work-split" aria-label="Scanning and CN overview">
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2 class="panel-title">Scan Here</h2>
-            <p class="panel-sub">One scan records one box · Press Enter to submit</p>
-          </div>
-        </div>
-        <form id="scanForm" autocomplete="off" class="stack" style="gap:10px;">
-          <div>
-            <label class="field-label" for="manualInput">CN ID / Box Barcode</label>
-            <input id="manualInput" class="input mono scan-input-lg" type="text" autocapitalize="characters" placeholder="Scan or type barcode...">
-          </div>
-          <div class="form-row">
-            <button type="submit" class="btn btn-primary" style="flex:1;">Submit Scan</button>
-            <button type="button" id="clearScanInput" class="btn">Clear</button>
-          </div>
-        </form>
-        <div id="alertBox" class="alert hidden" role="status" aria-live="polite" style="margin-top:12px;"></div>
-      </div>
-
+    <!-- CN-wise Overview + Recent Scan Logs -->
+    <section class="work-split" aria-label="CN overview and recent scan activity">
       <div class="panel">
         <div class="panel-header">
           <div>
@@ -193,7 +195,7 @@
             <p class="panel-sub" id="overviewMeta">Filter consignments by ID, vendor, or status</p>
           </div>
           <div class="toolbar">
-            <input id="cnSearchInput" type="search" class="input" placeholder="Search CN ID or vendor..." style="width:200px;" aria-label="Search CN ID">
+            <input id="cnSearchInput" type="search" class="input" placeholder="Search CN ID or vendor..." style="width:190px;" aria-label="Search CN ID">
             <select id="cnStatusSelect" class="select" aria-label="Filter by status">
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -202,39 +204,38 @@
             </select>
           </div>
         </div>
-        <div id="docketCardsContainerVisible" class="table-wrap table-scroll" style="max-height:320px;">
+        <div id="docketCardsContainerVisible" class="table-wrap table-scroll" style="max-height:340px;">
           <div class="empty-state">
             <div class="empty-state-title">No recall batch selected</div>
             <div class="empty-state-desc">Upload a CSV file to view CN-wise progress.</div>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Recent Scan Logs -->
-    <section class="panel" aria-label="Recent scan activity">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Recent Scan Activity</h2>
-          <p class="panel-sub">Latest 25 scans for the active batch</p>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Recent Scan Activity</h2>
+            <p class="panel-sub">Latest 25 scans for the active batch</p>
+          </div>
         </div>
-      </div>
-      <div class="table-wrap table-scroll" style="max-height:240px;">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>CN ID</th>
-              <th>Vendor</th>
-              <th>Box No.</th>
-              <th>Scanned By</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="scanLogTableBody">
-            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>
-          </tbody>
-        </table>
+        <div class="table-wrap table-scroll" style="max-height:340px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>CN ID</th>
+                <th>Vendor</th>
+                <th>Box No.</th>
+                <th>Scanned By</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="scanLogTableBody">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
@@ -726,6 +727,7 @@
       IS_ADMIN = profile.role === "admin";
       if (!IS_ADMIN) document.body.classList.add("not-admin");
       listenToLiveDatabase();
+      if (scanInput) scanInput.focus();
     });
   </script>
 </body>
