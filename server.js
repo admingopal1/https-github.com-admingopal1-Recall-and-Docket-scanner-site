@@ -5,7 +5,7 @@ const zlib = require('zlib');
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+app.set('trust proxy', true);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
@@ -53,9 +53,9 @@ const MIME_TYPES = {
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.wasm']);
 
-// Lightweight per-IP rate limiting with periodic cleanup
+// Lightweight per-IP rate limiting for HTML/document routes with periodic cleanup
 const rateWindowMs = 60_000;
-const rateMax = 400;
+const rateMax = 1200;
 const hits = new Map();
 setInterval(() => {
   const now = Date.now();
@@ -65,6 +65,8 @@ setInterval(() => {
 }, rateWindowMs).unref();
 
 app.use((req, res, next) => {
+  const reqExt = path.extname(req.path || '').toLowerCase();
+  if (reqExt && reqExt !== '.html') return next();
   const ip = req.ip || 'unknown';
   const now = Date.now();
   let entry = hits.get(ip);
@@ -135,9 +137,15 @@ app.use((req, res, next) => {
   }
 
   const activeServeDir = fs.existsSync(path.join(DIST_DIR, 'index.html')) ? DIST_DIR : ROOT_DIR;
-  const resolved = path.resolve(activeServeDir, relPath);
+  let resolved = path.resolve(activeServeDir, relPath);
   if (resolved !== activeServeDir && !resolved.startsWith(activeServeDir + path.sep)) {
     return res.status(404).send('Not found');
+  }
+
+  let effectiveRel = relPath;
+  if (!path.extname(resolved) && !fs.existsSync(resolved) && fs.existsSync(resolved + '.html')) {
+    resolved += '.html';
+    effectiveRel += '.html';
   }
 
   fs.stat(resolved, (err, stat) => {
@@ -148,7 +156,7 @@ app.use((req, res, next) => {
     const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
 
     res.setHeader('Content-Type', mime);
-    res.setHeader('Cache-Control', getCacheControl(relPath, ext));
+    res.setHeader('Cache-Control', getCacheControl(effectiveRel, ext));
     res.setHeader('ETag', etag);
     res.setHeader('Vary', 'Accept-Encoding');
 

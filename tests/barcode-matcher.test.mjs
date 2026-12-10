@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  BARCODE_CLASSIFICATIONS,
   isMultiBoxVendor,
   matchDocketBarcode,
   buildBoxScanDocId,
@@ -313,14 +314,16 @@ test("8. Prefix collisions and ambiguous multiple parent matches", () => {
   assert.equal(c.boxSequence, 1);
   assert.equal(c.vendor, "BlueDart");
 
-  // Exact docket number ALWAYS wins over multi-box prefix interpretation
+  // Exact docket number ALWAYS classifies as DOCKET_ONLY (never increments box count)
   const masterWithExact = {
     "123": { allowedBoxes: 5, courier: "Safexpress" },
     "1230001": { allowedBoxes: 2, courier: "Delhivery" },
   };
   const exactWin = matchDocketBarcode("1230001", masterWithExact);
-  assert.equal(exactWin.ok, true);
-  assert.equal(exactWin.matchType, "exact");
+  assert.equal(exactWin.ok, false);
+  assert.equal(exactWin.countIncrement, 0);
+  assert.equal(exactWin.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(exactWin.matchType, "docket_only");
   assert.equal(exactWin.parentDocketId, "1230001");
   assert.equal(exactWin.vendor, "Delhivery");
 
@@ -379,25 +382,34 @@ test("9. Concurrent scans from two devices (atomic Firestore transaction protect
   const stats = computeDocketScanStats(fs.getLogs());
   assert.equal(stats.scannedData["123"], 3);
 
-  // Race C: Two devices concurrently scan a 1-box exact Delhivery docket -> exactly 1 succeeds, 1 hits LIMIT_REACHED
+  // Race C: Scanning exact docket number DLV1 concurrently MUST classify as DOCKET_ONLY and write 0 box logs
   const mExact = matchDocketBarcode("DLV1", master);
+  assert.equal(mExact.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(mExact.ok, false);
+  assert.equal(mExact.countIncrement, 0);
   const [ex1, ex2] = await Promise.all([
     recordAtomicDocketScan({ ...fs, match: mExact, scannedBy: "Device 1", existingScannedBoxes: new Set() }),
     recordAtomicDocketScan({ ...fs, match: mExact, scannedBy: "Device 2", existingScannedBoxes: new Set() }),
   ]);
-  assert.equal([ex1, ex2].filter((r) => r.ok).length, 1);
-  assert.equal([ex1, ex2].filter((r) => !r.ok && r.code === "LIMIT_REACHED").length, 1);
-  assert.equal(fs.getLogs().filter((l) => l.docketId === "DLV1").length, 1);
+  assert.equal(ex1.ok, false);
+  assert.equal(ex2.ok, false);
+  assert.equal(ex1.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(fs.getLogs().filter((l) => l.docketId === "DLV1").length, 0);
 });
 
-test("10. Existing normal docket scanning for other vendors preserved & multi-box rejected for unsupported vendors", async () => {
+test("10. Non-sequential vendors require verified boxBarcodes mappings and reject unmapped suffixes", async () => {
   const master = {
-    "DLV100": { allowedBoxes: 3, courier: "Delhivery", customer: "Zone North" },
+    "DLV100": {
+      allowedBoxes: 3,
+      courier: "Delhivery",
+      customer: "Zone North",
+      boxBarcodes: ["DLV-A01", "DLV-A02", "DLV-A03"],
+    },
     "SFX55": { allowedBoxes: 2, courier: "Shadowfax", customer: "Zone South" },
     "OTH9": { allowedBoxes: 1, courier: "Others", customer: "Zone East" },
   };
 
-  // Multi-box sticker format must be rejected for Delhivery, Shadowfax, Others
+  // Unmapped suffix-4 stickers must return UNKNOWN / NEEDS_MAPPING for Delhivery, Shadowfax, Others
   for (const [sticker, expectedVendor] of [
     ["DLV1000001", "Delhivery"],
     ["SFX550001", "Shadowfax"],
@@ -405,28 +417,192 @@ test("10. Existing normal docket scanning for other vendors preserved & multi-bo
   ]) {
     const res = matchDocketBarcode(sticker, master);
     assert.equal(res.ok, false);
-    assert.equal(res.code, "UNSUPPORTED_VENDOR");
+    assert.equal(res.countIncrement, 0);
+    assert.equal(res.classification, BARCODE_CLASSIFICATIONS.UNKNOWN);
+    assert.equal(res.code, "NEEDS_MAPPING");
     assert.equal(res.vendor, expectedVendor);
   }
 
-  // Exact docket scanning continues to work normally for Delhivery
+  // Exact docket number identifies docket only and NEVER counts as a box
   const fs = createMockFirestore({ "dockets_master/DLV100": master["DLV100"] });
+  const docketScan = matchDocketBarcode("DLV100", master);
+  assert.equal(docketScan.ok, false);
+  assert.equal(docketScan.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  const blockedDocketWrite = await recordAtomicDocketScan({ ...fs, match: docketScan, scannedBy: "Op" });
+  assert.equal(blockedDocketWrite.ok, false);
+  assert.equal(fs.getLogs().length, 0);
+
+  // Verified mapped box barcodes work sequentially and block duplicates
   const localBoxes = new Set();
-  for (let i = 1; i <= 3; i++) {
-    const m = matchDocketBarcode("DLV100", master);
+  for (let i = 0; i < 3; i++) {
+    const sticker = master["DLV100"].boxBarcodes[i];
+    const m = matchDocketBarcode(sticker, master, { existingScannedBoxes: { DLV100: localBoxes } });
     assert.equal(m.ok, true);
-    assert.equal(m.matchType, "exact");
+    assert.equal(m.classification, BARCODE_CLASSIFICATIONS.BOX);
+    assert.equal(m.matchType, "mapped_box");
+    assert.equal(m.boxSequence, i + 1);
     const r = await recordAtomicDocketScan({ ...fs, match: m, scannedBy: "Op", existingScannedBoxes: localBoxes });
     assert.equal(r.ok, true);
     localBoxes.add(r.boxSequence);
-    assert.equal(r.boxSequence, i);
-    assert.equal(r.remainingBoxes, 3 - i);
+    assert.equal(r.scannedCount, i + 1);
+    assert.equal(r.remainingBoxes, 3 - (i + 1));
   }
 
-  // 4th exact scan hits limit
-  const mOver = matchDocketBarcode("DLV100", master);
-  const rOver = await recordAtomicDocketScan({ ...fs, match: mOver, scannedBy: "Op", existingScannedBoxes: localBoxes });
-  assert.equal(rOver.ok, false);
-  assert.equal(rOver.code, "LIMIT_REACHED");
+  // Re-scanning mapped box 1 is rejected as DUPLICATE
+  const dupMap = matchDocketBarcode("DLV-A01", master, { existingScannedBoxes: { DLV100: localBoxes } });
+  assert.equal(dupMap.ok, false);
+  assert.equal(dupMap.classification, BARCODE_CLASSIFICATIONS.DUPLICATE);
   assert.equal(buildBoxScanDocId("123", 1), "123__BOX_0001");
+});
+
+test("11. Exact reproduction regression: Docket 123 (expected 5) handles DOCKET_ONLY, valid boxes, invalid boxes, duplicates, and malformed codes", async () => {
+  const master = {
+    "123": { allowedBoxes: 5, courier: "Safexpress", customer: "Primary Hub" },
+  };
+  const fs = createMockFirestore({ "dockets_master/123": master["123"] });
+  const scannedBoxesByDocket = {};
+
+  async function simulateScan(code) {
+    const match = matchDocketBarcode(code, master, { existingScannedBoxes: scannedBoxesByDocket });
+    if (!match.ok || match.classification !== BARCODE_CLASSIFICATIONS.BOX) {
+      // Also verify recordAtomicDocketScan rejects non-BOX classifications if ever called directly
+      const guarded = await recordAtomicDocketScan({
+        ...fs,
+        match,
+        scannedBy: "Tester",
+        existingScannedBoxes: scannedBoxesByDocket["123"] || new Set(),
+      });
+      assert.equal(guarded.ok, false);
+      assert.equal(guarded.countIncrement, 0);
+      return { match, count: scannedBoxesByDocket["123"]?.size || 0 };
+    }
+    const res = await recordAtomicDocketScan({
+      ...fs,
+      match,
+      scannedBy: "Tester",
+      existingScannedBoxes: scannedBoxesByDocket["123"] || new Set(),
+    });
+    if (res.ok) {
+      if (!scannedBoxesByDocket["123"]) scannedBoxesByDocket["123"] = new Set();
+      scannedBoxesByDocket["123"].add(res.boxSequence);
+    }
+    return { match: res, count: scannedBoxesByDocket["123"]?.size || 0 };
+  }
+
+  // Scan 1: 123 -> DOCKET_ONLY, count 0
+  let step = await simulateScan("123");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(step.count, 0);
+
+  // Scan 2: 1230001 -> BOX 1, +1 -> 1
+  step = await simulateScan("1230001");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.BOX);
+  assert.equal(step.match.boxSequence, 1);
+  assert.equal(step.count, 1);
+
+  // Scan 3: 1230002 -> BOX 2, +1 -> 2
+  step = await simulateScan("1230002");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.BOX);
+  assert.equal(step.match.boxSequence, 2);
+  assert.equal(step.count, 2);
+
+  // Scan 4: 1230005 -> BOX 5, +1 -> 3
+  step = await simulateScan("1230005");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.BOX);
+  assert.equal(step.match.boxSequence, 5);
+  assert.equal(step.count, 3);
+
+  // Scan 5: 1230006 -> UNKNOWN (exceeds expected 5), unchanged -> 3
+  step = await simulateScan("1230006");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.UNKNOWN);
+  assert.equal(step.match.code, "SEQUENCE_EXCEEDS_EXPECTED");
+  assert.equal(step.count, 3);
+
+  // Scan 6: 1230001 -> DUPLICATE, unchanged -> 3
+  step = await simulateScan("1230001");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.DUPLICATE);
+  assert.equal(step.count, 3);
+
+  // Scan 7: 123000 -> UNKNOWN (truncated), unchanged -> 3
+  step = await simulateScan("123000");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.UNKNOWN);
+  assert.equal(step.match.code, "INVALID_BARCODE_FORMAT");
+  assert.equal(step.count, 3);
+
+  // Scan 8: 12300010 -> UNKNOWN (extra digit), unchanged -> 3
+  step = await simulateScan("12300010");
+  assert.equal(step.match.classification, BARCODE_CLASSIFICATIONS.UNKNOWN);
+  assert.equal(step.match.code, "INVALID_BARCODE_FORMAT");
+  assert.equal(step.count, 3);
+
+  // Verify count remains exact after simulated page refresh / Firestore reload
+  const reloaded = computeDocketScanStats(fs.getLogs());
+  assert.equal(reloaded.scannedData["123"], 3);
+  assert.deepEqual([...reloaded.scannedBoxesByDocket["123"]].sort((a, b) => a - b), [1, 2, 5]);
+});
+
+test("12. Leading zeros preserved strictly (00123 !== 123)", async () => {
+  const master = {
+    "00123": { allowedBoxes: 2, courier: "Safexpress" },
+    "123": { allowedBoxes: 3, courier: "BlueDart" },
+  };
+
+  const d0 = matchDocketBarcode("00123", master);
+  assert.equal(d0.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(d0.parentDocketId, "00123");
+
+  const d1 = matchDocketBarcode("123", master);
+  assert.equal(d1.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  assert.equal(d1.parentDocketId, "123");
+
+  const b0 = matchDocketBarcode("001230001", master);
+  assert.equal(b0.ok, true);
+  assert.equal(b0.classification, BARCODE_CLASSIFICATIONS.BOX);
+  assert.equal(b0.parentDocketId, "00123");
+  assert.equal(b0.boxSequence, 1);
+
+  const b1 = matchDocketBarcode("1230001", master);
+  assert.equal(b1.ok, true);
+  assert.equal(b1.classification, BARCODE_CLASSIFICATIONS.BOX);
+  assert.equal(b1.parentDocketId, "123");
+  assert.equal(b1.boxSequence, 1);
+
+  // Different docket's barcode is never cross-assigned
+  const other = matchDocketBarcode("4560001", master);
+  assert.equal(other.ok, false);
+  assert.equal(other.classification, BARCODE_CLASSIFICATIONS.UNKNOWN);
+  assert.equal(other.code, "PARENT_NOT_FOUND");
+});
+
+test("13. Document and invoice barcodes classify as DOCUMENT and never increment count", () => {
+  const master = {
+    "123": {
+      allowedBoxes: 5,
+      courier: "Safexpress",
+      invoiceNumber: "INV-99881",
+      documentBarcodes: ["PACKSLIP-123"],
+    },
+  };
+
+  for (const docCode of ["INV-99881", "PACKSLIP-123", "INV-123", "DOC-123", "123-INV", "123-DOC", "EWB-554433"]) {
+    const res = matchDocketBarcode(docCode, master);
+    assert.equal(res.ok, false, `${docCode} must not succeed as a box`);
+    assert.equal(res.countIncrement, 0);
+    assert.equal(res.classification, BARCODE_CLASSIFICATIONS.DOCUMENT, `${docCode} should classify as DOCUMENT`);
+  }
+});
+
+test("14. computeDocketScanStats excludes legacy docket-only or unsequenced logs on reload", () => {
+  const logs = [
+    { docketId: "123", scannedBarcode: "123", boxSequence: 1, boxNumber: "Box 1 of 5" }, // legacy polluted docket scan
+    { docketId: "123", scannedBarcode: "1230001", classification: "DOCKET_ONLY", boxSequence: 1 },
+    { docketId: "123", scannedBarcode: "INV-123", classification: "DOCUMENT", boxSequence: 1 },
+    { docketId: "123", scannedBarcode: "1230001", classification: "BOX", matchType: "multibox", boxSequence: 1 },
+    { docketId: "123", scannedBarcode: "1230002", classification: "BOX", matchType: "multibox", boxSequence: 2 },
+    { docketId: "123", scannedBarcode: "1230002", classification: "BOX", matchType: "multibox", boxSequence: 2 }, // duplicate
+  ];
+
+  const stats = computeDocketScanStats(logs);
+  assert.equal(stats.scannedData["123"], 2);
+  assert.deepEqual([...stats.scannedBoxesByDocket["123"]].sort((a, b) => a - b), [1, 2]);
 });

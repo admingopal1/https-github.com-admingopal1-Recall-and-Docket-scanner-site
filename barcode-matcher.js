@@ -1,6 +1,14 @@
-// Automatic Multi-Box Docket Barcode Recognition & Atomic Scan Engine
-// Supports Safexpress and BlueDart multi-box sticker barcodes (<parentDocket><4-digit-seq>)
-// while preserving exact-docket scanning for all vendors.
+// Automatic Multi-Box & Verified Box Barcode Recognition & Atomic Scan Engine
+// Enforces strict classification: DOCKET_ONLY, BOX, DOCUMENT, UNKNOWN, DUPLICATE.
+// A docket number is NEVER counted as a box barcode.
+
+export const BARCODE_CLASSIFICATIONS = Object.freeze({
+  DOCKET_ONLY: "DOCKET_ONLY",
+  BOX: "BOX",
+  DOCUMENT: "DOCUMENT",
+  UNKNOWN: "UNKNOWN",
+  DUPLICATE: "DUPLICATE",
+});
 
 const MULTI_BOX_VENDORS = new Set(["safexpress", "bluedart"]);
 
@@ -43,26 +51,39 @@ export function buildBoxScanDocId(parentDocketId, boxSequence) {
 
 export function computeDocketScanStats(logs) {
   const scannedBoxesByDocket = {};
-  const unnumberedByDocket = {};
   const scannedData = {};
 
   for (const log of logs || []) {
-    const id = String(log?.docketId || "").trim().toUpperCase();
-    if (!id) continue;
-    const seq = extractBoxSequenceFromLog(log);
-    if (seq != null) {
-      if (!scannedBoxesByDocket[id]) scannedBoxesByDocket[id] = new Set();
-      scannedBoxesByDocket[id].add(seq);
-    } else {
-      unnumberedByDocket[id] = (unnumberedByDocket[id] || 0) + 1;
+    if (!log || typeof log !== "object") continue;
+    const cls = String(log.classification || "").trim().toUpperCase();
+    const mType = String(log.matchType || "").trim().toLowerCase();
+
+    if (cls && cls !== BARCODE_CLASSIFICATIONS.BOX) continue;
+    if (
+      mType === "docket_only" ||
+      mType === "document" ||
+      mType === "unknown" ||
+      mType === "duplicate"
+    ) {
+      continue;
     }
+
+    const id = String(log.docketId || "").trim().toUpperCase();
+    if (!id) continue;
+
+    const scannedCode = String(log.scannedBarcode || "").trim().toUpperCase();
+    const seq = extractBoxSequenceFromLog(log);
+    if (seq == null || seq < 1) continue;
+
+    // Legacy safety: a scan whose raw barcode equals the docket ID itself is DOCKET_ONLY, never a box
+    if (scannedCode && scannedCode === id && mType !== "mapped_box") continue;
+
+    if (!scannedBoxesByDocket[id]) scannedBoxesByDocket[id] = new Set();
+    scannedBoxesByDocket[id].add(seq);
   }
 
-  const allIds = new Set([...Object.keys(scannedBoxesByDocket), ...Object.keys(unnumberedByDocket)]);
-  for (const id of allIds) {
-    const boxCount = scannedBoxesByDocket[id] ? scannedBoxesByDocket[id].size : 0;
-    const extraCount = unnumberedByDocket[id] || 0;
-    scannedData[id] = boxCount + extraCount;
+  for (const [id, boxSet] of Object.entries(scannedBoxesByDocket)) {
+    scannedData[id] = boxSet.size;
   }
 
   return { scannedData, scannedBoxesByDocket };
@@ -105,31 +126,168 @@ function normalizeMasterEntries(masterData) {
   return entries;
 }
 
+function parseExplicitStringList(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean);
+  if (val instanceof Set) return [...val].map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean);
+  if (typeof val === "string") {
+    return val
+      .split(/[,;|\s]+/)
+      .map((v) => v.trim().toUpperCase())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function collectExplicitBoxMappings(entries, options = {}) {
+  const byBarcode = new Map();
+
+  const addMapping = (barcode, entry, seq) => {
+    const code = String(barcode ?? "").trim().toUpperCase();
+    if (!code || !entry) return;
+    const boxSeq = Number(seq);
+    if (!byBarcode.has(code)) byBarcode.set(code, []);
+    const list = byBarcode.get(code);
+    if (!list.some((x) => x.entry.upperId === entry.upperId && x.boxSequence === boxSeq)) {
+      list.push({ entry, boxSequence: boxSeq });
+    }
+  };
+
+  for (const entry of entries) {
+    const rec = entry.record || {};
+    const rawMaps = rec.boxBarcodes ?? rec.boxMappings ?? rec.verifiedBoxes;
+    if (Array.isArray(rawMaps)) {
+      rawMaps.forEach((item, idx) => {
+        if (typeof item === "string") {
+          addMapping(item, entry, idx + 1);
+        } else if (item && typeof item === "object") {
+          const code = item.barcode ?? item.code ?? item.label;
+          const seq = item.boxSequence ?? item.box ?? item.sequence ?? idx + 1;
+          addMapping(code, entry, seq);
+        }
+      });
+    } else if (rawMaps instanceof Map) {
+      for (const [code, seq] of rawMaps.entries()) {
+        addMapping(code, entry, seq);
+      }
+    } else if (rawMaps && typeof rawMaps === "object") {
+      for (const [code, seq] of Object.entries(rawMaps)) {
+        addMapping(code, entry, seq);
+      }
+    }
+  }
+
+  // Also support options.boxMappings ({ [barcode]: { docketId, boxSequence } } or Array)
+  const extra = options?.boxMappings;
+  if (extra) {
+    const entryByUpper = new Map();
+    for (const e of entries) {
+      if (!entryByUpper.has(e.upperId)) entryByUpper.set(e.upperId, e);
+    }
+    if (Array.isArray(extra)) {
+      for (const item of extra) {
+        if (!item) continue;
+        const dId = String(item.docketId ?? item.parentDocketId ?? "").trim().toUpperCase();
+        const entry = entryByUpper.get(dId);
+        if (entry) addMapping(item.barcode ?? item.code, entry, item.boxSequence ?? item.box ?? 1);
+      }
+    } else if (typeof extra === "object") {
+      for (const [code, meta] of Object.entries(extra)) {
+        if (!meta) continue;
+        const dId = String(meta.docketId ?? meta.parentDocketId ?? "").trim().toUpperCase();
+        const entry = entryByUpper.get(dId);
+        if (entry) addMapping(code, entry, meta.boxSequence ?? meta.box ?? 1);
+      }
+    }
+  }
+
+  return byBarcode;
+}
+
+function findExplicitDocumentMatch(scannedBarcode, entries, options = {}) {
+  for (const entry of entries) {
+    const rec = entry.record || {};
+    const docs = [
+      ...parseExplicitStringList(rec.documentBarcodes),
+      ...parseExplicitStringList(rec.invoiceBarcodes),
+      ...parseExplicitStringList(rec.docBarcodes),
+      ...parseExplicitStringList(rec.invoiceNumber),
+      ...parseExplicitStringList(rec.documentNumber),
+    ];
+    if (docs.includes(scannedBarcode)) {
+      return {
+        parentDocketId: entry.docketId,
+        vendor: rec.courier || "Others",
+        record: rec,
+      };
+    }
+  }
+  const extraDocs = parseExplicitStringList(options?.documentBarcodes);
+  if (extraDocs.includes(scannedBarcode)) {
+    return { parentDocketId: null, vendor: null, record: null };
+  }
+  return null;
+}
+
+function isDocumentPattern(scannedBarcode, entries) {
+  if (/^(?:INV|DOC|BILL|CHALLAN|EWB|WAYBILL[-_]?DOC)(?:[-_:/]|$)/i.test(scannedBarcode)) {
+    return true;
+  }
+  for (const entry of entries) {
+    if (!entry.upperId || scannedBarcode.length <= entry.upperId.length) continue;
+    if (!scannedBarcode.startsWith(entry.upperId)) continue;
+    const tail = scannedBarcode.slice(entry.upperId.length);
+    if (/^(?:[-_:/]?(?:INV|DOC|BILL|CHALLAN|EWB)\d*)$/i.test(tail)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getExistingSetForDocket(existingScannedBoxes, docketId) {
+  if (!existingScannedBoxes) return null;
+  if (existingScannedBoxes instanceof Set) return existingScannedBoxes;
+  if (typeof existingScannedBoxes === "object") {
+    const upper = String(docketId || "").trim().toUpperCase();
+    const s = existingScannedBoxes[docketId] || existingScannedBoxes[upper];
+    return s instanceof Set ? s : null;
+  }
+  return null;
+}
+
 /**
- * Resolves a scanned barcode against uploaded master docket records.
- * 1. Exact docket match always takes precedence (supports all vendors).
- * 2. Otherwise matches against uploaded master records where suffix is strictly 4 digits.
- * 3. Validates single unambiguous parent, supported vendor (Safexpress / BlueDart),
- *    and sequence range (0001..expectedBoxes).
+ * Resolves and strictly classifies a scanned barcode against uploaded master docket records.
+ *
+ * Classifications:
+ * - DOCKET_ONLY: Complete scanned value matches a docket number. NEVER increments box count.
+ * - BOX: Complete scanned value uniquely resolves to a validated box (1..expectedBoxes).
+ * - DOCUMENT: Invoice / document / challan / e-waybill barcode. NEVER increments box count.
+ * - DUPLICATE: Valid box barcode already recorded for this shipment. NEVER increments box count.
+ * - UNKNOWN: Unrecognized, truncated, extra-digit, out-of-range, ambiguous, or unmapped barcode.
  */
-export function matchDocketBarcode(rawBarcode, masterData) {
+export function matchDocketBarcode(rawBarcode, masterData, options = {}) {
   const scannedBarcode = String(rawBarcode == null ? "" : rawBarcode).trim().toUpperCase();
   if (!scannedBarcode) {
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "EMPTY_BARCODE",
       scannedBarcode: "",
-      message: "Please scan or enter a docket barcode.",
+      message: "Please scan or enter a box barcode.",
     };
   }
 
   const entries = normalizeMasterEntries(masterData);
 
-  // 1. Exact docket number match (works for all vendors)
+  // 1. Exact docket number match ALWAYS classifies as DOCKET_ONLY (never BOX).
+  // String equality preserves leading zeros (e.g. "00123" !== "123").
   const exactMatches = entries.filter((e) => e.upperId === scannedBarcode);
   if (exactMatches.length > 1) {
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "AMBIGUOUS_PARENT",
       scannedBarcode,
       candidates: exactMatches.map((m) => m.docketId),
@@ -138,19 +296,137 @@ export function matchDocketBarcode(rawBarcode, masterData) {
   }
   if (exactMatches.length === 1) {
     const m = exactMatches[0];
+    const expectedBoxes = Number(m.record.allowedBoxes) || 0;
+    const vendor = m.record.courier || "Others";
     return {
-      ok: true,
-      matchType: "exact",
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.DOCKET_ONLY,
+      code: "DOCKET_ONLY",
+      matchType: "docket_only",
       parentDocketId: m.docketId,
       scannedBarcode,
       boxSequence: null,
-      expectedBoxes: Number(m.record.allowedBoxes) || 0,
-      vendor: m.record.courier || "Others",
+      expectedBoxes,
+      vendor,
       record: m.record,
+      message: `Docket ${m.docketId} identified (DOCKET_ONLY · ${vendor}, ${expectedBoxes} boxes expected). Scan individual box barcodes — docket numbers do not count as boxes.`,
     };
   }
 
-  // 2. Match against uploaded master docket prefixes (never blindly slice last 4 chars)
+  // 2. Explicit document / invoice barcode exclusion
+  const explicitDoc = findExplicitDocumentMatch(scannedBarcode, entries, options);
+  if (explicitDoc) {
+    return {
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.DOCUMENT,
+      code: "DOCUMENT_BARCODE",
+      matchType: "document",
+      parentDocketId: explicitDoc.parentDocketId,
+      vendor: explicitDoc.vendor,
+      scannedBarcode,
+      boxSequence: null,
+      message: `Document/invoice barcode (${scannedBarcode}) excluded — documents never increment box counts.`,
+    };
+  }
+
+  // 3. Explicit verified non-sequential box barcode mappings
+  const explicitBoxMap = collectExplicitBoxMappings(entries, options);
+  const mappedHits = explicitBoxMap.get(scannedBarcode) || [];
+  if (mappedHits.length > 1) {
+    return {
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+      code: "AMBIGUOUS_PARENT",
+      scannedBarcode,
+      candidates: mappedHits.map((h) => h.entry.docketId),
+      message: `Ambiguous box barcode (${scannedBarcode}): mapped to multiple dockets.`,
+    };
+  }
+  if (mappedHits.length === 1) {
+    const { entry, boxSequence } = mappedHits[0];
+    const vendor = entry.record.courier || "Others";
+    const expectedBoxes = Number(entry.record.allowedBoxes) || 0;
+
+    if (!Number.isInteger(boxSequence) || boxSequence < 1) {
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "INVALID_SEQUENCE_ZERO",
+        parentDocketId: entry.docketId,
+        vendor,
+        scannedBarcode,
+        boxSequence: boxSequence || 0,
+        expectedBoxes,
+        message: `Invalid box sequence (${boxSequence}) for docket ${entry.docketId}.`,
+      };
+    }
+
+    if (expectedBoxes <= 0 || boxSequence > expectedBoxes) {
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "SEQUENCE_EXCEEDS_EXPECTED",
+        parentDocketId: entry.docketId,
+        vendor,
+        scannedBarcode,
+        boxSequence,
+        expectedBoxes,
+        message: `Box sequence ${boxSequence} exceeds expected box count (${expectedBoxes}) for docket ${entry.docketId}.`,
+      };
+    }
+
+    const existingSet = getExistingSetForDocket(options.existingScannedBoxes, entry.docketId);
+    if (existingSet && existingSet.has(boxSequence)) {
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.DUPLICATE,
+        code: "DUPLICATE_BOX",
+        parentDocketId: entry.docketId,
+        vendor,
+        scannedBarcode,
+        boxSequence,
+        expectedBoxes,
+        message: `Duplicate scan: Box ${boxSequence} already scanned for docket ${entry.docketId} (${vendor}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      countIncrement: 1,
+      classification: BARCODE_CLASSIFICATIONS.BOX,
+      matchType: "mapped_box",
+      parentDocketId: entry.docketId,
+      scannedBarcode,
+      boxSequence,
+      boxSequencePadded: String(boxSequence).padStart(4, "0"),
+      expectedBoxes,
+      vendor,
+      record: entry.record,
+    };
+  }
+
+  // 4. Pattern-based document / invoice exclusion (e.g. INV-123, 123-DOC, DOC-123)
+  if (isDocumentPattern(scannedBarcode, entries)) {
+    return {
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.DOCUMENT,
+      code: "DOCUMENT_BARCODE",
+      matchType: "document",
+      scannedBarcode,
+      boxSequence: null,
+      message: `Document/invoice barcode (${scannedBarcode}) excluded — documents never increment box counts.`,
+    };
+  }
+
+  // 5. Generated multi-box sticker format: <exactParentDocket><4-digit-seq>
+  // Never infer a box using startsWith alone, substring matching, or loose numeric coercion.
   const strictFourDigitMatches = [];
   const malformedPrefixMatches = [];
 
@@ -165,10 +441,11 @@ export function matchDocketBarcode(rawBarcode, masterData) {
     }
   }
 
-  // Detect multiple possible parent matches (e.g. case-colliding or duplicate records)
   if (strictFourDigitMatches.length > 1) {
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "AMBIGUOUS_PARENT",
       scannedBarcode,
       candidates: strictFourDigitMatches.map((m) => m.entry.docketId),
@@ -182,26 +459,28 @@ export function matchDocketBarcode(rawBarcode, masterData) {
     const { entry, suffix } = strictFourDigitMatches[0];
     const vendor = entry.record.courier || "Others";
     const expectedBoxes = Number(entry.record.allowedBoxes) || 0;
-    const boxSequence = parseInt(suffix, 10);
+    const supportsSuffix4 = isMultiBoxVendor(vendor) || entry.record.multiBoxFormat === "suffix4";
 
-    // Verify vendor supports automatic multi-box format (Safexpress or BlueDart only)
-    if (!isMultiBoxVendor(vendor)) {
+    if (!supportsSuffix4) {
       return {
         ok: false,
-        code: "UNSUPPORTED_VENDOR",
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "NEEDS_MAPPING",
         parentDocketId: entry.docketId,
         vendor,
         scannedBarcode,
-        boxSequence,
         expectedBoxes,
-        message: `Vendor "${vendor}" for docket ${entry.docketId} does not support automatic multi-box barcodes (only Safexpress and BlueDart are supported).`,
+        message: `No verified box barcode mapping found for "${scannedBarcode}" under ${vendor} docket ${entry.docketId} (NEEDS_MAPPING).`,
       };
     }
 
-    // Reject box sequence 0000
+    const boxSequence = Number(suffix);
     if (boxSequence === 0) {
       return {
         ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
         code: "INVALID_SEQUENCE_ZERO",
         parentDocketId: entry.docketId,
         vendor,
@@ -214,22 +493,41 @@ export function matchDocketBarcode(rawBarcode, masterData) {
       };
     }
 
-    // Reject box sequence exceeding expected box count
     if (expectedBoxes <= 0 || boxSequence > expectedBoxes) {
       return {
         ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
         code: "SEQUENCE_EXCEEDS_EXPECTED",
         parentDocketId: entry.docketId,
         vendor,
         scannedBarcode,
         boxSequence,
         expectedBoxes,
-        message: `Box sequence ${boxSequence} exceeds expected box count (${expectedBoxes}) for docket ${entry.docketId} (${vendor}).`,
+        message: `Invalid box sequence ${boxSequence} for docket ${entry.docketId} (${vendor}): expected box count is ${expectedBoxes}.`,
+      };
+    }
+
+    const existingSet = getExistingSetForDocket(options.existingScannedBoxes, entry.docketId);
+    if (existingSet && existingSet.has(boxSequence)) {
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.DUPLICATE,
+        code: "DUPLICATE_BOX",
+        parentDocketId: entry.docketId,
+        vendor,
+        scannedBarcode,
+        boxSequence,
+        expectedBoxes,
+        message: `Duplicate scan: Box ${boxSequence} already scanned for docket ${entry.docketId} (${vendor}).`,
       };
     }
 
     return {
       ok: true,
+      countIncrement: 1,
+      classification: BARCODE_CLASSIFICATIONS.BOX,
       matchType: "multibox",
       parentDocketId: entry.docketId,
       scannedBarcode,
@@ -241,7 +539,7 @@ export function matchDocketBarcode(rawBarcode, masterData) {
     };
   }
 
-  // Check compact-ID collisions (e.g. "SX-123" and "SX 123" both matching "SX1230001")
+  // 6. Reject compact-ID collisions (e.g. "SX-100" and "SX 100") as ambiguous
   const compactCode = scannedBarcode.replace(/[\s_-]+/g, "");
   const compactMatches = entries.filter((entry) => {
     if (!entry.compactId || compactCode.length <= entry.compactId.length) return false;
@@ -251,6 +549,8 @@ export function matchDocketBarcode(rawBarcode, masterData) {
   if (compactMatches.length > 1) {
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "AMBIGUOUS_PARENT",
       scannedBarcode,
       candidates: compactMatches.map((m) => m.docketId),
@@ -260,31 +560,49 @@ export function matchDocketBarcode(rawBarcode, masterData) {
     };
   }
 
-  // Check malformed suffix against a known supported-vendor parent prefix
-  const supportedMalformed = malformedPrefixMatches
-    .filter((m) => isMultiBoxVendor(m.entry.record.courier))
-    .sort((a, b) => b.entry.upperId.length - a.entry.upperId.length);
-
-  if (supportedMalformed.length > 0) {
-    const best = supportedMalformed[0].entry;
+  // 7. Malformed prefix match (truncated like "123000", extra digits like "12300010", or unmapped vendor prefix)
+  if (malformedPrefixMatches.length > 0) {
+    const sorted = [...malformedPrefixMatches].sort((a, b) => b.entry.upperId.length - a.entry.upperId.length);
+    const best = sorted[0].entry;
+    const vendor = best.record.courier || "Others";
     const expectedBoxes = Number(best.record.allowedBoxes) || 0;
+    const supportsSuffix4 = isMultiBoxVendor(vendor) || best.record.multiBoxFormat === "suffix4";
+
+    if (!supportsSuffix4) {
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "NEEDS_MAPPING",
+        parentDocketId: best.docketId,
+        vendor,
+        scannedBarcode,
+        expectedBoxes,
+        message: `No verified box barcode mapping found for "${scannedBarcode}" (${vendor} docket ${best.docketId}).`,
+      };
+    }
+
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "INVALID_BARCODE_FORMAT",
       parentDocketId: best.docketId,
-      vendor: best.record.courier || "Others",
+      vendor,
       scannedBarcode,
       expectedBoxes,
-      message: `Invalid multi-box barcode format (${scannedBarcode}) for docket ${best.docketId}. Expected a 4-digit box sequence (0001–${String(
+      message: `Invalid box barcode format (${scannedBarcode}) for docket ${best.docketId}. Expected a complete 4-digit box sequence (0001–${String(
         Math.max(1, expectedBoxes)
       ).padStart(4, "0")}).`,
     };
   }
 
-  // If barcode has a 4-digit numeric tail, report missing parent docket clearly
+  // 8. Barcode with 4-digit tail belonging to an unuploaded/other parent docket
   if (scannedBarcode.length >= 5 && /\d{4}$/.test(scannedBarcode)) {
     return {
       ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
       code: "PARENT_NOT_FOUND",
       scannedBarcode,
       message: `Parent docket not found in uploaded master data for barcode ${scannedBarcode}.`,
@@ -293,200 +611,93 @@ export function matchDocketBarcode(rawBarcode, masterData) {
 
   return {
     ok: false,
+    countIncrement: 0,
+    classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
     code: "INVALID_BARCODE_FORMAT",
     scannedBarcode,
-    message: `Invalid barcode or Docket ID (${scannedBarcode}). Not found in active master data.`,
+    message: `Unknown or unverified barcode (${scannedBarcode}). Not counted as a box.`,
   };
 }
 
 /**
- * Atomically records a validated docket scan in Firestore using runTransaction.
- * Guarantees duplicate box protection across page reloads and concurrent multi-device scans
- * via deterministic per-box document IDs in `scan_logs`.
+ * Atomically records a validated BOX scan in Firestore using runTransaction.
+ * Only match.ok === true && match.classification === "BOX" can ever increment box count.
+ * Guarantees duplicate box protection across page reloads and concurrent multi-device scans.
  */
 export async function recordAtomicDocketScan({
   db,
   runTransaction,
   doc,
-  collection,
-  addDoc,
   match,
   scannedBy,
   existingScannedBoxes = new Set(),
   now = new Date(),
 }) {
-  if (!match || !match.ok) {
-    return match || { ok: false, code: "INVALID_BARCODE_FORMAT", message: "Invalid scan match." };
+  if (!match || !match.ok || match.classification !== BARCODE_CLASSIFICATIONS.BOX) {
+    return (
+      match || {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "INVALID_BARCODE_FORMAT",
+        message: "Only validated individual box barcodes can increment box counts.",
+      }
+    );
   }
 
   const parentId = match.parentDocketId;
   const scannedBarcode = match.scannedBarcode;
+  const boxSeq = match.boxSequence;
+
+  if (!Number.isInteger(boxSeq) || boxSeq < 1) {
+    return {
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+      code: "INVALID_SEQUENCE_ZERO",
+      parentDocketId: parentId,
+      scannedBarcode,
+      message: "Invalid box sequence number.",
+    };
+  }
+
+  if (existingScannedBoxes && existingScannedBoxes.has(boxSeq)) {
+    const scannedCount = existingScannedBoxes.size;
+    const remainingBoxes = Math.max(0, match.expectedBoxes - scannedCount);
+    return {
+      ok: false,
+      countIncrement: 0,
+      classification: BARCODE_CLASSIFICATIONS.DUPLICATE,
+      code: "DUPLICATE_BOX",
+      parentDocketId: parentId,
+      vendor: match.vendor,
+      scannedBarcode,
+      boxSequence: boxSeq,
+      expectedBoxes: match.expectedBoxes,
+      scannedCount,
+      remainingBoxes,
+      message: `Box ${boxSeq} already scanned for docket ${parentId} (${match.vendor}).`,
+    };
+  }
+
   const ts = now instanceof Date ? now : new Date();
   const timestamp = ts.toLocaleString();
-
-  if (match.matchType === "multibox") {
-    const boxSeq = match.boxSequence;
-
-    // Fast check against already-synced legacy or deterministic scan logs
-    if (existingScannedBoxes && existingScannedBoxes.has(boxSeq)) {
-      const scannedCount = existingScannedBoxes.size;
-      const remainingBoxes = Math.max(0, match.expectedBoxes - scannedCount);
-      return {
-        ok: false,
-        code: "DUPLICATE_BOX",
-        parentDocketId: parentId,
-        vendor: match.vendor,
-        scannedBarcode,
-        boxSequence: boxSeq,
-        expectedBoxes: match.expectedBoxes,
-        scannedCount,
-        remainingBoxes,
-        message: `Box ${boxSeq} already scanned for docket ${parentId} (${match.vendor}).`,
-      };
-    }
-
-    const logDocId = buildBoxScanDocId(parentId, boxSeq);
-
-    return runTransaction(db, async (tx) => {
-      const masterRef = doc(db, "dockets_master", parentId);
-      const logRef = doc(db, "scan_logs", logDocId);
-
-      const masterSnap = await tx.get(masterRef);
-      if (!masterSnap.exists()) {
-        return {
-          ok: false,
-          code: "PARENT_NOT_FOUND",
-          parentDocketId: parentId,
-          scannedBarcode,
-          message: `Parent docket ${parentId} no longer exists in master data.`,
-        };
-      }
-
-      const master = masterSnap.data() || {};
-      const expectedBoxes = Number(master.allowedBoxes) || 0;
-      const vendor = master.courier || match.vendor || "Others";
-
-      if (!isMultiBoxVendor(vendor)) {
-        return {
-          ok: false,
-          code: "UNSUPPORTED_VENDOR",
-          parentDocketId: parentId,
-          vendor,
-          scannedBarcode,
-          boxSequence: boxSeq,
-          expectedBoxes,
-          message: `Vendor "${vendor}" for docket ${parentId} does not support automatic multi-box barcodes.`,
-        };
-      }
-
-      if (expectedBoxes <= 0 || boxSeq < 1 || boxSeq > expectedBoxes) {
-        return {
-          ok: false,
-          code: "SEQUENCE_EXCEEDS_EXPECTED",
-          parentDocketId: parentId,
-          vendor,
-          scannedBarcode,
-          boxSequence: boxSeq,
-          expectedBoxes,
-          message: `Box sequence ${boxSeq} exceeds expected box count (${expectedBoxes}) for docket ${parentId}.`,
-        };
-      }
-
-      const logSnap = await tx.get(logRef);
-      if (logSnap.exists()) {
-        const prevCount = existingScannedBoxes ? Math.max(existingScannedBoxes.size, 1) : 1;
-        return {
-          ok: false,
-          code: "DUPLICATE_BOX",
-          parentDocketId: parentId,
-          vendor,
-          scannedBarcode,
-          boxSequence: boxSeq,
-          expectedBoxes,
-          scannedCount: prevCount,
-          remainingBoxes: Math.max(0, expectedBoxes - prevCount),
-          existingScan: logSnap.data(),
-          message: `Box ${boxSeq} already scanned for docket ${parentId} (${vendor}).`,
-        };
-      }
-
-      const payload = {
-        timestamp,
-        docketId: parentId,
-        scannedBarcode,
-        boxSequence: boxSeq,
-        expectedBoxes,
-        courier: vendor,
-        customer: master.customer || "N/A",
-        boxNumber: `Box ${boxSeq} of ${expectedBoxes}`,
-        matchType: "multibox",
-        scannedBy: scannedBy || "Operator",
-        createdAt: ts,
-      };
-
-      tx.set(logRef, payload);
-
-      const nextSet = new Set(existingScannedBoxes || []);
-      nextSet.add(boxSeq);
-      const scannedCount = Math.min(nextSet.size, expectedBoxes);
-      const remainingBoxes = Math.max(0, expectedBoxes - scannedCount);
-
-      return {
-        ok: true,
-        matchType: "multibox",
-        logDocId,
-        parentDocketId: parentId,
-        vendor,
-        scannedBarcode,
-        boxSequence: boxSeq,
-        expectedBoxes,
-        scannedCount,
-        remainingBoxes,
-        payload,
-      };
-    });
-  }
-
-  // Exact docket scanning (Delhivery, Shadowfax, Others, or direct parent docket entry)
-  if (match.expectedBoxes <= 0) {
-    const payload = {
-      timestamp,
-      docketId: parentId,
-      scannedBarcode,
-      boxSequence: (existingScannedBoxes ? existingScannedBoxes.size : 0) + 1,
-      expectedBoxes: 0,
-      courier: match.vendor || "Others",
-      customer: match.record?.customer || "N/A",
-      boxNumber: `Box ${(existingScannedBoxes ? existingScannedBoxes.size : 0) + 1} of 0`,
-      matchType: "exact",
-      scannedBy: scannedBy || "Operator",
-      createdAt: ts,
-    };
-    await addDoc(collection(db, "scan_logs"), payload);
-    return {
-      ok: true,
-      matchType: "exact",
-      parentDocketId: parentId,
-      vendor: payload.courier,
-      scannedBarcode,
-      boxSequence: payload.boxSequence,
-      expectedBoxes: 0,
-      scannedCount: payload.boxSequence,
-      remainingBoxes: 0,
-      payload,
-    };
-  }
+  const logDocId = buildBoxScanDocId(parentId, boxSeq);
 
   return runTransaction(db, async (tx) => {
     const masterRef = doc(db, "dockets_master", parentId);
+    const logRef = doc(db, "scan_logs", logDocId);
+
     const masterSnap = await tx.get(masterRef);
     if (!masterSnap.exists()) {
       return {
         ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
         code: "PARENT_NOT_FOUND",
         parentDocketId: parentId,
         scannedBarcode,
-        message: `Docket ${parentId} no longer exists in master data.`,
+        message: `Parent docket ${parentId} no longer exists in master data.`,
       };
     }
 
@@ -494,45 +705,53 @@ export async function recordAtomicDocketScan({
     const expectedBoxes = Number(master.allowedBoxes) || 0;
     const vendor = master.courier || match.vendor || "Others";
 
-    if (expectedBoxes > 0 && existingScannedBoxes && existingScannedBoxes.size >= expectedBoxes) {
+    if (match.matchType !== "mapped_box" && !isMultiBoxVendor(vendor) && master.multiBoxFormat !== "suffix4") {
       return {
         ok: false,
-        code: "LIMIT_REACHED",
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "NEEDS_MAPPING",
         parentDocketId: parentId,
         vendor,
         scannedBarcode,
+        boxSequence: boxSeq,
         expectedBoxes,
-        scannedCount: expectedBoxes,
-        remainingBoxes: 0,
-        message: `Limit reached: all ${expectedBoxes} boxes for ${parentId} (${vendor}) have already been scanned.`,
+        message: `Vendor "${vendor}" for docket ${parentId} requires verified box barcode mappings.`,
       };
     }
 
-    // Atomically claim the first available box slot in 1..expectedBoxes
-    let chosenSlot = null;
-    let chosenRef = null;
-    for (let slot = 1; slot <= expectedBoxes; slot++) {
-      if (existingScannedBoxes && existingScannedBoxes.has(slot)) continue;
-      const slotRef = doc(db, "scan_logs", buildBoxScanDocId(parentId, slot));
-      const slotSnap = await tx.get(slotRef);
-      if (!slotSnap.exists()) {
-        chosenSlot = slot;
-        chosenRef = slotRef;
-        break;
-      }
-    }
-
-    if (chosenSlot == null) {
+    if (expectedBoxes <= 0 || boxSeq < 1 || boxSeq > expectedBoxes) {
       return {
         ok: false,
-        code: "LIMIT_REACHED",
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.UNKNOWN,
+        code: "SEQUENCE_EXCEEDS_EXPECTED",
         parentDocketId: parentId,
         vendor,
         scannedBarcode,
+        boxSequence: boxSeq,
         expectedBoxes,
-        scannedCount: expectedBoxes,
-        remainingBoxes: 0,
-        message: `Limit reached: all ${expectedBoxes} boxes for ${parentId} (${vendor}) have already been scanned.`,
+        message: `Box sequence ${boxSeq} exceeds expected box count (${expectedBoxes}) for docket ${parentId}.`,
+      };
+    }
+
+    const logSnap = await tx.get(logRef);
+    if (logSnap.exists()) {
+      const prevCount = existingScannedBoxes ? Math.max(existingScannedBoxes.size, 1) : 1;
+      return {
+        ok: false,
+        countIncrement: 0,
+        classification: BARCODE_CLASSIFICATIONS.DUPLICATE,
+        code: "DUPLICATE_BOX",
+        parentDocketId: parentId,
+        vendor,
+        scannedBarcode,
+        boxSequence: boxSeq,
+        expectedBoxes,
+        scannedCount: prevCount,
+        remainingBoxes: Math.max(0, expectedBoxes - prevCount),
+        existingScan: logSnap.data(),
+        message: `Box ${boxSeq} already scanned for docket ${parentId} (${vendor}).`,
       };
     }
 
@@ -540,31 +759,34 @@ export async function recordAtomicDocketScan({
       timestamp,
       docketId: parentId,
       scannedBarcode,
-      boxSequence: chosenSlot,
+      boxSequence: boxSeq,
       expectedBoxes,
       courier: vendor,
       customer: master.customer || "N/A",
-      boxNumber: `Box ${chosenSlot} of ${expectedBoxes}`,
-      matchType: "exact",
+      boxNumber: `Box ${boxSeq} of ${expectedBoxes}`,
+      classification: BARCODE_CLASSIFICATIONS.BOX,
+      matchType: match.matchType,
       scannedBy: scannedBy || "Operator",
       createdAt: ts,
     };
 
-    tx.set(chosenRef, payload);
+    tx.set(logRef, payload);
 
     const nextSet = new Set(existingScannedBoxes || []);
-    nextSet.add(chosenSlot);
+    nextSet.add(boxSeq);
     const scannedCount = Math.min(nextSet.size, expectedBoxes);
     const remainingBoxes = Math.max(0, expectedBoxes - scannedCount);
 
     return {
       ok: true,
-      matchType: "exact",
-      logDocId: buildBoxScanDocId(parentId, chosenSlot),
+      countIncrement: 1,
+      classification: BARCODE_CLASSIFICATIONS.BOX,
+      matchType: match.matchType,
+      logDocId,
       parentDocketId: parentId,
       vendor,
       scannedBarcode,
-      boxSequence: chosenSlot,
+      boxSequence: boxSeq,
       expectedBoxes,
       scannedCount,
       remainingBoxes,

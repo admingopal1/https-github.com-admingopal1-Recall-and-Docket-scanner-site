@@ -717,24 +717,73 @@
         gridHtml;
     }
 
-    // Scan Processing (Exact docket + Automatic Safexpress/BlueDart multi-box recognition)
+    // Scan Processing (Strict classification: DOCKET_ONLY, BOX, DOCUMENT, DUPLICATE, UNKNOWN)
     async function processScan(rawId) {
       const normalizedInput = String(rawId || "").trim().toUpperCase();
       if (!normalizedInput) return;
 
-      const match = matchDocketBarcode(normalizedInput, MASTER_DATA);
-      if (!match.ok) {
-        const isWarn = match.code === "UNSUPPORTED_VENDOR";
+      const match = matchDocketBarcode(normalizedInput, MASTER_DATA, {
+        existingScannedBoxes: scannedBoxesByDocket,
+      });
+
+      if (match.classification === "DOCKET_ONLY") {
+        const scannedCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
+        const remaining = Math.max(0, (match.expectedBoxes || 0) - scannedCount);
+        renderLastScanCard("warning", "Docket Identified (Not a Box)", match.message, {
+          docket: match.parentDocketId,
+          vendor: match.vendor || "Others",
+          scannedBarcode: match.scannedBarcode,
+          boxNumber: "DOCKET_ONLY (0 counted)",
+          remainingBoxes: remaining,
+        });
+        showAlert(match.message, "warning");
+        return;
+      }
+
+      if (match.classification === "DOCUMENT") {
         renderLastScanCard(
-          isWarn ? "warning" : "danger",
-          isWarn ? "Unsupported Barcode Format" : "Invalid Scan",
+          "warning",
+          "Document / Invoice Excluded",
           match.message,
           match.parentDocketId
             ? {
                 docket: match.parentDocketId,
                 vendor: match.vendor || "Others",
                 scannedBarcode: match.scannedBarcode,
-                boxNumber: match.boxSequence != null ? `${match.boxSequence} of ${match.expectedBoxes}` : "—",
+                boxNumber: "DOCUMENT (0 counted)",
+                remainingBoxes: Math.max(0, (match.expectedBoxes || 0) - (scannedData[match.parentDocketId] || 0)),
+              }
+            : null
+        );
+        showAlert(match.message, "warning");
+        return;
+      }
+
+      if (match.classification === "DUPLICATE") {
+        const currentCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
+        renderLastScanCard("warning", `Duplicate: Box ${match.boxSequence} already scanned`, match.message, {
+          docket: match.parentDocketId,
+          vendor: match.vendor || "Others",
+          scannedBarcode: match.scannedBarcode,
+          boxNumber: `${match.boxSequence} of ${match.expectedBoxes}`,
+          remainingBoxes: Math.max(0, (match.expectedBoxes || 0) - currentCount),
+        });
+        showAlert(match.message, "warning");
+        return;
+      }
+
+      if (!match.ok || match.classification !== "BOX") {
+        const isWarn = match.code === "NEEDS_MAPPING" || match.code === "UNSUPPORTED_VENDOR";
+        renderLastScanCard(
+          isWarn ? "warning" : "danger",
+          isWarn ? "Box Mapping Required (UNKNOWN)" : "Invalid / Unknown Box Barcode",
+          match.message,
+          match.parentDocketId
+            ? {
+                docket: match.parentDocketId,
+                vendor: match.vendor || "Others",
+                scannedBarcode: match.scannedBarcode,
+                boxNumber: match.boxSequence != null ? `${match.boxSequence} of ${match.expectedBoxes}` : "UNKNOWN",
                 remainingBoxes: Math.max(0, (match.expectedBoxes || 0) - (scannedData[match.parentDocketId] || 0)),
               }
             : null
@@ -743,12 +792,9 @@
         return;
       }
 
-      // Guard rapid double-triggers of the exact same barcode while a transaction is in flight
-      const flightKey =
-        match.matchType === "multibox"
-          ? `${match.parentDocketId}::${match.boxSequence}`
-          : `EXACT::${match.parentDocketId}::${Date.now()}`;
-      if (match.matchType === "multibox" && inFlightScans.has(flightKey)) {
+      // Guard rapid double-triggers of the exact same box while a transaction is in flight
+      const flightKey = `${match.parentDocketId}::${match.boxSequence}`;
+      if (inFlightScans.has(flightKey)) {
         const dupMsg = `Box ${match.boxSequence} already scanned for docket ${match.parentDocketId} (${match.vendor}).`;
         const currentCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
         renderLastScanCard("warning", `Box ${match.boxSequence} already scanned`, dupMsg, {
@@ -777,7 +823,7 @@
         });
 
         if (!res.ok) {
-          const isDup = res.code === "DUPLICATE_BOX";
+          const isDup = res.classification === "DUPLICATE" || res.code === "DUPLICATE_BOX";
           const isLimit = res.code === "LIMIT_REACHED";
           const variant = isDup || isLimit ? "warning" : "danger";
           const heading = isDup

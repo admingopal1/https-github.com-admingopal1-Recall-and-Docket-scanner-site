@@ -128,17 +128,30 @@ async function loadProfile(u) {
 // Every protected page calls this. Redirects to login.html if not allowed.
 export function guard() {
   return new Promise((resolve) => {
+    let settled = false;
+    const authTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        navigateTo("login.html", true);
+      }
+    }, 12000);
     const off = onAuthStateChanged(auth, async (u) => {
       off();
+      clearTimeout(authTimer);
+      if (settled) return;
+      settled = true;
       if (!u) return navigateTo("login.html", true);
       let p = null;
       try {
-        p = await loadProfile(u);
+        p = await Promise.race([
+          loadProfile(u),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Profile load timeout")), 12000)),
+        ]);
       } catch (e) {
         console.error(e);
       }
       if (!p || !p.active) {
-        await signOut(auth);
+        try { await signOut(auth); } catch {}
         return navigateTo("login.html?err=" + (!p ? "noaccess" : p.unverified ? "verify" : "pending"), true);
       }
       resolve({ user: u, profile: p });
