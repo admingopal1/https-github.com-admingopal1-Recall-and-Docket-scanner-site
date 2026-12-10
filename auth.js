@@ -7,6 +7,7 @@ import {
   signOut,
   getAuth,
   initializeApp,
+  deleteApp,
   navigateTo,
   login,
   resetPw,
@@ -145,12 +146,19 @@ export function guard() {
   });
 }
 
-// Admin: create user without logging the admin out (uses a temporary second app instance)
+// Admin: create user without logging the admin out (uses a temporary second app instance and disposes it in finally)
 export async function addUser(email, pw, name, role) {
-  const tmp = getAuth(initializeApp(cfg, "tmp" + Date.now()));
-  const c = await createUserWithEmailAndPassword(tmp, email, pw);
-  await setDoc(doc(db, "users", c.user.uid), { email, name, role, active: true });
-  await signOut(tmp);
+  const tmpApp = initializeApp(cfg, "tmp" + Date.now());
+  const tmp = getAuth(tmpApp);
+  try {
+    const c = await createUserWithEmailAndPassword(tmp, email, pw);
+    await setDoc(doc(db, "users", c.user.uid), { email, name, role, active: true });
+    await signOut(tmp);
+  } finally {
+    try {
+      await deleteApp(tmpApp);
+    } catch {}
+  }
 }
 
 export const listUsers = async () =>

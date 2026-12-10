@@ -523,3 +523,35 @@ test('Converter: POSIX TAR round-trip and EPUB chapter extraction -> PDF', async
   const epubPdf = await structuredTextToPdfBytes(pdfLib, epub.chapters.map((c) => c.html).join('\n'), { title: epub.title, isHtml: true });
   assert.ok(epubPdf.pageCount >= 1);
 });
+
+test('Performance & Stability: getDeviceMemoryLimitMb, validateFileSize, and dist/ build lazy-import integrity', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { getDeviceMemoryLimitMb, validateFileSize, safeImport } = await import('../tools/tool-common.js');
+
+  assert.equal(getDeviceMemoryLimitMb(150), 150);
+  assert.deepEqual(validateFileSize(null), { ok: false, error: 'No file selected.' });
+  assert.deepEqual(validateFileSize({ name: 'empty.pdf', size: 0 }), { ok: false, error: '"empty.pdf" is empty (0 bytes).' });
+  assert.equal(validateFileSize({ name: 'valid.pdf', size: 1024 * 1024 }, 10).ok, true);
+  assert.equal(validateFileSize({ name: 'huge.pdf', size: 20 * 1024 * 1024 }, 10).ok, false);
+
+  const loadedMod = await safeImport('../tools/qr-logic.js');
+  assert.equal(typeof loadedMod.buildQrPayload, 'function');
+
+  // Verify production dist/ output integrity when built
+  const distDir = path.resolve(process.cwd(), 'dist');
+  if (fs.existsSync(path.join(distDir, 'pdf-tools.html'))) {
+    const pdfHtml = fs.readFileSync(path.join(distDir, 'pdf-tools.html'), 'utf8');
+    // Verify no duplicate <link rel="preload" ... as="style"> for local stylesheets
+    assert.ok(!pdfHtml.includes('rel="preload" href="/assets/styles.'), 'Should not have redundant stylesheet preload');
+    // Verify pdf-tools.html uses on-demand safeImport for pdf-logic, pdf-studio, pdf-phoenix, and converter-logic
+    assert.match(pdfHtml, /safeImport\(["']\/tools\/pdf-logic\.[a-f0-9]{8}\.js["']\)/);
+    assert.match(pdfHtml, /safeImport\(["']\/tools\/pdf-studio\.[a-f0-9]{8}\.js["']\)/);
+    assert.match(pdfHtml, /safeImport\(["']\/tools\/pdf-phoenix\.[a-f0-9]{8}\.js["']\)/);
+    assert.match(pdfHtml, /safeImport\(["']\/tools\/converter-logic\.[a-f0-9]{8}\.js["']\)/);
+
+    const convHtml = fs.readFileSync(path.join(distDir, 'file-converter.html'), 'utf8');
+    assert.match(convHtml, /safeImport\(["']\/tools\/pdf\/pdf-conversion-engine\.[a-f0-9]{8}\.js["']\)/);
+  }
+});
+

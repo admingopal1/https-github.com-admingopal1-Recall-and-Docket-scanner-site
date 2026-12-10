@@ -15,7 +15,6 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
@@ -316,6 +315,7 @@
     let allBatches = [];
     let activeBatchId = null;
     let activeBatch = null;
+    let unsubscribeBatches = null;
     let unsubscribeDockets = null;
     let unsubscribeLogs = null;
     let pending = {};
@@ -396,21 +396,28 @@
     }
 
     function listenToLiveDatabase() {
-      onSnapshot(collection(db, "recall_segregation_batches_v1"), (snapshot) => {
-        allBatches = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        allBatches.sort((a, b) => (b.uploadedAt?.seconds || 0) - (a.uploadedAt?.seconds || 0));
-        renderBatchSelector();
+      if (unsubscribeBatches) { try { unsubscribeBatches(); } catch {} }
+      unsubscribeBatches = onSnapshot(
+        collection(db, "recall_segregation_batches_v1"),
+        (snapshot) => {
+          allBatches = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          allBatches.sort((a, b) => (b.uploadedAt?.seconds || 0) - (a.uploadedAt?.seconds || 0));
+          renderBatchSelector();
 
-        if (!activeBatchId && allBatches.length) {
-          activateBatch(allBatches[0].id);
-        } else if (activeBatchId && !allBatches.some((b) => b.id === activeBatchId)) {
-          activeBatchId = null;
-          if (allBatches.length) activateBatch(allBatches[0].id);
-          else clearActiveBatch();
-        } else if (!allBatches.length) {
-          clearActiveBatch();
+          if (!activeBatchId && allBatches.length) {
+            activateBatch(allBatches[0].id);
+          } else if (activeBatchId && !allBatches.some((b) => b.id === activeBatchId)) {
+            activeBatchId = null;
+            if (allBatches.length) activateBatch(allBatches[0].id);
+            else clearActiveBatch();
+          } else if (!allBatches.length) {
+            clearActiveBatch();
+          }
+        },
+        (err) => {
+          showAlert("Recall batch sync error: " + err.message, "danger");
         }
-      });
+      );
     }
 
     function clearActiveBatch() {
@@ -463,46 +470,64 @@
       MASTER_DATA = {};
       scannedData = {};
 
-      unsubscribeDockets = onSnapshot(collection(db, "recall_segregation_batches_v1", batchId, "dockets"), (snapshot) => {
-        const next = {};
-        snapshot.forEach((item) => { next[item.id] = item.data(); });
-        MASTER_DATA = next;
-        scheduleRender();
-      });
+      unsubscribeDockets = onSnapshot(
+        collection(db, "recall_segregation_batches_v1", batchId, "dockets"),
+        (snapshot) => {
+          const next = {};
+          snapshot.forEach((item) => { next[item.id] = item.data(); });
+          MASTER_DATA = next;
+          scheduleRender();
+        },
+        (err) => {
+          showAlert("Recall dockets sync error: " + err.message, "danger");
+        }
+      );
 
       const logsQuery = query(collection(db, "recall_segregation_scan_logs_v1"), where("batchId", "==", batchId));
-      unsubscribeLogs = onSnapshot(logsQuery, (snapshot) => {
-        const counts = {};
-        const logs = [];
-        snapshot.forEach((item) => {
-          const d = item.data();
-          logs.push(d);
-          counts[d.docketId] = (counts[d.docketId] || 0) + 1;
-        });
-        logs.sort((a, b) => (b.createdAt?.seconds ?? 9e9) - (a.createdAt?.seconds ?? 9e9));
-        scannedData = counts;
-        const tbody = $("scanLogTableBody");
-        if (tbody) {
-          tbody.innerHTML = logs.length
-            ? logs
-                .slice(0, 25)
-                .map(
-                  (l) =>
-                    `<tr>` +
-                      `<td class="mono" style="font-size:12px;color:var(--text-muted);">${esc(l.timestamp)}</td>` +
-                      `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(l.docketId)}</td>` +
-                      `<td>${esc(l.vendor)}</td>` +
-                      `<td class="mono">${esc(l.boxNumber)}</td>` +
-                      `<td>${esc(l.scannedBy || "-")}</td>` +
-                      `<td><span class="state-text state-done">Saved</span></td>` +
-                    `</tr>`
-                )
-                .join("")
-            : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>';
+      unsubscribeLogs = onSnapshot(
+        logsQuery,
+        (snapshot) => {
+          const counts = {};
+          const logs = [];
+          snapshot.forEach((item) => {
+            const d = item.data();
+            logs.push(d);
+            counts[d.docketId] = (counts[d.docketId] || 0) + 1;
+          });
+          logs.sort((a, b) => (b.createdAt?.seconds ?? 9e9) - (a.createdAt?.seconds ?? 9e9));
+          scannedData = counts;
+          const tbody = $("scanLogTableBody");
+          if (tbody) {
+            tbody.innerHTML = logs.length
+              ? logs
+                  .slice(0, 25)
+                  .map(
+                    (l) =>
+                      `<tr>` +
+                        `<td class="mono" style="font-size:12px;color:var(--text-muted);">${esc(l.timestamp)}</td>` +
+                        `<td class="mono" style="font-weight:700;color:var(--accent);">${esc(l.docketId)}</td>` +
+                        `<td>${esc(l.vendor)}</td>` +
+                        `<td class="mono">${esc(l.boxNumber)}</td>` +
+                        `<td>${esc(l.scannedBy || "-")}</td>` +
+                        `<td><span class="state-text state-done">Saved</span></td>` +
+                      `</tr>`
+                  )
+                  .join("")
+              : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No scans yet for this batch.</td></tr>';
+          }
+          scheduleRender();
+        },
+        (err) => {
+          showAlert("Recall scan log sync error: " + err.message, "danger");
         }
-        scheduleRender();
-      });
+      );
     }
+
+    window.addEventListener("pagehide", () => {
+      if (unsubscribeBatches) { try { unsubscribeBatches(); } catch {} unsubscribeBatches = null; }
+      if (unsubscribeDockets) { try { unsubscribeDockets(); } catch {} unsubscribeDockets = null; }
+      if (unsubscribeLogs) { try { unsubscribeLogs(); } catch {} unsubscribeLogs = null; }
+    });
 
     async function handleFileUpload(event) {
       const file = event.target.files[0];

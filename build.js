@@ -195,6 +195,15 @@ async function runBuild() {
       toolRewrites.push([`/tools/pdf/${file}`, `/tools/pdf/${hashedName}`]);
       toolRewrites.push([`./pdf/${file}`, `./pdf/${hashedName}`]);
     }
+    for (const outSubFile of fs.readdirSync(path.join(DIST, 'tools', 'pdf'))) {
+      if (!outSubFile.endsWith('.js')) continue;
+      const p = path.join(DIST, 'tools', 'pdf', outSubFile);
+      let code = fs.readFileSync(p, 'utf8');
+      for (const [origRel, hashedRel] of subRewrites) {
+        code = code.replaceAll(origRel, hashedRel);
+      }
+      fs.writeFileSync(p, code, 'utf8');
+    }
   }
 
   if (fs.existsSync(toolsDir)) {
@@ -270,8 +279,75 @@ async function runBuild() {
     }
   }
 
+  // 7. Build-time asset, module import, worker & WASM integrity verification
+  const missingRefs = [];
+  const checkDistRef = (sourceFile, refUrl) => {
+    if (!refUrl || /^https?:\/\//i.test(refUrl) || refUrl.startsWith('data:') || refUrl.startsWith('#')) return;
+    const cleanRef = refUrl.split('?')[0].split('#')[0];
+    if (!cleanRef) return;
+    const resolved = cleanRef.startsWith('/')
+      ? path.join(DIST, cleanRef.slice(1))
+      : path.resolve(path.dirname(sourceFile), cleanRef);
+    if (!fs.existsSync(resolved)) {
+      missingRefs.push(`${path.relative(DIST, sourceFile)} -> ${refUrl}`);
+    }
+  };
+
+  for (const rel of HTML_FILES) {
+    const htmlPath = path.join(DIST, rel);
+    if (!fs.existsSync(htmlPath)) continue;
+    const content = fs.readFileSync(htmlPath, 'utf8');
+    for (const m of content.matchAll(/<(?:link|script)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {
+      checkDistRef(htmlPath, m[1]);
+    }
+    for (const m of content.matchAll(/\b(?:from|import|safeImport|loadScript)\s*\(?\s*["'](\/[^"']+\.(?:js|mjs)(?:\?[^"']*)?)["']/g)) {
+      checkDistRef(htmlPath, m[1]);
+    }
+  }
+
+  const walkJsFiles = (dir) => {
+    const list = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (ent.name !== 'vendor') list.push(...walkJsFiles(full));
+      } else if (ent.name.endsWith('.js')) {
+        list.push(full);
+      }
+    }
+    return list;
+  };
+
+  for (const jsFile of walkJsFiles(DIST)) {
+    const code = fs.readFileSync(jsFile, 'utf8');
+    for (const m of code.matchAll(/\bfrom\s*["']((?:\.\/|\.\.\/|\/)[^"']+\.(?:js|mjs)(?:\?[^"']*)?)["']/g)) {
+      checkDistRef(jsFile, m[1]);
+    }
+    for (const m of code.matchAll(/\b(?:import|safeImport|loadScript)\s*\(\s*["']((?:\.\/|\.\.\/|\/)[^"']+\.(?:js|mjs)(?:\?[^"']*)?)["']\s*\)/g)) {
+      checkDistRef(jsFile, m[1]);
+    }
+  }
+
+  // Explicitly verify critical worker and WASM core assets exist in dist/vendor
+  for (const reqVendor of [
+    'vendor/pdf.min.mjs',
+    'vendor/pdf.worker.min.mjs',
+    'vendor/pdf-lib.esm.min.js',
+    'vendor/tesseract.esm.min.js',
+    'vendor/tesseract-worker.min.js',
+    'vendor/tesseract-core',
+  ]) {
+    if (!fs.existsSync(path.join(DIST, reqVendor))) {
+      missingRefs.push(`Required vendor asset missing: ${reqVendor}`);
+    }
+  }
+
+  if (missingRefs.length > 0) {
+    throw new Error(`Build verification failed with unresolved asset/module references:\n  - ${missingRefs.join('\n  - ')}`);
+  }
+
   console.log(
-    `Built ${builtHtmlCount} HTML pages + hashed assets + ${vendorCopies.length + 2} lazy vendor bundles into dist/`
+    `Built ${builtHtmlCount} HTML pages + hashed assets + ${vendorCopies.length + 2} lazy vendor bundles into dist/ (all imports verified)`
   );
 }
 

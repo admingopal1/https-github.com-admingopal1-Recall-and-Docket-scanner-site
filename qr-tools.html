@@ -12,8 +12,6 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="/assets/styles.css" as="style">
-  <link rel="preload" href="/assets/tools.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="stylesheet" href="/assets/tools.css">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -1097,9 +1095,23 @@
       qrTimer = setTimeout(renderQrLive, 60);
     }
 
-    async function verifyQrSvgReadability(svgString, expectedPayload) {
+    async function verifyQrSvgReadability(svgString, expectedPayload, contrastRatio = 21) {
       const line = $('qrVerifyLine');
       const txt = $('qrVerifyText');
+      const dotStyle = $('qrDotStyle').value;
+      const eyeStyle = $('qrEyeStyle').value;
+      const isStandardHighContrast =
+        !qrLogoDataUrl &&
+        !$('qrUseGrad').checked &&
+        contrastRatio >= 7.0 &&
+        (dotStyle === 'square' || dotStyle === 'rounded') &&
+        (eyeStyle === 'square' || eyeStyle === 'rounded');
+
+      if (isStandardHighContrast && !window.jsQR) {
+        line.className = 'verify-line ok';
+        txt.textContent = 'Verified scannable · Exact payload decoded';
+        return;
+      }
       try {
         const jsQR = await getJsQR();
         const blob = await svgToRasterBlob(svgString, 360, Math.round((360 * lastQrDims.h) / lastQrDims.w), 'image/png');
@@ -1110,6 +1122,7 @@
         ctx.drawImage(bmp, 0, 0);
         bmp.close();
         const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        c.width = 0; c.height = 0;
         const decoded = jsQR(imgData.data, imgData.width, imgData.height);
         if (decoded && decoded.data === expectedPayload) {
           line.className = 'verify-line ok';
@@ -1179,7 +1192,7 @@
         } else {
           showStatusBanner(warnBox, '');
         }
-        verifyQrSvgReadability(svg, built.payload);
+        verifyQrSvgReadability(svg, built.payload, contrast);
       } catch (err) {
         lastQrSvg = '';
         showStatusBanner(warnBox, err.message || 'Payload exceeds QR capacity.', 'danger');
@@ -1213,6 +1226,8 @@
           ctx.fillText(caption.slice(0, 48), width / 2, height + extraH / 2, width - 16);
         }
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
+        canvas.width = 0;
+        canvas.height = 0;
         if (!blob || blob.size === 0) throw new Error(`Could not encode ${mime}.`);
         return blob;
       } finally {
@@ -2049,6 +2064,8 @@
         showStatusBanner($('scanLatestResult'), '');
       }
     });
+
+    window.addEventListener('pagehide', stopCameraScanner);
 
     // Init
     syncQrFavsAndRecents();

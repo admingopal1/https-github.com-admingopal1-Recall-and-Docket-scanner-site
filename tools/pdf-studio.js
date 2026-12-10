@@ -673,27 +673,32 @@ export function createPdfStudio(deps) {
       await recalculateFitZoom();
       buildThumbnails();
       extractFlatOutline(pdfJsDoc).then(renderOutline).catch(() => {});
-      // Extract embedded attachments asynchronously for the Attachments left panel
-      getPdfLib().then((lib) => extractPdfAttachments(lib, raw)).then((atts) => {
-        if (state.bytes === raw) {
-          state.attachments = atts || [];
-          renderAttachmentsList();
-          snapshotActiveDoc();
-        }
-      }).catch(() => renderAttachmentsList());
-
-      detectScannedPdfPages(pdfJs, pdfJsDoc, { maxSamplePages: 8 }).then((det) => {
-        state.isLikelyScanned = Boolean(det.isLikelyScanned);
-        syncHeaderAndActions();
-        const alertEl = $('stScanAlert');
-        if (alertEl) {
-          alertEl.classList.toggle('hidden', !state.isLikelyScanned);
-        }
-      }).catch(() => {});
 
       await renderViewport();
       if ($('studioViewport')) $('studioViewport').scrollTop = 0;
       setProgress(null);
+
+      // Defer secondary metadata/attachment/scan probes off the critical first-page render path
+      setTimeout(() => {
+        if (state.bytes !== raw) return;
+        detectScannedPdfPages(pdfJs, pdfJsDoc, { maxSamplePages: 8 }).then((det) => {
+          if (state.bytes !== raw) return;
+          state.isLikelyScanned = Boolean(det.isLikelyScanned);
+          syncHeaderAndActions();
+          const alertEl = $('stScanAlert');
+          if (alertEl) {
+            alertEl.classList.toggle('hidden', !state.isLikelyScanned);
+          }
+        }).catch(() => {});
+
+        getPdfLib().then((lib) => extractPdfAttachments(lib, raw)).then((atts) => {
+          if (state.bytes === raw) {
+            state.attachments = atts || [];
+            renderAttachmentsList();
+            snapshotActiveDoc();
+          }
+        }).catch(() => renderAttachmentsList());
+      }, 450);
       if (!opts.silent) {
         logHistory('PDF Studio', `${name} (${pdfJsDoc.numPages}p)`);
       }
@@ -720,6 +725,7 @@ export function createPdfStudio(deps) {
   function buildThumbnails() {
     const mount = $('stThumbsList');
     if (!mount) return;
+    mount.querySelectorAll('canvas').forEach(releaseCanvas);
     mount.innerHTML = '';
     if (!state.pdfJsDoc) return;
     if (state.thumbObserver) state.thumbObserver.disconnect();
@@ -746,6 +752,7 @@ export function createPdfStudio(deps) {
     mount.appendChild(frag);
 
     const docRef = state.pdfJsDoc;
+    const thumbScale = (typeof navigator !== 'undefined' && Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4) ? 0.18 : 0.24;
     state.thumbObserver = new IntersectionObserver((entries) => {
       entries.forEach(async (ent) => {
         if (!ent.isIntersecting || ent.target.dataset.rendered === '1' || state.pdfJsDoc !== docRef) return;
@@ -753,7 +760,7 @@ export function createPdfStudio(deps) {
         const pNo = Number(ent.target.dataset.tpage);
         try {
           const page = await docRef.getPage(pNo);
-          const vp = page.getViewport({ scale: 0.24, rotation: (page.rotate + state.rotation) % 360 });
+          const vp = page.getViewport({ scale: thumbScale, rotation: (page.rotate + state.rotation) % 360 });
           const canvas = ent.target.querySelector('canvas');
           if (!canvas) return;
           canvas.width = Math.max(1, Math.round(vp.width));
@@ -2481,9 +2488,13 @@ export function createPdfStudio(deps) {
     state.splitPdfJsDoc = null;
     state.userBookmarks = [];
     state.outlineItems = [];
-    if ($('studioViewport')) $('studioViewport').innerHTML = '';
-    if ($('studioSplitViewport')) $('studioSplitViewport').innerHTML = '';
-    if ($('stThumbsList')) $('stThumbsList').innerHTML = '';
+    ['studioViewport', 'studioSplitViewport', 'stThumbsList'].forEach((id) => {
+      const el = $(id);
+      if (el) {
+        el.querySelectorAll('canvas').forEach(releaseCanvas);
+        el.innerHTML = '';
+      }
+    });
     if ($('stOutlineList')) $('stOutlineList').innerHTML = '';
     if ($('stAttachList')) $('stAttachList').innerHTML = '';
     if ($('stCommentsList')) $('stCommentsList').innerHTML = '';

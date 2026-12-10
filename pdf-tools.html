@@ -12,13 +12,12 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="/assets/styles.css" as="style">
-  <link rel="preload" href="/assets/tools.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="stylesheet" href="/assets/tools.css">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
   <style>
+    #pdfToolGrid { min-height: 780px; }
     .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .viewer-canvas-wrap { min-height: 360px; max-height: 600px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; background: #e2e8f0; display: grid; place-items: center; padding: 16px; }
     .viewer-canvas-wrap canvas { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14); background: #ffffff; max-width: none; }
@@ -2177,18 +2176,24 @@
       downloadText,
       downloadFilesAsZip,
       loadScript,
-      wireDropzone,
+      wireDropzone as _rawWireDropzone,
       showStatusBanner,
       yieldToBrowser,
       validateFileSize,
       createToolPrefs,
       formatHistoryTime,
+      safeImport,
     } from '/tools/tool-common.js';
-    import {
-      validatePdfHeader,
+
+    initEmbeddedMode();
+    const $ = (id) => document.getElementById(id);
+    const prefs = createToolPrefs('pdf');
+
+    // On-demand lazy bindings for PDF engines, Converter logic, Studio, and Project Phoenix
+    let validatePdfHeader,
       parsePageRanges,
-      releaseCanvas,
-      normalizePdfError,
+      releaseCanvas = (c) => { if (c) { c.width = 0; c.height = 0; } },
+      normalizePdfError = (e) => (e && e.message) ? e.message : 'PDF operation failed.',
       computeFitZoom,
       extractFlatOutline,
       searchPageTextItems,
@@ -2237,14 +2242,93 @@
       inspectPdfValidationAndAccessibility,
       comparePdfTextLines,
       computeVisualDiffRgba,
-    } from '/tools/pdf-logic.js';
-    import { structuredTextToPdfBytes, buildStandaloneHtmlDocument } from '/tools/converter-logic.js';
-    import { createPdfStudio } from '/tools/pdf-studio.js';
-    import { initPhoenixStudios } from '/tools/pdf-phoenix.js';
+      structuredTextToPdfBytes,
+      buildStandaloneHtmlDocument;
 
-    initEmbeddedMode();
-    const $ = (id) => document.getElementById(id);
-    const prefs = createToolPrefs('pdf');
+    let _pdfEnginesPromise = null;
+    async function ensurePdfEngines() {
+      if (validatePdfHeader) return;
+      if (!_pdfEnginesPromise) {
+        _pdfEnginesPromise = safeImport('/tools/pdf-logic.js').then((m) => {
+          ({
+            validatePdfHeader,
+            parsePageRanges,
+            releaseCanvas,
+            normalizePdfError,
+            computeFitZoom,
+            extractFlatOutline,
+            searchPageTextItems,
+            mergePdfBuffers,
+            splitPdfBuffer,
+            buildOrganizedPdf,
+            reversePdfPages,
+            resizePdfPages,
+            createBookletPdf,
+            imagesToPdfBytes,
+            addWatermarkToPdf,
+            addPageNumbersToPdf,
+            addBatesNumberingToPdf,
+            addHeaderFooterToPdf,
+            addTextOverlayToPdf,
+            applyVisualAnnotationsToPdf,
+            inspectPdfRemnants,
+            sanitizePdfDocument,
+            verifyRedactedCanvasBoxes,
+            applyPermanentRasterRedaction,
+            verifyRedactedPdfOutput,
+            protectPdfWithPassword,
+            unlockPdfWithPassword,
+            readPdfMetadata,
+            updatePdfMetadata,
+            stripAllMetadataFromPdf,
+            repairPdfBuffer,
+            losslessOptimizePdf,
+            imageOnlyOptimizePdf,
+            getPdfFormFields,
+            fillAndOptionallyFlattenForm,
+            addBasicFormField,
+            createContactSheetPdf,
+            extractPdfAttachments,
+            tableRowsFromTextItems,
+            extractStructuredBlocksFromPdfItems,
+            buildDocxFromPdfPages,
+            buildPptxFromPdfPages,
+            xlsxToPdfBytes,
+            parsePptxXmlSlides,
+            pptxSlidesToPdfBytes,
+            detectScannedPdfPages,
+            preprocessRgbaForOcr,
+            summarizeOcrConfidence,
+            buildSearchablePdfFromOcr,
+            inspectPdfValidationAndAccessibility,
+            comparePdfTextLines,
+            computeVisualDiffRgba,
+          } = m);
+          return m;
+        }).catch((err) => {
+          _pdfEnginesPromise = null;
+          throw err;
+        });
+      }
+      return _pdfEnginesPromise;
+    }
+
+    async function ensureConverterLogic() {
+      if (structuredTextToPdfBytes && buildStandaloneHtmlDocument) return;
+      const m = await safeImport('/tools/converter-logic.js');
+      structuredTextToPdfBytes = m.structuredTextToPdfBytes;
+      buildStandaloneHtmlDocument = m.buildStandaloneHtmlDocument;
+    }
+
+    function wireDropzone(zoneEl, inputEl, onFiles) {
+      return _rawWireDropzone(zoneEl, inputEl, async (files) => {
+        await ensurePdfEngines();
+        if (inputEl && ['ocrFileInput', 'compFileInput', 'cmpFileA', 'cmpFileB', 'secFileInput', 'insFileInput'].includes(inputEl.id)) {
+          await ensurePhoenix();
+        }
+        return onFiles(files);
+      });
+    }
 
     // Lazy vendor loaders (zero upfront cost until invoked)
     let _pdfLib = null;
@@ -2384,28 +2468,140 @@
     let pendingStudioTool = null;
     let pendingStudioRibbon = null;
 
-    // Instantiate Full-Viewport PDF Document Studio
-    const studio = createPdfStudio({
-      $,
-      getPdfJs,
-      getPdfLib,
-      notify,
-      setProgress,
-      logHistory,
-      onStateChange() {
-        syncToolContextBar();
+    // Lazy Full-Viewport PDF Document Studio Proxy (loads pdf-studio.js on demand)
+    let _realStudio = null;
+    let _studioPromise = null;
+    const _emptyStudioState = { bytes: null, name: '', total: 0, pageNum: 1, viewMode: 'single', docs: [] };
+    async function ensureStudio() {
+      if (_realStudio) return _realStudio;
+      if (!_studioPromise) {
+        _studioPromise = Promise.all([
+          ensurePdfEngines(),
+          safeImport('/tools/pdf-studio.js'),
+        ]).then(([, { createPdfStudio }]) => {
+          _realStudio = createPdfStudio({
+            $,
+            getPdfJs,
+            getPdfLib,
+            notify,
+            setProgress,
+            logHistory,
+            onStateChange() {
+              syncToolContextBar();
+            },
+            onOpenSuiteTool(toolId, stState, extraOpts = {}) {
+              selectTool(toolId, { fromStudio: true });
+              if (extraOpts.officeDirection && $('officeDirection')) {
+                $('officeDirection').value = extraOpts.officeDirection;
+                $('officeDirection').dispatchEvent(new Event('change'));
+              }
+              if (extraOpts.autoLoadOpenPdf && stState?.bytes) {
+                setTimeout(() => $('toolUseOpenPdfBtn')?.click(), 30);
+              }
+            },
+          });
+          return _realStudio;
+        }).catch((err) => {
+          _studioPromise = null;
+          notify(err.message || 'Could not load PDF Studio.', 'danger');
+          throw err;
+        });
+      }
+      return _studioPromise;
+    }
+
+    const studio = {
+      get state() {
+        return _realStudio ? _realStudio.state : _emptyStudioState;
       },
-      onOpenSuiteTool(toolId, stState, extraOpts = {}) {
-        selectTool(toolId, { fromStudio: true });
-        if (extraOpts.officeDirection && $('officeDirection')) {
-          $('officeDirection').value = extraOpts.officeDirection;
-          $('officeDirection').dispatchEvent(new Event('change'));
-        }
-        if (extraOpts.autoLoadOpenPdf && stState?.bytes) {
-          setTimeout(() => $('toolUseOpenPdfBtn')?.click(), 30);
-        }
+      async openDocument(...args) {
+        return (await ensureStudio()).openDocument(...args);
       },
-    });
+      async openFiles(...args) {
+        return (await ensureStudio()).openFiles(...args);
+      },
+      async openBytes(...args) {
+        return (await ensureStudio()).openBytes(...args);
+      },
+      getOpenDocuments() {
+        return _realStudio ? _realStudio.getOpenDocuments() : [];
+      },
+      jumpToPage(...args) {
+        if (_realStudio) return _realStudio.jumpToPage(...args);
+        return ensureStudio().then((s) => s.jumpToPage(...args));
+      },
+      async stageRedactionBoxes(...args) {
+        return (await ensureStudio()).stageRedactionBoxes(...args);
+      },
+      async switchDocumentTab(...args) {
+        return (await ensureStudio()).switchDocumentTab(...args);
+      },
+      async closeDocumentTab(...args) {
+        if (_realStudio) return _realStudio.closeDocumentTab(...args);
+      },
+      printCurrentPdf(...args) {
+        if (_realStudio) return _realStudio.printCurrentPdf(...args);
+      },
+      async toggleSplitView(...args) {
+        if (_realStudio) return _realStudio.toggleSplitView(...args);
+      },
+      resumeDocument(...args) {
+        if (_realStudio) return _realStudio.resumeDocument(...args);
+        return ensureStudio().then((s) => s.resumeDocument(...args));
+      },
+      setActiveTool(...args) {
+        if (_realStudio) return _realStudio.setActiveTool(...args);
+        return ensureStudio().then((s) => s.setActiveTool(...args));
+      },
+      setRibbonCategory(...args) {
+        if (_realStudio) return _realStudio.setRibbonCategory(...args);
+        return ensureStudio().then((s) => s.setRibbonCategory(...args));
+      },
+      clear() {
+        if (_realStudio) _realStudio.clear();
+      },
+    };
+
+    // Lazy Project Phoenix Studios Proxy (loads pdf-phoenix.js on demand)
+    let phoenix = null;
+    let _phoenixPromise = null;
+    async function ensurePhoenix() {
+      if (phoenix) return phoenix;
+      if (!_phoenixPromise) {
+        _phoenixPromise = Promise.all([
+          ensurePdfEngines(),
+          safeImport('/tools/pdf-phoenix.js'),
+        ]).then(([, { initPhoenixStudios }]) => {
+          phoenix = initPhoenixStudios({
+            $,
+            getPdfJs,
+            getPdfLib,
+            notify,
+            setProgress,
+            logHistory,
+            studio,
+            selectTool,
+            getCompState: () => compState,
+            getSecState: () => secState,
+          });
+          return phoenix;
+        }).catch((err) => {
+          _phoenixPromise = null;
+          notify(err.message || 'Could not initialize PDF studio module.', 'danger');
+          throw err;
+        });
+      }
+      return _phoenixPromise;
+    }
+
+    // Capture any file input change inside #suiteToolMain that occurs while lazy modules are loading
+    $('suiteToolMain')?.addEventListener('change', (e) => {
+      const inp = e.target;
+      if (inp && inp.tagName === 'INPUT' && inp.type === 'file' && !inp.dataset.dropzoneWired && inp.files?.length) {
+        inp.__pendingFiles = Array.from(inp.files);
+        ensurePhoenix().catch(() => {});
+      }
+    }, true);
 
     function syncToolContextBar() {
       const hasDoc = Boolean(studio.state.bytes);
@@ -2463,7 +2659,6 @@
         if (!filtered.length) {
           gridEl.innerHTML = `<div class="empty-box" style="padding:24px 12px;"><strong>No matching tools</strong><p>Try another keyword or clear filters.</p></div>`;
         } else if (activeCat === 'all' && !q) {
-          // Render 8 Visually Organized Category Sections instead of an unorganized flat wall
           gridEl.innerHTML = PDF_CATEGORIES.map((cat) => {
             const catTools = filtered.filter((t) => t.cat === cat.id);
             if (!catTools.length) return '';
@@ -2491,6 +2686,12 @@
       renderRecentToolsBar();
     }
 
+    // Paint Home Catalog & History immediately before wiring secondary panels
+    document.body.dataset.pdfState = 'home';
+    renderToolCards();
+    renderHistoryDrawer();
+    syncToolContextBar();
+
     function selectTool(toolId, opts = {}) {
       const t = TOOLS.find((x) => x.id === toolId) || TOOLS[0];
       activeTool = t.id;
@@ -2498,6 +2699,7 @@
 
       // Reader, Visual Editor, Visual Sign & Permanent Redaction launch directly inside the Full-Viewport PDF Studio!
       if (t.studioTool && !opts.forcePanel) {
+        ensureStudio().catch(() => {});
         if (studio.state.bytes) {
           studio.resumeDocument();
           if (t.id === 'reader_dual') {
@@ -2512,6 +2714,9 @@
         }
         return;
       }
+
+      ensurePdfEngines().catch(() => {});
+      ensurePhoenix().catch(() => {});
 
       document.body.dataset.pdfState = 'tool';
       document.querySelectorAll('.pdf-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `panel-${t.panel}`));
@@ -3219,12 +3424,13 @@
               sections.push(`<section><h2>Page ${p}</h2>${body || '<p>(No text detected)</p>'}</section>`);
               if (typeof page.cleanup === 'function') page.cleanup();
             }
+            await ensureConverterLogic();
             const html = buildStandaloneHtmlDocument(sections.join('\n<hr>\n'), base);
             downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${base}.html`);
             notify(`Converted ${officeFile.name} to standalone HTML.`, 'success');
           }
         } else if (dir === 'docx_to_pdf') {
-          const [mammoth, pdfLib] = await Promise.all([getMammoth(), getPdfLib()]);
+          const [mammoth, pdfLib] = await Promise.all([getMammoth(), getPdfLib(), ensureConverterLogic()]);
           const res = await mammoth.convertToHtml({ arrayBuffer: await officeFile.arrayBuffer() });
           const { bytes, pageCount } = await structuredTextToPdfBytes(pdfLib, res.value || '', { title: base, isHtml: true });
           downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`);
@@ -3251,7 +3457,7 @@
           }
           notify(`Converted ${pageCount} PPTX slide(s) (${imgCount} embedded image(s)) to PDF.`, 'success');
         } else {
-          const pdfLib = await getPdfLib();
+          const [pdfLib] = await Promise.all([getPdfLib(), ensureConverterLogic()]);
           const txt = await officeFile.text();
           const isHtml = /\.html?$/i.test(officeFile.name);
           const { bytes, pageCount } = await structuredTextToPdfBytes(pdfLib, txt, { title: base, isHtml });
@@ -4635,8 +4841,9 @@
     });
     $('csRunBtn').addEventListener('click', async () => {
       if (!csState) return;
+      let doc = null;
       try {
-        const doc = await (await getPdfJs()).getDocument({ data: csState.bytes.slice() }).promise;
+        doc = await (await getPdfJs()).getDocument({ data: csState.bytes.slice() }).promise;
         const pageImages = [];
         for (let i = 1; i <= doc.numPages; i++) {
           setProgress(Math.round((i / doc.numPages) * 85), `Rendering thumbnail ${i}/${doc.numPages}...`);
@@ -4645,6 +4852,8 @@
           const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
           await p.render({ canvasContext: ctx, viewport: vp }).promise;
           const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+          releaseCanvas(c);
+          if (typeof p.cleanup === 'function') p.cleanup();
           pageImages.push({ bytes: new Uint8Array(await b.arrayBuffer()), mime: 'image/jpeg', label: `Page ${i}` });
           await yieldToBrowser();
         }
@@ -4653,7 +4862,12 @@
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${stripExt(csState.name)}-contact-${g}x${g}.pdf`);
         logHistory('Contact Sheet', `${csState.name} (${g}×${g}, ${pageCount} sheet(s))`);
         setProgress(null); notify(`Created ${g}×${g} Contact Sheet (${pageCount} sheet(s)).`, 'success');
-      } catch (err) { setProgress(null); notify(err.message || 'Contact sheet failed.', 'danger'); }
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Contact sheet failed.', 'danger');
+      } finally {
+        if (doc && typeof doc.destroy === 'function') { try { await doc.destroy(); } catch {} }
+      }
     });
 
     // Repair PDF
@@ -4712,26 +4926,6 @@
       syncToolContextBar();
       setProgress(null); notify('Workspace cleared and resources released.', 'info');
     });
-
-    // Initialize Project Phoenix Studios (Intelligence, Page Composer, Batch, Workflow Builder, Visual Forms, Upgrades)
-    const phoenix = initPhoenixStudios({
-      $,
-      getPdfJs,
-      getPdfLib,
-      notify,
-      setProgress,
-      logHistory,
-      studio,
-      selectTool,
-      getCompState: () => compState,
-      getSecState: () => secState,
-    });
-
-    // Initial mount: State 1 (PDF Home)
-    document.body.dataset.pdfState = 'home';
-    renderToolCards();
-    renderHistoryDrawer();
-    syncToolContextBar();
   </script>
 </body>
 </html>

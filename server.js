@@ -11,7 +11,17 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const ROOT_DIR = path.resolve(__dirname);
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
-const SERVE_DIR = fs.existsSync(path.join(DIST_DIR, 'index.html')) ? DIST_DIR : ROOT_DIR;
+
+if (!fs.existsSync(path.join(DIST_DIR, 'index.html')) || !fs.existsSync(path.join(DIST_DIR, 'vendor'))) {
+  try {
+    require('child_process').execFileSync(process.execPath, [path.join(ROOT_DIR, 'build.js')], {
+      cwd: ROOT_DIR,
+      stdio: 'inherit',
+    });
+  } catch (err) {
+    console.error('[server startup build warning]', err && err.message ? err.message : err);
+  }
+}
 
 const BLOCKED_FILES = new Set([
   'server.js',
@@ -124,8 +134,9 @@ app.use((req, res, next) => {
     return res.status(404).send('Not found');
   }
 
-  const resolved = path.resolve(SERVE_DIR, relPath);
-  if (resolved !== SERVE_DIR && !resolved.startsWith(SERVE_DIR + path.sep)) {
+  const activeServeDir = fs.existsSync(path.join(DIST_DIR, 'index.html')) ? DIST_DIR : ROOT_DIR;
+  const resolved = path.resolve(activeServeDir, relPath);
+  if (resolved !== activeServeDir && !resolved.startsWith(activeServeDir + path.sep)) {
     return res.status(404).send('Not found');
   }
 

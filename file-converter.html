@@ -12,8 +12,6 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="/assets/styles.css" as="style">
-  <link rel="preload" href="/assets/tools.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="stylesheet" href="/assets/tools.css">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -630,6 +628,7 @@
       yieldToBrowser,
       createToolPrefs,
       formatHistoryTime,
+      safeImport,
     } from '/tools/tool-common.js';
     import {
       csvToJsonObjects,
@@ -654,7 +653,6 @@
       extractEpubChaptersFromZip,
       getDocumentTargetsForExt,
     } from '/tools/converter-logic.js';
-    import { xlsxToPdfBytes } from '/tools/pdf-logic.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -1243,7 +1241,11 @@
         const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base, monospace: true });
         it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'xlsx' || ext === 'xls') && target === 'pdf') {
-        const [XLSX, pdfLib] = await Promise.all([getXlsx(), getPdfLib()]);
+        const [XLSX, pdfLib, { xlsxToPdfBytes }] = await Promise.all([
+          getXlsx(),
+          getPdfLib(),
+          safeImport('/tools/pdf/pdf-conversion-engine.js'),
+        ]);
         const { bytes } = await xlsxToPdfBytes(pdfLib, XLSX, await it.file.arrayBuffer(), base);
         it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'xlsx' || ext === 'xls') && (target === 'csv' || target === 'json')) {
@@ -1296,28 +1298,42 @@
         }
       } else if (ext === 'pdf' && target === 'txt') {
         const doc = await (await getPdfJs()).getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;
-        const parts = [];
-        for (let p = 1; p <= doc.numPages; p++) {
-          const tc = await (await doc.getPage(p)).getTextContent();
-          parts.push(`--- Page ${p} ---\n${tc.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim()}`);
+        try {
+          const parts = [];
+          for (let p = 1; p <= doc.numPages; p++) {
+            const page = await doc.getPage(p);
+            const tc = await page.getTextContent();
+            parts.push(`--- Page ${p} ---\n${tc.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/ +/g, ' ').trim()}`);
+            if (typeof page.cleanup === 'function') page.cleanup();
+            await yieldToBrowser();
+          }
+          it.outBlob = new Blob([parts.join('\n\n')], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
+        } finally {
+          if (typeof doc.destroy === 'function') { try { await doc.destroy(); } catch {} }
         }
-        it.outBlob = new Blob([parts.join('\n\n')], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
       } else if (ext === 'pdf' && ['png', 'jpg', 'webp'].includes(target)) {
         const doc = await (await getPdfJs()).getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;
-        const mime = target === 'png' ? 'image/png' : target === 'webp' ? 'image/webp' : 'image/jpeg';
-        const pageBlobs = [];
-        for (let p = 1; p <= doc.numPages; p++) {
-          const page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
-          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-          await page.render({ canvasContext: ctx, viewport: vp }).promise;
-          pageBlobs.push({ name: `${base}_p${p}.${target}`, data: await new Promise((r) => c.toBlob(r, mime, 0.92)) });
-        }
-        if (pageBlobs.length === 1) { it.outBlob = pageBlobs[0].data; it.outName = pageBlobs[0].name; }
-        else {
-          const JSZip = await getJSZip(), zip = new JSZip();
-          pageBlobs.forEach((pb) => zip.file(pb.name, pb.data));
-          it.outBlob = await zip.generateAsync({ type: 'blob' }); it.outName = `${base}_${target}_pages.zip`;
+        try {
+          const mime = target === 'png' ? 'image/png' : target === 'webp' ? 'image/webp' : 'image/jpeg';
+          const pageBlobs = [];
+          for (let p = 1; p <= doc.numPages; p++) {
+            const page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
+            const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            pageBlobs.push({ name: `${base}_p${p}.${target}`, data: await new Promise((r) => c.toBlob(r, mime, 0.92)) });
+            c.width = 0; c.height = 0;
+            if (typeof page.cleanup === 'function') page.cleanup();
+            await yieldToBrowser();
+          }
+          if (pageBlobs.length === 1) { it.outBlob = pageBlobs[0].data; it.outName = pageBlobs[0].name; }
+          else {
+            const JSZip = await getJSZip(), zip = new JSZip();
+            pageBlobs.forEach((pb) => zip.file(pb.name, pb.data));
+            it.outBlob = await zip.generateAsync({ type: 'blob' }); it.outName = `${base}_${target}_pages.zip`;
+          }
+        } finally {
+          if (typeof doc.destroy === 'function') { try { await doc.destroy(); } catch {} }
         }
       } else {
         throw new Error(`Unsupported conversion: ${ext.toUpperCase()} → ${target.toUpperCase()}`);

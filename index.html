@@ -19,7 +19,6 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-  <link rel="preload" href="/assets/styles.css" as="style">
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
@@ -1442,7 +1441,7 @@
         if (input) input.focus();
       }
 
-      onSnapshot(
+      const unsubMaster = onSnapshot(
         collection(db, "dockets_master"),
         (snapshot) => {
           const next = {};
@@ -1459,7 +1458,7 @@
         }
       );
 
-      onSnapshot(
+      const unsubLogs = onSnapshot(
         collection(db, "scan_logs"),
         (snapshot) => {
           const logs = [];
@@ -1479,6 +1478,11 @@
           showAlert("Scan log sync error: " + err.message, "danger");
         }
       );
+
+      window.addEventListener("pagehide", () => {
+        try { unsubMaster(); } catch {}
+        try { unsubLogs(); } catch {}
+      });
     });
   </script>
 </body>

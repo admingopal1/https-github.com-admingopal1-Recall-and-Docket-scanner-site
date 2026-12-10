@@ -73,7 +73,16 @@ export function getExt(filename) {
   return m ? m[1] : '';
 }
 
-export function validateFileSize(file, maxMb = 150) {
+export function getDeviceMemoryLimitMb(defaultMb = 150) {
+  try {
+    const dm = typeof navigator !== 'undefined' ? Number(navigator.deviceMemory) : 0;
+    if (dm > 0 && dm <= 2) return Math.min(defaultMb, 64);
+    if (dm > 2 && dm <= 4) return Math.min(defaultMb, 100);
+  } catch {}
+  return defaultMb;
+}
+
+export function validateFileSize(file, maxMb = getDeviceMemoryLimitMb(150)) {
   if (!file) return { ok: false, error: 'No file selected.' };
   if (file.size === 0) return { ok: false, error: `"${file.name}" is empty (0 bytes).` };
   if (file.size > maxMb * 1024 * 1024) {
@@ -83,6 +92,26 @@ export function validateFileSize(file, maxMb = 150) {
     };
   }
   return { ok: true };
+}
+
+const loadedModules = new Map();
+export async function safeImport(moduleUrl, retries = 1) {
+  if (loadedModules.has(moduleUrl)) return loadedModules.get(moduleUrl);
+  const loadAttempt = async (remaining) => {
+    try {
+      return await import(moduleUrl);
+    } catch (err) {
+      if (remaining > 0) {
+        await new Promise((r) => setTimeout(r, 150));
+        return loadAttempt(remaining - 1);
+      }
+      loadedModules.delete(moduleUrl);
+      throw new Error(`Unable to load module (${moduleUrl}). Check your connection and try again.`);
+    }
+  };
+  const p = loadAttempt(retries);
+  loadedModules.set(moduleUrl, p);
+  return p;
 }
 
 export function showDownloadToast(filename) {
@@ -189,6 +218,7 @@ export async function downloadFilesAsZip(files, zipFilename, onProgress) {
 
 export function wireDropzone(zoneEl, inputEl, onFiles) {
   if (!zoneEl || !inputEl) return;
+  inputEl.dataset.dropzoneWired = '1';
   const prevent = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -214,6 +244,11 @@ export function wireDropzone(zoneEl, inputEl, onFiles) {
     if (files.length) onFiles(files);
     inputEl.value = '';
   });
+  if (inputEl.__pendingFiles && inputEl.__pendingFiles.length) {
+    const pending = inputEl.__pendingFiles;
+    delete inputEl.__pendingFiles;
+    onFiles(pending);
+  }
 }
 
 export function showStatusBanner(el, message, type = 'info', title = '') {

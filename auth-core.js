@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { initializeApp, getApps, getApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getAuth,
   onAuthStateChanged,
@@ -20,10 +20,10 @@ export const cfg = {
   appId: "1:867116333853:web:e2e068020da5180af87ff4",
 };
 
-export const app = initializeApp(cfg);
+export const app = getApps().length ? getApp() : initializeApp(cfg);
 export const auth = getAuth(app);
 
-export { onAuthStateChanged, createUserWithEmailAndPassword, signOut, getAuth, initializeApp };
+export { onAuthStateChanged, createUserWithEmailAndPassword, signOut, getAuth, initializeApp, deleteApp };
 
 // Safe navigation helper that works standalone or inside a same-origin/cross-origin iframe
 export function navigateTo(url, replace = false) {
