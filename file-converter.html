@@ -653,6 +653,7 @@
       extractEpubChaptersFromZip,
       getDocumentTargetsForExt,
     } from '/tools/converter-logic.js';
+    import { sanitizeHtmlFragment } from '/ops-utils.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -1271,10 +1272,12 @@
         it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'md' || ext === 'markdown') && target === 'html') {
         const { marked } = await getMarked();
-        it.outBlob = new Blob([buildStandaloneHtmlDocument(marked.parse(await it.file.text()), base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
+        const safeMdHtml = sanitizeHtmlFragment(marked.parse(await it.file.text()));
+        it.outBlob = new Blob([buildStandaloneHtmlDocument(safeMdHtml, base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
       } else if ((ext === 'md' || ext === 'markdown') && target === 'pdf') {
         const [{ marked }, pdfLib] = await Promise.all([getMarked(), getPdfLib()]);
-        const { bytes } = await structuredTextToPdfBytes(pdfLib, marked.parse(await it.file.text()), { title: base, isHtml: true });
+        const safeMdHtml = sanitizeHtmlFragment(marked.parse(await it.file.text()));
+        const { bytes } = await structuredTextToPdfBytes(pdfLib, safeMdHtml, { title: base, isHtml: true });
         it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if (ext === 'txt' && target === 'pdf') {
         const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base });
@@ -1282,10 +1285,10 @@
       } else if (ext === 'txt' && target === 'html') {
         it.outBlob = new Blob([buildStandaloneHtmlDocument(`<pre>${escHtml(await it.file.text())}</pre>`, base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`;
       } else if ((ext === 'html' || ext === 'htm') && target === 'pdf') {
-        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), await it.file.text(), { title: base, isHtml: true });
+        const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), sanitizeHtmlFragment(await it.file.text()), { title: base, isHtml: true });
         it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`;
       } else if ((ext === 'html' || ext === 'htm') && target === 'txt') {
-        const d = new DOMParser().parseFromString(await it.file.text(), 'text/html');
+        const d = new DOMParser().parseFromString(sanitizeHtmlFragment(await it.file.text()), 'text/html');
         it.outBlob = new Blob([(d.body?.innerText || d.body?.textContent || '').trim()], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
       } else if (ext === 'docx') {
         const mammoth = await getMammoth(), buf = await it.file.arrayBuffer();
@@ -1293,8 +1296,9 @@
           it.outBlob = new Blob([(await mammoth.extractRawText({ arrayBuffer: buf })).value || ''], { type: 'text/plain;charset=utf-8' }); it.outName = `${base}.txt`;
         } else {
           const res = await mammoth.convertToHtml({ arrayBuffer: buf });
-          if (target === 'html') { it.outBlob = new Blob([buildStandaloneHtmlDocument(res.value || '', base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`; }
-          else { const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), res.value || '', { title: base, isHtml: true }); it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`; }
+          const safeDocxHtml = sanitizeHtmlFragment(res.value || '');
+          if (target === 'html') { it.outBlob = new Blob([buildStandaloneHtmlDocument(safeDocxHtml, base)], { type: 'text/html;charset=utf-8' }); it.outName = `${base}.html`; }
+          else { const { bytes } = await structuredTextToPdfBytes(await getPdfLib(), safeDocxHtml, { title: base, isHtml: true }); it.outBlob = new Blob([bytes], { type: 'application/pdf' }); it.outName = `${base}.pdf`; }
         }
       } else if (ext === 'pdf' && target === 'txt') {
         const doc = await (await getPdfJs()).getDocument({ data: new Uint8Array(await it.file.arrayBuffer()) }).promise;

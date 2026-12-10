@@ -25,6 +25,7 @@
   <link rel="modulepreload" href="/auth.js">
   <link rel="modulepreload" href="/auth-core.js">
   <link rel="modulepreload" href="/barcode-matcher.js">
+  <link rel="modulepreload" href="/ops-utils.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
@@ -66,6 +67,14 @@
     .live-dot-real { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }
     .live-dot-real.pending { background: #d97706; }
     .live-dot-real.err { background: #dc2626; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-hover); font-size: 11.5px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .diag-list { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-hover); padding: 8px 10px; font-family: var(--font-mono); font-size: 11.5px; display: flex; flex-direction: column; gap: 6px; }
+    .diag-row { border-bottom: 1px solid var(--border); padding-bottom: 6px; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .diag-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .diag-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .diag-kv { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-hover); }
+    .diag-kv small { display: block; font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+    .diag-kv strong { font-size: 13px; color: var(--text); }
     .scan-result-card { margin-top: 12px; padding: 13px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-hover); display: flex; flex-direction: column; gap: 9px; }
     .scan-result-card.is-success { background: var(--success-bg); border-color: var(--success-border); }
     .scan-result-card.is-warning { background: var(--warning-bg); border-color: var(--warning-border); }
@@ -176,6 +185,10 @@
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
             <h1 id="pageHeading" class="breadcrumb-current">Dashboard</h1>
           </div>
+          <span id="topbarSyncStatus" class="sync-pill hide-xs" title="Network &amp; Firebase real-time sync status">
+            <span id="topbarSyncDot" class="live-dot-real pending"></span>
+            <span id="topbarSyncLabel">Connecting...</span>
+          </span>
         </div>
 
         <div id="scannerHeaderActions" class="topbar-actions">
@@ -499,6 +512,22 @@
                   </div>
                 </div>
               </section>
+
+              <section id="adminDiagnosticsPanel" class="panel hidden" style="grid-column:1 / -1;" aria-label="Admin system diagnostics">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Admin System Diagnostics</h2>
+                    <p class="panel-sub">Sanitized runtime status, sync health, and recent redacted errors (visible to Admins only)</p>
+                  </div>
+                  <div class="toolbar-inline">
+                    <button type="button" id="diagRefreshBtn" class="btn btn-sm">Refresh</button>
+                    <button type="button" id="diagCopyBtn" class="btn btn-sm">Copy JSON</button>
+                    <button type="button" id="diagClearBtn" class="btn btn-ghost btn-sm">Clear Log</button>
+                  </div>
+                </div>
+                <div id="diagMetricsGrid" class="diag-metrics"></div>
+                <div id="diagLogList" class="diag-list"><span style="color:var(--text-muted);">No errors recorded in this session.</span></div>
+              </section>
             </div>
           </div>
         </div>
@@ -549,9 +578,24 @@
       computeDocketScanStats,
       normalizeVendorKey,
     } from "./barcode-matcher.js";
+    import {
+      splitCsv,
+      buildSafeCsv,
+      safeFirestoreDocId,
+      validateCsvUploadFile,
+      validateCsvTextContent,
+      analyzeCsvImportRows,
+      ensureAudioGraph,
+      scanFeedback,
+      createOpsDiagnostics,
+    } from "./ops-utils.js";
+
+    const diagnostics = createOpsDiagnostics(60);
+    diagnostics.installGlobalListeners();
 
     // Application state
     let MASTER_DATA = {};
+    let masterDocIdByDocket = {};
     let scannedData = {};
     let scannedBoxesByDocket = {};
     let ALL_LOGS = [];
@@ -567,6 +611,16 @@
     const inFlightScans = new Set();
     let dataLoaded = false;
     let renderScheduled = false;
+    let currentPageId = "dashboardPage";
+    let activeIntegratedSection = "home";
+    let dashDirty = false;
+    let logsDirty = true;
+    let lastSnapshotFromCache = false;
+
+    const safeMasterDoc = (dbArg, colName, id, ...rest) =>
+      colName === "dockets_master"
+        ? doc(dbArg, colName, masterDocIdByDocket[id] || safeFirestoreDocId(id), ...rest)
+        : doc(dbArg, colName, id, ...rest);
 
     const PAGE_TITLES = {
       dashboardPage: "Dashboard",
@@ -585,25 +639,49 @@
       String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 
-    function splitCsv(l) {
-      const o = [];
-      let c = "";
-      let q = false;
-      for (let i = 0; i < l.length; i++) {
-        const ch = l[i];
-        if (ch === '"') {
-          if (q && l[i + 1] === '"') {
-            c += '"';
-            i++;
-          } else q = !q;
-        } else if (ch === "," && !q) {
-          o.push(c.trim());
-          c = "";
-        } else c += ch;
+    function updateSyncStatus(fromCache = lastSnapshotFromCache, hadError = false) {
+      lastSnapshotFromCache = Boolean(fromCache);
+      const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+      const topDot = $("topbarSyncDot");
+      const topLabel = $("topbarSyncLabel");
+      const liveBadge = $("syncLiveBadge");
+
+      let dotCls = "live-dot-real";
+      let text = "Live Synced";
+      let badgeCls = "state-text state-done";
+      if (!online) {
+        dotCls = "live-dot-real err";
+        text = "Offline";
+        badgeCls = "state-text state-pending";
+      } else if (hadError) {
+        dotCls = "live-dot-real err";
+        text = "Sync Error";
+        badgeCls = "state-text state-pending";
+      } else if (!dataLoaded) {
+        dotCls = "live-dot-real pending";
+        text = "Connecting...";
+        badgeCls = "state-text state-progress";
+      } else if (fromCache) {
+        dotCls = "live-dot-real pending";
+        text = "Cached (Reconnecting)";
+        badgeCls = "state-text state-progress";
       }
-      o.push(c.trim());
-      return o;
+
+      if (topDot) topDot.className = dotCls;
+      if (topLabel) topLabel.textContent = text;
+      if (liveBadge) {
+        liveBadge.className = badgeCls;
+        liveBadge.innerHTML = `<span class="${dotCls}"></span> ${esc(text)}`;
+      }
     }
+    window.addEventListener("offline", () => {
+      updateSyncStatus(true, false);
+      showAlert("Network offline — changes will queue locally and sync once reconnected.", "warning");
+    });
+    window.addEventListener("online", () => {
+      updateSyncStatus(lastSnapshotFromCache, false);
+      showAlert("Back online — live cloud sync active.", "success");
+    });
 
     // Mobile drawer
     const sidebar = $("sidebar");
@@ -643,9 +721,45 @@
       if (e.target === $("confirmModal")) closeConfirm(false);
     });
     document.addEventListener("keydown", (e) => {
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
       if (e.key === "Escape") {
-        if (!$("confirmModal").classList.contains("hidden")) closeConfirm(false);
-        if (sidebar.classList.contains("open")) setDrawer(false);
+        if (!$("confirmModal").classList.contains("hidden")) {
+          closeConfirm(false);
+          return;
+        }
+        if (sidebar.classList.contains("open")) {
+          setDrawer(false);
+          return;
+        }
+        if (activeIntegratedSection === "home" && currentPageId === "dashboardPage") {
+          const scanEl = $("manualInput");
+          if (document.activeElement === $("docketSearchInput") && $("docketSearchInput").value) {
+            $("docketSearchInput").value = "";
+            scheduleRender();
+          }
+          if (scanEl) {
+            scanEl.value = "";
+            scanEl.focus();
+          }
+        } else if (activeIntegratedSection === "home" && currentPageId === "logsPage" && document.activeElement === $("logsSearchInput") && $("logsSearchInput").value) {
+          $("logsSearchInput").value = "";
+          renderScanLogs();
+        }
+      } else if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && activeIntegratedSection === "home") {
+        const targetSearch = currentPageId === "logsPage" ? $("logsSearchInput") : currentPageId === "dashboardPage" ? $("docketSearchInput") : null;
+        if (targetSearch) {
+          e.preventDefault();
+          targetSearch.focus();
+          targetSearch.select();
+        }
+      } else if (e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        showPage("dashboardPage");
+        const scanEl = $("manualInput");
+        if (scanEl) {
+          scanEl.focus();
+          scanEl.select();
+        }
       }
     });
 
@@ -665,84 +779,19 @@
       $("alertBox").classList.add("hidden");
     }
 
-    // Coalesced rendering via requestAnimationFrame
+    // Coalesced rendering via requestAnimationFrame (defers hidden work when iframe view is active)
     function scheduleRender() {
+      if (activeIntegratedSection !== "home") {
+        dashDirty = true;
+        return;
+      }
       if (renderScheduled) return;
       renderScheduled = true;
       requestAnimationFrame(() => {
         renderScheduled = false;
+        dashDirty = false;
         renderDashboard();
       });
-    }
-
-    // High-clarity loud audio/haptic scan feedback ("success" vs "error")
-    let audioCtx = null;
-    let audioCompressor = null;
-    function ensureAudioGraph() {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioCtx) {
-        audioCtx = new Ctx();
-        audioCompressor = audioCtx.createDynamicsCompressor();
-        audioCompressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
-        audioCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
-        audioCompressor.ratio.setValueAtTime(8, audioCtx.currentTime);
-        audioCompressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
-        audioCompressor.release.setValueAtTime(0.08, audioCtx.currentTime);
-        const master = audioCtx.createGain();
-        master.gain.setValueAtTime(1.0, audioCtx.currentTime);
-        audioCompressor.connect(master);
-        master.connect(audioCtx.destination);
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return { ctx: audioCtx, out: audioCompressor };
-    }
-
-    function scheduleBeep(ctx, out, { wave, startFreq, endFreq, startOffset, duration, peakGain }) {
-      const t0 = ctx.currentTime + startOffset;
-      const t1 = t0 + duration;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = wave;
-      osc.frequency.setValueAtTime(startFreq, t0);
-      if (endFreq && endFreq !== startFreq) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t1);
-      }
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(peakGain, t0 + 0.006);
-      gain.gain.setValueAtTime(peakGain, Math.max(t0 + 0.008, t1 - 0.025));
-      gain.gain.exponentialRampToValueAtTime(0.001, t1);
-      osc.connect(gain);
-      gain.connect(out);
-      osc.start(t0);
-      osc.stop(t1 + 0.01);
-    }
-
-    function scanFeedback(type = "success") {
-      const isError = type === "error";
-      try {
-        if (navigator.vibrate) navigator.vibrate(isError ? [140, 60, 180] : 90);
-      } catch {}
-      try {
-        const graph = ensureAudioGraph();
-        if (!graph) return;
-        const { ctx, out } = graph;
-        if (isError) {
-          // Distinct low harsh descending double-buzz for errors / invalid / duplicate / non-box scans
-          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 310, endFreq: 210, startOffset: 0.0, duration: 0.14, peakGain: 0.85 });
-          scheduleBeep(ctx, out, { wave: "square", startFreq: 155, endFreq: 110, startOffset: 0.0, duration: 0.14, peakGain: 0.45 });
-          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 250, endFreq: 145, startOffset: 0.16, duration: 0.19, peakGain: 0.9 });
-          scheduleBeep(ctx, out, { wave: "square", startFreq: 125, endFreq: 85, startOffset: 0.16, duration: 0.19, peakGain: 0.5 });
-        } else {
-          // Loud, snappy high-pitched ascending double-beep for valid box scans
-          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1480, endFreq: 1480, startOffset: 0.0, duration: 0.075, peakGain: 0.92 });
-          scheduleBeep(ctx, out, { wave: "sine", startFreq: 2960, endFreq: 2960, startOffset: 0.0, duration: 0.075, peakGain: 0.35 });
-          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1975, endFreq: 2093, startOffset: 0.08, duration: 0.11, peakGain: 0.95 });
-          scheduleBeep(ctx, out, { wave: "sine", startFreq: 3950, endFreq: 3950, startOffset: 0.08, duration: 0.11, peakGain: 0.35 });
-        }
-      } catch {}
     }
 
     function renderLastScanCard(variant, title, message, details = null) {
@@ -876,7 +925,7 @@
         const res = await recordAtomicDocketScan({
           db,
           runTransaction,
-          doc,
+          doc: safeMasterDoc,
           collection,
           addDoc,
           match,
@@ -964,16 +1013,26 @@
       input.focus();
     });
 
-    // High-Speed Batched CSV Upload (writeBatch chunks of 400 — ~40x faster than sequential writes!)
+    // High-Speed Batched CSV Upload with validation, duplicate detection, no-overwrite safety & retry guidance
     async function handleFileUpload(event) {
       const input = event.target;
       const file = input && input.files ? input.files[0] : null;
       if (!file) return;
+      const fileCheck = validateCsvUploadFile(file);
+      if (!fileCheck.ok) {
+        input.value = "";
+        return showAlert(fileCheck.error, "danger");
+      }
       showAlert(`Reading ${file.name}...`, "info");
 
+      let committed = 0;
+      let totalToCommit = 0;
       try {
         let text = await file.text();
         text = text.replace(/^\uFEFF/, "");
+        const contentCheck = validateCsvTextContent(text);
+        if (!contentCheck.ok) throw new Error(contentCheck.error);
+
         const lines = text.split(/\r\n|\n|\r/).filter((line) => line.trim());
         if (!lines.length) throw new Error("CSV file is empty.");
 
@@ -995,20 +1054,21 @@
         const fallbackCourier = $("courierSelect") ? $("courierSelect").value : "Others";
         const uploadDate = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
-        const rows = [];
-        let skipped = 0;
+        const parsedRows = [];
+        let invalidRows = 0;
         for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
           const cols = splitCsv(lines[i]);
           const docketId = String(cols[docketIdx] || "").trim().toUpperCase();
           const vendorName = String(cols[vendorIdx] || "").trim();
           const boxes = parseInt(String(cols[boxesIdx] || "").replace(/,/g, "").trim(), 10);
           if (!docketId || !Number.isFinite(boxes) || boxes < 0) {
-            skipped++;
+            invalidRows++;
             continue;
           }
-          rows.push({
+          parsedRows.push({
             docketId,
             data: {
+              docketId,
               customer: "N/A",
               allowedBoxes: boxes,
               courier: vendorName || fallbackCourier,
@@ -1018,27 +1078,43 @@
           });
         }
 
-        if (!rows.length) {
-          throw new Error("No valid rows found. Check CSV columns: Docket ID, Vendor Name, Box Count.");
+        const analysis = analyzeCsvImportRows(parsedRows, Object.keys(MASTER_DATA), {
+          keyField: "docketId",
+          invalidCount: invalidRows,
+        });
+
+        if (!analysis.accepted.length) {
+          if (analysis.existingSkipped > 0) {
+            showAlert(`No new dockets uploaded from ${file.name} (${analysis.summaryText}). Existing records were preserved unchanged.`, "warning");
+            return;
+          }
+          throw new Error(`No valid new rows found (${analysis.summaryText}). Check CSV columns: Docket ID, Vendor Name, Box Count.`);
         }
 
-        // Write in Firestore batches of 400 documents
+        const rows = analysis.accepted;
+        totalToCommit = rows.length;
+
+        // Write in Firestore batches of 400 documents using deterministic safe doc IDs
         for (let i = 0; i < rows.length; i += 400) {
-          showAlert(`Uploading ${Math.min(i + 400, rows.length)} of ${rows.length} dockets...`, "info");
+          showAlert(`Uploading ${Math.min(i + 400, rows.length)} of ${rows.length} new dockets...`, "info");
           const batch = writeBatch(db);
           const slice = rows.slice(i, i + 400);
           for (const r of slice) {
-            batch.set(doc(db, "dockets_master", r.docketId), r.data);
+            const docId = safeFirestoreDocId(r.docketId);
+            batch.set(doc(db, "dockets_master", docId), r.data);
           }
           await batch.commit();
+          committed += slice.length;
         }
 
-        showAlert(
-          `Uploaded ${rows.length} dockets from ${file.name}${skipped ? ` (${skipped} invalid rows skipped)` : ""}.`,
-          "success"
-        );
+        showAlert(`Uploaded ${file.name} — ${analysis.summaryText}.`, "success");
       } catch (err) {
-        showAlert("CSV upload failed: " + (err && err.message ? err.message : String(err)), "danger");
+        const msg = err && err.message ? err.message : String(err);
+        diagnostics.record("csv-upload", "Master CSV upload failed", msg);
+        const partialHint = committed > 0 && committed < totalToCommit
+          ? ` Committed ${committed} of ${totalToCommit} before interruption — re-uploading the same CSV safely skips already-saved dockets.`
+          : "";
+        showAlert(`CSV upload failed: ${msg}.${partialHint}`, "danger");
       } finally {
         input.value = "";
       }
@@ -1046,15 +1122,16 @@
     $("csvFileInput").addEventListener("change", handleFileUpload);
 
     function downloadCsvTemplate() {
-      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-      const rows = [
+      const csv = buildSafeCsv(
         ["Docket ID", "Vendor Name", "Box Count"],
-        ["123", "Safexpress", 5],
-        ["BD9001", "BlueDart", 3],
-        ["DLV100", "Delhivery", 2],
-      ].map((r) => r.map(q).join(","));
-
-      const url = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+        [
+          ["123", "Safexpress", 5],
+          ["BD9001", "BlueDart", 3],
+          ["DLV100", "Delhivery", 2],
+        ],
+        { alwaysQuote: true }
+      );
+      const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url;
       a.download = "docket_upload_template.csv";
@@ -1066,8 +1143,12 @@
     }
     $("downloadCsvTemplateBtn").addEventListener("click", downloadCsvTemplate);
 
-    // High-Speed Batched Delete with accessible confirmation modal
+    // High-Speed Batched Delete with Admin authorization + accessible confirmation modal
     async function deleteMasterBatch(fileKey) {
+      if (!IS_ADMIN) {
+        diagnostics.record("authz", "Blocked non-admin master batch delete attempt");
+        return showAlert("Admin access is required to delete master batches.", "danger");
+      }
       const ok = await askConfirm(
         "Delete Master Batch",
         `Permanently remove all master dockets belonging to "${fileKey}"? Scan history logs will remain untouched.`,
@@ -1086,13 +1167,15 @@
         for (let i = 0; i < toDelete.length; i += 400) {
           const batch = writeBatch(db);
           for (const id of toDelete.slice(i, i + 400)) {
-            batch.delete(doc(db, "dockets_master", id));
+            const docId = masterDocIdByDocket[id] || safeFirestoreDocId(id);
+            batch.delete(doc(db, "dockets_master", docId));
           }
           await batch.commit();
         }
         showAlert(`Deleted ${toDelete.length} dockets from "${fileKey}".`, "warning");
         if (selectedFileFilter === fileKey) selectFile("ALL");
       } catch (err) {
+        diagnostics.record("firestore", "Master batch delete failed", err.message);
         showAlert("Delete failed: " + err.message, "danger");
       }
     }
@@ -1102,11 +1185,12 @@
       return normalizeVendorKey(courier) === normalizeVendorKey(filterVal);
     }
 
-    // Filters
+    // Filters (with lightweight sessionStorage persistence)
     function selectVendor(vendorName) {
       selectedVendorFilter = vendorName;
       selectedFileFilter = "ALL";
       docketLimit = 80;
+      try { sessionStorage.setItem("ds_vendor_filter", vendorName); } catch (_) {}
       document.querySelectorAll(".vendor-btn").forEach((b) => b.classList.remove("active"));
       const active = $("vendorBtn-" + vendorName);
       if (active) active.classList.add("active");
@@ -1128,6 +1212,7 @@
     function setStatusFilter(status) {
       selectedStatusFilter = status;
       docketLimit = 80;
+      try { sessionStorage.setItem("ds_status_filter", status); } catch (_) {}
       document.querySelectorAll(".status-filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.status === status));
       renderDashboard();
     }
@@ -1306,11 +1391,16 @@
       $("docketShowMoreWrap").classList.toggle("hidden", visible.length <= docketLimit);
     }
 
-    function renderScanLogs() {
+    function renderScanLogs(forceFull = false) {
       const tbody = $("scanLogTableBody");
       const fullTbody = $("fullLogTableBody");
 
       $("syncLogsCount").textContent = fmt(ALL_LOGS.length);
+
+      if (activeIntegratedSection !== "home" && !forceFull) {
+        logsDirty = true;
+        return;
+      }
 
       if (tbody) {
         if (!ALL_LOGS.length) {
@@ -1337,6 +1427,13 @@
           tbody.innerHTML = recent.join("");
         }
       }
+
+      // Defer rendering the full searchable log table until Activity Logs page is visible
+      if (!forceFull && currentPageId !== "logsPage") {
+        logsDirty = true;
+        return;
+      }
+      logsDirty = false;
 
       if (fullTbody) {
         const q = ($("logsSearchInput")?.value || "").trim().toLowerCase();
@@ -1385,10 +1482,9 @@
       }
     }
 
-    // CSV Exporters
+    // Formula-Safe CSV Exporters
     function triggerCsvDownload(filename, headers, rows) {
-      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-      const csv = [headers.map(q).join(","), ...rows.map((r) => r.map(q).join(","))].join("\r\n");
+      const csv = buildSafeCsv(headers, rows, { alwaysQuote: true });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
       a.download = filename;
@@ -1447,6 +1543,7 @@
 
     function showIntegratedSection(section, silent = false) {
       if (section !== "home" && !INTEGRATED_CONFIG[section]) section = "home";
+      activeIntegratedSection = section;
       setDrawer(false);
       const isHome = section === "home";
       $("mainAppContent").classList.toggle("hidden", !isHome);
@@ -1461,6 +1558,9 @@
         loadFrame(section);
         setActiveNav("nav-" + section);
         $("pageHeading").textContent = PAGE_TITLES[section];
+      } else {
+        if (dashDirty) scheduleRender();
+        if (logsDirty) renderScanLogs(currentPageId === "logsPage");
       }
       const h = isHome ? "" : "#" + section;
       if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h);
@@ -1468,6 +1568,7 @@
     }
 
     function showPage(pageId) {
+      currentPageId = pageId;
       showIntegratedSection("home", true);
       setDrawer(false);
       document.querySelectorAll(".page-content").forEach((p) => p.classList.add("hidden"));
@@ -1475,14 +1576,62 @@
       if (target) target.classList.remove("hidden");
       setActiveNav("nav-" + pageId);
       $("pageHeading").textContent = PAGE_TITLES[pageId] || "Dashboard";
-      if (pageId === "settingsPage" && IS_ADMIN && !usersLoaded && CURRENT_UID) {
-        usersLoaded = true;
-        renderUsers(CURRENT_UID);
+      if (pageId === "logsPage" && logsDirty) {
+        renderScanLogs(true);
+      }
+      if (pageId === "settingsPage" && IS_ADMIN) {
+        if (!usersLoaded && CURRENT_UID) {
+          usersLoaded = true;
+          renderUsers(CURRENT_UID);
+        }
+        renderAdminDiagnostics();
+      }
+    }
+
+    // Admin-Only Sanitized Diagnostics Panel
+    function buildDiagnosticsSnapshot() {
+      const nav = performance.getEntriesByType?.("navigation")?.[0];
+      return {
+        generatedAt: new Date().toISOString(),
+        online: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+        syncMode: lastSnapshotFromCache ? "cached" : dataLoaded ? "live" : "connecting",
+        masterDocketCount: Object.keys(MASTER_DATA).length,
+        scanLogCount: ALL_LOGS.length,
+        domContentLoadedMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+        loadEventMs: nav ? Math.round(nav.loadEventEnd) : null,
+        recentEvents: diagnostics.getEntries(),
+      };
+    }
+
+    function renderAdminDiagnostics() {
+      if (!IS_ADMIN) return;
+      const metricsEl = $("diagMetricsGrid");
+      const listEl = $("diagLogList");
+      if (!metricsEl || !listEl) return;
+      const snap = buildDiagnosticsSnapshot();
+      metricsEl.innerHTML =
+        `<div class="diag-kv"><small>Network / Sync</small><strong>${snap.online ? "Online" : "Offline"} · ${esc(snap.syncMode)}</strong></div>` +
+        `<div class="diag-kv"><small>Loaded Records</small><strong class="mono">${fmt(snap.masterDocketCount)} dockets · ${fmt(snap.scanLogCount)} logs</strong></div>` +
+        `<div class="diag-kv"><small>Page Timing</small><strong class="mono">DCL ${snap.domContentLoadedMs ?? "-"}ms · Load ${snap.loadEventMs ?? "-"}ms</strong></div>` +
+        `<div class="diag-kv"><small>Session Events</small><strong class="mono">${snap.recentEvents.length} logged (redacted)</strong></div>`;
+
+      if (!snap.recentEvents.length) {
+        listEl.innerHTML = '<span style="color:var(--text-muted);">No errors or warnings recorded in this session.</span>';
+      } else {
+        listEl.innerHTML = snap.recentEvents
+          .map(
+            (ev) =>
+              `<div class="diag-row"><strong>[${esc(ev.category)}]</strong> ${esc(ev.ts.slice(11, 19))} — ${esc(ev.message)}${
+                ev.detail ? ` <span style="opacity:.75;">(${esc(ev.detail)})</span>` : ""
+              }</div>`
+          )
+          .join("");
       }
     }
 
     // Admin Users UI
     async function renderUsers(me) {
+      if (!IS_ADMIN) return;
       const us = await listUsers();
       const el = $("userList");
       if (!el) return;
@@ -1520,6 +1669,25 @@
       doLogout: logout,
     });
 
+    // Restore session filter preferences before first render
+    try {
+      const savedVendor = sessionStorage.getItem("ds_vendor_filter");
+      if (savedVendor && $("vendorBtn-" + savedVendor)) {
+        selectedVendorFilter = savedVendor;
+        document.querySelectorAll(".vendor-btn").forEach((b) => b.classList.remove("active"));
+        $("vendorBtn-" + savedVendor).classList.add("active");
+        const displayVendor = savedVendor === "ALL" ? "All Vendors" : savedVendor === "Bluedart" ? "BlueDart" : savedVendor;
+        $("currentVendorName").textContent = displayVendor;
+        $("activeFilterLabel").textContent = savedVendor === "ALL" ? "All Batches" : displayVendor;
+        $("metricFilterNote").textContent = savedVendor === "ALL" ? "All active batches" : `Filtered: ${displayVendor}`;
+      }
+      const savedStatus = sessionStorage.getItem("ds_status_filter");
+      if (savedStatus && ["all", "pending", "progress", "done"].includes(savedStatus)) {
+        selectedStatusFilter = savedStatus;
+        document.querySelectorAll(".status-filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.status === savedStatus));
+      }
+    } catch (_) {}
+
     // Handle initial hash route
     const initialHash = location.hash.replace("#", "");
     if (INTEGRATED_CONFIG[initialHash]) {
@@ -1539,31 +1707,54 @@
         document.body.classList.add("not-admin");
       } else {
         $("adminUsersPanel").classList.remove("hidden");
+        $("adminDiagnosticsPanel").classList.remove("hidden");
+        $("diagRefreshBtn").addEventListener("click", renderAdminDiagnostics);
+        $("diagClearBtn").addEventListener("click", () => {
+          diagnostics.clear();
+          renderAdminDiagnostics();
+        });
+        $("diagCopyBtn").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(buildDiagnosticsSnapshot(), null, 2));
+            showAlert("Sanitized diagnostics JSON copied to clipboard.", "info");
+          } catch (_) {
+            showAlert("Clipboard copy unavailable in this browser context.", "warning");
+          }
+        });
         if (!$("settingsPage").classList.contains("hidden")) {
           usersLoaded = true;
           renderUsers(user.uid);
+          renderAdminDiagnostics();
         }
         $("addUserForm").addEventListener("submit", async (e) => {
           e.preventDefault();
+          if (!IS_ADMIN) return showAlert("Admin access required.", "danger");
           try {
             await addUser($("nuEmail").value.trim(), $("nuPass").value, $("nuName").value.trim(), $("nuRole").value);
             e.target.reset();
             showAlert("User account created.", "success");
             renderUsers(user.uid);
           } catch (err) {
+            diagnostics.record("admin-users", "Create user failed", err.message);
             showAlert("Failed to create user: " + err.message, "danger");
           }
         });
         $("userList").addEventListener("click", async (e) => {
+          if (!IS_ADMIN) return;
           const btn = e.target.closest("button");
           if (!btn) return;
-          if (btn.dataset.reset) {
-            await resetPw(btn.dataset.reset);
-            showAlert("Password reset email sent to " + btn.dataset.reset + ".", "info");
-          }
-          if (btn.dataset.uid) {
-            await setActive(btn.dataset.uid, btn.dataset.active !== "true");
-            renderUsers(user.uid);
+          try {
+            if (btn.dataset.reset) {
+              await resetPw(btn.dataset.reset);
+              showAlert("Password reset email sent to " + btn.dataset.reset + ".", "info");
+            }
+            if (btn.dataset.uid) {
+              await setActive(btn.dataset.uid, btn.dataset.active !== "true");
+              renderUsers(user.uid);
+            }
+          } catch (err) {
+            diagnostics.record("admin-users", "User update failed", err.message);
+            showAlert("User action failed: " + err.message, "danger");
           }
         });
       }
@@ -1577,15 +1768,23 @@
         collection(db, "dockets_master"),
         (snapshot) => {
           const next = {};
+          const nextDocIds = {};
           snapshot.forEach((d) => {
-            next[d.id] = d.data();
+            const data = d.data();
+            const canonicalId = data.docketId || d.id;
+            next[canonicalId] = data;
+            nextDocIds[canonicalId] = d.id;
           });
           MASTER_DATA = next;
+          masterDocIdByDocket = nextDocIds;
           dataLoaded = true;
           $("syncLastUpdated").textContent = new Date().toLocaleTimeString();
+          updateSyncStatus(snapshot.metadata?.fromCache, false);
           scheduleRender();
         },
         (err) => {
+          diagnostics.record("firestore", "Master data sync error", err.message);
+          updateSyncStatus(true, true);
           showAlert("Master data sync error: " + err.message, "danger");
         }
       );
@@ -1603,10 +1802,13 @@
           scannedBoxesByDocket = stats.scannedBoxesByDocket;
           ALL_LOGS = logs;
           $("syncLastUpdated").textContent = new Date().toLocaleTimeString();
+          updateSyncStatus(snapshot.metadata?.fromCache, false);
           scheduleRender();
           renderScanLogs();
         },
         (err) => {
+          diagnostics.record("firestore", "Scan log sync error", err.message);
+          updateSyncStatus(true, true);
           showAlert("Scan log sync error: " + err.message, "danger");
         }
       );

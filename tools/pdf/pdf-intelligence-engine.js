@@ -8,6 +8,7 @@
 // - Structured JSON & CSV export formatters
 
 import { extractStructuredBlocksFromPdfItems } from './pdf-conversion-engine.js';
+import { neutralizeCsvCell } from '../../ops-utils.js';
 
 // Simple Luhn check for distinguishing card-like numeric sequences
 export function passesLuhnCheck(digits) {
@@ -343,9 +344,9 @@ export function answerLocalDocumentQuestion(docsData = [], question = '', { maxE
   };
 }
 
-// Export detected patterns / intelligence findings as RFC-4180 CSV
+// Export detected patterns / intelligence findings as formula-safe RFC-4180 CSV
 export function buildIntelligenceCsv(patterns = []) {
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = (v) => `"${neutralizeCsvCell(v).replace(/"/g, '""')}"`;
   const header = ['ID', 'Category', 'Type', 'Value', 'Page', 'Evidence Snippet'].join(',');
   const rows = patterns.map((p) =>
     [esc(p.id), esc(p.category), esc(p.label), esc(p.value), p.pageNumber, esc(p.snippet)].join(',')

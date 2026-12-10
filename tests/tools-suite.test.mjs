@@ -5,7 +5,7 @@ import jsQR from 'jsqr';
 import JSZip from 'jszip';
 import * as pdfLib from '@cantoo/pdf-lib';
 import * as docxLib from 'docx';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../tools/xlsx-engine.js';
 import { marked } from 'marked';
 import lamejs from '@breezystack/lamejs';
 

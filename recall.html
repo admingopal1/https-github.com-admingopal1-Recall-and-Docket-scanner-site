@@ -20,6 +20,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
   <link rel="modulepreload" href="/auth.js">
   <link rel="modulepreload" href="/auth-core.js">
+  <link rel="modulepreload" href="/ops-utils.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js">
@@ -304,8 +305,21 @@
       where,
       serverTimestamp,
     } from "./auth.js";
+    import {
+      splitCsv,
+      buildSafeCsv,
+      safeFirestoreDocId,
+      validateCsvUploadFile,
+      validateCsvTextContent,
+      analyzeCsvImportRows,
+      ensureAudioGraph,
+      scanFeedback,
+      createOpsDiagnostics,
+    } from "./ops-utils.js";
 
     if (window.parent !== window) document.body.classList.add("in-iframe");
+    const diagnostics = createOpsDiagnostics(40);
+    diagnostics.installGlobalListeners();
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) =>
@@ -334,20 +348,6 @@
       Hold: "#475569",
     };
 
-    function splitCsv(l) {
-      const o = [];
-      let c = "";
-      let q = false;
-      for (let i = 0; i < l.length; i++) {
-        const ch = l[i];
-        if (ch === '"') {
-          if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q;
-        } else if (ch === "," && !q) { o.push(c.trim()); c = ""; } else c += ch;
-      }
-      o.push(c.trim());
-      return o;
-    }
-
     function normalizeVendor(val) {
       if (!val) return "Hold";
       const raw = String(val).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -356,74 +356,6 @@
       if (raw.includes("delhivery")) return "Delhivery";
       if (raw.includes("shadow")) return "Shadowfax";
       return "Hold";
-    }
-
-    // High-clarity loud audio/haptic scan feedback ("success" vs "error")
-    let audioCtx = null;
-    let audioCompressor = null;
-    function ensureAudioGraph() {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioCtx) {
-        audioCtx = new Ctx();
-        audioCompressor = audioCtx.createDynamicsCompressor();
-        audioCompressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
-        audioCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
-        audioCompressor.ratio.setValueAtTime(8, audioCtx.currentTime);
-        audioCompressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
-        audioCompressor.release.setValueAtTime(0.08, audioCtx.currentTime);
-        const master = audioCtx.createGain();
-        master.gain.setValueAtTime(1.0, audioCtx.currentTime);
-        audioCompressor.connect(master);
-        master.connect(audioCtx.destination);
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return { ctx: audioCtx, out: audioCompressor };
-    }
-
-    function scheduleBeep(ctx, out, { wave, startFreq, endFreq, startOffset, duration, peakGain }) {
-      const t0 = ctx.currentTime + startOffset;
-      const t1 = t0 + duration;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = wave;
-      osc.frequency.setValueAtTime(startFreq, t0);
-      if (endFreq && endFreq !== startFreq) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t1);
-      }
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(peakGain, t0 + 0.006);
-      gain.gain.setValueAtTime(peakGain, Math.max(t0 + 0.008, t1 - 0.025));
-      gain.gain.exponentialRampToValueAtTime(0.001, t1);
-      osc.connect(gain);
-      gain.connect(out);
-      osc.start(t0);
-      osc.stop(t1 + 0.01);
-    }
-
-    function scanFeedback(type = "success") {
-      const isError = type === "error";
-      try {
-        if (navigator.vibrate) navigator.vibrate(isError ? [140, 60, 180] : 90);
-      } catch {}
-      try {
-        const graph = ensureAudioGraph();
-        if (!graph) return;
-        const { ctx, out } = graph;
-        if (isError) {
-          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 310, endFreq: 210, startOffset: 0.0, duration: 0.14, peakGain: 0.85 });
-          scheduleBeep(ctx, out, { wave: "square", startFreq: 155, endFreq: 110, startOffset: 0.0, duration: 0.14, peakGain: 0.45 });
-          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 250, endFreq: 145, startOffset: 0.16, duration: 0.19, peakGain: 0.9 });
-          scheduleBeep(ctx, out, { wave: "square", startFreq: 125, endFreq: 85, startOffset: 0.16, duration: 0.19, peakGain: 0.5 });
-        } else {
-          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1480, endFreq: 1480, startOffset: 0.0, duration: 0.075, peakGain: 0.92 });
-          scheduleBeep(ctx, out, { wave: "sine", startFreq: 2960, endFreq: 2960, startOffset: 0.0, duration: 0.075, peakGain: 0.35 });
-          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1975, endFreq: 2093, startOffset: 0.08, duration: 0.11, peakGain: 0.95 });
-          scheduleBeep(ctx, out, { wave: "sine", startFreq: 3950, endFreq: 3950, startOffset: 0.08, duration: 0.11, peakGain: 0.35 });
-        }
-      } catch {}
     }
 
     function showAlert(msg, type = "info") {
@@ -455,7 +387,32 @@
     $("confirmOkBtn").addEventListener("click", () => closeConfirm(true));
     $("confirmModal").addEventListener("click", (e) => { if (e.target === $("confirmModal")) closeConfirm(false); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !$("confirmModal").classList.contains("hidden")) closeConfirm(false);
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (e.key === "Escape") {
+        if (!$("confirmModal").classList.contains("hidden")) {
+          closeConfirm(false);
+          return;
+        }
+        const scanEl = $("manualInput");
+        if (scanEl) {
+          scanEl.value = "";
+          scanEl.focus();
+        }
+      } else if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        e.preventDefault();
+        const searchEl = $("cnSearchInput");
+        if (searchEl) {
+          searchEl.focus();
+          searchEl.select();
+        }
+      } else if (e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        const scanEl = $("manualInput");
+        if (scanEl) {
+          scanEl.focus();
+          scanEl.select();
+        }
+      }
     });
 
     function scheduleRender() {
@@ -546,11 +503,16 @@
         collection(db, "recall_segregation_batches_v1", batchId, "dockets"),
         (snapshot) => {
           const next = {};
-          snapshot.forEach((item) => { next[item.id] = item.data(); });
+          snapshot.forEach((item) => {
+            const data = item.data();
+            const canonicalId = data.docketId || item.id;
+            next[canonicalId] = data;
+          });
           MASTER_DATA = next;
           scheduleRender();
         },
         (err) => {
+          diagnostics.record("firestore", "Recall dockets sync error", err.message);
           showAlert("Recall dockets sync error: " + err.message, "danger");
         }
       );
@@ -604,10 +566,20 @@
     async function handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-      showAlert(`Uploading ${file.name}...`, "info");
+      const fileCheck = validateCsvUploadFile(file);
+      if (!fileCheck.ok) {
+        event.target.value = "";
+        return showAlert(fileCheck.error, "danger");
+      }
+      showAlert(`Reading ${file.name}...`, "info");
+      let committed = 0;
+      let totalToCommit = 0;
       try {
         let text = await file.text();
         text = text.replace(/^\uFEFF/, "");
+        const contentCheck = validateCsvTextContent(text);
+        if (!contentCheck.ok) throw new Error(contentCheck.error);
+
         const lines = text.split(/\r\n|\n|\r/).filter((l) => l.trim());
         if (lines.length < 2) throw new Error("CSV file has no data rows.");
 
@@ -619,17 +591,26 @@
         if (boxIdx === -1) boxIdx = 2;
         if (vendorIdx === -1) vendorIdx = 3;
 
-        const rows = [];
+        const parsedRows = [];
+        let invalidRows = 0;
         for (let i = 1; i < lines.length; i++) {
           const cols = splitCsv(lines[i]);
           const docketId = (cols[cnIdx] || "").trim().toUpperCase();
-          const boxes = parseInt(cols[boxIdx], 10);
+          const boxes = parseInt(String(cols[boxIdx] || "").replace(/,/g, "").trim(), 10);
           if (docketId && Number.isFinite(boxes) && boxes >= 0) {
-            rows.push({ docketId, allowedBoxes: boxes, vendor: normalizeVendor(cols[vendorIdx]) });
+            parsedRows.push({ docketId, allowedBoxes: boxes, vendor: normalizeVendor(cols[vendorIdx]) });
+          } else {
+            invalidRows++;
           }
         }
-        if (!rows.length) throw new Error("No valid rows found. Check Con. Id., Box count, and Vendor columns.");
 
+        const analysis = analyzeCsvImportRows(parsedRows, [], { keyField: "docketId", invalidCount: invalidRows });
+        if (!analysis.accepted.length) {
+          throw new Error(`No valid rows found (${analysis.summaryText}). Check Con. Id., Box count, and Vendor columns.`);
+        }
+
+        const rows = analysis.accepted;
+        totalToCommit = rows.length;
         const batchRef = await addDoc(collection(db, "recall_segregation_batches_v1"), {
           fileName: file.name,
           totalDockets: rows.length,
@@ -637,23 +618,36 @@
         });
 
         for (let i = 0; i < rows.length; i += 400) {
+          showAlert(`Uploading ${Math.min(i + 400, rows.length)} of ${rows.length} CN IDs...`, "info");
           const wb = writeBatch(db);
-          for (const row of rows.slice(i, i + 400)) {
-            wb.set(doc(db, "recall_segregation_batches_v1", batchRef.id, "dockets", row.docketId), row);
+          const slice = rows.slice(i, i + 400);
+          for (const row of slice) {
+            const docId = safeFirestoreDocId(row.docketId);
+            wb.set(doc(db, "recall_segregation_batches_v1", batchRef.id, "dockets", docId), row);
           }
           await wb.commit();
+          committed += slice.length;
         }
 
         activateBatch(batchRef.id);
-        showAlert(`Uploaded "${file.name}" (${fmt(rows.length)} CN IDs).`, "success");
+        showAlert(`Uploaded "${file.name}" — ${analysis.summaryText}.`, "success");
       } catch (err) {
-        showAlert("Upload error: " + (err && err.message ? err.message : String(err)), "danger");
+        const msg = err && err.message ? err.message : String(err);
+        diagnostics.record("csv-upload", "Recall CSV upload failed", msg);
+        const partialHint = committed > 0 && committed < totalToCommit
+          ? ` (${committed} of ${totalToCommit} CN IDs saved before interruption — check connection and retry.)`
+          : "";
+        showAlert(`Upload error: ${msg}${partialHint}`, "danger");
       } finally {
         event.target.value = "";
       }
     }
 
     async function deleteActiveBatch() {
+      if (!IS_ADMIN) {
+        diagnostics.record("authz", "Blocked non-admin recall batch deletion");
+        return showAlert("Admin access is required to delete recall batches.", "danger");
+      }
       if (!activeBatchId) return showAlert("No batch is currently selected.", "warning");
       const ok = await askConfirm(`Permanently delete "${activeBatch?.fileName || "this batch"}" and all associated recall scan logs?`);
       if (!ok) return;
@@ -672,6 +666,7 @@
         activeBatchId = null;
         showAlert("Batch file deleted.", "success");
       } catch (err) {
+        diagnostics.record("firestore", "Recall delete error", err.message);
         showAlert("Delete error: " + err.message, "danger");
       }
     }
@@ -718,15 +713,16 @@
     }
 
     function downloadTemplateCsv() {
-      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-      const rows = [
+      const csv = buildSafeCsv(
         ["Con. Id.", "Box count", "Vendor Name"],
-        ["CN1001", 4, "Safexpress"],
-        ["CN1002", 2, "XpressBees"],
-        ["CN1003", 3, "Delhivery"],
-      ].map((r) => r.map(q).join(","));
-
-      const url = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+        [
+          ["CN1001", 4, "Safexpress"],
+          ["CN1002", 2, "XpressBees"],
+          ["CN1003", 3, "Delhivery"],
+        ],
+        { alwaysQuote: true }
+      );
+      const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url;
       a.download = "recall_upload_template.csv";
@@ -739,16 +735,15 @@
 
     function downloadCsv() {
       if (!activeBatchId) return showAlert("Select a batch before downloading CSV.", "warning");
-      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-      const rows = [["Con. Id.", "Vendor", "Total Boxes", "Scanned", "Remaining"].map(q).join(",")];
-      for (const id of Object.keys(MASTER_DATA)) {
+      const dataRows = Object.keys(MASTER_DATA).map((id) => {
         const d = MASTER_DATA[id];
         const e = Number(d.allowedBoxes) || 0;
         const s = Math.min(scannedData[id] || 0, e);
-        rows.push([id, d.vendor, e, s, Math.max(0, e - s)].map(q).join(","));
-      }
+        return [id, d.vendor, e, s, Math.max(0, e - s)];
+      });
+      const csv = buildSafeCsv(["Con. Id.", "Vendor", "Total Boxes", "Scanned", "Remaining"], dataRows, { alwaysQuote: true });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
       a.download = "scanned_" + (activeBatch?.fileName || "batch.csv");
       document.body.appendChild(a);
       a.click();
@@ -873,7 +868,18 @@
       clearTimeout(cnSearchTimer);
       cnSearchTimer = setTimeout(() => renderOverviewTable(), 110);
     });
-    $("cnStatusSelect").addEventListener("change", () => renderOverviewTable());
+    try {
+      const savedStatus = sessionStorage.getItem("recall_status_filter");
+      if (savedStatus && ["all", "pending", "progress", "done"].includes(savedStatus)) {
+        $("cnStatusSelect").value = savedStatus;
+      }
+    } catch (_) {}
+    $("cnStatusSelect").addEventListener("change", () => {
+      try { sessionStorage.setItem("recall_status_filter", $("cnStatusSelect").value); } catch (_) {}
+      renderOverviewTable();
+    });
+    window.addEventListener("offline", () => showAlert("Network offline — scans will retry once connection returns.", "warning"));
+    window.addEventListener("online", () => showAlert("Back online — live recall sync active.", "success"));
 
     const scanInput = $("manualInput");
     $("scanForm").addEventListener("submit", async (e) => {

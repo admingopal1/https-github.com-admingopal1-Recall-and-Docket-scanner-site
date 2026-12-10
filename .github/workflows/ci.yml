@@ -64,7 +64,7 @@ jobs:
             if (!repMatch) throw new Error("Missing script in reports.html");
             new vm.Script(repMatch[1], { filename: "reports.html" });
 
-            for (const jsFile of ["auth.js", "auth-core.js", "barcode-matcher.js"]) {
+            for (const jsFile of ["auth.js", "auth-core.js", "barcode-matcher.js", "ops-utils.js"]) {
               const tmpJs = path.join(os.tmpdir(), jsFile.replace(".js", ".mjs"));
               fs.writeFileSync(tmpJs, fs.readFileSync(path.join("dist", jsFile), "utf8"));
               execFileSync(process.execPath, ["--check", tmpJs]);
@@ -74,7 +74,7 @@ jobs:
             const cssFiles = fs.readdirSync("dist/assets").filter((f) => /^styles\.[a-f0-9]{8}\.css$/.test(f));
             if (!cssFiles.length) throw new Error("Missing content-hashed stylesheet in dist/assets");
 
-            for (const prefix of ["auth", "auth-core", "barcode-matcher"]) {
+            for (const prefix of ["auth", "auth-core", "barcode-matcher", "ops-utils"]) {
               const re = new RegExp(`^${prefix}\\.[a-f0-9]{8}\\.js$`);
               if (!fs.readdirSync("dist").some((f) => re.test(f))) {
                 throw new Error("Missing content-hashed module for " + prefix);

@@ -32,6 +32,7 @@ const BLOCKED_FILES = new Set([
   'bun.lock',
   'metadata.json',
   'README.md',
+  'firestore.rules',
 ]);
 
 const MIME_TYPES = {
@@ -131,6 +132,7 @@ app.use((req, res, next) => {
     segments[0] === 'node_modules' ||
     segments[0] === 'dist' ||
     segments[0] === 'tests' ||
+    segments[0].toLowerCase() === 'originals' ||
     (segments.length === 1 && BLOCKED_FILES.has(segments[0]))
   ) {
     return res.status(404).send('Not found');

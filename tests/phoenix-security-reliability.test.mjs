@@ -1,0 +1,379 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  neutralizeCsvCell,
+  formatCsvCell,
+  buildSafeCsv,
+  splitCsv,
+  isSafeFirestoreDocId,
+  safeFirestoreDocId,
+  validateCsvUploadFile,
+  validateCsvTextContent,
+  analyzeCsvImportRows,
+  sanitizeHtmlFragment,
+  redactSensitive,
+  createOpsDiagnostics,
+} from "../ops-utils.js";
+import * as XLSX from "../tools/xlsx-engine.js";
+import {
+  jsonToCsvText,
+  csvToXlsxBytes,
+  xlsxToCsvText,
+  buildStandaloneHtmlDocument,
+} from "../tools/converter-logic.js";
+import { buildIntelligenceCsv } from "../tools/pdf/pdf-intelligence-engine.js";
+import {
+  matchDocketBarcode,
+  isMultiBoxVendor,
+  normalizeVendorKey,
+  recordAtomicDocketScan,
+} from "../barcode-matcher.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// ============================================================================
+// 1. CSV FORMULA INJECTION PROTECTION
+// ============================================================================
+test("neutralizeCsvCell blocks Excel/Sheets formula payloads while preserving pure negative numbers", () => {
+  assert.equal(neutralizeCsvCell("=SUM(A1:A5)"), "'=SUM(A1:A5)");
+  assert.equal(neutralizeCsvCell("+cmd|' /C calc'!A0"), "'+cmd|' /C calc'!A0");
+  assert.equal(neutralizeCsvCell("-cmd|' /C calc'!A0"), "'-cmd|' /C calc'!A0");
+  assert.equal(neutralizeCsvCell("@SUM(1+1)*cmd"), "'@SUM(1+1)*cmd");
+  assert.equal(neutralizeCsvCell("\t=1+1"), "'\t=1+1");
+  assert.equal(neutralizeCsvCell("\r+2+2"), "'\r+2+2");
+  assert.equal(neutralizeCsvCell("  =HYPERLINK(\"http://evil\")"), "'  =HYPERLINK(\"http://evil\")");
+
+  // Pure finite negative numbers remain uncorrupted
+  assert.equal(neutralizeCsvCell("-42"), "-42");
+  assert.equal(neutralizeCsvCell("-12.75"), "-12.75");
+  assert.equal(neutralizeCsvCell("SF1001"), "SF1001");
+  assert.equal(neutralizeCsvCell(""), "");
+});
+
+test("buildSafeCsv, jsonToCsvText, xlsxToCsvText, and buildIntelligenceCsv all neutralize formulas", () => {
+  const safeCsv = buildSafeCsv(["Docket", "Note"], [["123", "=HYPERLINK(\"http://bad\")"], ["456", "+1+1"]]);
+  assert.match(safeCsv, /"'=HYPERLINK\(""http:\/\/bad""\)"/);
+  assert.match(safeCsv, /"'\+1\+1"/);
+
+  const jsonCsv = jsonToCsvText([{ id: "1", note: "=2+2" }, { id: "2", note: "@SUM(A1)" }]);
+  assert.match(jsonCsv, /'=2\+2/);
+  assert.match(jsonCsv, /'@SUM\(A1\)/);
+
+  const wbBytes = csvToXlsxBytes(XLSX, "ColA,ColB\n1,=cmd|' /C calc'!A0\n2,Normal", "Sheet1");
+  const fromXlsx = xlsxToCsvText(XLSX, wbBytes.buffer);
+  assert.match(fromXlsx, /'=cmd/);
+
+  const intelCsv = buildIntelligenceCsv([
+    { id: "p1", category: "email", label: "Email", value: "=EVIL()", pageNumber: 1, snippet: "+ALERT" },
+  ]);
+  assert.match(intelCsv, /"'=EVIL\(\)"/);
+  assert.match(intelCsv, /"'\+ALERT"/);
+});
+
+// ============================================================================
+// 2. SAFE FIRESTORE DOCUMENT ID MAPPING & SLASH-ID PRESERVATION
+// ============================================================================
+test("safeFirestoreDocId preserves standard IDs unchanged and safely encodes slash/reserved IDs", () => {
+  assert.equal(isSafeFirestoreDocId("123"), true);
+  assert.equal(safeFirestoreDocId("123"), "123");
+  assert.equal(safeFirestoreDocId("DLV-9001"), "DLV-9001");
+  assert.equal(safeFirestoreDocId("SF_2026_001"), "SF_2026_001");
+
+  const slashId = safeFirestoreDocId("SF/2026/01");
+  assert.equal(slashId.includes("/"), false);
+  assert.equal(slashId.startsWith("enc__"), true);
+  assert.equal(slashId, safeFirestoreDocId("SF/2026/01"), "mapping must be deterministic");
+
+  assert.equal(safeFirestoreDocId(".").includes("."), false);
+  assert.equal(safeFirestoreDocId("..").includes("."), false);
+  assert.equal(safeFirestoreDocId("__reserved__").startsWith("enc__"), true);
+  assert.notEqual(safeFirestoreDocId("enc__raw"), "enc__raw", "prevents collision with literal enc__ prefix");
+
+  const longId = "A/".repeat(450);
+  const mappedLong = safeFirestoreDocId(longId);
+  assert.equal(mappedLong.includes("/"), false);
+  assert.ok(Buffer.byteLength(mappedLong, "utf8") <= 700);
+});
+
+test("CSV upload validation rejects empty, oversized, disallowed extensions, and binary payloads", () => {
+  assert.equal(validateCsvUploadFile(null).ok, false);
+  assert.equal(validateCsvUploadFile({ name: "empty.csv", size: 0 }).ok, false);
+  assert.equal(validateCsvUploadFile({ name: "huge.csv", size: 20 * 1024 * 1024 }).ok, false);
+  assert.equal(validateCsvUploadFile({ name: "sheet.xlsx", size: 1024 }).ok, false);
+  assert.equal(validateCsvUploadFile({ name: "doc.pdf", size: 1024 }).ok, false);
+  assert.equal(validateCsvUploadFile({ name: "valid.csv", size: 512 }).ok, true);
+
+  assert.equal(validateCsvTextContent("").ok, false);
+  assert.equal(validateCsvTextContent("PK\x03\x04binaryzip").ok, false);
+  assert.equal(validateCsvTextContent("%PDF-1.7\n").ok, false);
+  assert.equal(validateCsvTextContent("col1,col2\n\u0000bad").ok, false);
+  assert.equal(validateCsvTextContent("Docket ID,Vendor,Box Count\n123,Safexpress,5").ok, true);
+});
+
+test("analyzeCsvImportRows deduplicates in-CSV rows and never overwrites existing records", () => {
+  const parsed = [
+    { docketId: "SF/01", allowedBoxes: 3 },
+    { docketId: "SF/01", allowedBoxes: 9 }, // duplicate in CSV
+    { docketId: "EXIST-1", allowedBoxes: 5 }, // already exists in Firestore
+    { docketId: "NEW-2", allowedBoxes: 2 },
+    { docketId: "", allowedBoxes: 1 }, // invalid
+  ];
+  const res = analyzeCsvImportRows(parsed, ["EXIST-1"], { keyField: "docketId", invalidCount: 1 });
+  assert.equal(res.accepted.length, 2);
+  assert.deepEqual(res.accepted.map((r) => r.docketId), ["SF/01", "NEW-2"]);
+  assert.equal(res.accepted[0].allowedBoxes, 3, "first occurrence wins");
+  assert.equal(res.duplicatesInFile, 1);
+  assert.equal(res.existingSkipped, 1);
+  assert.equal(res.invalidCount, 2);
+  assert.match(res.summaryText, /2 accepted/);
+  assert.match(res.summaryText, /1 duplicate in CSV/);
+  assert.match(res.summaryText, /1 existing kept unchanged/);
+  assert.match(res.summaryText, /2 invalid/);
+});
+
+// ============================================================================
+// 3. HTML SANITIZATION (MARKDOWN & DOCX EXPORTS)
+// ============================================================================
+test("sanitizeHtmlFragment & buildStandaloneHtmlDocument strip XSS vectors while preserving formatting", () => {
+  const dirty = [
+    "<h1>Report</h1>",
+    "<script>alert('xss')</script>",
+    "<img src=\"x\" onerror=\"alert(1)\">",
+    "<a href=\"javascript:alert(2)\">Click</a>",
+    "<a href=\"&#106;avascript:alert(3)\">Obfuscated</a>",
+    "<iframe src=\"https://evil.test\"></iframe>",
+    "<svg onload=\"alert(4)\"><circle/></svg>",
+    "<a href=\"https://example.com/docs\" target=\"_blank\" onclick=\"steal()\">Safe Link</a>",
+    "<table><tr><th>Item</th></tr><tr><td>Box 1</td></tr></table>",
+  ].join("");
+
+  const clean = sanitizeHtmlFragment(dirty);
+  assert.doesNotMatch(clean, /<script/i);
+  assert.doesNotMatch(clean, /onerror/i);
+  assert.doesNotMatch(clean, /onclick/i);
+  assert.doesNotMatch(clean, /javascript:/i);
+  assert.doesNotMatch(clean, /<iframe/i);
+  assert.doesNotMatch(clean, /<svg/i);
+  assert.match(clean, /<h1>Report<\/h1>/);
+  assert.match(clean, /href="https:\/\/example\.com\/docs"/);
+  assert.match(clean, /rel="noopener noreferrer"/);
+  assert.match(clean, /<table><tr><th>Item<\/th><\/tr><tr><td>Box 1<\/td><\/tr><\/table>/);
+
+  const fullDoc = buildStandaloneHtmlDocument(dirty, "My <script>Doc");
+  assert.doesNotMatch(fullDoc, /<script>/i);
+  assert.doesNotMatch(fullDoc, /onerror=/i);
+});
+
+// ============================================================================
+// 4. ZERO-CVE OOXML (.XLSX) ENGINE
+// ============================================================================
+test("Zero-CVE xlsx-engine round-trips sheets, escapes XML entities, blocks prototype pollution & rejects legacy .xls", () => {
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([
+    ["Docket", "Vendor", "Boxes", "Notes"],
+    ["SF/100", "Safexpress & Co", 5, "Fragile <top> \"A\""],
+    ["DLV-200", "Delhivery", 2, true],
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws1, "Manifest:2026/01");
+  assert.equal(wb.SheetNames[0].includes(":"), false);
+  assert.equal(wb.SheetNames[0].includes("/"), false);
+
+  const bytes = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  assert.equal(bytes[0], 0x50); // PK zip header
+  assert.equal(bytes[1], 0x4b);
+
+  const parsed = XLSX.read(bytes, { type: "array" });
+  assert.equal(parsed.SheetNames.length, 1);
+  const aoa = XLSX.utils.sheet_to_json(parsed.Sheets[parsed.SheetNames[0]], { header: 1, defval: "" });
+  assert.deepEqual(aoa[0], ["Docket", "Vendor", "Boxes", "Notes"]);
+  assert.equal(aoa[1][0], "SF/100");
+  assert.equal(aoa[1][1], "Safexpress & Co");
+  assert.equal(aoa[1][2], 5);
+  assert.equal(aoa[1][3], 'Fragile <top> "A"');
+  assert.equal(aoa[2][3], true);
+
+  // Prototype pollution guard
+  const ppWs = XLSX.utils.aoa_to_sheet([
+    ["__proto__", "constructor", "normal"],
+    ["bad", "bad2", "good"],
+  ]);
+  const objs = XLSX.utils.sheet_to_json(ppWs);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(objs[0].normal, "good");
+
+  // Legacy OLE2 .xls header is rejected cleanly with clear guidance
+  const ole2 = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  assert.throws(() => XLSX.read(ole2, { type: "array" }), /Legacy binary \.xls/i);
+});
+
+// ============================================================================
+// 5. ADMIN DIAGNOSTICS REDACTION
+// ============================================================================
+test("redactSensitive and createOpsDiagnostics strip PII/tokens/keys and cap ring buffer", () => {
+  const red = redactSensitive("User admin@company.com failed with Bearer abc123.def_456 key=AIzaSyAbcdefghijklmnop123456 password=MySecret99");
+  assert.doesNotMatch(red, /admin@company\.com/);
+  assert.doesNotMatch(red, /abc123\.def_456/);
+  assert.doesNotMatch(red, /AIzaSy/);
+  assert.doesNotMatch(red, /MySecret99/);
+
+  const diag = createOpsDiagnostics(3);
+  for (let i = 0; i < 5; i++) diag.record("test", `Event ${i} for op@test.io`);
+  const entries = diag.getEntries();
+  assert.equal(entries.length, 3);
+  assert.doesNotMatch(entries[0].message, /op@test\.io/);
+});
+
+// ============================================================================
+// 6. CRITICAL DELHIVERY REGRESSION & NON-MODIFICATION VERIFICATION
+// ============================================================================
+test("CRITICAL: barcode-matcher.js is byte-for-byte untouched (SHA-256 unchanged)", () => {
+  const buf = fs.readFileSync(path.join(ROOT, "barcode-matcher.js"));
+  const hash = crypto.createHash("sha256").update(buf).digest("hex");
+  assert.equal(
+    hash,
+    "d4453de9c091603299ffa665963abc36cef8526772fc744097d39594add89ff9",
+    "barcode-matcher.js must remain byte-for-byte identical to protect Delhivery logic"
+  );
+});
+
+test("CRITICAL Delhivery regression: vendor rules, DOCKET_ONLY, unmapped suffix rejection, and explicit boxBarcodes mapping", async () => {
+  assert.equal(normalizeVendorKey("Delhivery"), "delhivery");
+  assert.equal(isMultiBoxVendor("Delhivery"), false);
+  assert.equal(isMultiBoxVendor("Delhivery Surface"), false);
+
+  const master = {
+    DLV100: {
+      courier: "Delhivery",
+      allowedBoxes: 2,
+      boxBarcodes: ["DLVBOX-A1", "DLVBOX-A2"],
+      documentBarcodes: ["DLV-INV-100"],
+    },
+    DLV200: {
+      courier: "Delhivery",
+      allowedBoxes: 3,
+    },
+  };
+
+  // Scanning exact Delhivery docket number identifies docket only (never increments box count)
+  const docketOnly = matchDocketBarcode("DLV100", master);
+  assert.equal(docketOnly.classification, "DOCKET_ONLY");
+  assert.equal(docketOnly.countIncrement, 0);
+
+  // Scanning unmapped suffix DLV2000001 for Delhivery must NOT auto-match as a box
+  const unmapped = matchDocketBarcode("DLV2000001", master);
+  assert.equal(unmapped.ok, false);
+  assert.equal(unmapped.countIncrement, 0);
+  assert.ok(["UNKNOWN", "NEEDS_MAPPING"].includes(unmapped.classification) || unmapped.code === "NEEDS_MAPPING");
+
+  // Document/invoice barcode never increments box count
+  const inv = matchDocketBarcode("DLV-INV-100", master);
+  assert.equal(inv.classification, "DOCUMENT");
+  assert.equal(inv.countIncrement, 0);
+
+  // Explicit verified boxBarcodes mapping works & detects duplicates
+  const scanned = { DLV100: new Set() };
+  const box1 = matchDocketBarcode("DLVBOX-A1", master, { existingScannedBoxes: scanned });
+  assert.equal(box1.ok, true);
+  assert.equal(box1.classification, "BOX");
+  assert.equal(box1.boxSequence, 1);
+  assert.equal(box1.countIncrement, 1);
+
+  scanned.DLV100.add(1);
+  const dup = matchDocketBarcode("DLVBOX-A1", master, { existingScannedBoxes: scanned });
+  assert.equal(dup.ok, false);
+  assert.equal(dup.classification, "DUPLICATE");
+  assert.equal(dup.countIncrement, 0);
+
+  // Safe slash-ID wrapper works seamlessly with untouched recordAtomicDocketScan
+  const slashMaster = { "SF/2026/01": { courier: "Safexpress", allowedBoxes: 2 } };
+  const slashMatch = matchDocketBarcode("SF/2026/010001", slashMaster);
+  assert.equal(slashMatch.ok, true);
+  assert.equal(slashMatch.parentDocketId, "SF/2026/01");
+
+  const storedDocs = new Map([
+    [safeFirestoreDocId("SF/2026/01"), { docketId: "SF/2026/01", courier: "Safexpress", allowedBoxes: 2, scannedBoxes: [] }],
+  ]);
+  const storedLogs = new Map();
+  const fakeDoc = (_db, col, id) => ({ col, id });
+  const safeMasterDoc = (dbArg, colName, id) =>
+    colName === "dockets_master" ? fakeDoc(dbArg, colName, safeFirestoreDocId(id)) : fakeDoc(dbArg, colName, id);
+  const fakeRunTx = async (_db, fn) => {
+    const tx = {
+      async get(ref) {
+        const store = ref.col === "scan_logs" ? storedLogs : storedDocs;
+        const data = store.get(ref.id);
+        return { exists: () => Boolean(data), data: () => data };
+      },
+      update(ref, patch) {
+        const store = ref.col === "scan_logs" ? storedLogs : storedDocs;
+        store.set(ref.id, { ...store.get(ref.id), ...patch });
+      },
+      set(ref, patch) {
+        const store = ref.col === "scan_logs" ? storedLogs : storedDocs;
+        store.set(ref.id, { ...store.get(ref.id), ...patch });
+      },
+    };
+    return fn(tx);
+  };
+  const atomicRes = await recordAtomicDocketScan({
+    db: {},
+    runTransaction: fakeRunTx,
+    doc: safeMasterDoc,
+    match: slashMatch,
+    scannedBy: "Tester",
+    existingScannedBoxes: new Set(),
+  });
+  assert.equal(atomicRes.ok, true);
+  assert.equal(atomicRes.parentDocketId, "SF/2026/01");
+  assert.equal(storedLogs.size, 1);
+  const writtenLog = [...storedLogs.values()][0];
+  assert.equal(writtenLog.docketId, "SF/2026/01");
+  assert.equal(writtenLog.boxSequence, 1);
+
+  // Re-scanning the exact same box on a slash-ID docket must be rejected atomically as DUPLICATE
+  const dupAtomicRes = await recordAtomicDocketScan({
+    db: {},
+    runTransaction: fakeRunTx,
+    doc: safeMasterDoc,
+    match: slashMatch,
+    scannedBy: "Tester",
+    existingScannedBoxes: new Set([1]),
+  });
+  assert.equal(dupAtomicRes.ok, false);
+  assert.equal(dupAtomicRes.classification, "DUPLICATE");
+  assert.equal(storedLogs.size, 1);
+});
+
+// ============================================================================
+// 7. REPOSITORY SECURITY & CONFIG VERIFICATION
+// ============================================================================
+test("Security configuration checks: package.json, server.js, firestore.rules, reports.html, recall.html", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.dependencies.xlsx, undefined, "vulnerable xlsx package must be removed");
+  assert.ok(pkg.dependencies.fflate, "fflate must be declared in package.json");
+
+  const serverSrc = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
+  assert.match(serverSrc, /'firestore\.rules'/);
+  assert.match(serverSrc, /originals/i);
+
+  const rulesSrc = fs.readFileSync(path.join(ROOT, "firestore.rules"), "utf8");
+  assert.match(rulesSrc, /function isAdmin\(\)/);
+  assert.match(rulesSrc, /allow delete: if isAdmin\(\)/);
+
+  const reportsSrc = fs.readFileSync(path.join(ROOT, "reports.html"), "utf8");
+  assert.match(reportsSrc, /import\(["']\.\/auth\.js["']\)/);
+  assert.match(reportsSrc, /guard\(\)/);
+
+  const recallSrc = fs.readFileSync(path.join(ROOT, "recall.html"), "utf8");
+  assert.match(recallSrc, /raw\.includes\("delhivery"\)/, "Recall Delhivery normalization preserved");
+  assert.match(recallSrc, /if \(!IS_ADMIN\)/, "Recall deleteActiveBatch enforces IS_ADMIN");
+
+  // Confirm splitCsv handles quoted commas cleanly
+  assert.deepEqual(splitCsv('"A,1","B""2",C'), ["A,1", 'B"2', "C"]);
+  assert.equal(formatCsvCell("=1+1"), "'=1+1");
+});

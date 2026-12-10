@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import * as pdfLib from '@cantoo/pdf-lib';
 import * as docxLib from 'docx';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../tools/xlsx-engine.js';
 import * as pdfJs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import {

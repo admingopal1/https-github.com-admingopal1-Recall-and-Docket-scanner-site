@@ -732,6 +732,7 @@
       parseTabularText,
       parseBulkInput,
     } from '/tools/qr-logic.js';
+    import { buildSafeCsv } from '/ops-utils.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -1383,9 +1384,8 @@
     $('exportCampaignsCsvBtn').addEventListener('click', () => {
       const list = readCampaigns();
       if (!list.length) return notify('No saved presets to export.', 'warning');
-      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const rows = ['type,payload,savedAt'].concat(list.map((c) => [c.type, c.payload, c.savedAt].map(q).join(',')));
-      downloadText('\ufeff' + rows.join('\r\n'), 'saved-qr-presets.csv', 'text/csv;charset=utf-8');
+      const csv = buildSafeCsv(['type', 'payload', 'savedAt'], list.map((c) => [c.type, c.payload, c.savedAt]), { alwaysQuote: true });
+      downloadText('\ufeff' + csv, 'saved-qr-presets.csv', 'text/csv;charset=utf-8');
     });
 
     // =========================================================================
@@ -1809,8 +1809,7 @@
     $('bulkInvalidReportBtn').addEventListener('click', () => {
       const bad = bulkItems.filter((it) => !it.ok);
       if (!bad.length) return;
-      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const csv = ['row,value,error'].concat(bad.map((b) => [b.rowNum, b.value, b.error].map(q).join(','))).join('\r\n');
+      const csv = buildSafeCsv(['row', 'value', 'error'], bad.map((b) => [b.rowNum, b.value, b.error]), { alwaysQuote: true });
       downloadText('\ufeff' + csv, 'invalid-rows-report.csv', 'text/csv;charset=utf-8');
     });
 
@@ -1942,8 +1941,7 @@
     $('scanExportCsvBtn').addEventListener('click', () => {
       const hist = readScanHist();
       if (!hist.length) return notify('No scan history to export.', 'warning');
-      const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const csv = ['format,value,time'].concat(hist.map((h) => [h.format, h.value, h.time].map(q).join(','))).join('\r\n');
+      const csv = buildSafeCsv(['format', 'value', 'time'], hist.map((h) => [h.format, h.value, h.time]), { alwaysQuote: true });
       downloadText('\ufeff' + csv, 'scan-history.csv', 'text/csv;charset=utf-8');
     });
 
@@ -1993,12 +1991,17 @@
 
     let camStream = null;
     let camRaf = 0;
+    let camTimer = 0;
     let lastCamCode = '';
     let lastCamAt = 0;
     const camCanvas = document.createElement('canvas');
+    const CAM_MAX_DIM = 960;
 
     function stopCameraScanner() {
+      clearTimeout(camTimer);
+      camTimer = 0;
       cancelAnimationFrame(camRaf);
+      camRaf = 0;
       if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
       $('scanVideoEl').srcObject = null;
       $('scanVideoWrap').classList.add('hidden');
@@ -2009,8 +2012,12 @@
     $('scanStopCamBtn').addEventListener('click', stopCameraScanner);
     $('scanStartCamBtn').addEventListener('click', async () => {
       if (!navigator.mediaDevices?.getUserMedia) return notify('Camera API is unavailable in this browser/context.', 'danger');
+      stopCameraScanner();
       try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
         const vid = $('scanVideoEl');
         vid.srcObject = camStream;
         await vid.play();
@@ -2020,11 +2027,18 @@
 
         const tick = async () => {
           if (!camStream) return;
-          if (vid.readyState >= 2 && vid.videoWidth > 0) {
-            camCanvas.width = vid.videoWidth;
-            camCanvas.height = vid.videoHeight;
-            camCanvas.getContext('2d').drawImage(vid, 0, 0);
+          if (vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+            const scale = Math.min(1, CAM_MAX_DIM / Math.max(vid.videoWidth, vid.videoHeight));
+            const targetW = Math.max(1, Math.round(vid.videoWidth * scale));
+            const targetH = Math.max(1, Math.round(vid.videoHeight * scale));
+            if (camCanvas.width !== targetW || camCanvas.height !== targetH) {
+              camCanvas.width = targetW;
+              camCanvas.height = targetH;
+            }
+            const ctx2d = camCanvas.getContext('2d', { willReadFrequently: true });
+            ctx2d.drawImage(vid, 0, 0, targetW, targetH);
             const found = await decodeCanvasCodes(camCanvas);
+            if (!camStream) return;
             if (found.length) {
               const key = found[0].value;
               const now = Date.now();
@@ -2035,10 +2049,15 @@
               }
             }
           }
-          camRaf = requestAnimationFrame(() => setTimeout(tick, 180));
+          if (!camStream) return;
+          camRaf = requestAnimationFrame(() => {
+            if (!camStream) return;
+            camTimer = setTimeout(tick, 180);
+          });
         };
         tick();
       } catch (err) {
+        stopCameraScanner();
         notify(err.message || 'Camera permission denied or unavailable.', 'danger');
       }
     });

@@ -1,5 +1,6 @@
 // Pure, unit-testable conversion engines for File Format Converter.
 // Runs identically in browser ES modules and Node.js automated tests.
+import { neutralizeCsvCell, sanitizeHtmlFragment } from '../ops-utils.js';
 
 // ============================================================================
 // 1. RFC-4180 CSV <-> JSON CONVERSION
@@ -52,7 +53,8 @@ export function csvToJsonObjects(csvText) {
 }
 
 function escapeCsvCell(val) {
-  const s = val === null || val === undefined ? '' : typeof val === 'object' ? JSON.stringify(val) : String(val);
+  const raw = val === null || val === undefined ? '' : typeof val === 'object' ? JSON.stringify(val) : String(val);
+  const s = neutralizeCsvCell(raw);
   if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -326,7 +328,8 @@ export function csvToXlsxBytes(XLSX, csvText, sheetName = 'Sheet1') {
 export function xlsxToCsvText(XLSX, arrayBuffer) {
   const wb = XLSX.read(arrayBuffer, { type: 'array' });
   if (!wb.SheetNames || !wb.SheetNames.length) throw new Error('Workbook contains no sheets.');
-  return XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
 // ============================================================================
@@ -549,6 +552,7 @@ export function validateVideoTrimRange(startInput, endInput, durationSec) {
 }
 
 export function buildStandaloneHtmlDocument(bodyHtml, title = 'Converted Document') {
+  const safeBody = sanitizeHtmlFragment(bodyHtml);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -569,7 +573,7 @@ export function buildStandaloneHtmlDocument(bodyHtml, title = 'Converted Documen
 </style>
 </head>
 <body>
-${bodyHtml}
+${safeBody}
 </body>
 </html>`;
 }

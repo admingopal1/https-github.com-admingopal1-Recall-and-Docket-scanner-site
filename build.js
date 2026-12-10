@@ -31,7 +31,7 @@ function minifyCss(css) {
     .trim();
 }
 
-function minifyHtml(html) {
+async function minifyHtml(html, fileLabel = 'page.html') {
   const preserved = [];
   const hold = (content) => {
     const token = `__PRESERVE_${preserved.length}__`;
@@ -39,16 +39,40 @@ function minifyHtml(html) {
     return token;
   };
 
+  // Collect and minify inline <script> blocks with esbuild (preserving module/classic semantics)
+  const scriptMatches = [];
   let out = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (match, attrs, body) => {
+    const idx = scriptMatches.length;
+    scriptMatches.push({ match, attrs, body });
+    return `__SCRIPT_SLOT_${idx}__`;
+  });
+
+  for (let i = 0; i < scriptMatches.length; i++) {
+    const { match, attrs, body } = scriptMatches[i];
+    let replacement = match;
     if (/application\/ld\+json/i.test(attrs)) {
       try {
-        return hold(`<script${attrs}>${JSON.stringify(JSON.parse(body))}</script>`);
+        replacement = `<script${attrs}>${JSON.stringify(JSON.parse(body))}</script>`;
       } catch {
-        return hold(match);
+        replacement = match;
+      }
+    } else if (!/\bsrc\s*=/i.test(attrs) && body.trim()) {
+      try {
+        const res = await esbuild.transform(body, {
+          loader: 'js',
+          minifyWhitespace: true,
+          minifySyntax: true,
+          minifyIdentifiers: false,
+          target: 'es2020',
+          sourcefile: `${fileLabel}#script${i}.js`,
+        });
+        replacement = `<script${attrs}>${res.code.trim()}</script>`;
+      } catch (err) {
+        throw new Error(`Inline script minify failed in ${fileLabel}: ${err.message}`);
       }
     }
-    return hold(match);
-  });
+    out = out.replace(`__SCRIPT_SLOT_${i}__`, () => hold(replacement));
+  }
 
   out = out.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (_match, attrs, body) => {
     return hold(`<style${attrs}>${minifyCss(body)}</style>`);
@@ -62,6 +86,16 @@ function minifyHtml(html) {
 
   out = out.replace(/__PRESERVE_(\d+)__/g, (_m, idx) => preserved[Number(idx)]);
   return out;
+}
+
+async function minifyJsFile(code, sourcefile) {
+  const res = await esbuild.transform(code, {
+    loader: 'js',
+    minify: true,
+    target: 'es2020',
+    sourcefile,
+  });
+  return res.code;
 }
 
 async function runBuild() {
@@ -84,22 +118,27 @@ async function runBuild() {
     cssRewrites.push([`/assets/${cssName}`, `/${hashedRel}`]);
   }
 
-  // 2. Content-hash core JS ES modules (dependency order: auth-core -> auth, barcode-matcher)
-  const rawAuthCore = fs.readFileSync(path.join(ROOT, 'auth-core.js'), 'utf8');
-  const hashedAuthCore = `auth-core.${shortHash(rawAuthCore)}.js`;
-  fs.writeFileSync(path.join(DIST, hashedAuthCore), rawAuthCore, 'utf8');
-  fs.writeFileSync(path.join(DIST, 'auth-core.js'), rawAuthCore, 'utf8');
+  // 2. Minify and content-hash core JS ES modules (dependency order: auth-core -> auth, ops-utils, barcode-matcher)
+  const minAuthCore = await minifyJsFile(fs.readFileSync(path.join(ROOT, 'auth-core.js'), 'utf8'), 'auth-core.js');
+  const hashedAuthCore = `auth-core.${shortHash(minAuthCore)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedAuthCore), minAuthCore, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'auth-core.js'), minAuthCore, 'utf8');
+
+  const minOpsUtils = await minifyJsFile(fs.readFileSync(path.join(ROOT, 'ops-utils.js'), 'utf8'), 'ops-utils.js');
+  const hashedOpsUtils = `ops-utils.${shortHash(minOpsUtils)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedOpsUtils), minOpsUtils, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'ops-utils.js'), minOpsUtils, 'utf8');
 
   const rawAuth = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
-  const rewrittenAuth = rawAuth.replaceAll('./auth-core.js', `./${hashedAuthCore}`);
-  const hashedAuth = `auth.${shortHash(rewrittenAuth)}.js`;
-  fs.writeFileSync(path.join(DIST, hashedAuth), rewrittenAuth, 'utf8');
-  fs.writeFileSync(path.join(DIST, 'auth.js'), rewrittenAuth, 'utf8');
+  const minAuth = await minifyJsFile(rawAuth.replaceAll('./auth-core.js', `./${hashedAuthCore}`), 'auth.js');
+  const hashedAuth = `auth.${shortHash(minAuth)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedAuth), minAuth, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'auth.js'), minAuth, 'utf8');
 
-  const rawMatcher = fs.readFileSync(path.join(ROOT, 'barcode-matcher.js'), 'utf8');
-  const hashedMatcher = `barcode-matcher.${shortHash(rawMatcher)}.js`;
-  fs.writeFileSync(path.join(DIST, hashedMatcher), rawMatcher, 'utf8');
-  fs.writeFileSync(path.join(DIST, 'barcode-matcher.js'), rawMatcher, 'utf8');
+  const minMatcher = await minifyJsFile(fs.readFileSync(path.join(ROOT, 'barcode-matcher.js'), 'utf8'), 'barcode-matcher.js');
+  const hashedMatcher = `barcode-matcher.${shortHash(minMatcher)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedMatcher), minMatcher, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'barcode-matcher.js'), minMatcher, 'utf8');
 
   // 3. Copy & bundle lazy-loaded browser vendor libraries into dist/vendor/
   //    These are NEVER loaded by Dashboard/Recall/Login/Reports — only loaded on demand by the 3 tool pages.
@@ -110,6 +149,19 @@ async function runBuild() {
     minify: true,
     platform: 'browser',
     outfile: path.join(DIST, 'vendor/qrcode.esm.js'),
+  });
+
+  // Zero-CVE synchronous OOXML (.xlsx) engine bundled with fflate, exposing window.XLSX
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'tools/xlsx-engine.js')],
+    bundle: true,
+    format: 'iife',
+    globalName: '__XLSX_ENGINE__',
+    footer: { js: 'window.XLSX = __XLSX_ENGINE__.default || __XLSX_ENGINE__;' },
+    minify: true,
+    target: 'es2020',
+    platform: 'browser',
+    outfile: path.join(DIST, 'vendor/xlsx.mini.min.js'),
   });
 
   await esbuild.build({
@@ -132,7 +184,6 @@ async function runBuild() {
     ['node_modules/@cantoo/pdf-lib/dist/pdf-lib.esm.min.js', 'vendor/pdf-lib.esm.min.js'],
     ['node_modules/pdfjs-dist/legacy/build/pdf.min.mjs', 'vendor/pdf.min.mjs'],
     ['node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'vendor/pdf.worker.min.mjs'],
-    ['node_modules/xlsx/dist/xlsx.mini.min.js', 'vendor/xlsx.mini.min.js'],
     ['node_modules/marked/lib/marked.esm.js', 'vendor/marked.esm.js'],
     ['node_modules/mammoth/mammoth.browser.min.js', 'vendor/mammoth.browser.min.js'],
     ['node_modules/gifenc/dist/gifenc.esm.js', 'vendor/gifenc.esm.js'],
@@ -154,13 +205,15 @@ async function runBuild() {
     fs.writeFileSync(fullPath, pdfJsCompatPolyfill + fs.readFileSync(fullPath, 'utf8'), 'utf8');
   }
 
-  // Copy locally hosted, version-pinned Tesseract WASM core files so OCR never fetches WASM from external CDNs
+  // Copy ONLY the 3 verified self-contained browser LSTM WASM core bundles used by
+  // tesseract.js createWorker(lang, 1) (OEM.LSTM_ONLY). Drops ~32.6 MB of unused
+  // legacy non-LSTM & Node.js wrapper files while supporting relaxed-SIMD, SIMD, and fallback devices.
   const tessCoreSrc = path.join(ROOT, 'node_modules/tesseract.js-core');
   const tessCoreDest = path.join(DIST, 'vendor/tesseract-core');
   if (fs.existsSync(tessCoreSrc)) {
     fs.mkdirSync(tessCoreDest, { recursive: true });
     for (const file of fs.readdirSync(tessCoreSrc)) {
-      if (/^tesseract-core.*\.(wasm|wasm\.js|js)$/.test(file)) {
+      if (/^tesseract-core(?:-relaxedsimd|-simd)?-lstm\.wasm\.js$/.test(file)) {
         fs.copyFileSync(path.join(tessCoreSrc, file), path.join(tessCoreDest, file));
       }
     }
@@ -179,6 +232,9 @@ async function runBuild() {
     const subRewrites = [];
     for (const file of orderedSub) {
       let srcCode = fs.readFileSync(path.join(pdfSubDir, file), 'utf8');
+      srcCode = srcCode
+        .replaceAll('../../ops-utils.js', `../../${hashedOpsUtils}`)
+        .replaceAll('/ops-utils.js', `/${hashedOpsUtils}`);
       for (const [origRel, hashedRel] of subRewrites) {
         srcCode = srcCode.replaceAll(origRel, hashedRel);
       }
@@ -207,9 +263,15 @@ async function runBuild() {
   }
 
   if (fs.existsSync(toolsDir)) {
-    const toolFiles = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.js')).sort();
+    const toolFiles = fs
+      .readdirSync(toolsDir)
+      .filter((f) => f.endsWith('.js') && f !== 'xlsx-engine.js')
+      .sort();
     for (const file of toolFiles) {
       let srcCode = fs.readFileSync(path.join(toolsDir, file), 'utf8');
+      srcCode = srcCode
+        .replaceAll('../ops-utils.js', `../${hashedOpsUtils}`)
+        .replaceAll('/ops-utils.js', `/${hashedOpsUtils}`);
       for (const [orig, hashed] of toolRewrites) {
         srcCode = srcCode.replaceAll(orig, hashed);
       }
@@ -243,7 +305,7 @@ async function runBuild() {
     }
   }
 
-  // 5. Minify HTML pages and rewrite asset/module URLs to exact content-hashed filenames
+  // 5. Minify HTML pages (including inline scripts & styles) and rewrite asset/module URLs to exact content-hashed filenames
   let builtHtmlCount = 0;
   for (const rel of HTML_FILES) {
     const src = path.join(ROOT, rel);
@@ -257,12 +319,14 @@ async function runBuild() {
       .replaceAll('./auth-core.js', `./${hashedAuthCore}`)
       .replaceAll('/auth.js', `/${hashedAuth}`)
       .replaceAll('./auth.js', `./${hashedAuth}`)
+      .replaceAll('/ops-utils.js', `/${hashedOpsUtils}`)
+      .replaceAll('./ops-utils.js', `./${hashedOpsUtils}`)
       .replaceAll('/barcode-matcher.js', `/${hashedMatcher}`)
       .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`);
     for (const [orig, hashed] of toolRewrites) {
       html = html.replaceAll(orig, hashed);
     }
-    fs.writeFileSync(path.join(DIST, rel), minifyHtml(html), 'utf8');
+    fs.writeFileSync(path.join(DIST, rel), await minifyHtml(html, rel), 'utf8');
     builtHtmlCount++;
   }
 
@@ -333,9 +397,12 @@ async function runBuild() {
     'vendor/pdf.min.mjs',
     'vendor/pdf.worker.min.mjs',
     'vendor/pdf-lib.esm.min.js',
+    'vendor/xlsx.mini.min.js',
     'vendor/tesseract.esm.min.js',
     'vendor/tesseract-worker.min.js',
-    'vendor/tesseract-core',
+    'vendor/tesseract-core/tesseract-core-lstm.wasm.js',
+    'vendor/tesseract-core/tesseract-core-simd-lstm.wasm.js',
+    'vendor/tesseract-core/tesseract-core-relaxedsimd-lstm.wasm.js',
   ]) {
     if (!fs.existsSync(path.join(DIST, reqVendor))) {
       missingRefs.push(`Required vendor asset missing: ${reqVendor}`);
@@ -347,7 +414,7 @@ async function runBuild() {
   }
 
   console.log(
-    `Built ${builtHtmlCount} HTML pages + hashed assets + ${vendorCopies.length + 2} lazy vendor bundles into dist/ (all imports verified)`
+    `Built ${builtHtmlCount} HTML pages (minified inline JS/CSS) + hashed core modules + ${vendorCopies.length + 4} lazy vendor bundles into dist/ (all imports verified)`
   );
 }
 

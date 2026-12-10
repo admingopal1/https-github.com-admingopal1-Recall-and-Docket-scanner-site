@@ -1,0 +1,144 @@
+rules_version = '2';
+
+// ============================================================================
+// HARDENED REFERENCE FIRESTORE SECURITY RULES
+// ============================================================================
+// IMPORTANT: This is a reference rules file prepared during Project Phoenix.
+// It has NOT been deployed to live Firebase automatically.
+// Review carefully and deploy manually with explicit approval when ready:
+//   firebase deploy --only firestore:rules
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return hasUserProfile() && currentUserData().active == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && currentUserData().role == 'admin';
+    }
+
+    function isBootstrapOpen() {
+      return !exists(/databases/$(database)/documents/meta/bootstrap);
+    }
+
+    // ------------------------------------------------------------------------
+    // One-time admin bootstrap marker
+    // ------------------------------------------------------------------------
+    match /meta/bootstrap {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isBootstrapOpen();
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // User accounts & RBAC profiles
+    // ------------------------------------------------------------------------
+    match /users/{uid} {
+      // Users can read their own profile; admins can read all user profiles.
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Self-signup creates an inactive operator record (cannot self-escalate),
+      // OR the very first user creates the initial admin during bootstrap,
+      // OR an existing admin creates a new user account.
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == uid && isBootstrapOpen() &&
+          request.resource.data.role == 'admin' &&
+          request.resource.data.active == true) ||
+        (request.auth.uid == uid &&
+          request.resource.data.role == 'operator' &&
+          request.resource.data.active == false)
+      );
+
+      // Only active admins can modify user roles, activation status, or profiles.
+      allow update, delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Docket Scanner — Master Shipments
+    // ------------------------------------------------------------------------
+    match /dockets_master/{docId} {
+      allow read: if isActiveUser();
+
+      // Active operators and admins can upload new master dockets and update
+      // scan progress fields (never allowing arbitrary schema wipe).
+      allow create: if isActiveUser()
+        && request.resource.data.docketId is string
+        && request.resource.data.docketId.size() > 0
+        && request.resource.data.boxCount is int
+        && request.resource.data.boxCount > 0;
+
+      allow update: if isActiveUser()
+        && request.resource.data.docketId == resource.data.docketId
+        && request.resource.data.boxCount == resource.data.boxCount;
+
+      // Destructive master batch / docket deletion is strictly Admin-only.
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Docket Scanner — Immutable Audit Scan Logs
+    // ------------------------------------------------------------------------
+    match /scan_logs/{logId} {
+      allow read: if isActiveUser();
+      allow create: if isActiveUser()
+        && request.resource.data.docketId is string
+        && request.resource.data.docketId.size() > 0;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Recall Segregation — Batches, Sub-Dockets & Logs
+    // ------------------------------------------------------------------------
+    match /recall_segregation_batches_v1/{batchId} {
+      allow read: if isActiveUser();
+      allow create: if isActiveUser();
+      allow update: if isActiveUser();
+      allow delete: if isAdmin();
+
+      match /dockets/{docketDocId} {
+        allow read: if isActiveUser();
+        allow create: if isActiveUser()
+          && request.resource.data.docketId is string
+          && request.resource.data.docketId.size() > 0;
+        allow update: if isActiveUser()
+          && request.resource.data.docketId == resource.data.docketId;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /recall_segregation_scan_logs_v1/{logId} {
+      allow read: if isActiveUser();
+      allow create: if isActiveUser();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Default Deny Fallback
+    // ------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

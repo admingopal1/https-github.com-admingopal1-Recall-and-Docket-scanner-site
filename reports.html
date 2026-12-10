@@ -228,6 +228,16 @@
     let sortKey = null;
     let sortDir = 1;
     let timer = null;
+    let authVerified = false;
+    let opsUtilsMod = null;
+    import("./ops-utils.js").then((m) => { opsUtilsMod = m; }).catch(() => {});
+
+    try {
+      const savedFilter = sessionStorage.getItem("ro_report_filter");
+      if (savedFilter && (savedFilter === "all" || TYPES[savedFilter])) filter = savedFilter;
+      const savedPending = sessionStorage.getItem("ro_report_only_pending");
+      if (savedPending === "1") $("onlyPending").checked = true;
+    } catch (_) {}
 
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
@@ -288,6 +298,7 @@
     }
 
     async function fetchSheetData() {
+      if (!authVerified) return;
       setStatus("load", "Syncing Google Sheet...");
       if (!ALL.length) skeleton();
       try {
@@ -393,6 +404,7 @@
 
     function setFilter(f) {
       filter = filter === f && f !== "all" ? "all" : f;
+      try { sessionStorage.setItem("ro_report_filter", filter); } catch (_) {}
       render();
     }
 
@@ -497,11 +509,18 @@
     function exportCsv() {
       const rows = visibleRows();
       if (!rows.length) return;
-      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-      const lines = [["Category", "Partner / Channel", "Dispatch Box", "Dispatch Qty", "Pending Box", "Pending Qty", "Pending Reason"].map(q).join(",")].concat(
-        rows.map((r) => [r.cat, r.name, r.dBox, r.dQty, r.pBox, r.pQty, r.reason].map(q).join(","))
-      );
-      const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const headers = ["Category", "Partner / Channel", "Dispatch Box", "Dispatch Qty", "Pending Box", "Pending Qty", "Pending Reason"];
+      const dataRows = rows.map((r) => [r.cat, r.name, r.dBox, r.dQty, r.pBox, r.pQty, r.reason]);
+      const csvText = opsUtilsMod?.buildSafeCsv
+        ? opsUtilsMod.buildSafeCsv(headers, dataRows, { alwaysQuote: true })
+        : [headers, ...dataRows].map((row) =>
+            row.map((v) => {
+              const s = String(v ?? "");
+              const safe = /^-\d+(?:\.\d+)?$/.test(s) ? s : /^(?:[\t\r]|[\s\u0000-\u001F]*[=+\-@])/.test(s) ? "'" + s : s;
+              return '"' + safe.replace(/"/g, '""') + '"';
+            }).join(",")
+          ).join("\r\n");
+      const blob = new Blob(["\ufeff" + csvText], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "ro-recall-dispatch-" + $("reportDate").textContent.replace(/\//g, "-") + ".csv";
@@ -516,15 +535,43 @@
       clearTimeout(reportSearchTimer);
       reportSearchTimer = setTimeout(renderTable, 100);
     });
-    $("onlyPending").addEventListener("change", renderTable);
+    $("onlyPending").addEventListener("change", () => {
+      try { sessionStorage.setItem("ro_report_only_pending", $("onlyPending").checked ? "1" : "0"); } catch (_) {}
+      renderTable();
+    });
     $("autoRefresh").addEventListener("change", (e) => {
       clearInterval(timer);
-      if (e.target.checked) timer = setInterval(fetchSheetData, 300000);
+      if (e.target.checked && authVerified) timer = setInterval(fetchSheetData, 300000);
+    });
+    document.addEventListener("keydown", (e) => {
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        e.preventDefault();
+        $("search").focus();
+        $("search").select();
+      } else if (e.key === "Escape" && document.activeElement === $("search") && $("search").value) {
+        $("search").value = "";
+        renderTable();
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      clearInterval(timer);
+      clearTimeout(reportSearchTimer);
     });
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
       renderHead();
-      fetchSheetData();
+      setStatus("load", "Verifying session...");
+      try {
+        const { guard } = await import("./auth.js");
+        const session = await guard();
+        if (!session) return;
+        authVerified = true;
+        fetchSheetData();
+      } catch (err) {
+        console.error("Report auth guard error:", err);
+        setStatus("err", "Sign-in required");
+      }
     });
   </script>
 </body>
