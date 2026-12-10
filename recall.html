@@ -133,6 +133,10 @@
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span>Back to Main</span>
         </a>
+        <button id="downloadTemplateCsv" class="btn" type="button" title="Download Recall CSV upload format template">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>CSV Template</span>
+        </button>
         <label class="btn btn-primary upload-btn-wrap" for="csvFileInput">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
           <span>Upload CSV</span>
@@ -713,6 +717,26 @@
       }
     }
 
+    function downloadTemplateCsv() {
+      const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const rows = [
+        ["Con. Id.", "Box count", "Vendor Name"],
+        ["CN1001", 4, "Safexpress"],
+        ["CN1002", 2, "XpressBees"],
+        ["CN1003", 3, "Delhivery"],
+      ].map((r) => r.map(q).join(","));
+
+      const url = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "recall_upload_template.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showAlert("Downloaded recall_upload_template.csv (columns: Con. Id., Box count, Vendor Name).", "info");
+    }
+
     function downloadCsv() {
       if (!activeBatchId) return showAlert("Select a batch before downloading CSV.", "warning");
       const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
@@ -839,6 +863,7 @@
 
     // Wire events
     $("csvFileInput").addEventListener("change", handleFileUpload);
+    $("downloadTemplateCsv").addEventListener("click", downloadTemplateCsv);
     $("batchHistorySelect").addEventListener("change", (e) => { if (e.target.value) activateBatch(e.target.value); });
     $("deleteBatchBtn").addEventListener("click", deleteActiveBatch);
     $("downloadScannedCsv").addEventListener("click", downloadCsv);
