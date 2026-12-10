@@ -41,6 +41,23 @@ import {
   inspectPdfValidationAndAccessibility,
   comparePdfTextLines,
   computeVisualDiffRgba,
+  buildComparisonReportMarkdown,
+  targetSizeOptimizePdf,
+  estimateDeskewAngle,
+  enhanceScanRgba,
+  validatePdfFormValues,
+  reorderPdfFormTabOrder,
+  passesLuhnCheck,
+  extractDocumentOutlineFromHeadings,
+  extractPatternsWithEvidence,
+  buildDocumentIndex,
+  searchAcrossDocuments,
+  answerLocalDocumentQuestion,
+  buildIntelligenceCsv,
+  WORKFLOW_STEP_CATALOG,
+  validateWorkflowSteps,
+  executeWorkflowOnPdf,
+  runSequentialBatchQueue,
 } from '../tools/pdf-logic.js';
 
 // Minimal valid 1x1 PNG (68 bytes) for scanned/image-only corpus fixtures
@@ -632,5 +649,295 @@ test('Studio engines: dual-page spreads, dual-page fit zoom, highlight opacity, 
     `Expected https://example.org/docs in externalUrls (${JSON.stringify(remnants.externalUrls)})`
   );
 });
+
+// =============================================================================
+// PROJECT PHOENIX ENGINE TESTS
+// =============================================================================
+
+test('Phoenix Intelligence Engine: headings outline, deterministic patterns + Luhn + evidence boxes, cross-doc search, local Q&A & CSV', async () => {
+  const { textBasedPdf } = await getCorpus();
+
+  // Luhn check validation
+  assert.equal(passesLuhnCheck('4532 0151 1283 0366'), true);
+  assert.equal(passesLuhnCheck('4532 0151 1283 0367'), false);
+  assert.equal(passesLuhnCheck('12345'), false);
+
+  // Extract headings outline from real PDF.js text items
+  const task = pdfJs.getDocument({ data: textBasedPdf.slice() });
+  const doc = await task.promise;
+  try {
+    const p1 = await doc.getPage(1);
+    const tc = await p1.getTextContent();
+    const outline = extractDocumentOutlineFromHeadings([{ pageNumber: 1, items: tc.items }]);
+    assert.ok(outline.length >= 1, 'Should extract at least one heading from report');
+    assert.match(outline[0].title, /QUARTERLY LOGISTICS REPORT/i);
+  } finally {
+    await task.destroy();
+  }
+
+  // Pattern detection with normalized bounding boxes & Luhn distinction
+  const syntheticPages = [
+    {
+      pageNumber: 1,
+      widthPt: 595,
+      heightPt: 842,
+      text: 'Contact ops@example.com or +1 (415) 555-0199 before 2026-04-15. Tax PAN ABCDE1234F, SSN 123-45-6789, Card 4532-0151-1283-0366.',
+      items: [
+        { str: 'Contact ops@example.com or +1 (415) 555-0199', transform: [11, 0, 0, 11, 48, 720], width: 280 },
+        { str: 'before 2026-04-15. Tax PAN ABCDE1234F, SSN 123-45-6789', transform: [11, 0, 0, 11, 48, 690], width: 310 },
+        { str: 'Card 4532-0151-1283-0366.', transform: [11, 0, 0, 11, 48, 660], width: 160 },
+      ],
+    },
+  ];
+  const patterns = extractPatternsWithEvidence(syntheticPages);
+  assert.ok(patterns.some((p) => p.category === 'email' && p.value === 'ops@example.com' && p.normBox));
+  assert.ok(patterns.some((p) => p.category === 'phone' && p.value.includes('555-0199')));
+  assert.ok(patterns.some((p) => p.category === 'date' && p.value === '2026-04-15'));
+  assert.ok(patterns.some((p) => p.category === 'id_number' && p.value.includes('ABCDE1234F')));
+  assert.ok(patterns.some((p) => p.category === 'id_number' && p.value.includes('123-45-6789')));
+  const cardPat = patterns.find((p) => p.category === 'account' && p.luhnValid);
+  assert.ok(cardPat, 'Should detect Luhn-valid payment card sequence');
+
+  // CSV export
+  const csv = buildIntelligenceCsv(patterns);
+  assert.match(csv, /^ID,Category,Type,Value,Page,Evidence Snippet/);
+  assert.match(csv, /ops@example\.com/);
+
+  // Cross-document index, search & transparent Local Search-and-Extract Q&A
+  const docs = [
+    { id: 'd1', name: 'Alpha.pdf', pages: [{ pageNumber: 1, text: 'Safexpress warehouse SLA target is 99.8 percent across regional hubs.' }] },
+    { id: 'd2', name: 'Beta.pdf', pages: [{ pageNumber: 2, text: 'BlueDart dispatch billing settlement occurs every Friday morning.' }] },
+  ];
+  const idx = buildDocumentIndex(docs);
+  assert.ok(idx.totalWords >= 12);
+  assert.ok(idx.topTerms.some((t) => t.term === 'safexpress'));
+
+  const hits = searchAcrossDocuments(docs, 'BlueDart');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].docName, 'Beta.pdf');
+  assert.equal(hits[0].pageNumber, 2);
+
+  const qa = answerLocalDocumentQuestion(docs, 'What is the Safexpress SLA target?');
+  assert.equal(qa.mode, 'local_search_extract');
+  assert.match(qa.disclaimer, /no generative LLM|no external AI/i);
+  assert.ok(qa.evidence.length >= 1);
+  assert.equal(qa.evidence[0].docName, 'Alpha.pdf');
+  assert.equal(qa.evidence[0].pageNumber, 1);
+});
+
+test('Phoenix Workflow & Batch Engine: step validation, chained multi-step execution, sequential queue isolation & cancellation', async () => {
+  const { textBasedPdf, multiPagePdf } = await getCorpus();
+
+  assert.equal(WORKFLOW_STEP_CATALOG.length, 12);
+
+  // Validation catches empty workflow, empty watermark text, and protect-not-last
+  assert.equal(validateWorkflowSteps([]).valid, false);
+  assert.equal(validateWorkflowSteps([{ type: 'watermark', config: { text: '' } }]).valid, false);
+  const protNotLast = validateWorkflowSteps([
+    { type: 'protect', config: { userPassword: 'secret' } },
+    { type: 'rotate', config: { degrees: 90 } },
+  ]);
+  assert.equal(protNotLast.valid, false);
+  assert.match(protNotLast.errors[0], /final step/i);
+
+  // Execute real 5-step chained workflow
+  const progressEvents = [];
+  const res = await executeWorkflowOnPdf(
+    pdfLib,
+    multiPagePdf,
+    [
+      { type: 'rotate', config: { degrees: 90 } },
+      { type: 'page_numbers', config: { position: 'bottom-center', prefix: 'Pg ' } },
+      { type: 'watermark', config: { text: 'PHOENIX QA', opacity: 0.2 } },
+      { type: 'strip_metadata', config: {} },
+      { type: 'compress_lossless', config: {} },
+    ],
+    { onStepProgress: (ev) => progressEvents.push(ev) }
+  );
+  assert.equal(res.pageCount, 6);
+  assert.equal(res.stepResults.length, 5);
+  assert.ok(progressEvents.length === 10); // running + done per step
+  const verified = await verifyPdfBytesIntegrity(pdfLib, res.bytes);
+  assert.equal(verified.ok, true);
+
+  // Sequential batch queue isolates bad items without crashing good ones
+  const queueItems = [
+    { name: 'good-1.pdf', bytes: textBasedPdf, status: 'pending', progress: 0 },
+    { name: 'bad-corrupt.pdf', bytes: new Uint8Array([0, 1, 2]), status: 'pending', progress: 0 },
+    { name: 'good-2.pdf', bytes: multiPagePdf, status: 'pending', progress: 0 },
+  ];
+  const summary = await runSequentialBatchQueue(
+    queueItems,
+    async (item) => {
+      const hdr = validatePdfHeader(item.bytes);
+      if (!hdr.ok) throw new Error(hdr.error);
+      const opt = await losslessOptimizePdf(pdfLib, item.bytes);
+      return { bytes: opt.bytes, outputName: `out-${item.name}` };
+    },
+    { yieldFn: async () => {} }
+  );
+  assert.equal(summary.completed, 2);
+  assert.equal(summary.failed, 1);
+  assert.equal(queueItems[0].status, 'done');
+  assert.equal(queueItems[1].status, 'error');
+  assert.equal(queueItems[2].status, 'done');
+
+  // Cancellation stops remaining queue items safely
+  let cancelFlag = false;
+  const cancelItems = [
+    { name: 'a.pdf', status: 'pending' },
+    { name: 'b.pdf', status: 'pending' },
+  ];
+  const cancelSummary = await runSequentialBatchQueue(
+    cancelItems,
+    async () => {
+      cancelFlag = true;
+      return { bytes: textBasedPdf };
+    },
+    { isCancelled: () => cancelFlag, yieldFn: async () => {} }
+  );
+  assert.ok(cancelSummary.cancelled >= 1);
+});
+
+test('Phoenix Scan Enhancement Engine: auto-deskew estimation, crop, 90-deg rotate, background cleanup, median denoise & adaptive/Otsu threshold', () => {
+  // Build synthetic 32x24 scan image with dark horizontal text stripe and gray shadow gradient
+  const w = 32, h = 24;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      const isInk = (y === 8 || y === 15) && x >= 4 && x <= 27;
+      const val = isInk ? 25 : Math.min(245, 190 + Math.round((x / w) * 45));
+      rgba[p] = val; rgba[p + 1] = val; rgba[p + 2] = val; rgba[p + 3] = 255;
+    }
+  }
+
+  const angle = estimateDeskewAngle(rgba, w, h);
+  assert.ok(Number.isFinite(angle) && Math.abs(angle) <= 10);
+
+  // Rotate 90 + crop + background cleanup + denoise + Otsu
+  const enhOtsu = enhanceScanRgba(rgba, w, h, {
+    cropLeftPct: 5,
+    cropRightPct: 5,
+    rotateDeg: 90,
+    backgroundCleanup: true,
+    noiseReduction: true,
+    contrastBoost: true,
+    thresholdMode: 'otsu',
+  });
+  assert.ok(enhOtsu.width > 0 && enhOtsu.height > 0);
+  assert.equal(enhOtsu.rgba.length, enhOtsu.width * enhOtsu.height * 4);
+
+  // Adaptive thresholding outputs pure 0 / 255 binarized channels
+  const enhAdap = enhanceScanRgba(rgba, w, h, {
+    backgroundCleanup: true,
+    thresholdMode: 'adaptive',
+  });
+  assert.equal(enhAdap.width, w);
+  assert.equal(enhAdap.height, h);
+  for (let i = 0; i < enhAdap.rgba.length; i += 4) {
+    assert.ok(enhAdap.rgba[i] === 0 || enhAdap.rgba[i] === 255);
+  }
+});
+
+test('Phoenix Visual Forms Engine: multiline, radio group, date, required flag, /TU tooltip, live validation & tab order reorder', async () => {
+  const { textBasedPdf } = await getCorpus();
+
+  let bytes = await addBasicFormField(pdfLib, textBasedPdf, {
+    name: 'comments_box',
+    fieldType: 'multiline',
+    required: true,
+    tooltip: 'Reviewer Comments',
+    pageNum: 1,
+    x: 48,
+    yFromTop: 120,
+    width: 240,
+    height: 64,
+  });
+  bytes = await addBasicFormField(pdfLib, bytes, {
+    name: 'dispatch_date',
+    fieldType: 'date',
+    required: true,
+    tooltip: 'Dispatch Date (YYYY-MM-DD)',
+    pageNum: 1,
+    x: 48,
+    yFromTop: 210,
+  });
+  bytes = await addBasicFormField(pdfLib, bytes, {
+    name: 'approval_radio',
+    fieldType: 'radio',
+    options: 'Approved, Rejected',
+    tooltip: 'Approval Decision',
+    pageNum: 1,
+    x: 48,
+    yFromTop: 260,
+  });
+
+  const fields = await getPdfFormFields(pdfLib, bytes);
+  assert.equal(fields.length, 3);
+  const ml = fields.find((f) => f.name === 'comments_box');
+  const dt = fields.find((f) => f.name === 'dispatch_date');
+  const rd = fields.find((f) => f.name === 'approval_radio');
+  assert.equal(ml.type, 'multiline');
+  assert.equal(ml.required, true);
+  assert.equal(ml.tooltip, 'Reviewer Comments');
+  assert.ok(ml.rect && ml.rect.width >= 200);
+  assert.equal(dt.type, 'date');
+  assert.equal(rd.type, 'radio');
+  assert.deepEqual(rd.options, ['Approved', 'Rejected']);
+
+  // Live validation catches missing required & invalid date format
+  const badVal = validatePdfFormValues(fields, { comments_box: '', dispatch_date: '04/15/2026', approval_radio: 'Approved' });
+  assert.equal(badVal.valid, false);
+  assert.equal(badVal.errors.length, 2);
+
+  const okVal = validatePdfFormValues(fields, { comments_box: 'All clear', dispatch_date: '2026-04-15', approval_radio: 'Approved' });
+  assert.equal(okVal.valid, true);
+
+  // Reorder tab order to dispatch_date -> approval_radio -> comments_box
+  const reorderedBytes = await reorderPdfFormTabOrder(pdfLib, bytes, ['dispatch_date', 'approval_radio', 'comments_box']);
+  const reordered = await getPdfFormFields(pdfLib, reorderedBytes);
+  assert.deepEqual(reordered.map((f) => f.name), ['dispatch_date', 'approval_radio', 'comments_box']);
+});
+
+test('Phoenix 12-Check Preflight, Modified Diff Classification, Compare Markdown Report & Target-Size Optimization', async () => {
+  const { textBasedPdf, large40PagePdf } = await getCorpus();
+
+  // 12-check preflight & accessibility inspection
+  const props = await inspectPdfValidationAndAccessibility(pdfLib, textBasedPdf);
+  assert.equal(props.accessibility.preflightChecks.length, 12);
+  const g = props.accessibility.grouped;
+  assert.equal(g.passed.length + g.warnings.length + g.failed.length + g.manualReview.length, 12);
+  assert.match(props.accessibility.certificationNote, /does NOT constitute formal PDF\/UA/i);
+
+  // Compare text lines detects Modified ('mod') pairs and builds clean Markdown report
+  const diff = comparePdfTextLines('Invoice #100\nTotal: $500\nPaid', 'Invoice #100\nTotal: $625\nPaid\nVerified');
+  assert.equal(diff.modified, 1);
+  assert.ok(diff.categorizedOps.some((o) => o.type === 'mod' && o.before === 'Total: $500' && o.after === 'Total: $625'));
+
+  const md = buildComparisonReportMarkdown({
+    nameA: 'Old.pdf',
+    nameB: 'New.pdf',
+    pagesA: 1,
+    pagesB: 1,
+    pages: [{ pageNumber: 1, textIdentical: false, added: diff.added, removed: diff.removed, modified: diff.modified, visualDiffPct: 4.2, categorizedOps: diff.categorizedOps }],
+  });
+  assert.match(md, /# PDF Comparison Report/);
+  assert.match(md, /\*\*MODIFIED:\*\* `Total: \$500` → `Total: \$625`/);
+  assert.match(md, /Visual Rendering Difference:\*\* 4\.2%/);
+
+  // Target-Size Optimization (lossless + stripMetadata, never silently rasterizes when allowRaster=false)
+  const targetRes = await targetSizeOptimizePdf(pdfLib, large40PagePdf, {
+    targetBytes: 8192,
+    stripMetadata: true,
+    allowRaster: false,
+  });
+  assert.equal(targetRes.pageCount, 40);
+  assert.equal(targetRes.preservesVectorText, true);
+  assert.equal(typeof targetRes.metTarget, 'boolean');
+  const vOpt = await verifyPdfBytesIntegrity(pdfLib, targetRes.bytes);
+  assert.equal(vOpt.ok, true);
+});
+
 
 

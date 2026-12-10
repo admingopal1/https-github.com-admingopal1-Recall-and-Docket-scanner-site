@@ -12,3 +12,6 @@ export * from './pdf/pdf-security-engine.js';
 export * from './pdf/pdf-form-engine.js';
 export * from './pdf/pdf-optimization-engine.js';
 export * from './pdf/pdf-validation-engine.js';
+export * from './pdf/pdf-intelligence-engine.js';
+export * from './pdf/pdf-workflow-engine.js';
+

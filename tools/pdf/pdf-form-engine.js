@@ -1,38 +1,108 @@
-// PDF AcroForm Engine: inspect fields (including signature fields), fill, flatten,
-// and create fillable text, checkbox, and dropdown form fields.
+// PDF AcroForm Engine: inspect fields (including signature fields, tooltips, required flags & widget coordinates),
+// fill, validate, flatten, reorder tab order, and create text, multiline, checkbox, radio group, dropdown & date fields.
+// Note: Standard AcroForms are supported; proprietary Adobe XFA XML forms are not supported.
 
 import { toWinAnsiSafe } from './pdf-shared.js';
 
+function detectAcroFieldKind(pdfLib, field) {
+  if (pdfLib?.PDFSignature && field instanceof pdfLib.PDFSignature) return 'signature';
+  if (pdfLib?.PDFCheckBox && field instanceof pdfLib.PDFCheckBox) return 'checkbox';
+  if ((pdfLib?.PDFDropdown && field instanceof pdfLib.PDFDropdown) || (pdfLib?.PDFOptionList && field instanceof pdfLib.PDFOptionList)) return 'select';
+  if (pdfLib?.PDFRadioGroup && field instanceof pdfLib.PDFRadioGroup) return 'radio';
+  if (pdfLib?.PDFTextField && field instanceof pdfLib.PDFTextField) return 'text';
+  let ft = '';
+  try { ft = field?.acroField?.dict?.lookup?.(pdfLib.PDFName.of('FT'))?.toString?.() || ''; } catch {}
+  if (ft === '/Sig') return 'signature';
+  if (typeof field?.isChecked === 'function') return 'checkbox';
+  if (typeof field?.getOptions === 'function') {
+    if (ft === '/Ch') return 'select';
+    if (ft === '/Btn') return 'radio';
+    try { if (Array.isArray(field.getSelected?.())) return 'select'; } catch {}
+    return 'radio';
+  }
+  return 'text';
+}
+
 export async function getPdfFormFields(pdfLib, buffer) {
   const doc = await pdfLib.PDFDocument.load(buffer, { ignoreEncryption: true });
+  const { PDFName } = pdfLib;
   const form = doc.getForm();
-  return form.getFields().map((f) => {
+  const pages = doc.getPages();
+
+  return form.getFields().map((f, idx) => {
     const name = f.getName();
-    const ctor = f.constructor?.name || 'Field';
+    const kind = detectAcroFieldKind(pdfLib, f);
     let type = 'text';
     let value = '';
     let options = [];
     let readOnly = false;
-    try { readOnly = typeof f.isReadOnly === 'function' ? f.isReadOnly() : false; } catch {}
+    let required = false;
+    let multiline = false;
+    let tooltip = '';
+    let pageIndex = 0;
+    let rect = null;
 
-    if (ctor.includes('Signature')) {
+    try { readOnly = typeof f.isReadOnly === 'function' ? f.isReadOnly() : false; } catch {}
+    try { required = typeof f.isRequired === 'function' ? f.isRequired() : false; } catch {}
+    try {
+      const tu = f.acroField?.dict?.lookup?.(PDFName.of('TU'));
+      tooltip = tu?.decodeText ? tu.decodeText() : (tu?.asString ? tu.asString() : '');
+    } catch {}
+    try {
+      const widgets = f.acroField?.getWidgets?.() || [];
+      if (widgets.length) {
+        const w0 = widgets[0];
+        const r = w0.getRectangle?.();
+        if (r) rect = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+        const pRef = w0.P?.();
+        if (pRef) {
+          const found = pages.findIndex((p) => p.ref === pRef);
+          if (found >= 0) pageIndex = found;
+        }
+      }
+    } catch {}
+
+    if (kind === 'signature') {
       type = 'signature';
       value = 'Digital signature field (inspect in Protect & Secure)';
-    } else if (ctor.includes('CheckBox')) {
+    } else if (kind === 'checkbox') {
       type = 'checkbox';
       try { value = f.isChecked(); } catch { value = false; }
-    } else if (ctor.includes('Dropdown') || ctor.includes('OptionList')) {
+    } else if (kind === 'select') {
       type = 'select';
       try { options = f.getOptions(); value = f.getSelected()?.[0] || ''; } catch {}
-    } else if (ctor.includes('RadioGroup')) {
+    } else if (kind === 'radio') {
       type = 'radio';
       try { options = f.getOptions(); value = f.getSelected() || ''; } catch {}
     } else {
-      type = 'text';
+      try { multiline = typeof f.isMultiline === 'function' ? f.isMultiline() : false; } catch {}
+      type = multiline ? 'multiline' : (/date/i.test(tooltip) || /YYYY-MM-DD/i.test(tooltip) ? 'date' : 'text');
       try { value = f.getText() || ''; } catch {}
     }
-    return { name, type, value, options, readOnly };
+    return { name, type, value, options, readOnly, required, multiline, tooltip, pageIndex, rect, tabIndex: idx + 1 };
   });
+}
+
+// Validate filled values against required flags and date format constraints
+export function validatePdfFormValues(fields = [], values = {}) {
+  const errors = [];
+  for (const f of fields) {
+    if (f.type === 'signature' || f.readOnly) continue;
+    const val = f.name in values ? values[f.name] : f.value;
+    if (f.required) {
+      if (f.type === 'checkbox' && !val) {
+        errors.push({ name: f.name, message: `"${f.tooltip || f.name}" is required and must be checked.` });
+      } else if (f.type !== 'checkbox' && !String(val ?? '').trim()) {
+        errors.push({ name: f.name, message: `"${f.tooltip || f.name}" is required.` });
+      }
+    }
+    if (f.type === 'date' && String(val ?? '').trim()) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(val).trim())) {
+        errors.push({ name: f.name, message: `"${f.tooltip || f.name}" must use YYYY-MM-DD format.` });
+      }
+    }
+  }
+  return { valid: errors.length === 0, errors };
 }
 
 export async function fillAndOptionallyFlattenForm(pdfLib, buffer, fieldValues = {}, flatten = false) {
@@ -42,12 +112,12 @@ export async function fillAndOptionallyFlattenForm(pdfLib, buffer, fieldValues =
     const name = field.getName();
     if (!(name in fieldValues)) continue;
     const val = fieldValues[name];
-    const ctor = field.constructor?.name || '';
+    const kind = detectAcroFieldKind(pdfLib, field);
     try {
-      if (ctor.includes('Signature')) continue;
-      if (ctor.includes('CheckBox')) {
+      if (kind === 'signature') continue;
+      if (kind === 'checkbox') {
         if (val) field.check(); else field.uncheck();
-      } else if (ctor.includes('Dropdown') || ctor.includes('OptionList') || ctor.includes('RadioGroup')) {
+      } else if (kind === 'select' || kind === 'radio') {
         if (val) field.select(String(val));
       } else if (typeof field.setText === 'function') {
         field.setText(toWinAnsiSafe(String(val ?? '')));
@@ -62,20 +132,42 @@ export async function addBasicFormField(pdfLib, buffer, def = {}) {
   const name = String(def.name || '').trim();
   if (!name) throw new Error('Enter a field name.');
   const doc = await pdfLib.PDFDocument.load(buffer);
+  const { PDFName, PDFString } = pdfLib;
   const form = doc.getForm();
   const pages = doc.getPages();
   const page = pages[Math.max(0, Math.min(pages.length - 1, (Number(def.pageNum) || 1) - 1))];
   const { height } = page.getSize();
   const x = Math.max(12, Number(def.x ?? 48));
   const yFromTop = Math.max(12, Number(def.yFromTop ?? 120));
-  const w = Math.max(18, Number(def.width ?? (def.fieldType === 'checkbox' ? 20 : 180)));
-  const h = Math.max(16, Number(def.height ?? (def.fieldType === 'checkbox' ? 20 : 24)));
+  const isBox = def.fieldType === 'checkbox' || def.fieldType === 'radio';
+  const defaultH = def.fieldType === 'multiline' ? 68 : isBox ? 20 : 24;
+  const w = Math.max(18, Number(def.width ?? (isBox ? 20 : 180)));
+  const h = Math.max(16, Number(def.height ?? defaultH));
   const y = Math.max(12, height - yFromTop - h);
+
+  let createdField = null;
 
   if (def.fieldType === 'checkbox') {
     const cb = form.createCheckBox(name);
     cb.addToPage(page, { x, y, width: w, height: h });
     if (def.defaultChecked) cb.check();
+    createdField = cb;
+  } else if (def.fieldType === 'radio') {
+    const opts = String(def.options || def.defaultValue || 'Yes, No')
+      .split(',')
+      .map((s) => toWinAnsiSafe(s.trim()))
+      .filter(Boolean);
+    const list = opts.length ? opts : ['Yes', 'No'];
+    const rg = form.createRadioGroup(name);
+    const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+    list.forEach((opt, i) => {
+      const optY = Math.max(12, y - i * (h + 8));
+      rg.addOptionToPage(opt, page, { x, y: optY, width: Math.min(20, w), height: Math.min(20, h) });
+      page.drawText(opt, { x: x + Math.min(20, w) + 6, y: optY + 4, size: 10, font, color: pdfLib.rgb(0.1, 0.12, 0.18) });
+    });
+    if (def.defaultValue && list.includes(def.defaultValue)) rg.select(def.defaultValue);
+    else rg.select(list[0]);
+    createdField = rg;
   } else if (def.fieldType === 'dropdown') {
     const opts = String(def.options || def.defaultValue || 'Option 1, Option 2')
       .split(',')
@@ -85,10 +177,65 @@ export async function addBasicFormField(pdfLib, buffer, def = {}) {
     dd.addOptions(opts.length ? opts : ['Option 1', 'Option 2']);
     if (opts.length) dd.select(opts[0]);
     dd.addToPage(page, { x, y, width: w, height: h });
+    createdField = dd;
   } else {
     const tf = form.createTextField(name);
-    if (def.defaultValue) tf.setText(toWinAnsiSafe(def.defaultValue));
+    if (def.fieldType === 'multiline') {
+      try { tf.enableMultiline(); } catch {}
+    }
+    if (def.defaultValue) {
+      tf.setText(toWinAnsiSafe(def.defaultValue));
+    } else if (def.fieldType === 'date') {
+      tf.setText('YYYY-MM-DD');
+    }
     tf.addToPage(page, { x, y, width: w, height: h });
+    createdField = tf;
   }
+
+  // Configure Required flag and Accessible Tooltip (/TU)
+  if (createdField) {
+    if (def.required && typeof createdField.enableRequired === 'function') {
+      try { createdField.enableRequired(); } catch {}
+    }
+    const tipText = String(def.tooltip || (def.fieldType === 'date' ? `${name} (Date YYYY-MM-DD)` : '')).trim();
+    if (tipText && createdField.acroField?.dict) {
+      try {
+        createdField.acroField.dict.set(PDFName.of('TU'), PDFString.of(toWinAnsiSafe(tipText)));
+      } catch {}
+    }
+  }
+
   return await doc.save({ useObjectStreams: true });
 }
+
+// Reorder PDF AcroForm /Fields array & page /Tabs /R to control keyboard tab navigation sequence
+export async function reorderPdfFormTabOrder(pdfLib, buffer, orderedFieldNames = []) {
+  const doc = await pdfLib.PDFDocument.load(buffer);
+  const { PDFName, PDFArray } = pdfLib;
+  const acro = doc.catalog.lookup(PDFName.of('AcroForm'));
+  if (!acro || typeof acro.lookup !== 'function') return await doc.save({ useObjectStreams: true });
+  const fieldsArr = acro.lookup(PDFName.of('Fields'));
+  if (!(fieldsArr instanceof PDFArray)) return await doc.save({ useObjectStreams: true });
+
+  const orderIdx = new Map(orderedFieldNames.map((n, i) => [n, i]));
+  const entries = [];
+  for (let i = 0; i < fieldsArr.size(); i++) {
+    const ref = fieldsArr.get(i);
+    const dict = fieldsArr.lookup(i);
+    const tObj = dict?.lookup?.(PDFName.of('T'));
+    const fName = tObj?.decodeText ? tObj.decodeText() : (tObj?.asString ? tObj.asString() : '');
+    entries.push({ ref, order: orderIdx.has(fName) ? orderIdx.get(fName) : 10000 + i });
+  }
+  entries.sort((a, b) => a.order - b.order);
+  const nextArr = PDFArray.withContext(doc.context);
+  entries.forEach((e) => nextArr.push(e.ref));
+  acro.set(PDFName.of('Fields'), nextArr);
+
+  // Set page /Tabs /R (Row order) for standard viewer tab navigation
+  doc.getPages().forEach((p) => {
+    try { p.node.set(PDFName.of('Tabs'), PDFName.of('R')); } catch {}
+  });
+
+  return await doc.save({ useObjectStreams: true });
+}
+

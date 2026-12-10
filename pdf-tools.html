@@ -132,33 +132,34 @@
         <div id="homeRecentToolsList" class="pdf-recent-list"></div>
       </div>
 
-      <!-- Popular Actions Strip -->
+      <!-- Popular Actions & Phoenix Studios Strip -->
       <div class="pdf-quick-strip" aria-label="Popular PDF workflows">
-        <button type="button" class="pdf-quick-card" data-launch-tool="merge"><strong>Merge PDFs</strong><span>Combine multiple files</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="split"><strong>Split PDF</strong><span>Ranges or per-page ZIP</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="compress"><strong>Compress PDF</strong><span>Lossless or image-only</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="office"><strong>Convert PDF</strong><span>DOCX, XLSX, PPTX, HTML</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="ocr"><strong>OCR &amp; Searchable</strong><span>Scan recognition in browser</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact"><strong>Permanent Redact</strong><span>216-DPI verified burn-in</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Visual heatmap &amp; LCS diff</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="organize"><strong>Organize Pages</strong><span>Reorder, normalize, booklet</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="intelligence"><strong>Doc Intelligence</strong><span>Outline, tables, Q&amp;A &amp; index</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="composer"><strong>Page Composer</strong><span>Copy pages across open PDFs</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="batch"><strong>Batch Center</strong><span>Queue, pause, retry &amp; ZIP</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="workflow"><strong>Workflow Builder</strong><span>Multi-step PDF pipelines</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="forms"><strong>Visual Forms</strong><span>Click-place AcroForms &amp; validate</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Sync scroll, heatmap &amp; report</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="ocr"><strong>Scan &amp; OCR Studio</strong><span>Deskew, clean &amp; searchable PDF</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact"><strong>Smart Redact</strong><span>Pattern scan + 216-DPI burn</span></button>
       </div>
     </section>
 
-    <!-- 8 Visually Organized Tool Categories -->
+    <!-- Visually Organized Tool Categories -->
     <section class="pdf-home-catalog" aria-label="All PDF Tools by Category">
       <div class="pdf-catalog-head">
         <div class="pdf-cat-pills" id="pdfCatFilter" role="tablist" aria-label="Filter tools by category">
           <button type="button" class="pdf-cat-tab active" data-cat="all">All Categories</button>
           <button type="button" class="pdf-cat-tab" data-cat="favorites">★ Favorites</button>
+          <button type="button" class="pdf-cat-tab" data-cat="automation">Intelligence &amp; Workflows</button>
           <button type="button" class="pdf-cat-tab" data-cat="read">Read &amp; Navigate</button>
-          <button type="button" class="pdf-cat-tab" data-cat="edit">Edit PDF</button>
+          <button type="button" class="pdf-cat-tab" data-cat="edit">Edit &amp; Forms</button>
           <button type="button" class="pdf-cat-tab" data-cat="annotate">Annotate &amp; Sign</button>
           <button type="button" class="pdf-cat-tab" data-cat="organize">Organize Pages</button>
           <button type="button" class="pdf-cat-tab" data-cat="convert">Convert PDF</button>
           <button type="button" class="pdf-cat-tab" data-cat="ocr">OCR &amp; Extract</button>
           <button type="button" class="pdf-cat-tab" data-cat="security">Protect &amp; Secure</button>
-          <button type="button" class="pdf-cat-tab" data-cat="optimize">Optimize &amp; Advanced</button>
+          <button type="button" class="pdf-cat-tab" data-cat="optimize">Optimize &amp; Preflight</button>
         </div>
       </div>
 
@@ -226,24 +227,29 @@
             <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div id="stToolsMenu" class="st-dropdown hidden" role="menu">
+            <div class="st-dropdown-group">Phoenix Pro Studios</div>
+            <button type="button" class="st-dropdown-item" data-jump-suite="intelligence">Document Intelligence &amp; Local Q&amp;A</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="composer">Multi-Document Page Composer</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="batch">Batch Processing Center</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="workflow">Visual PDF Workflow Builder</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="forms">Visual AcroForm Builder &amp; Filler</button>
             <div class="st-dropdown-group">Organize &amp; Optimize</div>
             <button type="button" class="st-dropdown-item" data-jump-suite="organize">Organize Pages &amp; Booklet</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="merge">Merge Multiple PDFs</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="split">Split PDF</button>
-            <button type="button" class="st-dropdown-item" data-jump-suite="compress">Compress PDF</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="compress">Smart Compress &amp; Target Size</button>
             <div class="st-dropdown-group">Convert &amp; OCR</div>
             <button type="button" class="st-dropdown-item" data-jump-suite="office">Office ↔ PDF (DOCX/XLSX/PPTX)</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="pdf2img">PDF to Images (JPG/PNG/WebP)</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="img2pdf">Images to PDF</button>
-            <button type="button" class="st-dropdown-item" data-jump-suite="ocr">Browser OCR &amp; Searchable PDF</button>
-            <div class="st-dropdown-group">Forms, Security &amp; Enterprise</div>
-            <button type="button" class="st-dropdown-item" data-jump-suite="sec_forms">Fill &amp; Create AcroForm Fields</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="ocr">Scan Enhancement &amp; Browser OCR</button>
+            <div class="st-dropdown-group">Security &amp; Enterprise</div>
             <button type="button" class="st-dropdown-item" data-jump-suite="stamp">Watermark, Page Numbers &amp; Headers</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="security">Protect / Unlock Password</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="sec_audit">Security Audit &amp; Deep Sanitize</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="sec_meta">Metadata &amp; Privacy Scrub</button>
-            <button type="button" class="st-dropdown-item" data-jump-suite="ent_props">Properties &amp; PDF/UA Accessibility</button>
-            <button type="button" class="st-dropdown-item" data-jump-suite="enterprise">Compare 2 PDFs (Heatmap + LCS)</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="ent_props">12-Check Preflight &amp; Accessibility</button>
+            <button type="button" class="st-dropdown-item" data-jump-suite="enterprise">Compare 2 PDFs (Heatmap + Report)</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="ent_bates">Bates Numbering</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="ent_contact">Contact Sheet PDF</button>
             <button type="button" class="st-dropdown-item" data-jump-suite="ent_repair">Repair Damaged PDF</button>
@@ -252,7 +258,7 @@
       </div>
     </header>
 
-    <!-- B1. Category Ribbon Bar (30px): Home | Edit | Annotate | Organize | Convert | Protect | View + Persistent Search -->
+    <!-- B1. 8-Category Ribbon Bar (30px): Home | Edit | Annotate | Organize | Convert | Protect | Forms | View + Persistent Search -->
     <div class="studio-ribbon-bar">
       <div id="studioRibbonTabs" class="studio-ribbon-tabs" role="tablist" aria-label="PDF Studio categories">
         <button type="button" class="st-ribbon-tab active" role="tab" aria-selected="true" data-ribbon-cat="home">Home</button>
@@ -261,6 +267,7 @@
         <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="organize">Organize</button>
         <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="convert">Convert</button>
         <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="protect">Protect</button>
+        <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="forms">Forms</button>
         <button type="button" class="st-ribbon-tab" role="tab" aria-selected="false" data-ribbon-cat="view">View</button>
       </div>
       <div class="st-search-wrap st-hide-sm">
@@ -435,11 +442,23 @@
         <button type="button" class="st-tool-btn" data-ribbon-suite="sec_forms"><span>AcroForm Fields</span></button>
       </div>
 
-      <!-- 7. VIEW -->
+      <!-- 7. FORMS -->
+      <div class="st-ribbon-pane hidden" data-ribbon-pane="forms">
+        <button type="button" class="st-tool-btn" data-ribbon-suite="forms"><span>Open Visual Forms Studio</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="sec_forms"><span>Quick Fill &amp; Flatten Forms</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false"><span>Visual Signature</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="ent_props"><span>Form Accessibility Check</span></button>
+      </div>
+
+      <!-- 8. VIEW -->
       <div class="st-ribbon-pane hidden" data-ribbon-pane="view">
         <button type="button" class="st-tool-btn" data-st-action="single"><span>Single Page</span></button>
         <button type="button" class="st-tool-btn" data-st-action="continuous"><span>Continuous Scroll</span></button>
         <button type="button" class="st-tool-btn" data-st-action="dual"><span>Dual-Page 2-Up</span></button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
+        <button type="button" class="st-tool-btn" data-st-action="split-view" aria-pressed="false"><span>Split-Screen Docs</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="sync-scroll"><span>Toggle Sync Scroll</span></button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-st-action="fit-width"><span>Fit Width</span></button>
         <button type="button" class="st-tool-btn" data-st-action="fit-page"><span>Fit Page</span></button>
@@ -448,6 +467,8 @@
         <button type="button" class="st-tool-btn" data-st-action="toggle-left"><span>Left Panel</span></button>
         <button type="button" class="st-tool-btn" data-st-action="doc-info"><span>Document Properties</span></button>
         <button type="button" class="st-tool-btn" data-st-action="fullscreen"><span>Fullscreen</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="composer"><span>Page Composer</span></button>
+        <button type="button" class="st-tool-btn" data-ribbon-suite="intelligence"><span>Doc Intelligence</span></button>
         <button type="button" class="st-tool-btn" data-ribbon-suite="enterprise"><span>Compare 2 PDFs</span></button>
       </div>
     </nav>
@@ -491,8 +512,21 @@
           </div>
         </div>
 
-        <!-- THE DOMINANT PDF CANVAS VIEWPORT -->
-        <div id="studioViewport" class="studio-viewport mode-select" tabindex="0" aria-label="PDF Document Canvas"></div>
+        <!-- DOMINANT PDF CANVAS VIEWPORT + OPTIONAL SPLIT-SCREEN SECOND DOCUMENT PANE -->
+        <div class="studio-center-split">
+          <div id="studioViewport" class="studio-viewport mode-select" tabindex="0" aria-label="PDF Document Canvas"></div>
+          <div id="studioSplitPane" class="studio-split-pane hidden" aria-label="Split-Screen Comparison Document">
+            <div class="studio-split-head">
+              <select id="stSplitDocSelect" class="st-zoom-select" style="max-width:210px;" aria-label="Split pane document"></select>
+              <span id="stSplitMeta" class="mono" style="font-size:11px;color:#475569;"></span>
+              <div class="action-row" style="gap:6px;margin-left:auto;">
+                <label class="check-inline" style="font-size:11.5px;gap:4px;"><input id="stSplitSyncChk" type="checkbox" checked><span>Sync Scroll</span></label>
+                <button id="stSplitCloseBtn" type="button" class="st-icon-close" title="Close split view" aria-label="Close split view">✕</button>
+              </div>
+            </div>
+            <div id="studioSplitViewport" class="studio-viewport studio-split-viewport" aria-label="Split PDF Canvas"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Optional Collapsible Right Contextual Properties Panel (268px desktop, collapsed by default in Viewer mode) -->
@@ -1327,6 +1361,39 @@
         </div>
       </div>
 
+      <!-- Interactive Before / After Scan Enhancement Studio -->
+      <div id="scanEnhCard" class="panel panel-tight hidden" style="margin-top:14px;">
+        <div class="action-row-spread" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h3 class="panel-title">Scan Enhancement Studio (Before / After Preview)</h3>
+            <p class="field-hint">Auto-deskew, crop margins, remove shadow backgrounds, reduce 3×3 speckle noise, boost contrast, or binarize scans. Original scan stays untouched.</p>
+          </div>
+          <div class="action-row">
+            <span id="seMeta" class="mono field-hint"></span>
+            <button id="seExportPdfBtn" type="button" class="btn btn-primary btn-sm">Export Enhanced Scan PDF</button>
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:10px;">
+          <div class="field"><label class="field-label" for="seRotate90">90° Rotation</label><select id="seRotate90" class="select select-sm"><option value="0" selected>0°</option><option value="90">90° CW</option><option value="180">180°</option><option value="270">270° CW</option></select></div>
+          <div class="field"><label class="field-label" for="seDeskewAngle">Manual Deskew (°)</label><input id="seDeskewAngle" type="number" step="0.5" min="-10" max="10" value="0" class="input input-sm mono"></div>
+          <div class="field"><label class="field-label" for="seCropPct">Margin Crop (%)</label><input id="seCropPct" type="number" min="0" max="20" value="0" class="input input-sm mono"></div>
+          <div class="field"><label class="field-label" for="seBinarize">Binarization</label><select id="seBinarize" class="select select-sm"><option value="none" selected>None (Keep Grayscale/Color)</option><option value="otsu">Otsu Global Threshold</option><option value="adaptive">Adaptive Local Threshold</option></select></div>
+          <div class="field form-full" style="grid-column:span 2;justify-content:flex-end;">
+            <div class="action-row" style="gap:14px;flex-wrap:wrap;">
+              <label class="check-inline"><input id="seAutoDeskew" type="checkbox"><span>Auto-Deskew</span></label>
+              <label class="check-inline"><input id="seBgClean" type="checkbox" checked><span>Shadow/Background Clean</span></label>
+              <label class="check-inline"><input id="seDenoise" type="checkbox"><span>3×3 Median Denoise</span></label>
+              <label class="check-inline"><input id="seGrayscale" type="checkbox" checked><span>Grayscale</span></label>
+              <label class="check-inline"><input id="seContrast" type="checkbox" checked><span>Contrast Boost</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="cmp-grid">
+          <div class="cmp-pane"><span class="field-label">Before (Original Scan)</span><canvas id="seBeforeCanvas"></canvas></div>
+          <div class="cmp-pane"><span class="field-label">After (Enhanced Preview)</span><canvas id="seAfterCanvas"></canvas></div>
+        </div>
+      </div>
+
       <div id="ocrResultWrap" class="hidden" style="margin-top:14px;">
         <div id="ocrConfidenceBanner" class="notice hidden" style="margin-bottom:10px;"></div>
         <div class="action-row-spread" style="margin-bottom:8px;">
@@ -1378,6 +1445,22 @@
         <div class="notice-body">
           <div class="notice-title">Destructive Visual Compression Warning</div>
           <div>Visual raster compression converts every PDF page into a JPEG image. This <strong>permanently removes selectable text, hyperlinks, interactive forms, bookmarks, and crisp vector graphics</strong>. Use Lossless or Image-Only mode if you need to preserve document functionality.</div>
+        </div>
+      </div>
+
+      <!-- Smart Target Output Size Studio -->
+      <div class="panel panel-tight" style="margin-top:14px;">
+        <div class="action-row-spread" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h3 class="panel-title">Smart Target Output Size Mode</h3>
+            <p class="field-hint">Tries Lossless → Image-Only quality ladder first; never rasterizes unless you explicitly opt in below.</p>
+          </div>
+          <button id="compTargetRunBtn" type="button" class="btn btn-primary btn-sm">Optimize to Target Size</button>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label class="field-label" for="compTargetKb">Target Max Size (KB)</label><input id="compTargetKb" type="number" min="10" max="50000" value="500" class="input input-sm mono"></div>
+          <div class="field" style="justify-content:flex-end;"><label class="check-inline"><input id="compStripMeta" type="checkbox" checked><span>Strip Metadata &amp; XMP</span></label></div>
+          <div class="field" style="justify-content:flex-end;"><label class="check-inline"><input id="compAllowRaster" type="checkbox"><span>Allow destructive raster fallback if needed</span></label></div>
         </div>
       </div>
 
@@ -1478,7 +1561,35 @@
         <div class="notice is-warning" style="margin-bottom:12px;">
           <div class="notice-body">
             <div class="notice-title">Destructive Raster Redaction &amp; Document Remnant Cleanup</div>
-            <div>Draw redaction rectangles using mouse, touch, or stylus. Affected pages are flattened into 216-DPI PNG images with solid black pixels burned over redacted areas, and document-level remnants (Info/XMP metadata, attachments, forms, bookmarks, and annotations/links) are inspected and stripped. Zero selectable text alone does not prove complete sanitization—review the verification breakdown before sharing.</div>
+            <div>Draw redaction rectangles using mouse, touch, or stylus — or run the deterministic Smart Pattern Scanner below. Affected pages are flattened into 216-DPI PNG images with solid black pixels burned over redacted areas, and document-level remnants are stripped and verified before download.</div>
+          </div>
+        </div>
+
+        <!-- Privacy & Smart Pattern Redaction Scanner (Deterministic Regex + Luhn — Not AI PII) -->
+        <div class="panel panel-tight" style="margin-bottom:12px;">
+          <div class="action-row-spread" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h3 class="panel-title">Smart Sensitive Pattern Scanner (Review Checklist)</h3>
+              <p class="field-hint">Deterministic pattern scanner for Emails, Phone Numbers, Dates/DOB, ID numbers, and Luhn-valid Account sequences. Uses local regex matching (not AI PII detection) — every candidate requires manual confirmation before redaction.</p>
+            </div>
+            <button id="smartRedScanBtn" type="button" class="btn btn-primary btn-sm">Scan PDF for Sensitive Patterns</button>
+          </div>
+          <div id="smartRedResultsWrap" class="hidden" style="margin-top:10px;">
+            <div class="action-row-spread" style="margin-bottom:8px;">
+              <span id="smartRedCount" class="mono field-hint"></span>
+              <div class="action-row">
+                <button id="smartRedSelectAllBtn" type="button" class="btn btn-sm">Select All</button>
+                <button id="smartRedDeselectBtn" type="button" class="btn btn-sm">Deselect All</button>
+              </div>
+            </div>
+            <div id="smartRedList" class="phx-red-list"></div>
+            <div class="action-row-spread" style="margin-top:10px;flex-wrap:wrap;gap:8px;">
+              <label class="check-inline"><input id="smartRedConfirmChk" type="checkbox"><span>I reviewed these candidates and confirm permanent 216-DPI redaction</span></label>
+              <div class="action-row">
+                <button id="smartRedStageStudioBtn" type="button" class="btn btn-sm" disabled>Review in Full-Screen Studio</button>
+                <button id="smartRedApplyBtn" type="button" class="btn btn-primary btn-sm" disabled>Burn &amp; Verify Confirmed Redactions</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1657,10 +1768,13 @@
       </div>
 
       <div id="insView-props" class="hidden stack" style="margin-top:14px;gap:14px;">
+        <div class="action-row-spread">
+          <span class="field-label" style="margin:0;">12-Check Preflight &amp; Accessibility Dashboard</span>
+          <button id="propsExportReportBtn" type="button" class="btn btn-sm hidden">Export Preflight Report (JSON)</button>
+        </div>
         <div class="stat-strip" id="propsSummaryStrip"></div>
         <div>
-          <div class="field-label" style="margin-bottom:6px;">PDF/UA Accessibility &amp; Structure Inspection</div>
-          <div id="propsAccessList" class="audit-list"></div>
+          <div id="propsAccessList" class="stack" style="gap:10px;"></div>
         </div>
         <div>
           <div class="field-label" style="margin-bottom:6px;">Document Fonts &amp; Page Dimensions</div>
@@ -1696,23 +1810,28 @@
             <input id="cmpFileB" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
           </div>
         </div>
-        <div class="action-row-spread" style="margin-bottom:12px;">
+        <div class="action-row-spread" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <div class="action-row">
             <button id="cmpRunBtn" type="button" class="btn btn-primary btn-sm">Compare PDFs</button>
+            <button id="cmpPickFromTabsBtn" type="button" class="btn btn-sm">Compare First 2 Open Studio Tabs</button>
             <button id="cmpPrevBtn" type="button" class="btn btn-sm hidden">Prev Page</button>
             <span id="cmpPageMeta" class="mono field-hint"></span>
             <button id="cmpNextBtn" type="button" class="btn btn-sm hidden">Next Page</button>
+            <label class="check-inline" style="font-size:12px;"><input id="cmpSyncScrollChk" type="checkbox" checked><span>Sync Scroll</span></label>
           </div>
-          <span id="cmpDiffSummary" class="mono field-hint"></span>
+          <div class="action-row">
+            <span id="cmpDiffSummary" class="mono field-hint"></span>
+            <button id="cmpExportReportBtn" type="button" class="btn btn-sm">Export Report (.md)</button>
+          </div>
         </div>
         <div id="cmpWorkspace" class="hidden stack" style="gap:12px;">
           <div class="cmp-grid-3">
-            <div class="cmp-pane"><span class="field-label" id="cmpLabelA">PDF A</span><canvas id="cmpCanvasA"></canvas></div>
-            <div class="cmp-pane"><span class="field-label" id="cmpLabelB">PDF B</span><canvas id="cmpCanvasB"></canvas></div>
-            <div class="cmp-pane"><span class="field-label">Visual Diff Heatmap (Crimson = Changed)</span><canvas id="cmpCanvasDiff"></canvas></div>
+            <div class="cmp-pane"><span class="field-label" id="cmpLabelA">PDF A</span><div id="cmpWrapA" class="phx-cmp-scroll"><canvas id="cmpCanvasA"></canvas></div></div>
+            <div class="cmp-pane"><span class="field-label" id="cmpLabelB">PDF B</span><div id="cmpWrapB" class="phx-cmp-scroll"><canvas id="cmpCanvasB"></canvas></div></div>
+            <div class="cmp-pane"><span class="field-label">Visual Diff Heatmap (Crimson = Changed)</span><div id="cmpWrapDiff" class="phx-cmp-scroll"><canvas id="cmpCanvasDiff"></canvas></div></div>
           </div>
           <div>
-            <span class="field-label">Order-Preserving LCS Text Diff</span>
+            <span class="field-label">Order-Preserving LCS Text Diff (Added / Deleted / Modified)</span>
             <div id="cmpTextDiff" class="diff-box"></div>
           </div>
         </div>
@@ -1758,6 +1877,290 @@
         </div>
         <div class="action-row" style="margin-top:14px;">
           <button id="repairRunBtn" type="button" class="btn btn-primary" disabled>Repair &amp; Download PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         14. DOCUMENT INTELLIGENCE STUDIO (OUTLINE, TABLES, PATTERNS, INDEX & LOCAL Q&A)
+         ================================================================ -->
+    <section id="panel-intelligence" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Document Intelligence Studio</h2>
+          <p class="panel-sub">Auto-generated heading outline, scan detection, coordinate table extraction, deterministic pattern discovery with page evidence, cross-document search, and local search-and-extract Q&amp;A.</p>
+        </div>
+        <div class="action-row">
+          <button id="intelLoadOpenBtn" type="button" class="btn btn-sm">Analyze Open Studio Tabs</button>
+          <button id="intelExportJsonBtn" type="button" class="btn btn-sm">Export JSON</button>
+          <button id="intelExportCsvBtn" type="button" class="btn btn-sm">Export Patterns CSV</button>
+        </div>
+      </div>
+
+      <div id="intelDropzone" class="dropzone">
+        <div class="dropzone-title">Drop 1 or multiple PDFs for local document analysis</div>
+        <div class="dropzone-sub">100% browser-local deterministic extraction — no external AI APIs or cloud uploads.</div>
+        <input id="intelFileInput" type="file" accept="application/pdf,.pdf" multiple>
+      </div>
+
+      <div id="intelWorkspace" class="hidden stack" style="margin-top:14px;gap:14px;">
+        <div id="intelStats" class="stat-strip"></div>
+
+        <!-- Local Search-and-Extract Q&A Assistant -->
+        <div class="panel panel-tight">
+          <div class="field-label" style="margin-bottom:6px;">Local Search-and-Extract Q&amp;A Assistant (Deterministic Retrieval · No External AI)</div>
+          <div class="action-row" style="gap:8px;margin-bottom:10px;">
+            <input id="intelQaInput" type="text" class="input" placeholder="Ask a question across loaded PDFs (e.g. 'What is the invoice total or contact email?')" style="flex:1;">
+            <button id="intelQaBtn" type="button" class="btn btn-primary">Search &amp; Cite Evidence</button>
+          </div>
+          <div id="intelQaAnswer" class="stack" style="gap:8px;"></div>
+        </div>
+
+        <div class="phx-two-col">
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <h3 class="panel-title">Auto-Outline &amp; Document Properties</h3>
+            <div id="intelOutlineMount" class="stack" style="gap:10px;"></div>
+          </div>
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <h3 class="panel-title">Extracted Patterns &amp; Evidence Panel</h3>
+            <div id="intelPatternsMount" class="stack" style="gap:8px;max-height:420px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <div class="phx-two-col">
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <h3 class="panel-title">Cross-Document Keyword Index &amp; Search</h3>
+            <div id="intelTopTerms" class="pdf-recent-list"></div>
+            <div class="action-row" style="gap:8px;">
+              <input id="intelSearchInput" type="search" class="input input-sm" placeholder="Search keyword across all loaded PDFs..." style="flex:1;">
+              <button id="intelSearchBtn" type="button" class="btn btn-sm">Find</button>
+            </div>
+            <div id="intelSearchResults" class="stack" style="gap:6px;max-height:260px;overflow-y:auto;"></div>
+          </div>
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <h3 class="panel-title">Detected Coordinate Tables</h3>
+            <div id="intelTablesMount" class="stack" style="gap:10px;max-height:360px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         15. MULTI-DOCUMENT PAGE COMPOSER
+         ================================================================ -->
+    <section id="panel-composer" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Multi-Document Page Composer</h2>
+          <p class="panel-sub">Copy, rotate, and assemble pages from multiple open PDFs into a brand-new document without ever altering source originals.</p>
+        </div>
+        <div class="action-row">
+          <button id="compLoadOpenBtn" type="button" class="btn btn-sm">Load Open Studio Tabs</button>
+          <button id="compMergeOpenBtn" type="button" class="btn btn-sm">1-Click Merge Open Tabs</button>
+          <button id="compOpenStudioBtn" type="button" class="btn btn-sm" disabled>Open in Studio</button>
+          <button id="compDownloadBtn" type="button" class="btn btn-primary btn-sm" disabled>Download Composed PDF</button>
+        </div>
+      </div>
+
+      <div id="compDropzone" class="dropzone">
+        <div class="dropzone-title">Drop 2 or more PDFs to browse &amp; copy pages across documents</div>
+        <div class="dropzone-sub">Every page copied into the composition tray keeps source originals untouched.</div>
+        <input id="compFileInput" type="file" accept="application/pdf,.pdf" multiple>
+      </div>
+
+      <div class="phx-composer-grid" style="margin-top:14px;">
+        <div class="stack" style="gap:12px;">
+          <h3 class="panel-title">Source Document Decks</h3>
+          <div id="compSourceDecks" class="stack" style="gap:12px;"></div>
+        </div>
+        <div class="panel panel-tight stack" style="gap:10px;align-self:start;">
+          <div class="action-row-spread">
+            <div>
+              <h3 class="panel-title">New Composed PDF</h3>
+              <span id="compTargetCount" class="mono field-hint">0 page(s) in composition</span>
+            </div>
+            <button id="compClearBtn" type="button" class="btn btn-sm btn-danger">Clear</button>
+          </div>
+          <div id="compTargetList" class="file-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         16. BATCH PROCESSING CENTER
+         ================================================================ -->
+    <section id="panel-batch" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Batch Processing Center</h2>
+          <p class="panel-sub">Process multiple PDFs sequentially (1 file at a time for browser memory safety) using any operation or saved Workflow Preset — with Pause, Resume, Cancel, Retry Failed, and ZIP export.</p>
+        </div>
+        <div class="action-row">
+          <button id="batchAddOpenBtn" type="button" class="btn btn-sm">Add Open Studio Tabs</button>
+          <button id="batchRunBtn" type="button" class="btn btn-primary btn-sm" disabled>Start Batch</button>
+          <button id="batchPauseBtn" type="button" class="btn btn-sm hidden">Pause</button>
+          <button id="batchCancelBtn" type="button" class="btn btn-sm btn-danger hidden">Cancel</button>
+          <button id="batchRetryBtn" type="button" class="btn btn-sm hidden">Retry Failed</button>
+          <button id="batchZipBtn" type="button" class="btn btn-primary btn-sm hidden">Download All (.zip)</button>
+          <button id="batchClearBtn" type="button" class="btn btn-sm">Clear Queue</button>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="field">
+          <label class="field-label" for="batchOpSelect">Batch Operation or Saved Workflow Preset</label>
+          <select id="batchOpSelect" class="select">
+            <option value="compress_lossless" selected>Lossless Optimize PDF</option>
+            <option value="strip_metadata">Strip All Metadata &amp; XMP</option>
+            <option value="sanitize">Deep Privacy Sanitize (JS, Attachments, Meta)</option>
+            <option value="normalize">Normalize Page Size (A4 / Letter / Legal)</option>
+            <option value="page_numbers">Add Page Numbers</option>
+            <option value="watermark">Add Text Watermark</option>
+            <option value="bates">Apply Bates Numbering</option>
+            <option value="rotate">Rotate All Pages</option>
+            <option value="reverse">Reverse Page Order</option>
+            <option value="repair">Repair PDF Structure</option>
+          </select>
+        </div>
+        <div id="batchParamWrap" class="field hidden">
+          <label id="batchParamLabel" class="field-label" for="batchParamInput">Parameter</label>
+          <input id="batchParamInput" type="text" class="input" value="">
+        </div>
+      </div>
+
+      <div id="batchDropzone" class="dropzone">
+        <div class="dropzone-title">Drop multiple PDF files into the Batch Queue</div>
+        <div class="dropzone-sub">Individual failures are isolated and reported cleanly without stopping the rest of the queue.</div>
+        <input id="batchFileInput" type="file" accept="application/pdf,.pdf" multiple>
+      </div>
+
+      <div class="action-row-spread" style="margin:12px 0 8px;">
+        <span id="batchQueueMeta" class="mono field-hint">0 queued</span>
+      </div>
+      <div id="batchFailureReport" class="notice hidden" style="margin-bottom:10px;"></div>
+      <div id="batchQueueList" class="file-list"></div>
+    </section>
+
+    <!-- ================================================================
+         17. VISUAL PDF WORKFLOW BUILDER
+         ================================================================ -->
+    <section id="panel-workflow" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Visual PDF Workflow Builder</h2>
+          <p class="panel-sub">Chain multiple deterministic PDF operations into reusable pipelines, validate step order, save local presets, and execute on 1 or multiple PDFs.</p>
+        </div>
+        <div class="action-row">
+          <button id="wfAddOpenBtn" type="button" class="btn btn-sm">Add Open Studio Tabs</button>
+          <button id="wfRunBtn" type="button" class="btn btn-primary btn-sm" disabled>Run Workflow</button>
+          <button id="wfCancelBtn" type="button" class="btn btn-sm btn-danger hidden">Cancel</button>
+          <button id="wfDownloadBtn" type="button" class="btn btn-primary btn-sm hidden">Download Output</button>
+        </div>
+      </div>
+
+      <!-- Preset Manager -->
+      <div class="panel panel-tight" style="margin-bottom:14px;">
+        <div class="action-row" style="gap:8px;flex-wrap:wrap;">
+          <select id="wfPresetSelect" class="select select-sm" style="min-width:220px;width:auto;" aria-label="Saved workflow presets"></select>
+          <button id="wfLoadPresetBtn" type="button" class="btn btn-sm">Load Preset</button>
+          <button id="wfDelPresetBtn" type="button" class="btn btn-sm btn-danger">Delete</button>
+          <span class="st-divider-sm" aria-hidden="true"></span>
+          <input id="wfPresetName" type="text" class="input input-sm" style="max-width:220px;" placeholder="New preset name...">
+          <button id="wfSavePresetBtn" type="button" class="btn btn-sm">Save Current as Preset</button>
+        </div>
+      </div>
+
+      <div class="phx-wf-grid">
+        <div class="panel panel-tight stack" style="gap:8px;align-self:start;">
+          <h3 class="panel-title">Step Catalog (12 Operations)</h3>
+          <div id="wfPalette" class="phx-wf-palette"></div>
+        </div>
+        <div class="stack" style="gap:12px;">
+          <div id="wfValidationBanner" class="notice hidden"></div>
+          <div id="wfStepList" class="stack" style="gap:8px;"></div>
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <h3 class="panel-title">Input PDFs &amp; Execution Log</h3>
+            <div id="wfDropzone" class="dropzone" style="padding:18px;">
+              <div class="dropzone-title">Drop 1 or more PDFs to run through this pipeline</div>
+              <input id="wfFileInput" type="file" accept="application/pdf,.pdf" multiple>
+            </div>
+            <div id="wfFileList" class="file-list"></div>
+            <div id="wfRunLog" class="audit-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         18. VISUAL FORMS STUDIO (ACROFORM BUILDER, TAB ORDER, VALIDATE & FLATTEN)
+         ================================================================ -->
+    <section id="panel-forms" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Visual AcroForm Builder, Validator &amp; Filler</h2>
+          <p class="panel-sub">Click or drag directly on any PDF page to place Text, Multiline, Checkbox, Radio Group, Dropdown, or Date fields — manage Required flags, Accessible Tooltips (/TU), Tab Order, live validation, and flattening.</p>
+        </div>
+        <div class="action-row">
+          <button id="vformLoadOpenBtn" type="button" class="btn btn-sm">Load Active Studio PDF</button>
+          <button id="vfDownloadDesignBtn" type="button" class="btn btn-sm">Download Form PDF</button>
+        </div>
+      </div>
+
+      <div class="notice is-info" style="margin-bottom:12px;">
+        <div class="notice-body">
+          <div class="notice-title">Honest Form Support Scope</div>
+          <div>Supports standard ISO 32000 <strong>AcroForm</strong> fields (Text, Multiline, Checkbox, Radio Group, Dropdown, Date) with Required flags and accessible <span class="mono">/TU</span> tooltips. Proprietary Adobe LiveCycle/AEM <strong>XFA dynamic forms</strong> are not supported in browser-local mode.</div>
+        </div>
+      </div>
+
+      <div id="vformDropzone" class="dropzone">
+        <div class="dropzone-title">Drop a PDF to design, fill, validate, or flatten AcroForm fields</div>
+        <div id="vformFileMeta" class="dropzone-sub">Click or drag directly on the PDF canvas below to place new interactive fields.</div>
+        <input id="vformFileInput" type="file" accept="application/pdf,.pdf">
+      </div>
+
+      <div id="vformWorkspace" class="hidden phx-forms-grid" style="margin-top:14px;">
+        <div class="stack" style="gap:10px;">
+          <div class="action-row-spread">
+            <div class="action-row">
+              <button id="vformPrevBtn" type="button" class="btn btn-sm">Prev</button>
+              <span id="vformPageMeta" class="mono field-hint">Page 1 / 1</span>
+              <button id="vformNextBtn" type="button" class="btn btn-sm">Next</button>
+            </div>
+            <span class="field-hint">Click or drag on the page to place the configured field</span>
+          </div>
+          <div class="editor-stage-wrap">
+            <div class="editor-canvas-stack">
+              <canvas id="vformBaseCanvas"></canvas>
+              <canvas id="vformOverlayCanvas" class="editor-overlay-canvas" aria-label="Visual form placement canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:12px;align-self:start;">
+          <div class="panel panel-tight stack" style="gap:8px;">
+            <h3 class="panel-title">1. Configure Next Field (Then Click/Drag Page)</h3>
+            <div class="form-grid" style="gap:8px;">
+              <div class="field"><label class="field-label" for="vfType">Field Type</label><select id="vfType" class="select select-sm"><option value="text" selected>Text Input</option><option value="multiline">Multiline Text</option><option value="checkbox">Checkbox</option><option value="radio">Radio Group</option><option value="dropdown">Dropdown</option><option value="date">Date (YYYY-MM-DD)</option></select></div>
+              <div class="field"><label class="field-label" for="vfName">Field Name</label><input id="vfName" type="text" class="input input-sm" value="full_name" placeholder="e.g. applicant_email"></div>
+              <div class="field form-full"><label class="field-label" for="vfDefault">Default Value / Comma-Separated Options (for Dropdown/Radio)</label><input id="vfDefault" type="text" class="input input-sm" placeholder="e.g. Yes, No, N/A"></div>
+              <div class="field form-full"><label class="field-label" for="vfTooltip">Accessible Tooltip (/TU)</label><input id="vfTooltip" type="text" class="input input-sm" placeholder="Screen-reader & hover description"></div>
+            </div>
+            <label class="check-inline"><input id="vfRequired" type="checkbox"><span>Mark field as Required</span></label>
+          </div>
+
+          <div class="panel panel-tight stack" style="gap:10px;">
+            <div class="action-row-spread">
+              <h3 class="panel-title">2. Fill, Tab Order &amp; Validate</h3>
+              <label class="check-inline"><input id="vfFlattenChk" type="checkbox"><span>Flatten</span></label>
+            </div>
+            <div id="vfValidationBanner" class="notice hidden"></div>
+            <div id="vformFieldsList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;"></div>
+            <div class="action-row">
+              <button id="vfValidateBtn" type="button" class="btn btn-sm" disabled>Validate Form</button>
+              <button id="vfSaveFilledBtn" type="button" class="btn btn-primary btn-sm" disabled>Save Filled PDF</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1837,6 +2240,7 @@
     } from '/tools/pdf-logic.js';
     import { structuredTextToPdfBytes, buildStandaloneHtmlDocument } from '/tools/converter-logic.js';
     import { createPdfStudio } from '/tools/pdf-studio.js';
+    import { initPhoenixStudios } from '/tools/pdf-phoenix.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -1916,23 +2320,30 @@
       $('pdfProgressFill').classList.toggle('done', pct >= 100);
     }
 
-    // 8 Visually Organized PDF Categories (Read, Edit, Annotate, Organize, Convert, OCR, Security, Optimize)
+    // Visually Organized PDF Categories (including Phoenix Intelligence & Workflows)
     const PDF_CATEGORIES = [
-      { id: 'read', label: 'Read & Navigate', sub: 'High-clarity multi-tab viewer, dual spreads, bookmarks & cross-page search' },
-      { id: 'edit', label: 'Edit PDF', sub: 'Vector text, clickable hyperlinks, images, watermarks & headers/footers' },
+      { id: 'automation', label: 'Intelligence, Batch & Workflows', sub: 'Document Intelligence, Local Q&A, Page Composer, Batch Queue & Visual Workflow Builder' },
+      { id: 'read', label: 'Read & Navigate', sub: 'High-clarity multi-tab viewer, Split-Screen sync scroll, dual spreads, bookmarks & search' },
+      { id: 'edit', label: 'Edit PDF & Visual Forms', sub: 'Visual AcroForm Builder, vector text, hyperlinks, images, watermarks & headers/footers' },
       { id: 'annotate', label: 'Annotate & Sign', sub: 'Highlight, underline, strike, squiggly, pen drawing, comments, stamps & visual sign' },
       { id: 'organize', label: 'Organize Pages', sub: 'Drag-and-drop thumbnails, rotate, normalize A4/Letter/Legal, booklet, merge & split' },
       { id: 'convert', label: 'Convert PDF', sub: 'Browser-local Office (DOCX, XLSX, PPTX), HTML, TXT & high-res image conversion' },
-      { id: 'ocr', label: 'OCR & Extract', sub: 'Scanned PDF auto-detection, local browser OCR, text, images & attachments' },
-      { id: 'security', label: 'Protect & Secure', sub: 'Password encryption, unlock, 216-DPI verified redaction, audit, sanitize & AcroForms' },
-      { id: 'optimize', label: 'Optimize & Advanced Tools', sub: 'Compression, visual & LCS compare, repair, Bates numbering, contact sheets & PDF/UA' },
+      { id: 'ocr', label: 'Scan Enhancement, OCR & Extract', sub: 'Before/After scan deskew & cleanup, local browser OCR, text, images & attachments' },
+      { id: 'security', label: 'Protect & Smart Redact', sub: 'Password encryption, unlock, smart pattern redaction, 216-DPI burn, audit & sanitize' },
+      { id: 'optimize', label: 'Optimize, Compare & Preflight', sub: 'Smart Target-Size compression, Compare + Report, 12-check Preflight, repair & Bates' },
     ];
 
     const TOOLS = [
+      // 0. Intelligence, Batch & Workflows (Project Phoenix)
+      { id: 'intelligence', panel: 'intelligence', cat: 'automation', name: 'Document Intelligence Studio', desc: 'Auto-outline, metadata, table & pattern extraction with evidence links, cross-doc search, JSON/CSV export & local Q&A.' },
+      { id: 'composer', panel: 'composer', cat: 'automation', name: 'Multi-Document Page Composer', desc: 'Browse page decks side-by-side and copy/rotate pages across multiple open PDFs without mutating originals.' },
+      { id: 'batch', panel: 'batch', cat: 'automation', name: 'Batch Processing Center', desc: 'Sequential 1-at-a-time multi-file queue with Pause, Resume, Cancel, Retry Failed, workflow presets & ZIP export.' },
+      { id: 'workflow', panel: 'workflow', cat: 'automation', name: 'Visual PDF Workflow Builder', desc: 'Chain 12 real PDF operations into validated reusable pipelines, save local presets, and run on single or multiple PDFs.' },
       // 1. Read & Navigate
-      { id: 'reader', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'home', name: 'Full-Screen PDF Reader', desc: 'Crisp multi-tab PDF workspace with Fit Width/Page, Single, Scroll & 2-Up spreads, thumbnails, bookmarks & search.' },
-      { id: 'reader_dual', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'view', name: 'Dual-Page 2-Up Viewer', desc: 'Read two pages side-by-side with automatic viewport fit, outline navigation, and keyboard shortcuts.' },
-      // 2. Edit PDF
+      { id: 'reader', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'home', name: 'Full-Screen PDF Reader', desc: 'Crisp multi-tab PDF workspace with Split-Screen Sync Scroll, Fit Width/Page, Single, Scroll & 2-Up spreads, bookmarks & search.' },
+      { id: 'reader_dual', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'view', name: 'Dual-Page 2-Up & Split-Screen', desc: 'Read two pages side-by-side or open Split-Screen Synchronized Scrolling across two open PDF tabs.' },
+      // 2. Edit PDF & Forms
+      { id: 'forms', panel: 'forms', cat: 'edit', name: 'Visual Forms Studio (AcroForm)', desc: 'Click/drag on PDF pages to create Text, Multiline, Checkbox, Radio, Dropdown & Date fields with Tab Order, Validation & Flatten.' },
       { id: 'edit_text', panel: 'edit', cat: 'edit', studioTool: 'text', studioRibbon: 'edit', name: 'Add Text & Hyperlinks', desc: 'Place formatted vector text overlays (Helvetica, Times, Courier) and real clickable URI links directly on any page.' },
       { id: 'edit_image', panel: 'edit', cat: 'edit', studioTool: 'image', studioRibbon: 'edit', name: 'Insert & Rotate Images', desc: 'Stamp PNG or JPG graphics directly on PDF pages with live width scaling and 90°/180°/270° rotation.' },
       { id: 'stamp', panel: 'stamp', cat: 'edit', name: 'Watermark, Headers & Page Numbers', desc: 'Apply vector text/logo watermarks, running headers/footers with tokens, or custom page numbering.' },
@@ -1947,24 +2358,24 @@
       { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, PPTX, XLSX, HTML, or TXT — or DOCX, XLSX, PPTX, HTML & TXT to PDF locally.' },
       { id: 'pdf2img', panel: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to high-resolution JPG, PNG, or WebP images.' },
       { id: 'img2pdf', panel: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Combine JPG, PNG, and WebP images into a clean A4, Letter, or exact-fit PDF.' },
-      // 6. OCR & Extract
-      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'OCR & Searchable PDF', desc: 'Auto-detect scanned PDFs, preprocess contrast/Otsu binarize, report confidence, and export searchable PDFs.' },
+      // 6. Scan Enhancement, OCR & Extract
+      { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'Scan Enhancement & OCR Studio', desc: 'Before/After auto-deskew, shadow cleanup, 3×3 denoise, adaptive threshold, local OCR & verified searchable PDFs.' },
       { id: 'inspect', panel: 'inspect', cat: 'ocr', name: 'Extract Text & Images', desc: 'Extract selectable text layers and embedded raster images from any PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'text' },
       { id: 'extract_attach', panel: 'inspect', cat: 'ocr', name: 'Extract Attachments', desc: 'Inspect and download embedded file attachments stored inside a PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'attach' },
       // 7. Protect & Secure
       { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and granular print, copy, modify, annotate, and form permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
       { id: 'sec_unlock', panel: 'security', cat: 'security', name: 'Unlock PDF', desc: 'Remove password protection from PDFs you own using the valid password.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'unlock' },
-      { id: 'sec_redact', panel: 'security', cat: 'security', studioTool: 'redact', studioRibbon: 'protect', name: 'Permanent Redaction', desc: 'Draw black redaction boxes directly on the full-screen PDF, burn at 216 DPI, and verify 0 residual text/JS.' },
+      { id: 'sec_redact', panel: 'security', cat: 'security', name: 'Smart & Permanent Redaction', desc: 'Scan for emails/phones/dates/IDs/accounts with manual review checklist, burn at 216 DPI & verify 0 residual text.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'redact' },
       { id: 'sec_audit', panel: 'security', cat: 'security', name: 'Security Audit & Sanitize', desc: 'Inspect JavaScript, unsafe actions, links, attachments & signature fields, and deep-sanitize PDFs.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'audit' },
       { id: 'sec_meta', panel: 'inspect', cat: 'security', name: 'Metadata & Privacy Scrub', desc: 'Inspect, edit, or completely scrub PDF title, author, subject, and XMP metadata.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'meta' },
-      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Fill & Create AcroForms', desc: 'Inspect, fill, flatten, or add new AcroForm text inputs, checkboxes, and dropdowns.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
-      // 8. Optimize & Advanced Tools
-      { id: 'compress', panel: 'compress', cat: 'optimize', name: 'Compress PDF', desc: 'Lossless cleanup, image-only optimization, or visual raster compression with verified byte comparison.' },
-      { id: 'enterprise', panel: 'enterprise', cat: 'optimize', name: 'Compare 2 PDFs', desc: 'Side-by-side visual pages, crimson pixel diff heatmap, and order-preserving LCS text diff.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
+      { id: 'sec_forms', panel: 'edit', cat: 'security', name: 'Quick Fill & Create Forms', desc: 'Inspect, fill, flatten, or add basic AcroForm text inputs, checkboxes, and dropdowns.', subSeg: 'editModeSeg', subAttr: 'data-emode', subVal: 'forms' },
+      // 8. Optimize & Preflight
+      { id: 'compress', panel: 'compress', cat: 'optimize', name: 'Smart Compress & Target Size', desc: 'Lossless, Image-Only, Target Size (KB), or opt-in Raster compression with metadata scrub & verified byte savings.' },
+      { id: 'enterprise', panel: 'enterprise', cat: 'optimize', name: 'Advanced Compare 2 PDFs', desc: 'Sync-scroll side-by-side pages, crimson pixel diff heatmap, Added/Deleted/Modified LCS diff & Markdown report export.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'compare' },
+      { id: 'ent_props', panel: 'inspect', cat: 'optimize', name: '12-Check Preflight & Accessibility', desc: 'Grouped Passed/Warnings/Failed/Manual Review inspection with suggested fixes, font inventory & JSON report.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'props' },
       { id: 'ent_repair', panel: 'enterprise', cat: 'optimize', name: 'Repair PDF', desc: 'Tolerantly rebuild damaged or non-standard PDFs with a clean xref structure.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'repair' },
       { id: 'ent_bates', panel: 'enterprise', cat: 'optimize', name: 'Bates Numbering', desc: 'Apply sequential legal/compliance Bates identifiers (e.g. CASE-000001) across pages.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'bates' },
       { id: 'ent_contact', panel: 'enterprise', cat: 'optimize', name: 'Contact Sheet PDF', desc: 'Generate N-up 2×2, 3×3, or 4×4 thumbnail contact sheet PDFs.', subSeg: 'entModeSeg', subAttr: 'data-ent', subVal: 'contact' },
-      { id: 'ent_props', panel: 'inspect', cat: 'optimize', name: 'Properties & PDF/UA Audit', desc: 'Inspect PDF version, mixed page sizes, embedded fonts, and PDF/UA accessibility indicators.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'props' },
     ];
 
     let activeTool = 'organize';
@@ -2000,7 +2411,7 @@
       const hasDoc = Boolean(studio.state.bytes);
       $('toolBackDocBtn')?.classList.toggle('hidden', !hasDoc);
       const t = TOOLS.find((x) => x.id === activeTool);
-      const singlePdfPanels = new Set(['organize', 'split', 'pdf2img', 'office', 'edit', 'ocr', 'compress', 'security', 'stamp', 'inspect', 'enterprise']);
+      const singlePdfPanels = new Set(['organize', 'split', 'pdf2img', 'office', 'edit', 'ocr', 'compress', 'security', 'stamp', 'inspect', 'enterprise', 'intelligence', 'composer', 'batch', 'workflow', 'forms']);
       const canHandoff = hasDoc && t && singlePdfPanels.has(t.panel);
       $('toolUseOpenPdfBtn')?.classList.toggle('hidden', !canHandoff);
       if (canHandoff && $('toolUseOpenPdfBtn')) {
@@ -2202,6 +2613,11 @@
         security: 'secFileInput',
         stamp: 'stampFileInput',
         inspect: 'inspectFileInput',
+        intelligence: 'intelFileInput',
+        composer: 'compFileInput',
+        batch: 'batchFileInput',
+        workflow: 'wfFileInput',
+        forms: 'vformFileInput',
       };
       let targetInputId = panelInputMap[t.panel];
       if (t.panel === 'enterprise') {
@@ -3191,6 +3607,7 @@
       showStatusBanner($('ocrScanDetectBanner'), '');
       showStatusBanner($('ocrConfidenceBanner'), '');
       showStatusBanner($('ocrSearchableVerifyBanner'), '');
+      phoenix?.loadScanEnhPreviewFromFile(f);
 
       // Automatic scanned-PDF detection
       if (f.name.toLowerCase().endsWith('.pdf')) {
@@ -4076,12 +4493,16 @@
             `<div class="stat-box"><div class="stat-box-label">Page Sizes</div><div class="stat-box-val ${info.hasMixedPageSizes ? 'warn' : 'ok'}">${info.hasMixedPageSizes ? `Mixed (${info.uniqueSizes.length})` : 'Uniform'}</div></div>` +
             `<div class="stat-box"><div class="stat-box-label">Fonts Found</div><div class="stat-box-val">${info.fonts.length}</div></div>`;
 
-          $('propsAccessList').innerHTML = info.accessibility.checks.map((chk) =>
-            `<div class="audit-row">` +
-              `<span class="audit-status ${chk.status}">${chk.status.toUpperCase()}</span>` +
-              `<div><div class="audit-label">${escHtml(chk.label)}</div><div class="audit-detail">${escHtml(chk.detail)}</div></div>` +
-            `</div>`
-          ).join('');
+          if (typeof phoenix !== 'undefined' && phoenix?.renderPhoenixPreflight) {
+            phoenix.renderPhoenixPreflight(info, inspectState.name);
+          } else {
+            $('propsAccessList').innerHTML = info.accessibility.checks.map((chk) =>
+              `<div class="audit-row">` +
+                `<span class="audit-status ${chk.status}">${chk.status.toUpperCase()}</span>` +
+                `<div><div class="audit-label">${escHtml(chk.label)}</div><div class="audit-detail">${escHtml(chk.detail)}</div></div>` +
+              `</div>`
+            ).join('');
+          }
 
           const sizeSummary = info.uniqueSizes.map((s) => `${s.dim} (${s.count}p)`).join(', ');
           const fontRows = info.fonts.length
@@ -4167,15 +4588,19 @@
       cDiff.width = w; cDiff.height = h;
       cDiff.getContext('2d').putImageData(new ImageData(vis.rgba, w, h), 0, 0);
 
-      // Order-preserving LCS text diff
+      // Order-preserving LCS text diff (Added / Deleted / Modified)
       const lcs = comparePdfTextLines(txtA, txtB);
-      $('cmpDiffSummary').textContent = `Visual pixel diff: ${vis.diffPercent}% · Text lines: +${lcs.added} / −${lcs.removed} (${lcs.unchanged} unchanged)`;
+      $('cmpDiffSummary').textContent = `Visual pixel diff: ${vis.diffPercent}% · Text: +${lcs.added} added / −${lcs.removed} deleted / ~${lcs.modified || 0} modified (${lcs.unchanged} unchanged)`;
       if (lcs.isIdentical) {
         $('cmpTextDiff').innerHTML = `<span style="color:var(--success);font-weight:600;">✓ Page text is identical on page ${page} (${lcs.unchanged} lines).</span>`;
       } else {
-        $('cmpTextDiff').innerHTML = lcs.ops
+        const ops = lcs.categorizedOps || lcs.ops;
+        $('cmpTextDiff').innerHTML = ops
           .filter((op) => op.type !== 'same')
-          .map((op) => op.type === 'del' ? `<span class="diff-del">- ${escHtml(op.text)}</span>` : `<span class="diff-add">+ ${escHtml(op.text)}</span>`)
+          .map((op) => {
+            if (op.type === 'mod') return `<span class="diff-mod">~ ${escHtml(op.before)}  →  ${escHtml(op.after)}</span>`;
+            return op.type === 'del' ? `<span class="diff-del">- ${escHtml(op.text)}</span>` : `<span class="diff-add">+ ${escHtml(op.text)}</span>`;
+          })
           .join('');
       }
     }
@@ -4282,9 +4707,24 @@
       secState = null; redState = { pdfJsDoc: null, pageIdx: 0, total: 0, boxes: [] }; $('secRunBtn').disabled = true; $('redactWorkspace').classList.add('hidden'); $('redConfirmBox').classList.add('hidden'); $('secAuditEmpty').classList.remove('hidden'); $('secAuditResults').classList.add('hidden'); showStatusBanner($('redVerifyBanner'), ''); showStatusBanner($('secSanitizeBanner'), '');
       stampState = null; $('stampRunBtn').disabled = true;
       inspectState = null; extractedImgs = []; updateInspectSubView();
+      phoenix?.clearAll();
       document.body.dataset.pdfState = 'home';
       syncToolContextBar();
       setProgress(null); notify('Workspace cleared and resources released.', 'info');
+    });
+
+    // Initialize Project Phoenix Studios (Intelligence, Page Composer, Batch, Workflow Builder, Visual Forms, Upgrades)
+    const phoenix = initPhoenixStudios({
+      $,
+      getPdfJs,
+      getPdfLib,
+      notify,
+      setProgress,
+      logHistory,
+      studio,
+      selectTool,
+      getCompState: () => compState,
+      getSecState: () => secState,
     });
 
     // Initial mount: State 1 (PDF Home)

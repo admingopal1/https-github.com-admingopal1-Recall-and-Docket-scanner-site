@@ -25,10 +25,17 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
   });
   const uniqueSizes = Array.from(sizeCounts.entries()).map(([dim, count]) => ({ dim, count }));
 
-  // 2. Font inventory & embedded status
+  // 2. Font inventory & structural tag / annotation / form-label inspection
   const fontMap = new Map();
   let figureTagsTotal = 0;
   let figureTagsWithAlt = 0;
+  let tableTagsTotal = 0;
+  let tableHeaderTags = 0;
+  const headingLevels = [];
+  let linkAnnotsTotal = 0;
+  let linkAnnotsWithDesc = 0;
+  let formWidgetsTotal = 0;
+  let formWidgetsWithTooltip = 0;
 
   try {
     for (const [, obj] of doc.context.enumerateIndirectObjects()) {
@@ -50,18 +57,43 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
         }
         if (!fontMap.has(name)) fontMap.set(name, { name, subtype, embedded });
       }
-      // Count /Figure structure elements & /Alt attributes for accessibility
+      // Inspect structure tags (/Figure, /Table, /TH, /H1..H6)
       const sTag = obj.get(PDFName.of('S'));
-      if (sTag && String(sTag) === '/Figure') {
+      const sStr = sTag ? String(sTag) : '';
+      if (sStr === '/Figure') {
         figureTagsTotal++;
         if (obj.get(PDFName.of('Alt'))) figureTagsWithAlt++;
+      } else if (sStr === '/Table') {
+        tableTagsTotal++;
+      } else if (sStr === '/TH') {
+        tableHeaderTags++;
+      } else if (/^\/H([1-6])$/.test(sStr)) {
+        headingLevels.push(Number(sStr.slice(2)));
+      }
+      // Inspect link annotations for accessible /Contents or /Alt
+      const subtype = obj.get(PDFName.of('Subtype'));
+      if (subtype && String(subtype) === '/Link') {
+        linkAnnotsTotal++;
+        if (obj.get(PDFName.of('Contents')) || obj.get(PDFName.of('Alt'))) linkAnnotsWithDesc++;
+      }
+      // Inspect AcroForm fields for accessible /TU tooltips
+      if (obj.get(PDFName.of('FT')) && obj.get(PDFName.of('T'))) {
+        formWidgetsTotal++;
+        if (obj.get(PDFName.of('TU'))) formWidgetsWithTooltip++;
       }
     }
   } catch {}
 
   const fonts = Array.from(fontMap.values());
+  const unembeddedFonts = fonts.filter((f) => !f.embedded);
 
-  // 3. PDF/UA Accessibility Indicators
+  // Check heading level skips (e.g., H1 -> H3)
+  let headingSkips = 0;
+  for (let i = 1; i < headingLevels.length; i++) {
+    if (headingLevels[i] > headingLevels[i - 1] + 1) headingSkips++;
+  }
+
+  // 3. Comprehensive Accessibility & Preflight Checks (NOT a formal PDF/UA certification)
   const catalog = doc.catalog;
   const hasStructTree = Boolean(catalog.get(PDFName.of('StructTreeRoot')));
   const markInfo = catalog.lookup(PDFName.of('MarkInfo'));
@@ -69,10 +101,13 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
   const langObj = catalog.lookup(PDFName.of('Lang'));
   const language = langObj?.decodeText ? langObj.decodeText() : (langObj?.asString ? langObj.asString() : '');
   const title = doc.getTitle() || '';
+  const author = doc.getAuthor() || '';
+  const subject = doc.getSubject() || '';
   const vp = catalog.lookup(PDFName.of('ViewerPreferences'));
   const displayDocTitle = Boolean(vp && typeof vp.get === 'function' && String(vp.get(PDFName.of('DisplayDocTitle'))) === 'true');
   const hasOutlines = Boolean(catalog.get(PDFName.of('Outlines')));
 
+  // Core 5 checks preserved in `accessibility.checks` + extended 12-check `preflightChecks`
   const checks = [
     {
       id: 'tagged',
@@ -83,12 +118,14 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
         : hasStructTree
           ? 'Structure tree exists, but /MarkInfo /Marked is not set to true.'
           : 'Not a Tagged PDF. Screen readers must guess reading order.',
+      fix: 'Export from source authoring app (Word/InDesign/LibreOffice) with "Tagged PDF" enabled.',
     },
     {
       id: 'lang',
       label: 'Document Language (/Lang)',
       status: language ? 'pass' : 'fail',
       detail: language ? `Language declared as "${language}".` : 'No primary document language set on catalog.',
+      fix: 'Set BCP-47 catalog language (e.g. "en-US") in document properties/authoring tool.',
     },
     {
       id: 'title',
@@ -97,6 +134,7 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
       detail: title
         ? (displayDocTitle ? `Title "${title}" set with DisplayDocTitle enabled.` : `Title "${title}" is set, but DisplayDocTitle viewer preference is off.`)
         : 'Document Title metadata is empty.',
+      fix: 'Set a clear Document Title in Metadata Studio and enable DisplayDocTitle.',
     },
     {
       id: 'bookmarks',
@@ -105,6 +143,7 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
       detail: hasOutlines
         ? 'Document contains navigation bookmarks/outline.'
         : (pages.length <= 3 ? 'Short document (≤3 pages); bookmarks optional.' : `${pages.length}-page document has no outline bookmarks.`),
+      fix: 'Add section bookmarks for documents longer than 3 pages.',
     },
     {
       id: 'alt_text',
@@ -113,8 +152,83 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
       detail: figureTagsTotal === 0
         ? (hasStructTree ? 'No untagged Figure elements found.' : 'Untagged document — figure alt-text cannot be verified structurally.')
         : `${figureTagsWithAlt} of ${figureTagsTotal} Figure structure tag(s) include /Alt descriptions.`,
+      fix: 'Add descriptive /Alt text to every informational image and mark decorative graphics as Artifacts.',
     },
   ];
+
+  const preflightChecks = [
+    ...checks,
+    {
+      id: 'headings',
+      label: 'Heading Hierarchy (/H1–/H6)',
+      status: !hasStructTree ? 'warn' : (headingLevels.length === 0 ? 'warn' : (headingSkips === 0 ? 'pass' : 'fail')),
+      detail: !hasStructTree
+        ? 'Document is untagged; heading hierarchy cannot be verified.'
+        : (headingLevels.length === 0
+          ? 'No heading structure tags (/H1–/H6) detected.'
+          : (headingSkips === 0 ? `${headingLevels.length} heading tag(s) with logical nesting.` : `${headingSkips} skipped heading level(s) detected (e.g., H1 -> H3).`)),
+      fix: 'Use sequential heading levels (H1 -> H2 -> H3) without skipping levels.',
+    },
+    {
+      id: 'tables',
+      label: 'Table Header Structure (/Table & /TH)',
+      status: tableTagsTotal === 0 ? 'manual' : (tableHeaderTags > 0 ? 'pass' : 'fail'),
+      detail: tableTagsTotal === 0
+        ? 'No /Table tags detected. Manually verify whether visual tables exist without semantic table tags.'
+        : `${tableTagsTotal} table(s) detected with ${tableHeaderTags} /TH header cell tag(s).`,
+      fix: 'Tag data tables with /Table, /TR, /TH (headers), and /TD (data cells).',
+    },
+    {
+      id: 'form_labels',
+      label: 'Form Field Accessible Labels (/TU)',
+      status: formWidgetsTotal === 0 ? 'pass' : (formWidgetsWithTooltip === formWidgetsTotal ? 'pass' : 'fail'),
+      detail: formWidgetsTotal === 0
+        ? 'No interactive AcroForm fields present.'
+        : `${formWidgetsWithTooltip} of ${formWidgetsTotal} form field(s) have accessible /TU tooltips.`,
+      fix: 'Add descriptive Tooltips (/TU) to all interactive fields in Forms Studio.',
+    },
+    {
+      id: 'link_desc',
+      label: 'Link Descriptions (/Link /Contents)',
+      status: linkAnnotsTotal === 0 ? 'pass' : (linkAnnotsWithDesc === linkAnnotsTotal ? 'pass' : 'warn'),
+      detail: linkAnnotsTotal === 0
+        ? 'No clickable /Link annotations present.'
+        : `${linkAnnotsWithDesc} of ${linkAnnotsTotal} link annotation(s) provide explicit /Contents or /Alt text.`,
+      fix: 'Ensure hyperlinks have meaningful anchor text or explicit /Alt descriptions.',
+    },
+    {
+      id: 'fonts',
+      label: 'Font Embedding & Portability',
+      status: fonts.length === 0 ? 'warn' : (unembeddedFonts.length === 0 ? 'pass' : 'warn'),
+      detail: fonts.length === 0
+        ? 'No font resources detected (document may be scanned/raster-only).'
+        : (unembeddedFonts.length === 0
+          ? `All ${fonts.length} font(s) are embedded for reliable cross-device rendering.`
+          : `${unembeddedFonts.length} of ${fonts.length} font(s) are unembedded (${unembeddedFonts.slice(0, 3).map((f) => f.name).join(', ')}).`),
+      fix: 'Embed all non-standard fonts when exporting PDFs for print or archival.',
+    },
+    {
+      id: 'metadata',
+      label: 'Document Metadata Completeness',
+      status: title && author ? 'pass' : (title || author || subject ? 'warn' : 'fail'),
+      detail: `Title: ${title ? 'Present' : 'Missing'} · Author: ${author ? 'Present' : 'Missing'} · Subject: ${subject ? 'Present' : 'Missing'}.`,
+      fix: 'Populate Title, Author, and Subject in Metadata Studio for document discovery.',
+    },
+    {
+      id: 'reading_order_contrast',
+      label: 'Reading Order & Visual Color Contrast',
+      status: 'manual',
+      detail: 'Logical reading order across multi-column layouts and WCAG 4.5:1 foreground/background text contrast require human visual & screen-reader verification.',
+      fix: 'Inspect reading flow with a screen reader (NVDA/VoiceOver) and verify text-to-background contrast ≥ 4.5:1.',
+    },
+  ];
+
+  const grouped = {
+    passed: preflightChecks.filter((c) => c.status === 'pass'),
+    warnings: preflightChecks.filter((c) => c.status === 'warn'),
+    failed: preflightChecks.filter((c) => c.status === 'fail'),
+    manualReview: preflightChecks.filter((c) => c.status === 'manual'),
+  };
 
   return {
     pdfVersion: hdr.version,
@@ -134,17 +248,28 @@ export async function inspectPdfValidationAndAccessibility(pdfLib, buffer) {
       hasOutlines,
       figureTagsTotal,
       figureTagsWithAlt,
+      tableTagsTotal,
+      tableHeaderTags,
+      headingCount: headingLevels.length,
+      headingSkips,
+      formWidgetsTotal,
+      formWidgetsWithTooltip,
+      linkAnnotsTotal,
+      linkAnnotsWithDesc,
       checks,
+      preflightChecks,
+      grouped,
+      certificationNote: 'Automated structural preflight inspection only — this does NOT constitute formal PDF/UA or WCAG certification.',
     },
   };
 }
 
 // Proper Longest Common Subsequence (LCS) line diff for accurate order-preserving PDF text comparison
+// Classifies consecutive del+add pairs as 'mod' (modified) alongside 'add', 'del', and 'same'
 export function comparePdfTextLines(textA, textB) {
   const a = String(textA || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const b = String(textB || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 
-  // Guard quadratic DP for very dense pages by capping at 450 lines per side
   const MAX = 450;
   const la = a.slice(0, MAX);
   const lb = b.slice(0, MAX);
@@ -159,27 +284,40 @@ export function comparePdfTextLines(textA, textB) {
     }
   }
 
-  const ops = [];
+  const rawOps = [];
   let i = 0, j = 0, added = 0, removed = 0, unchanged = 0;
   while (i < m && j < n) {
     if (la[i] === lb[j]) {
-      ops.push({ type: 'same', text: la[i] });
+      rawOps.push({ type: 'same', text: la[i] });
       unchanged++;
       i++; j++;
     } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      ops.push({ type: 'del', text: la[i] });
+      rawOps.push({ type: 'del', text: la[i] });
       removed++;
       i++;
     } else {
-      ops.push({ type: 'add', text: lb[j] });
+      rawOps.push({ type: 'add', text: lb[j] });
       added++;
       j++;
     }
   }
-  while (i < m) { ops.push({ type: 'del', text: la[i++] }); removed++; }
-  while (j < n) { ops.push({ type: 'add', text: lb[j++] }); added++; }
+  while (i < m) { rawOps.push({ type: 'del', text: la[i++] }); removed++; }
+  while (j < n) { rawOps.push({ type: 'add', text: lb[j++] }); added++; }
 
-  return { ops, added, removed, unchanged, isIdentical: added === 0 && removed === 0 };
+  // Identify adjacent del+add pairs as modified entries for richer Compare Studio summary
+  let modified = 0;
+  const categorizedOps = [];
+  for (let k = 0; k < rawOps.length; k++) {
+    if (rawOps[k].type === 'del' && rawOps[k + 1]?.type === 'add') {
+      categorizedOps.push({ type: 'mod', before: rawOps[k].text, after: rawOps[k + 1].text });
+      modified++;
+      k++;
+    } else {
+      categorizedOps.push(rawOps[k]);
+    }
+  }
+
+  return { ops: rawOps, categorizedOps, added, removed, modified, unchanged, isIdentical: added === 0 && removed === 0 };
 }
 
 // Compute pixel difference count + RGBA heatmap overlay (highlights differences in crimson)
@@ -198,7 +336,6 @@ export function computeVisualDiffRgba(rgbaA, rgbaB, width, height, threshold = 3
       out[i + 2] = 38;
       out[i + 3] = 235;
     } else {
-      // Soft grayscale background of original page
       const gray = Math.round(0.299 * rgbaA[i] + 0.587 * rgbaA[i + 1] + 0.114 * rgbaA[i + 2]);
       const faded = Math.min(255, Math.round(gray * 0.45 + 140));
       out[i] = faded;
@@ -210,3 +347,44 @@ export function computeVisualDiffRgba(rgbaA, rgbaB, width, height, threshold = 3
   const diffPercent = pxCount > 0 ? Number(((diffPixels / pxCount) * 100).toFixed(2)) : 0;
   return { rgba: out, diffPixels, totalPixels: pxCount, diffPercent };
 }
+
+// Build an exportable Markdown comparison report clearly separating Text vs Visual Rendering differences
+export function buildComparisonReportMarkdown(report = {}) {
+  const lines = [
+    `# PDF Comparison Report`,
+    ``,
+    `- **Document A (Baseline):** ${report.nameA || 'Document A'} (${report.pagesA || 0} pages)`,
+    `- **Document B (Revised):** ${report.nameB || 'Document B'} (${report.pagesB || 0} pages)`,
+    `- **Generated:** ${new Date().toISOString()}`,
+    ``,
+    `> **Note:** Text differences measure extracted PDF text-layer changes (Added / Deleted / Modified). Visual differences measure rendered pixel changes (layout, images, fonts, colors) independently.`,
+    ``,
+    `## Page-by-Page Summary`,
+    ``,
+    `| Page | Text Status | Added | Removed | Modified | Visual Pixel Diff % |`,
+    `| ---: | :--- | ---: | ---: | ---: | ---: |`,
+  ];
+  for (const pg of (report.pages || [])) {
+    const status = pg.textIdentical ? 'Identical' : 'Changed';
+    lines.push(`| ${pg.pageNumber} | ${status} | +${pg.added || 0} | -${pg.removed || 0} | ~${pg.modified || 0} | ${pg.visualDiffPct != null ? pg.visualDiffPct + '%' : 'N/A'} |`);
+  }
+  for (const pg of (report.pages || [])) {
+    if (pg.textIdentical && (!pg.visualDiffPct || pg.visualDiffPct === 0)) continue;
+    lines.push('', `### Page ${pg.pageNumber}`, '');
+    if (pg.visualDiffPct != null) lines.push(`- **Visual Rendering Difference:** ${pg.visualDiffPct}% pixels changed`);
+    if (Array.isArray(pg.categorizedOps)) {
+      const diffs = pg.categorizedOps.filter((o) => o.type !== 'same').slice(0, 60);
+      if (!diffs.length) {
+        lines.push('- **Text Layer:** Identical (difference is visual/layout only)');
+      } else {
+        for (const op of diffs) {
+          if (op.type === 'mod') lines.push(`- **MODIFIED:** \`${op.before}\` → \`${op.after}\``);
+          else if (op.type === 'add') lines.push(`- **ADDED:** \`${op.text}\``);
+          else if (op.type === 'del') lines.push(`- **DELETED:** \`${op.text}\``);
+        }
+      }
+    }
+  }
+  return lines.join('\n');
+}
+

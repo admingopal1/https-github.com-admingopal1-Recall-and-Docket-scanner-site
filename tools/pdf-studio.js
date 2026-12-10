@@ -80,10 +80,10 @@ export function createPdfStudio(deps) {
   } = deps;
 
   const state = {
-    docs: [], // Multi-tab open documents: { id, name, bytes, pdfVersion, pageDimLabel, total, pageNum, rotation, zoom, zoomMode, viewMode, annotations, redoStack, redactionBoxes, isLikelyScanned, attachments }
+    docs: [], // Multi-tab open documents: { id, name, bytes, pdfVersion, pageDimLabel, total, pageNum, rotation, zoom, zoomMode, viewMode, annotations, redoStack, redactionBoxes, isLikelyScanned, attachments, userBookmarks }
     activeDocId: null,
     nextDocSeq: 1,
-    ribbonCat: 'home', // 'home' | 'edit' | 'annotate' | 'organize' | 'convert' | 'protect' | 'view'
+    ribbonCat: 'home', // 'home' | 'edit' | 'annotate' | 'organize' | 'convert' | 'protect' | 'forms' | 'view'
     name: '',
     bytes: null,
     pdfVersion: '1.7',
@@ -103,12 +103,20 @@ export function createPdfStudio(deps) {
     redoStack: [],
     redactionBoxes: [], // { pageIndex, x, y, w, h }
     attachments: [], // { name, bytes }
+    outlineItems: [],
+    userBookmarks: [], // { id, label, pageNumber }
     pendingImg: null, // { bytes, mime, img, aspect }
     pagesTextCache: [],
     matches: [],
     matchCursor: -1,
     isLikelyScanned: false,
     pageDimLabel: '',
+    splitOpen: false,
+    splitDocId: null,
+    splitSyncScroll: true,
+    splitPdfJsDoc: null,
+    splitRenderSeq: 0,
+    splitObserver: null,
     thumbObserver: null,
     pageObserver: null,
     resizeObserver: null,
@@ -130,8 +138,15 @@ export function createPdfStudio(deps) {
     if (shell) {
       shell.classList.toggle('left-open', state.leftOpen);
       shell.classList.toggle('right-open', state.rightOpen);
+      shell.classList.toggle('split-open', state.splitOpen);
       shell.dataset.activeTool = state.tool;
     }
+    const splitPane = $('studioSplitPane');
+    if (splitPane) splitPane.classList.toggle('hidden', !state.splitOpen);
+    document.querySelectorAll('[data-st-action="split-view"]').forEach((b) => {
+      b.classList.toggle('active', state.splitOpen);
+      b.setAttribute('aria-pressed', String(state.splitOpen));
+    });
     const leftBtn = $('stToggleLeftBtn');
     if (leftBtn) leftBtn.setAttribute('aria-pressed', String(state.leftOpen));
     const rightBtn = $('stToggleRightBtn');
@@ -241,6 +256,7 @@ export function createPdfStudio(deps) {
     entry.redactionBoxes = state.redactionBoxes;
     entry.isLikelyScanned = state.isLikelyScanned;
     entry.attachments = state.attachments;
+    entry.userBookmarks = state.userBookmarks;
   }
 
   function renderDocTabs() {
@@ -262,6 +278,128 @@ export function createPdfStudio(deps) {
         `</div>`
       );
     }).join('');
+    syncSplitDocOptions();
+  }
+
+  function syncSplitDocOptions() {
+    const sel = $('stSplitDocSelect');
+    if (!sel) return;
+    if (!state.docs.length) {
+      sel.innerHTML = '';
+      return;
+    }
+    const prev = state.splitDocId || sel.value;
+    sel.innerHTML = state.docs.map((d) =>
+      `<option value="${d.id}">${escHtml(d.name)} (${d.total}p)${d.id === state.activeDocId ? ' · Active' : ''}</option>`
+    ).join('');
+    if (prev && state.docs.some((d) => d.id === prev)) {
+      sel.value = prev;
+      state.splitDocId = prev;
+    } else {
+      const other = state.docs.find((d) => d.id !== state.activeDocId) || state.docs[0];
+      state.splitDocId = other?.id || null;
+      if (state.splitDocId) sel.value = state.splitDocId;
+    }
+  }
+
+  async function renderSplitPane() {
+    const vp = $('studioSplitViewport');
+    if (!vp || !state.splitOpen) return;
+    if (state.splitObserver) { state.splitObserver.disconnect(); state.splitObserver = null; }
+    state.splitRenderSeq++;
+    const seq = state.splitRenderSeq;
+    syncSplitDocOptions();
+    const targetDoc = state.docs.find((d) => d.id === state.splitDocId) || state.docs[0];
+    if (!targetDoc) {
+      vp.innerHTML = `<div class="studio-left-empty">Open a second PDF tab to compare side by side.</div>`;
+      return;
+    }
+    if ($('stSplitMeta')) {
+      $('stSplitMeta').textContent = `${targetDoc.total}p · ${formatBytes(targetDoc.bytes.byteLength)}`;
+    }
+    try {
+      if (state.splitPdfJsDoc && typeof state.splitPdfJsDoc.destroy === 'function') {
+        try { await state.splitPdfJsDoc.destroy(); } catch {}
+      }
+      const pdfJs = await getPdfJs();
+      const docRef = await pdfJs.getDocument({ data: targetDoc.bytes.slice() }).promise;
+      if (state.splitRenderSeq !== seq) { try { await docRef.destroy(); } catch {} return; }
+      state.splitPdfJsDoc = docRef;
+      vp.innerHTML = '';
+      const p1 = await docRef.getPage(1);
+      const vp1 = p1.getViewport({ scale: 1 });
+      if (typeof p1.cleanup === 'function') p1.cleanup();
+      const availW = Math.max(240, vp.getBoundingClientRect().width - 36);
+      const scale = Math.max(0.45, Math.min(1.6, availW / vp1.width));
+      const estW = Math.round(vp1.width * scale);
+      const estH = Math.round(vp1.height * scale);
+
+      const frag = document.createDocumentFragment();
+      for (let p = 1; p <= docRef.numPages; p++) {
+        const box = document.createElement('div');
+        box.className = 'studio-page-box studio-split-page';
+        box.dataset.spage = String(p);
+        box.style.width = `${estW}px`;
+        box.style.height = `${estH}px`;
+        frag.appendChild(box);
+      }
+      vp.appendChild(frag);
+
+      state.splitObserver = new IntersectionObserver((entries) => {
+        entries.forEach(async (ent) => {
+          if (!ent.isIntersecting || ent.target.dataset.rendered === '1' || state.splitRenderSeq !== seq) return;
+          ent.target.dataset.rendered = '1';
+          const pNo = Number(ent.target.dataset.spage);
+          try {
+            const page = await docRef.getPage(pNo);
+            const pvp = page.getViewport({ scale });
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            ent.target.style.width = `${Math.round(pvp.width)}px`;
+            ent.target.style.height = `${Math.round(pvp.height)}px`;
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(pvp.width * dpr));
+            c.height = Math.max(1, Math.round(pvp.height * dpr));
+            c.style.width = `${Math.round(pvp.width)}px`;
+            c.style.height = `${Math.round(pvp.height)}px`;
+            const ctx = c.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, pvp.width, pvp.height);
+            await page.render({ canvasContext: ctx, viewport: pvp }).promise;
+            ent.target.innerHTML = '';
+            ent.target.appendChild(c);
+            const badge = document.createElement('span');
+            badge.className = 'studio-page-badge';
+            badge.textContent = `${pNo} / ${docRef.numPages}`;
+            ent.target.appendChild(badge);
+            if (typeof page.cleanup === 'function') page.cleanup();
+          } catch {}
+        });
+      }, { root: vp, rootMargin: '260px' });
+      vp.querySelectorAll('.studio-split-page').forEach((b) => state.splitObserver.observe(b));
+    } catch (err) {
+      vp.innerHTML = `<div class="studio-left-empty">Could not render split document: ${escHtml(normalizePdfError(err))}</div>`;
+    }
+  }
+
+  async function toggleSplitView(forceState) {
+    if (!state.bytes) return;
+    state.splitOpen = typeof forceState === 'boolean' ? forceState : !state.splitOpen;
+    if (state.splitOpen) {
+      const other = state.docs.find((d) => d.id !== state.activeDocId) || state.docs[0];
+      state.splitDocId = other?.id || state.activeDocId;
+      if (state.viewMode === 'single' && state.total > 1) {
+        state.viewMode = 'continuous';
+      }
+    } else if (state.splitPdfJsDoc && typeof state.splitPdfJsDoc.destroy === 'function') {
+      try { await state.splitPdfJsDoc.destroy(); } catch {}
+      state.splitPdfJsDoc = null;
+    }
+    syncAppShellClasses();
+    await new Promise((r) => requestAnimationFrame(r));
+    if (state.zoomMode !== 'custom') await recalculateFitZoom();
+    await renderViewport();
+    if (state.splitOpen) await renderSplitPane();
   }
 
   async function switchDocumentTab(docId) {
@@ -279,6 +417,7 @@ export function createPdfStudio(deps) {
       restoreAnnotations: target.annotations || [],
       restoreRedo: target.redoStack || [],
       restoreRedactions: target.redactionBoxes || [],
+      restoreBookmarks: target.userBookmarks || [],
       openTool: state.tool,
       silent: true,
     });
@@ -472,6 +611,7 @@ export function createPdfStudio(deps) {
           redactionBoxes: [],
           isLikelyScanned: false,
           attachments: [],
+          userBookmarks: [],
         });
       }
 
@@ -490,14 +630,17 @@ export function createPdfStudio(deps) {
       state.matchCursor = -1;
       state.isLikelyScanned = false;
       state.attachments = [];
+      state.outlineItems = [];
       if (Array.isArray(opts.restoreAnnotations)) {
         state.annotations = opts.restoreAnnotations;
         state.redoStack = opts.restoreRedo || [];
         state.redactionBoxes = opts.restoreRedactions || [];
+        state.userBookmarks = opts.restoreBookmarks || [];
       } else if (!preserveAnnotations) {
         state.annotations = [];
         state.redoStack = [];
         state.redactionBoxes = [];
+        state.userBookmarks = [];
       }
       state.leftOpen = window.innerWidth > 1024;
       state.rightOpen = opts.openTool ? EDITING_TOOLS.has(opts.openTool) && window.innerWidth > 1180 : false;
@@ -628,18 +771,38 @@ export function createPdfStudio(deps) {
   }
 
   function renderOutline(items) {
+    if (Array.isArray(items)) state.outlineItems = items;
     const mount = $('stOutlineList');
     if (!mount) return;
-    if (!items || !items.length) {
-      mount.innerHTML = `<div class="studio-left-empty">No bookmarks in this PDF.</div>`;
-      return;
-    }
-    mount.innerHTML = items.map((it) =>
-      `<button type="button" class="studio-outline-btn" style="padding-left:${10 + (it.depth || 0) * 12}px;" data-ojump="${it.pageNumber || ''}" ${it.pageNumber ? '' : 'disabled'}>` +
-        `<span class="truncate">${escHtml(it.title)}</span>` +
-        `${it.pageNumber ? `<span class="mono studio-outline-pg">${it.pageNumber}</span>` : ''}` +
-      `</button>`
-    ).join('');
+    const pdfItems = state.outlineItems || [];
+    const userBmHtml =
+      `<div class="studio-bm-bar">` +
+        `<button id="stAddBookmarkBtn" type="button" class="btn btn-sm" style="width:100%;height:26px;min-height:26px;">+ Bookmark Page ${state.pageNum}</button>` +
+      `</div>` +
+      (state.userBookmarks.length
+        ? `<div class="studio-outline-group">Saved Bookmarks (${state.userBookmarks.length})</div>` +
+          state.userBookmarks.map((bm, idx) =>
+            `<div class="studio-bm-row">` +
+              `<button type="button" class="studio-outline-btn" data-ojump="${bm.pageNumber}">` +
+                `<span class="truncate">★ ${escHtml(bm.label)}</span>` +
+                `<span class="mono studio-outline-pg">${bm.pageNumber}</span>` +
+              `</button>` +
+              `<button type="button" class="studio-bm-del" data-bm-del="${idx}" title="Remove bookmark" aria-label="Remove bookmark">×</button>` +
+            `</div>`
+          ).join('')
+        : '');
+
+    const outlineHtml = pdfItems.length
+      ? `<div class="studio-outline-group">PDF Outline (${pdfItems.length})</div>` +
+        pdfItems.map((it) =>
+          `<button type="button" class="studio-outline-btn" style="padding-left:${10 + (it.depth || 0) * 12}px;" data-ojump="${it.pageNumber || ''}" ${it.pageNumber ? '' : 'disabled'}>` +
+            `<span class="truncate">${escHtml(it.title)}</span>` +
+            `${it.pageNumber ? `<span class="mono studio-outline-pg">${it.pageNumber}</span>` : ''}` +
+          `</button>`
+        ).join('')
+      : `<div class="studio-left-empty">No embedded PDF outline. Use "+ Bookmark Page" above to save quick page bookmarks.</div>`;
+
+    mount.innerHTML = userBmHtml + outlineHtml;
   }
 
   function renderAttachmentsList() {
@@ -1618,6 +1781,12 @@ export function createPdfStudio(deps) {
         $('stPageDeleteBtn')?.click();
       } else if (act === 'booklet') {
         $('stPageBookletBtn')?.click();
+      } else if (act === 'split-view') {
+        toggleSplitView();
+      } else if (act === 'sync-scroll') {
+        state.splitSyncScroll = !state.splitSyncScroll;
+        if ($('stSplitSyncChk')) $('stSplitSyncChk').checked = state.splitSyncScroll;
+        notify(`Split-screen synchronized scrolling ${state.splitSyncScroll ? 'enabled' : 'disabled'}.`, 'info');
       }
     };
 
@@ -1802,6 +1971,25 @@ export function createPdfStudio(deps) {
     });
 
     $('stOutlineList')?.addEventListener('click', (e) => {
+      if (e.target.closest('#stAddBookmarkBtn')) {
+        const label = `Page ${state.pageNum}`;
+        if (!state.userBookmarks.some((b) => b.pageNumber === state.pageNum)) {
+          state.userBookmarks.push({ id: `bm_${Date.now()}`, label, pageNumber: state.pageNum });
+          snapshotActiveDoc();
+          renderOutline();
+          notify(`Bookmarked Page ${state.pageNum}.`, 'success');
+        } else {
+          notify(`Page ${state.pageNum} is already bookmarked.`, 'info');
+        }
+        return;
+      }
+      const delBm = e.target.closest('[data-bm-del]');
+      if (delBm) {
+        state.userBookmarks.splice(Number(delBm.dataset.bmDel), 1);
+        snapshotActiveDoc();
+        renderOutline();
+        return;
+      }
       const btn = e.target.closest('[data-ojump]');
       if (!btn || !btn.dataset.ojump) return;
       state.pageNum = Number(btn.dataset.ojump);
@@ -1811,6 +1999,27 @@ export function createPdfStudio(deps) {
         syncActiveThumb();
       }
     });
+
+    // Split-Screen Multi-Document controls & Synchronized Scrolling
+    $('stSplitDocSelect')?.addEventListener('change', (e) => {
+      state.splitDocId = e.target.value;
+      renderSplitPane();
+    });
+    $('stSplitCloseBtn')?.addEventListener('click', () => toggleSplitView(false));
+    $('stSplitSyncChk')?.addEventListener('change', (e) => {
+      state.splitSyncScroll = Boolean(e.target.checked);
+    });
+    let isSyncingSplitScroll = false;
+    const syncScrollRatio = (src, dst) => {
+      if (!state.splitOpen || !state.splitSyncScroll || isSyncingSplitScroll || !src || !dst) return;
+      const srcMax = Math.max(1, src.scrollHeight - src.clientHeight);
+      const dstMax = Math.max(1, dst.scrollHeight - dst.clientHeight);
+      isSyncingSplitScroll = true;
+      dst.scrollTop = (src.scrollTop / srcMax) * dstMax;
+      requestAnimationFrame(() => { isSyncingSplitScroll = false; });
+    };
+    $('studioViewport')?.addEventListener('scroll', () => syncScrollRatio($('studioViewport'), $('studioSplitViewport')), { passive: true });
+    $('studioSplitViewport')?.addEventListener('scroll', () => syncScrollRatio($('studioSplitViewport'), $('studioViewport')), { passive: true });
 
     // Document Control Bar (Page Nav, View Modes, Zoom, Rotate, Search, Copy Text)
     $('stPrevBtn')?.addEventListener('click', () => {
@@ -2263,7 +2472,17 @@ export function createPdfStudio(deps) {
     state.matchCursor = -1;
     state.tool = 'select';
     state.rightOpen = false;
+    state.splitOpen = false;
+    state.splitDocId = null;
+    if (state.splitObserver) { state.splitObserver.disconnect(); state.splitObserver = null; }
+    if (state.splitPdfJsDoc && typeof state.splitPdfJsDoc.destroy === 'function') {
+      try { state.splitPdfJsDoc.destroy(); } catch {}
+    }
+    state.splitPdfJsDoc = null;
+    state.userBookmarks = [];
+    state.outlineItems = [];
     if ($('studioViewport')) $('studioViewport').innerHTML = '';
+    if ($('studioSplitViewport')) $('studioSplitViewport').innerHTML = '';
     if ($('stThumbsList')) $('stThumbsList').innerHTML = '';
     if ($('stOutlineList')) $('stOutlineList').innerHTML = '';
     if ($('stAttachList')) $('stAttachList').innerHTML = '';
@@ -2283,6 +2502,38 @@ export function createPdfStudio(deps) {
     switchDocumentTab,
     closeDocumentTab,
     printCurrentPdf,
+    toggleSplitView,
+    getOpenDocuments() {
+      snapshotActiveDoc();
+      return state.docs.map((d) => ({ ...d }));
+    },
+    jumpToPage(pageNum) {
+      if (!state.pdfJsDoc) return;
+      const p = Math.max(1, Math.min(state.total, Number(pageNum) || 1));
+      state.pageNum = p;
+      syncContextualRightPanel();
+      if (state.viewMode === 'single') {
+        renderViewport().catch(() => {});
+      } else {
+        $('studioViewport')?.querySelector(`[data-vpage="${p}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        syncActiveThumb();
+      }
+    },
+    async stageRedactionBoxes(bytes, name, boxes) {
+      const ok = await openDocument(bytes, name, '', {
+        openTool: 'redact',
+        openRibbon: 'protect',
+        restoreAnnotations: [],
+        restoreRedo: [],
+        restoreRedactions: boxes.map((b) => ({ ...b })),
+      });
+      if (ok) {
+        state.rightOpen = true;
+        syncContextualRightPanel();
+        redrawAllVisibleOverlays();
+      }
+      return ok;
+    },
     resumeDocument() {
       if (!state.bytes) return;
       syncContextualRightPanel();
