@@ -670,21 +670,73 @@
       });
     }
 
-    // Lightweight audio/haptic scan feedback
+    // High-clarity loud audio/haptic scan feedback ("success" vs "error")
     let audioCtx = null;
-    function scanFeedback() {
-      try { if (navigator.vibrate) navigator.vibrate(100); } catch {}
+    let audioCompressor = null;
+    function ensureAudioGraph() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        audioCompressor = audioCtx.createDynamicsCompressor();
+        audioCompressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+        audioCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+        audioCompressor.ratio.setValueAtTime(8, audioCtx.currentTime);
+        audioCompressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+        audioCompressor.release.setValueAtTime(0.08, audioCtx.currentTime);
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(1.0, audioCtx.currentTime);
+        audioCompressor.connect(master);
+        master.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return { ctx: audioCtx, out: audioCompressor };
+    }
+
+    function scheduleBeep(ctx, out, { wave, startFreq, endFreq, startOffset, duration, peakGain }) {
+      const t0 = ctx.currentTime + startOffset;
+      const t1 = t0 + duration;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(startFreq, t0);
+      if (endFreq && endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t1);
+      }
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(peakGain, t0 + 0.006);
+      gain.gain.setValueAtTime(peakGain, Math.max(t0 + 0.008, t1 - 0.025));
+      gain.gain.exponentialRampToValueAtTime(0.001, t1);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(t0);
+      osc.stop(t1 + 0.01);
+    }
+
+    function scanFeedback(type = "success") {
+      const isError = type === "error";
       try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "sine";
-        o.frequency.value = 1040;
-        g.gain.value = 0.14;
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start();
-        o.stop(audioCtx.currentTime + 0.11);
+        if (navigator.vibrate) navigator.vibrate(isError ? [140, 60, 180] : 90);
+      } catch {}
+      try {
+        const graph = ensureAudioGraph();
+        if (!graph) return;
+        const { ctx, out } = graph;
+        if (isError) {
+          // Distinct low harsh descending double-buzz for errors / invalid / duplicate / non-box scans
+          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 310, endFreq: 210, startOffset: 0.0, duration: 0.14, peakGain: 0.85 });
+          scheduleBeep(ctx, out, { wave: "square", startFreq: 155, endFreq: 110, startOffset: 0.0, duration: 0.14, peakGain: 0.45 });
+          scheduleBeep(ctx, out, { wave: "sawtooth", startFreq: 250, endFreq: 145, startOffset: 0.16, duration: 0.19, peakGain: 0.9 });
+          scheduleBeep(ctx, out, { wave: "square", startFreq: 125, endFreq: 85, startOffset: 0.16, duration: 0.19, peakGain: 0.5 });
+        } else {
+          // Loud, snappy high-pitched ascending double-beep for valid box scans
+          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1480, endFreq: 1480, startOffset: 0.0, duration: 0.075, peakGain: 0.92 });
+          scheduleBeep(ctx, out, { wave: "sine", startFreq: 2960, endFreq: 2960, startOffset: 0.0, duration: 0.075, peakGain: 0.35 });
+          scheduleBeep(ctx, out, { wave: "triangle", startFreq: 1975, endFreq: 2093, startOffset: 0.08, duration: 0.11, peakGain: 0.95 });
+          scheduleBeep(ctx, out, { wave: "sine", startFreq: 3950, endFreq: 3950, startOffset: 0.08, duration: 0.11, peakGain: 0.35 });
+        }
       } catch {}
     }
 
@@ -727,6 +779,7 @@
       });
 
       if (match.classification === "DOCKET_ONLY") {
+        scanFeedback("error");
         const scannedCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
         const remaining = Math.max(0, (match.expectedBoxes || 0) - scannedCount);
         renderLastScanCard("warning", "Docket Identified (Not a Box)", match.message, {
@@ -741,6 +794,7 @@
       }
 
       if (match.classification === "DOCUMENT") {
+        scanFeedback("error");
         renderLastScanCard(
           "warning",
           "Document / Invoice Excluded",
@@ -760,6 +814,7 @@
       }
 
       if (match.classification === "DUPLICATE") {
+        scanFeedback("error");
         const currentCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
         renderLastScanCard("warning", `Duplicate: Box ${match.boxSequence} already scanned`, match.message, {
           docket: match.parentDocketId,
@@ -773,6 +828,7 @@
       }
 
       if (!match.ok || match.classification !== "BOX") {
+        scanFeedback("error");
         const isWarn = match.code === "NEEDS_MAPPING" || match.code === "UNSUPPORTED_VENDOR";
         renderLastScanCard(
           isWarn ? "warning" : "danger",
@@ -795,6 +851,7 @@
       // Guard rapid double-triggers of the exact same box while a transaction is in flight
       const flightKey = `${match.parentDocketId}::${match.boxSequence}`;
       if (inFlightScans.has(flightKey)) {
+        scanFeedback("error");
         const dupMsg = `Box ${match.boxSequence} already scanned for docket ${match.parentDocketId} (${match.vendor}).`;
         const currentCount = scannedBoxesByDocket[match.parentDocketId]?.size || scannedData[match.parentDocketId] || 0;
         renderLastScanCard("warning", `Box ${match.boxSequence} already scanned`, dupMsg, {
@@ -823,6 +880,7 @@
         });
 
         if (!res.ok) {
+          scanFeedback("error");
           const isDup = res.classification === "DUPLICATE" || res.code === "DUPLICATE_BOX";
           const isLimit = res.code === "LIMIT_REACHED";
           const variant = isDup || isLimit ? "warning" : "danger";
@@ -860,7 +918,7 @@
         scannedData[res.parentDocketId] = liveScanned;
         const remaining = res.expectedBoxes > 0 ? Math.max(0, res.expectedBoxes - liveScanned) : 0;
 
-        scanFeedback();
+        scanFeedback("success");
         const isDone = res.expectedBoxes > 0 && remaining === 0;
         const boxLabel = `${res.boxSequence} of ${res.expectedBoxes}`;
         const summaryMsg = isDone
@@ -882,6 +940,7 @@
         );
         scheduleRender();
       } catch (e) {
+        scanFeedback("error");
         const errMsg = "Database save error: " + (e && e.message ? e.message : String(e));
         renderLastScanCard("danger", "Database Error", errMsg);
         showAlert(errMsg, "danger");
@@ -892,6 +951,7 @@
 
     $("manualScanForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      try { ensureAudioGraph(); } catch {}
       const input = $("manualInput");
       const val = input.value.trim();
       input.value = "";
