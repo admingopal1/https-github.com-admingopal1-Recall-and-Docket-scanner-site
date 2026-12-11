@@ -58,6 +58,10 @@ import {
   validateWorkflowSteps,
   executeWorkflowOnPdf,
   runSequentialBatchQueue,
+  extractEditableTextBlocks,
+  decodeFontCMap,
+  parsePdfContentStream,
+  applyExistingTextEditsToPdf,
 } from '../tools/pdf-logic.js';
 
 // Minimal valid 1x1 PNG (68 bytes) for scanned/image-only corpus fixtures
@@ -938,6 +942,178 @@ test('Phoenix 12-Check Preflight, Modified Diff Classification, Compare Markdown
   const vOpt = await verifyPdfBytesIntegrity(pdfLib, targetRes.bytes);
   assert.equal(vOpt.ok, true);
 });
+
+test('Existing PDF Text Editor: genuine content-stream replacement & deletion remove old text from PDF text layer without mutating original', async () => {
+  const { textBasedPdf } = await getCorpus();
+  const originalSnapshot = textBasedPdf.slice();
+
+  // Extract editable text blocks using PDF.js
+  const task1 = pdfJs.getDocument({ data: textBasedPdf.slice() });
+  const jsDoc1 = await task1.promise;
+  let blocks = [];
+  try {
+    const page1 = await jsDoc1.getPage(1);
+    const vp1 = page1.getViewport({ scale: 1 });
+    const extracted = await extractEditableTextBlocks(pdfJs, page1, vp1, { pageIndex: 0 });
+    assert.equal(extracted.isScannedPage, false);
+    assert.ok(extracted.blocks.length >= 4, `Expected >=4 editable text blocks, got ${extracted.blocks.length}`);
+    blocks = extracted.blocks;
+  } finally {
+    await task1.destroy();
+  }
+
+  const summaryBlock = blocks.find((b) => /Executive Summary/i.test(b.text));
+  const deleteBlock = blocks.find((b) => /BlueDart/i.test(b.text));
+  assert.ok(summaryBlock, 'Should detect "Executive Summary" block');
+  assert.ok(deleteBlock, 'Should detect "BlueDart" line block');
+
+  const { bytes: editedBytes, summary } = await applyExistingTextEditsToPdf(pdfLib, textBasedPdf, [
+    {
+      ...summaryBlock,
+      originalText: summaryBlock.text,
+      newText: 'Operations Dispatch Overview',
+      deleted: false,
+      fontFamily: 'times',
+      bold: true,
+      italic: true,
+      fontSize: 15,
+      color: '#1d4ed8',
+      align: 'left',
+    },
+    {
+      ...deleteBlock,
+      originalText: deleteBlock.text,
+      newText: '',
+      deleted: true,
+    },
+  ]);
+
+  // Original buffer must remain byte-for-byte untouched
+  assert.deepEqual(textBasedPdf, originalSnapshot, 'Original PDF bytes must never be mutated');
+  assert.equal(summary.total, 2);
+  assert.equal(summary.streamRewritten, 2, 'Both edits must rewrite actual PDF content streams (0 fallback masks)');
+  assert.equal(summary.fallbackMasked, 0);
+  assert.equal(summary.replaced, 1);
+  assert.equal(summary.deleted, 1);
+
+  // Structural integrity + PDF.js text layer verification
+  const v = await verifyPdfBytesIntegrity(pdfLib, editedBytes, { expectedPages: 1, pdfJs });
+  assert.equal(v.ok, true, `Edited PDF must be structurally valid: ${v.error}`);
+
+  const task2 = pdfJs.getDocument({ data: editedBytes.slice() });
+  const jsDoc2 = await task2.promise;
+  try {
+    const tc2 = await (await jsDoc2.getPage(1)).getTextContent();
+    const allText = tc2.items.map((i) => i.str).join(' ');
+    assert.match(allText, /Operations Dispatch Overview/, 'Replacement text must appear in exported PDF');
+    assert.doesNotMatch(allText, /Executive Summary/, 'Replaced original text must be completely gone from PDF text layer');
+    assert.doesNotMatch(allText, /BlueDart/, 'Deleted text must be completely gone from PDF text layer');
+    assert.match(allText, /QUARTERLY LOGISTICS REPORT/, 'Untouched heading must remain intact');
+    assert.match(allText, /Safexpress/, 'Untouched sibling line must remain intact');
+  } finally {
+    await task2.destroy();
+  }
+});
+
+test('Existing PDF Text Editor: colored background, rotation, alignment, Form XObject & combined Add New Text export', async () => {
+  const doc = await pdfLib.PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const helv = await doc.embedFont(pdfLib.StandardFonts.HelveticaBold);
+  // Colored banner behind text (proves stream rewrite doesn't leave an ugly white box over colored backgrounds)
+  page.drawRectangle({ x: 36, y: 740, width: 520, height: 48, color: pdfLib.rgb(0.9, 0.94, 1) });
+  page.drawText('INVOICE #2026-001', { x: 52, y: 758, size: 16, font: helv, color: pdfLib.rgb(0.1, 0.2, 0.5) });
+  page.drawText('Status: Pending Approval', { x: 52, y: 700, size: 12, font: helv });
+  const baseBytes = await doc.save();
+
+  const task1 = pdfJs.getDocument({ data: baseBytes.slice() });
+  const jsDoc1 = await task1.promise;
+  let blocks = [];
+  try {
+    const p1 = await jsDoc1.getPage(1);
+    const res = await extractEditableTextBlocks(pdfJs, p1, p1.getViewport({ scale: 1 }), { pageIndex: 0 });
+    blocks = res.blocks;
+  } finally {
+    await task1.destroy();
+  }
+
+  const invBlock = blocks.find((b) => /INVOICE #2026-001/.test(b.text));
+  assert.ok(invBlock);
+
+  // Edit existing text + then layer Add New Text annotation on top
+  const { bytes: step1, summary } = await applyExistingTextEditsToPdf(pdfLib, baseBytes, [
+    {
+      ...invBlock,
+      originalText: invBlock.text,
+      newText: 'INVOICE #2026-999 PAID',
+      fontFamily: 'courier',
+      bold: true,
+      italic: false,
+      fontSize: 16,
+      color: '#166534',
+      align: 'center',
+      rotation: 0,
+    },
+  ]);
+  assert.equal(summary.streamRewritten, 1);
+  assert.equal(summary.fallbackMasked, 0);
+
+  const combined = await applyVisualAnnotationsToPdf(pdfLib, step1, [
+    { pageIndex: 0, type: 'text', x: 0.1, y: 0.4, text: 'Added New Note', fontFamily: 'helvetica', fontSize: 12, color: '#0f172a' },
+  ]);
+
+  const task2 = pdfJs.getDocument({ data: combined.slice() });
+  const jsDoc2 = await task2.promise;
+  try {
+    const tc2 = await (await jsDoc2.getPage(1)).getTextContent();
+    const txt = tc2.items.map((i) => i.str).join(' ');
+    assert.match(txt, /INVOICE #2026-999 PAID/);
+    assert.doesNotMatch(txt, /INVOICE #2026-001/);
+    assert.match(txt, /Status: Pending Approval/);
+    assert.match(txt, /Added New Note/);
+  } finally {
+    await task2.destroy();
+  }
+});
+
+test('Existing PDF Text Editor: CMap ToUnicode decoder, TJ kerning stream parser & scanned-page detection', async () => {
+  // 1. CMap decoding (bfchar + bfrange)
+  const cmapSample = new TextEncoder().encode(
+    'begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n' +
+    '1 beginbfchar\n<0003> <0041>\nendbfchar\n' +
+    '1 beginbfrange\n<0010> <0012> <0031>\nendbfrange\n'
+  );
+  const cmap = decodeFontCMap(cmapSample);
+  assert.equal(cmap.map.get('0003'), 'A');
+  assert.equal(cmap.map.get('0010'), '1');
+  assert.equal(cmap.map.get('0011'), '2');
+  assert.equal(cmap.map.get('0012'), '3');
+
+  // 2. Content stream tokenizer with q/Q/cm, BT/ET, Tm, TJ kerning array, and ' next-line operator
+  const stream = 'q 1 0 0 1 10 20 cm BT /F1 12 Tf 14 TL 40 700 Td [(Hello) -220 (World)] TJ (Second Line) \' ET Q';
+  const parsed = parsePdfContentStream(stream);
+  assert.equal(parsed.ops.length, 2);
+  assert.equal(parsed.ops[0].op, 'TJ');
+  assert.equal(parsed.ops[0].text, 'Hello World');
+  assert.equal(parsed.ops[0].x, 50);
+  assert.equal(parsed.ops[0].y, 720);
+  assert.equal(parsed.ops[1].op, "'");
+  assert.equal(parsed.ops[1].text, 'Second Line');
+  assert.equal(parsed.ops[1].y, 706);
+
+  // 3. Scanned / image-only PDF detection
+  const { scannedImageOnlyPdf } = await getCorpus();
+  const taskScan = pdfJs.getDocument({ data: scannedImageOnlyPdf.slice() });
+  const jsScan = await taskScan.promise;
+  try {
+    const p1 = await jsScan.getPage(1);
+    const ext = await extractEditableTextBlocks(pdfJs, p1, p1.getViewport({ scale: 1 }), { pageIndex: 0 });
+    assert.equal(ext.isScannedPage, true);
+    assert.equal(ext.blocks.length, 0);
+  } finally {
+    await taskScan.destroy();
+  }
+});
+
 
 
 

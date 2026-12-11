@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DocketScanner — Warehouse Barcode Verification &amp; Browser File Tools</title>
-  <meta name="description" content="DocketScanner combines strict multi-box warehouse docket verification and recall segregation with free, browser-private QR, PDF, and file conversion utilities." />
+  <title>Ops Workspace — Free Online PDF, QR, Barcode &amp; File Tools</title>
+  <meta name="description" content="Find and launch free browser-based tools for PDFs, Edit PDF Text, QR codes, barcodes, images, and file conversions—plus Ops Workspace Operations Hub." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="DocketScanner" />
-  <meta property="og:title" content="DocketScanner — Warehouse Barcode Verification &amp; Browser File Tools" />
-  <meta property="og:description" content="Multi-box courier docket verification, recall segregation, and private browser-based QR, PDF, and file conversion tools." />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Ops Workspace — Free Online PDF, QR, Barcode &amp; File Tools" />
+  <meta property="og:description" content="Find the right tool and get work done. Free browser-local tools for PDFs, QR codes, barcodes, images, and file conversions." />
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/" />
   <meta property="og:image" content="https://recall-segrigate-new.ai.studio/assets/images/warehouse-dispatch-hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="DocketScanner — Warehouse Barcode Verification &amp; Browser File Tools" />
-  <meta name="twitter:description" content="Multi-box courier docket verification, recall segregation, and private browser-based QR, PDF, and file conversion tools." />
+  <meta name="twitter:title" content="Ops Workspace — Free Online PDF, QR, Barcode &amp; File Tools" />
+  <meta name="twitter:description" content="Free online tools for PDFs, QR codes, barcodes, files, and everyday productivity." />
   <meta name="twitter:image" content="https://recall-segrigate-new.ai.studio/assets/images/warehouse-dispatch-hero.jpg" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,14 +29,19 @@
     "@graph": [
       {
         "@type": "WebSite",
-        "name": "DocketScanner",
+        "name": "Ops Workspace",
         "url": "https://recall-segrigate-new.ai.studio/",
-        "description": "Warehouse barcode verification platform, recall segregation workspace, and browser-private QR, PDF, and file conversion utilities."
+        "description": "Free browser-local tools for PDFs, QR codes, barcodes, images, and file conversions, alongside Ops Workspace Operations Hub.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://recall-segrigate-new.ai.studio/tools.html?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
       },
       {
         "@type": "SoftwareApplication",
-        "name": "DocketScanner Suite",
-        "applicationCategory": "BusinessApplication",
+        "name": "Ops Workspace",
+        "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Web Browser",
         "url": "https://recall-segrigate-new.ai.studio/",
         "offers": {
@@ -54,264 +59,207 @@
 
   <header class="pub-header">
     <div class="pub-header-inner">
-      <a href="/" class="pub-brand">DocketScanner</a>
+      <a href="/" class="pub-brand">Ops Workspace</a>
       <nav class="pub-nav" aria-label="Primary navigation">
-        <a href="/tools.html">Tools</a>
-        <a href="/guides/docket-scanning.html">Guides</a>
-        <a href="/faq.html">FAQ</a>
-        <a href="/about.html">About</a>
-        <a href="/contact.html">Contact</a>
+        <a href="/" aria-current="page">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
       </nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <a href="/login.html" class="pub-cta">Sign In</a>
         <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
       </div>
     </div>
     <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
-      <a href="/tools.html">Tools Directory</a>
-      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/guides/pdf-tools-guide.html">Guides</a>
       <a href="/faq.html">FAQ</a>
       <a href="/about.html">About</a>
       <a href="/contact.html">Contact</a>
-      <a href="/index.html">Open Warehouse Workspace</a>
+      <a href="/login.html">Sign In</a>
     </nav>
   </header>
 
   <main id="main-content" class="pub-main">
-    <section class="pub-hero">
+    <!-- Compact Tools-First Hero + Instant Search + Quick Category Bar -->
+    <section class="tw-hero" aria-label="Find a tool">
       <div class="pub-container">
-        <div class="pub-hero-grid">
-          <div class="pub-hero-copy">
-            <div class="pub-kicker">Dispatch Operations &amp; Local Document Utilities</div>
-            <h1 class="pub-hero-title">Accurate multi-box scanning and private browser file tools in one platform.</h1>
-            <p class="pub-hero-lead">
-              DocketScanner separates authenticated warehouse operations from open browser utilities. Verify multi-box courier dispatches and recall batches with deterministic barcode rules, or open QR, PDF, and file conversion tools immediately with zero file uploads.
-            </p>
-            <div class="pub-hero-actions">
-              <a href="/tools.html" class="pub-cta">Explore Free Browser Tools</a>
-              <a href="/index.html" class="pub-cta-secondary">Sign In to Warehouse Dashboard</a>
+        <div class="tw-hero-inner">
+          <h1 class="tw-hero-title">Find the Right Tool. Get Work Done.</h1>
+          <p class="tw-hero-sub">Free online tools for PDFs, QR codes, barcodes, files and everyday productivity.</p>
+
+          <div class="tw-search-wrap" id="homeSearchWrap">
+            <div class="tw-search-box" role="search">
+              <span class="tw-search-ico" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              </span>
+              <input
+                type="search"
+                id="homeToolSearch"
+                class="tw-search-input"
+                placeholder="What do you want to do? Search tools..."
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Search free online tools"
+                aria-autocomplete="list"
+                aria-controls="homeSearchDropdown"
+                aria-expanded="false"
+              />
+              <kbd class="tw-search-kbd" id="homeSearchKbd" aria-hidden="true">/</kbd>
+              <button type="button" class="tw-search-clear" id="homeSearchClear" hidden aria-label="Clear search">Clear</button>
             </div>
-            <div class="pub-hero-meta">
-              <span>No account required for QR, PDF &amp; File Converter</span>
-              <span aria-hidden="true">·</span>
-              <span>Client-side browser processing</span>
-              <span aria-hidden="true">·</span>
-              <span>Role-protected dispatch workspace</span>
+
+            <div class="tw-search-results" id="homeSearchDropdown" role="region" aria-label="Matching tools" hidden>
+              <ul class="tw-search-list" id="homeSearchList" role="listbox"></ul>
+              <div class="tw-search-foot" id="homeSearchFoot"></div>
             </div>
           </div>
-          <div class="pub-media-frame">
-            <img src="/assets/images/warehouse-dispatch-hero.jpg" alt="Warehouse dispatch operator verifying multi-box parcel barcodes on a clean sorting desk" width="1376" height="768" fetchpriority="high" decoding="async" />
-          </div>
+
+          <nav class="tw-quick-cats" id="homeQuickCats" aria-label="Quick tool categories">
+            <a class="tw-quick-cat" href="/tools.html?category=pdf">PDF &amp; Documents</a>
+            <a class="tw-quick-cat" href="/tools.html?category=qr-barcode">QR &amp; Barcode</a>
+            <a class="tw-quick-cat" href="/tools.html?category=image">Image Tools</a>
+            <a class="tw-quick-cat" href="/tools.html?category=file-conversion">File Converter</a>
+            <a class="tw-quick-cat" href="/tools.html?category=productivity">Productivity Tools</a>
+          </nav>
         </div>
       </div>
     </section>
 
-    <section class="pub-section">
-      <div class="pub-container">
-        <div class="pub-sec-head">
-          <h2 class="pub-sec-title">Two clear workspaces: public browser utilities and protected dispatch operations</h2>
-          <p class="pub-sec-sub">
-            Visitors and operators can use the document and barcode tools directly in the browser without creating an account. Warehouse docket reconciliation, recall segregation, and audit reports live behind authorized login.
-          </p>
-        </div>
-
-        <div class="pub-bento">
-          <article class="pub-card pub-card-wide">
-            <div class="pub-card-meta">
-              <span>Public Browser Utility</span>
-              <span aria-hidden="true">·</span>
-              <span>No Login Needed</span>
-            </div>
-            <h3 class="pub-card-title">PDF Operations Suite</h3>
-            <p class="pub-card-desc">
-              Merge shipping manifests, split multi-page packets, reorder or rotate pages, apply permanent raster redaction, add Bates numbers or watermarks, run browser-based OCR, and convert between PDF, images, and Office formats without sending sensitive invoices to external servers.
-            </p>
-            <div style="display:flex;gap:18px;flex-wrap:wrap;">
-              <a href="/pdf-tools.html" class="pub-card-link">Launch PDF Tools &rarr;</a>
-              <a href="/guides/pdf-tools-guide.html" class="pub-card-link" style="color:var(--text-secondary);">Read PDF Guide</a>
-            </div>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta">
-              <span>Public Browser Utility</span>
-              <span aria-hidden="true">·</span>
-              <span>1D &amp; 2D Labels</span>
-            </div>
-            <h3 class="pub-card-title">QR &amp; Barcode Studio</h3>
-            <p class="pub-card-desc">
-              Create single or bulk QR codes and linear barcodes (CODE128, EAN-13, UPC-A, ITF-14) from CSV or XLSX spreadsheets, customize quiet zones, and decode codes using your camera or uploaded images.
-            </p>
-            <div style="display:flex;gap:18px;flex-wrap:wrap;">
-              <a href="/qr-tools.html" class="pub-card-link">Launch QR Studio &rarr;</a>
-              <a href="/guides/qr-barcode-guide.html" class="pub-card-link" style="color:var(--text-secondary);">Read Guide</a>
-            </div>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta">
-              <span>Public Browser Utility</span>
-              <span aria-hidden="true">·</span>
-              <span>Local Conversion</span>
-            </div>
-            <h3 class="pub-card-title">File Converter</h3>
-            <p class="pub-card-desc">
-              Convert images, spreadsheets (CSV, XLSX, JSON, XML), Markdown and DOCX documents, audio tracks, and ZIP/TAR archives inside your browser with formula-safe CSV export and sanitized HTML rendering.
-            </p>
-            <div style="display:flex;gap:18px;flex-wrap:wrap;">
-              <a href="/file-converter.html" class="pub-card-link">Launch Converter &rarr;</a>
-              <a href="/guides/file-converter-guide.html" class="pub-card-link" style="color:var(--text-secondary);">Read Guide</a>
-            </div>
-          </article>
-
-          <article class="pub-card pub-card-wide">
-            <div class="pub-card-meta">
-              <span>Authenticated Warehouse Operations</span>
-              <span aria-hidden="true">·</span>
-              <span>Admin &amp; Operator Roles</span>
-            </div>
-            <h3 class="pub-card-title">Docket Scanner, Recall Segregation &amp; Dispatch Reports</h3>
-            <p class="pub-card-desc">
-              Upload master dispatch CSVs with duplicate protection, scan multi-box courier labels with strict docket-vs-box separation, segregate recall shipments by courier bucket, and generate live dispatch reports. Built for handheld USB scanners and mobile camera workflows.
-            </p>
-            <div style="display:flex;gap:18px;flex-wrap:wrap;">
-              <a href="/index.html" class="pub-card-link">Open Operational Dashboard &rarr;</a>
-              <a href="/guides/docket-scanning.html" class="pub-card-link" style="color:var(--text-secondary);">Read Scanning Rules</a>
-              <a href="/guides/recall-segregation.html" class="pub-card-link" style="color:var(--text-secondary);">Recall Guide</a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
+    <!-- Lightweight Browser-Local Recently Used Bar (hidden until first tool opened) -->
     <div class="pub-container">
-      <div class="ad-slot-container" data-ad-slot="homeMidContent" hidden aria-label="Advertisement"></div>
+      <section class="tw-recent-wrap" id="homeRecentWrap" aria-label="Recently used tools" hidden>
+        <div class="tw-recent-bar">
+          <div class="tw-recent-left" id="homeRecentList"></div>
+          <button type="button" class="tw-recent-clear" id="homeRecentClear">Clear history</button>
+        </div>
+      </section>
     </div>
 
-    <section class="pub-section pub-section-surface">
+    <!-- Popular Tools Immediately Accessible -->
+    <section class="tw-section-tight" aria-labelledby="popular-tools-heading">
       <div class="pub-container">
-        <div class="pub-split">
-          <div class="pub-media-frame">
-            <img src="/assets/images/document-barcode-studio.jpg" alt="Printed shipping barcode labels and structured dispatch paperwork prepared for quality inspection" width="1200" height="896" loading="lazy" decoding="async" />
+        <div class="tw-sec-head">
+          <div>
+            <h2 id="popular-tools-heading" class="tw-sec-title">Popular Tools</h2>
+            <p class="tw-sec-sub">Open any tool directly in your browser—no account required.</p>
           </div>
-          <div style="display:flex;flex-direction:column;justify-content:center;gap:16px;">
-            <div class="pub-kicker">Engineering Reliability</div>
-            <h2 class="pub-sec-title">Built around deterministic rules, not guesswork</h2>
-            <p class="pub-sec-sub">
-              Warehouse scanning breaks down when loose substring matching mistakes a parent docket number or an invoice barcode for a physical box. DocketScanner enforces explicit matching boundaries, atomic duplicate checks, and formula-safe CSV exports across every workflow.
-            </p>
-            <ul style="margin:0 0 8px 20px;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px;">
-              <li><strong>Strict docket vs. box separation:</strong> Scanning a parent LRN identifies the shipment without falsely incrementing the box count.</li>
-              <li><strong>Courier-specific label rules:</strong> Supports 4-digit box suffixes (e.g. Safexpress, BlueDart) and explicit box-barcode arrays for non-sequential couriers like Delhivery.</li>
-              <li><strong>Privacy-first local tools:</strong> PDF, QR, and file conversion operations execute directly in your browser using self-hosted vendor libraries.</li>
-            </ul>
-            <div>
-              <a href="/guides/warehouse-barcode-errors.html" class="pub-card-link">Read: 7 Common Warehouse Barcode &amp; CSV Errors &rarr;</a>
-            </div>
+          <a href="/tools.html" class="tw-sec-link">View all <span id="homeTotalToolCount">34</span> tools &rarr;</a>
+        </div>
+
+        <div class="tw-grid" id="homePopularGrid">
+          <!-- Static SEO-friendly fallback cards hydrated immediately from /tools/tool-registry.js -->
+          <a class="tw-card" href="/pdf-tools.html?tool=edit_existing_text" data-tool-id="pdf-edit-text">
+            <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">Aa</span><span class="tw-card-tag" data-tag="New">New</span></div>
+            <div class="tw-card-body"><h3 class="tw-card-title">Edit PDF Text</h3><p class="tw-card-desc">Click existing text on a PDF page to rewrite, replace, restyle, or delete in-place.</p></div>
+            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+          </a>
+          <a class="tw-card" href="/pdf-tools.html?tool=merge" data-tool-id="pdf-merge">
+            <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">PDF</span><span class="tw-card-tag">Popular</span></div>
+            <div class="tw-card-body"><h3 class="tw-card-title">Merge PDF</h3><p class="tw-card-desc">Combine multiple PDF documents into a single file in your chosen page order.</p></div>
+            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+          </a>
+          <a class="tw-card" href="/pdf-tools.html?tool=compress" data-tool-id="pdf-compress">
+            <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">KB</span><span class="tw-card-tag">Popular</span></div>
+            <div class="tw-card-body"><h3 class="tw-card-title">Compress PDF</h3><p class="tw-card-desc">Reduce PDF file size with lossless, image-only, or target-KB optimization.</p></div>
+            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+          </a>
+          <a class="tw-card" href="/qr-tools.html?section=create&kind=qrTab" data-tool-id="qr-generator">
+            <div class="tw-card-top"><span class="tw-ico" data-accent="qr" aria-hidden="true">QR</span><span class="tw-card-tag">Popular</span></div>
+            <div class="tw-card-body"><h3 class="tw-card-title">QR Code Generator</h3><p class="tw-card-desc">Create URL, Wi-Fi, vCard, UPI, SMS, and text QR codes with PNG/SVG export.</p></div>
+            <div class="tw-card-foot"><span class="tw-card-studio">QR &amp; Barcode Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Browse by Category (dynamically computed real counts) -->
+    <section class="tw-section tw-section-alt" aria-labelledby="browse-categories-heading">
+      <div class="pub-container">
+        <div class="tw-sec-head">
+          <div>
+            <h2 id="browse-categories-heading" class="tw-sec-title">Browse by Category</h2>
+            <p class="tw-sec-sub">Every category lists only active, working tools available right now.</p>
+          </div>
+          <a href="/tools.html" class="tw-sec-link">Open full directory &rarr;</a>
+        </div>
+
+        <div class="tw-cat-grid" id="homeCategoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- Compact Trust & Separation Strip -->
+    <section class="tw-section" aria-label="Privacy and platform overview">
+      <div class="pub-container">
+        <div class="tw-trust-strip">
+          <div class="tw-trust-item">
+            <strong>Processed Locally in Your Browser</strong>
+            <span>PDFs, images, barcodes, and files stay on your device—never uploaded to external servers.</span>
+          </div>
+          <div class="tw-trust-item">
+            <strong>Instant Access, Zero Clutter</strong>
+            <span>Launch any free utility directly without creating an account or filling out forms.</span>
+          </div>
+          <div class="tw-trust-item">
+            <strong>Need Operations Hub?</strong>
+            <span>Explore structured e-commerce workflows in <a href="/operations-hub.html">Operations Hub</a> or <a href="/login.html">Sign In</a> to your team workspace.</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="pub-section">
-      <div class="pub-container">
-        <div class="pub-sec-head">
-          <h2 class="pub-sec-title">Practical Operations &amp; Tool Guides</h2>
-          <p class="pub-sec-sub">
-            Step-by-step documentation written for warehouse teams, dispatch supervisors, and everyday users working with barcodes, CSV manifests, and PDFs.
-          </p>
-        </div>
-
-        <div class="pub-bento">
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Warehouse Operations</span><span aria-hidden="true">·</span><span>8 min read</span></div>
-            <h3 class="pub-card-title">Multi-Box Docket Scanning Guide</h3>
-            <p class="pub-card-desc">How parent docket numbers, 4-digit box suffixes, Delhivery explicit box lists, document exclusion, and duplicate prevention work together.</p>
-            <a href="/guides/docket-scanning.html" class="pub-card-link">Read Guide &rarr;</a>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Returns &amp; Recalls</span><span aria-hidden="true">·</span><span>6 min read</span></div>
-            <h3 class="pub-card-title">Recall Segregation Workflow</h3>
-            <p class="pub-card-desc">Organizing recall batches, normalizing courier buckets, enforcing expected box limits, and exporting clean reconciliation logs.</p>
-            <a href="/guides/recall-segregation.html" class="pub-card-link">Read Guide &rarr;</a>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Troubleshooting</span><span aria-hidden="true">·</span><span>7 min read</span></div>
-            <h3 class="pub-card-title">7 Warehouse Barcode &amp; CSV Errors</h3>
-            <p class="pub-card-desc">Prevent leading-zero truncation in Excel, slash characters in docket IDs, CSV formula injection, and accidental invoice scans.</p>
-            <a href="/guides/warehouse-barcode-errors.html" class="pub-card-link">Read Article &rarr;</a>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Barcode Design</span><span aria-hidden="true">·</span><span>6 min read</span></div>
-            <h3 class="pub-card-title">QR &amp; Linear Barcode Best Practices</h3>
-            <p class="pub-card-desc">Choosing between CODE128, EAN-13, ITF-14, and QR codes, configuring error correction, quiet zones, and bulk label sheets.</p>
-            <a href="/guides/qr-barcode-guide.html" class="pub-card-link">Read Guide &rarr;</a>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Document Handling</span><span aria-hidden="true">·</span><span>6 min read</span></div>
-            <h3 class="pub-card-title">Private Browser PDF Processing</h3>
-            <p class="pub-card-desc">Merging, splitting, Bates numbering, permanent raster redaction versus visual overlays, and running local OCR on dispatch paperwork.</p>
-            <a href="/guides/pdf-tools-guide.html" class="pub-card-link">Read Guide &rarr;</a>
-          </article>
-
-          <article class="pub-card">
-            <div class="pub-card-meta"><span>Data Formats</span><span aria-hidden="true">·</span><span>5 min read</span></div>
-            <h3 class="pub-card-title">Safe File &amp; Spreadsheet Conversion</h3>
-            <p class="pub-card-desc">Modern OOXML spreadsheets, CSV hygiene, sanitized Markdown/DOCX HTML export, image compression, and archive packaging.</p>
-            <a href="/guides/file-converter-guide.html" class="pub-card-link">Read Guide &rarr;</a>
-          </article>
-        </div>
-      </div>
-    </section>
+    <!-- Reserved post-approval AdSense container (stays hidden while disabled) -->
+    <div class="pub-container">
+      <div class="ad-slot-container" data-ad-slot="home-bottom-banner" hidden></div>
+    </div>
   </main>
 
   <footer class="pub-footer">
     <div class="pub-container">
       <div class="pub-footer-grid">
         <div class="pub-footer-col">
-          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
-          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">
-            Warehouse barcode reconciliation, recall segregation, and browser-private document utilities built for operational accuracy.
-          </p>
+          <h3>Ops Workspace</h3>
+          <p>Free browser-local tools for PDFs, QR codes, barcodes, images, and file conversion—plus Operations Hub for e-commerce teams.</p>
         </div>
         <div class="pub-footer-col">
-          <h3>Browser Tools</h3>
+          <h3>Popular Tools</h3>
           <ul>
-            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/tools.html">All Free Tools</a></li>
+            <li><a href="/pdf-tools.html?tool=edit_existing_text">Edit PDF Text</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio</a></li>
             <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
-            <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
-            <li><a href="/file-converter.html">File Converter</a></li>
+            <li><a href="/file-converter.html">Universal File Converter</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Documentation</h3>
+          <h3>Platform &amp; Guides</h3>
           <ul>
-            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
-            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
-            <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
-            <li><a href="/faq.html">Frequently Asked Questions</a></li>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
+            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
+            <li><a href="/guides/file-converter-guide.html">File Converter Guide</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Platform &amp; Legal</h3>
+          <h3>Company &amp; Access</h3>
           <ul>
-            <li><a href="/index.html">Warehouse Workspace Login</a></li>
-            <li><a href="/about.html">About DocketScanner</a></li>
-            <li><a href="/contact.html">Contact &amp; Support</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="/contact.html">Contact</a></li>
             <li><a href="/privacy.html">Privacy Policy</a></li>
-            <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+            <li><a href="/terms.html">Terms</a></li>
           </ul>
         </div>
       </div>
       <div class="pub-footer-bottom">
-        <span>DocketScanner &copy; 2026. All rights reserved.</span>
-        <span>Public utilities run locally in your browser · Operational dashboard requires authorized sign-in</span>
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
+        <span>Free utilities run locally in your browser &middot; Team workspaces require authorized sign-in</span>
       </div>
     </div>
   </footer>
@@ -327,6 +275,261 @@
         });
       }
     })();
+  </script>
+  <script type="module">
+    import {
+      TOOL_REGISTRY,
+      getCategoriesWithCounts,
+      getCategoryById,
+      getPopularTools,
+      searchTools,
+      getRecentTools,
+      recordRecentTool,
+      clearRecentTools,
+      getToolIconSvg,
+      escapeHtml,
+    } from '/tools/tool-registry.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // 1. Dynamic tool count
+    const totalEl = $('homeTotalToolCount');
+    if (totalEl) totalEl.textContent = String(TOOL_REGISTRY.length);
+
+    // 2. Render Quick Category Shortcuts directly below Search
+    const categories = getCategoriesWithCounts();
+    const quickCatsEl = $('homeQuickCats');
+    if (quickCatsEl) {
+      quickCatsEl.innerHTML = categories.map((cat) => (
+        `<a class="tw-quick-cat" href="/tools.html?category=${encodeURIComponent(cat.id)}">` +
+          getToolIconSvg(cat.icon) +
+          `<span>${escapeHtml(cat.shortName)}</span>` +
+          `<span class="tw-quick-cat-count">${cat.count}</span>` +
+        `</a>`
+      )).join('');
+    }
+
+    // 3. Render Popular Tools Grid
+    function renderToolCard(tool) {
+      const cat = getCategoryById(tool.category);
+      const accent = cat ? cat.accent : 'pdf';
+      const tagHtml = tool.badge
+        ? `<span class="tw-card-tag" data-tag="${escapeHtml(tool.badge)}">${escapeHtml(tool.badge)}</span>`
+        : '';
+      return (
+        `<a class="tw-card" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}">` +
+          `<div class="tw-card-top">` +
+            `<span class="tw-ico" data-accent="${escapeHtml(accent)}">${getToolIconSvg(tool.icon)}</span>` +
+            tagHtml +
+          `</div>` +
+          `<div class="tw-card-body">` +
+            `<h3 class="tw-card-title">${escapeHtml(tool.name)}</h3>` +
+            `<p class="tw-card-desc">${escapeHtml(tool.shortDesc)}</p>` +
+          `</div>` +
+          `<div class="tw-card-foot">` +
+            `<span class="tw-card-studio">${escapeHtml(cat ? cat.shortName : tool.studioLabel)}</span>` +
+            `<span class="tw-card-open">Open &rarr;</span>` +
+          `</div>` +
+        `</a>`
+      );
+    }
+
+    const popGridEl = $('homePopularGrid');
+    if (popGridEl) {
+      popGridEl.innerHTML = getPopularTools(12).map(renderToolCard).join('');
+    }
+
+    // 4. Render Browse by Category Grid (dynamically computed real counts)
+    const catGridEl = $('homeCategoryGrid');
+    if (catGridEl) {
+      catGridEl.innerHTML = categories.map((cat) => (
+        `<article class="tw-cat-card">` +
+          `<div class="tw-cat-card-head">` +
+            `<span class="tw-ico" data-accent="${escapeHtml(cat.accent)}">${getToolIconSvg(cat.icon)}</span>` +
+            `<div>` +
+              `<h3 class="tw-cat-card-title">${escapeHtml(cat.name)}</h3>` +
+              `<span class="tw-cat-card-count">${cat.count} ${cat.count === 1 ? 'tool' : 'tools'}</span>` +
+            `</div>` +
+          `</div>` +
+          `<p class="tw-cat-card-desc">${escapeHtml(cat.description)}</p>` +
+          `<ul class="tw-cat-examples">` +
+            cat.examples.map((t) =>
+              `<li><a href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">${escapeHtml(t.name)} &rarr;</a></li>`
+            ).join('') +
+          `</ul>` +
+          `<a class="tw-cat-browse" href="/tools.html?category=${encodeURIComponent(cat.id)}">` +
+            `<span>Browse ${escapeHtml(cat.shortName)}</span><span aria-hidden="true">&rarr;</span>` +
+          `</a>` +
+        `</article>`
+      )).join('');
+    }
+
+    // 5. Lightweight Recently Used Bar (localStorage tool IDs only)
+    function renderRecents() {
+      const wrap = $('homeRecentWrap');
+      const list = $('homeRecentList');
+      if (!wrap || !list) return;
+      const items = getRecentTools();
+      if (!items.length) {
+        wrap.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      wrap.hidden = false;
+      list.innerHTML = `<span class="tw-recent-label">Recently Used</span>` + items.map((t) =>
+        `<a class="tw-recent-link" href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">${escapeHtml(t.name)}</a>`
+      ).join('');
+    }
+    renderRecents();
+
+    $('homeRecentClear')?.addEventListener('click', () => {
+      clearRecentTools();
+      renderRecents();
+    });
+
+    // Record tool clicks in localStorage so returning visitors get 1-click quick access
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a[data-tool-id]');
+      if (link && link.dataset.toolId) {
+        recordRecentTool(link.dataset.toolId);
+      }
+    });
+
+    // 6. Instant Search with Live Clickable Dropdown & Keyboard Navigation
+    const searchInput = $('homeToolSearch');
+    const searchWrap = $('homeSearchWrap');
+    const searchDropdown = $('homeSearchDropdown');
+    const searchList = $('homeSearchList');
+    const searchFoot = $('homeSearchFoot');
+    const searchClear = $('homeSearchClear');
+    const searchKbd = $('homeSearchKbd');
+
+    let activeIndex = -1;
+    let currentMatches = [];
+
+    function closeDropdown() {
+      if (!searchDropdown || !searchInput) return;
+      searchDropdown.hidden = true;
+      searchInput.setAttribute('aria-expanded', 'false');
+      activeIndex = -1;
+    }
+
+    function highlightItem(idx) {
+      const items = searchList?.querySelectorAll('.tw-search-item') || [];
+      items.forEach((el, i) => {
+        el.classList.toggle('is-active', i === idx);
+        el.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+      });
+      if (idx >= 0 && items[idx]) {
+        items[idx].scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function updateSearch() {
+      if (!searchInput || !searchDropdown || !searchList || !searchFoot) return;
+      const q = searchInput.value.trim();
+      const hasQ = q.length > 0;
+      if (searchClear) searchClear.hidden = !hasQ;
+      if (searchKbd) searchKbd.style.display = hasQ ? 'none' : '';
+
+      if (!hasQ) {
+        closeDropdown();
+        return;
+      }
+
+      const matches = searchTools(q, { limit: 8 });
+      const totalMatches = searchTools(q, { limit: 100 }).length;
+      currentMatches = matches;
+      activeIndex = matches.length ? 0 : -1;
+
+      if (!matches.length) {
+        searchList.innerHTML = `<li class="tw-search-empty">No tools found for <strong>&ldquo;${escapeHtml(q)}&rdquo;</strong>. Try &ldquo;merge pdf&rdquo;, &ldquo;qr code&rdquo;, &ldquo;barcode&rdquo;, or &ldquo;resize image&rdquo;.</li>`;
+        searchFoot.innerHTML = `<span>0 matching tools</span><a href="/tools.html">Browse all ${TOOL_REGISTRY.length} tools &rarr;</a>`;
+      } else {
+        searchList.innerHTML = matches.map((t, i) => {
+          const cat = getCategoryById(t.category);
+          const accent = cat ? cat.accent : 'pdf';
+          return (
+            `<li role="option" aria-selected="${i === 0 ? 'true' : 'false'}">` +
+              `<a class="tw-search-item${i === 0 ? ' is-active' : ''}" href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">` +
+                `<span class="tw-ico tw-ico-sm" data-accent="${escapeHtml(accent)}">${getToolIconSvg(t.icon)}</span>` +
+                `<span class="tw-search-item-body">` +
+                  `<span class="tw-search-item-title">${escapeHtml(t.name)} <span class="tw-search-item-cat">&middot; ${escapeHtml(cat ? cat.shortName : '')}</span></span>` +
+                  `<span class="tw-search-item-desc">${escapeHtml(t.shortDesc)}</span>` +
+                `</span>` +
+                `<span class="tw-search-item-go">Open &rarr;</span>` +
+              `</a>` +
+            `</li>`
+          );
+        }).join('');
+        searchFoot.innerHTML =
+          `<span>${totalMatches} matching ${totalMatches === 1 ? 'tool' : 'tools'}</span>` +
+          `<a href="/tools.html?q=${encodeURIComponent(q)}">View all in directory &rarr;</a>`;
+      }
+
+      searchDropdown.hidden = false;
+      searchInput.setAttribute('aria-expanded', 'true');
+    }
+
+    searchInput?.addEventListener('input', updateSearch);
+    searchInput?.addEventListener('focus', () => {
+      if (searchInput.value.trim()) updateSearch();
+    });
+
+    searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (searchInput.value) {
+          searchInput.value = '';
+          updateSearch();
+        } else {
+          closeDropdown();
+          searchInput.blur();
+        }
+        return;
+      }
+      if (!currentMatches.length || searchDropdown?.hidden) {
+        if (e.key === 'Enter' && searchInput.value.trim()) {
+          window.location.href = `/tools.html?q=${encodeURIComponent(searchInput.value.trim())}`;
+        }
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = (activeIndex + 1) % currentMatches.length;
+        highlightItem(activeIndex);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+        highlightItem(activeIndex);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const chosen = currentMatches[activeIndex >= 0 ? activeIndex : 0];
+        if (chosen) {
+          recordRecentTool(chosen.id);
+          window.location.href = chosen.href;
+        }
+      }
+    });
+
+    searchClear?.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      updateSearch();
+      searchInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (searchWrap && !searchWrap.contains(e.target)) closeDropdown();
+    });
+
+    // Press "/" outside inputs to jump straight into tool search
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+      e.preventDefault();
+      searchInput?.focus();
+    });
   </script>
   <script type="module" src="/theme.js"></script>
   <script type="module" src="/adsense-config.js"></script>

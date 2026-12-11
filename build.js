@@ -8,6 +8,7 @@ const DIST = path.join(ROOT, 'dist');
 
 const HTML_FILES = [
   'home.html',
+  'operations-hub.html',
   'tools.html',
   'about.html',
   'contact.html',

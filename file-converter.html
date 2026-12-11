@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>File Format Converter — Docket Scanner Cloud App</title>
+  <title>Universal File Format Converter — Ops Workspace</title>
   <meta name="description" content="Universal private browser-side file converter: images (with rotate, crop, DPI, chroma-key bg removal, before/after compare), documents & data (DOCX, PDF, XLSX, CSV, JSON, XML, RTF, MD), audio DSP studio, video & GIF studio, ZIP/TAR archives, and EPUB eBooks.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/file-converter.html">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="DocketScanner">
+  <meta property="og:site_name" content="Ops Workspace">
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/file-converter.html">
-  <meta property="og:title" content="File Format Converter — DocketScanner">
+  <meta property="og:title" content="Universal File Format Converter — Ops Workspace">
   <meta property="og:description" content="Universal private browser-side file converter with batch queue, audio DSP, before/after compare, ZIP/TAR archives, and EPUB eBooks.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="File Format Converter — DocketScanner">
+  <meta name="twitter:title" content="Universal File Format Converter — Ops Workspace">
   <meta name="twitter:description" content="Universal private browser-side file converter for images, CSV/XLSX, DOCX, audio, video/GIF, and ZIP/TAR archives.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -27,7 +27,7 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Universal File Format Converter — DocketScanner",
+    "name": "Universal File Format Converter — Ops Workspace",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Web Browser",
     "url": "https://recall-segrigate-new.ai.studio/file-converter.html",
@@ -51,18 +51,18 @@
   <!-- Unified 3-Zone Suite Top Bar -->
   <header class="suite-topbar standalone-only" role="banner">
     <div class="suite-topbar-inner">
-      <a href="index.html" class="suite-brand">
+      <a href="/" class="suite-brand">
         <span class="suite-brand-mark" aria-hidden="true">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
         </span>
-        <span>DocketScanner Studio</span>
+        <span>Ops Workspace</span>
       </a>
       <nav class="suite-nav" aria-label="Productivity suite">
-        <a href="index.html" class="suite-nav-link">Dashboard</a>
+        <a href="/operations-hub.html" class="suite-nav-link">Operations Hub</a>
         <a href="qr-tools.html" class="suite-nav-link">QR Studio</a>
         <a href="pdf-tools.html" class="suite-nav-link">PDF Tools</a>
         <a href="file-converter.html" class="suite-nav-link active" aria-current="page">File Converter</a>
-        <a href="/guides/file-converter-guide.html" class="suite-nav-link">Guides</a>
+        <a href="index.html" class="suite-nav-link">Workspace</a>
       </nav>
       <div class="suite-topbar-action">
         <button id="topConvHistBtn" type="button" class="btn btn-sm">History</button>
@@ -783,6 +783,18 @@
     document.querySelectorAll('.conv-cat-card[data-ctab]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.ctab, btn.dataset.catMode));
     });
+
+    // Support direct ?tab=&mode= deep-linking from Ops Workspace Homepage & Free Tools Directory
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      const mode = params.get('mode');
+      const validTabs = new Set(['imgTab', 'docTab', 'audioTab', 'videoTab', 'archiveTab']);
+      const validModes = new Set(['images', 'documents', 'data', 'audio', 'video', 'archives']);
+      if (tab && validTabs.has(tab)) {
+        switchTab(tab, mode && validModes.has(mode) ? mode : null);
+      }
+    })();
 
     // Universal Convert [SOURCE] -> [TARGET] Matrix (100% honest, browser-verified pairs only)
     const PAIR_MATRIX = {

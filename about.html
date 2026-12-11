@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>About DocketScanner — Architecture, Privacy &amp; Purpose</title>
-  <meta name="description" content="Learn why DocketScanner was built, how our strict barcode matching protects dispatch accuracy, and why our QR, PDF, and file conversion utilities run locally in your browser." />
+  <title>About Ops Workspace — E-commerce Operations &amp; Productivity Platform</title>
+  <meta name="description" content="Learn about Ops Workspace: our multi-purpose e-commerce operations architecture, strict public/private separation, and browser-private PDF, QR, and file tools." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/about.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="DocketScanner" />
-  <meta property="og:title" content="About DocketScanner" />
-  <meta property="og:description" content="How DocketScanner combines deterministic warehouse barcode verification with privacy-first client-side document tools." />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="About Ops Workspace" />
+  <meta property="og:description" content="One Workspace. Every Operation. Better Productivity. Architecture, privacy boundaries, and engineering principles." />
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/about.html" />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -23,9 +23,9 @@
   {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    "name": "About DocketScanner",
+    "name": "About Ops Workspace",
     "url": "https://recall-segrigate-new.ai.studio/about.html",
-    "description": "Overview of DocketScanner's operational mission, browser-private utilities, and data handling principles."
+    "description": "Overview of Ops Workspace's e-commerce operations platform mission, browser-private utilities, and data handling principles."
   }
   </script>
 </head>
@@ -34,28 +34,30 @@
 
   <header class="pub-header">
     <div class="pub-header-inner">
-      <a href="/" class="pub-brand">DocketScanner</a>
+      <a href="/" class="pub-brand">Ops Workspace</a>
       <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/operations-hub.html">Operations Hub</a>
         <a href="/tools.html">Tools</a>
         <a href="/guides/docket-scanning.html">Guides</a>
-        <a href="/faq.html">FAQ</a>
         <a href="/about.html" aria-current="page">About</a>
         <a href="/contact.html">Contact</a>
       </nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <a href="/login.html" class="pub-cta">Sign In</a>
         <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
       </div>
     </div>
     <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
-      <a href="/tools.html">Tools Directory</a>
-      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/">Home</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/tools.html">Productivity Tools</a>
+      <a href="/guides/docket-scanning.html">Guides &amp; Resources</a>
       <a href="/faq.html">FAQ</a>
       <a href="/about.html">About</a>
       <a href="/contact.html">Contact</a>
-      <a href="/index.html">Open Warehouse Workspace</a>
+      <a href="/login.html">Sign In to Workspace</a>
     </nav>
   </header>
 
@@ -68,56 +70,58 @@
           <span>About</span>
         </nav>
 
-        <h1>About DocketScanner</h1>
+        <h1>About Ops Workspace</h1>
         <div class="pub-article-meta">
-          <span>Platform Overview</span>
+          <span>E-commerce Operations &amp; Productivity Platform</span>
           <span aria-hidden="true">·</span>
-          <span>Operations &amp; Browser Utilities</span>
+          <span>One Workspace. Every Operation. Better Productivity.</span>
         </div>
 
         <p>
-          DocketScanner is a web-based operations platform built for practical warehouse dispatch workflows and everyday document processing. It started with a straightforward operational requirement: making sure multi-box shipments and recall batches are verified accurately at the packing desk without miscounting docket numbers, invoice barcodes, or duplicate scans.
+          Ops Workspace is an e-commerce operations and productivity platform designed to help warehouse teams, shift supervisors, operations managers, and logistics staff run daily workflows reliably without switching across fragile spreadsheets and untrusted upload websites.
         </p>
 
-        <h2>Why We Separated Public Utilities from Warehouse Operations</h2>
+        <h2>Clear Separation Between Public Tools, Operations Hub &amp; Private Workspaces</h2>
         <p>
-          Dispatch teams regularly need companion utilities alongside barcode verification—merging shipping PDFs, redacting sensitive customer fields, generating replacement CODE128 or QR labels, or cleaning up CSV and XLSX spreadsheets. Instead of sending confidential manifests to third-party upload sites, we built those utilities to execute directly inside the web browser.
+          Operations teams rely on two distinct classes of software every day: open utility tools for preparing documents and labels, and protected operational workspaces that hold real shipment records. Ops Workspace keeps these boundaries clean:
         </p>
-        <p>
-          Those browser-based tools (<a href="/qr-tools.html">QR &amp; Barcode Studio</a>, <a href="/pdf-tools.html">PDF Tools</a>, and <a href="/file-converter.html">File Converter</a>) are open to everyone without sign-in. Meanwhile, the live operational workspace (<a href="/index.html">Docket Scanner Dashboard</a>, <a href="/recall.html">Recall Segregation</a>, and <a href="/reports.html">Dispatch Reports</a>) remains strictly protected behind authorized login and role-based access control.
-        </p>
+        <ul>
+          <li><strong>Public Productivity Tools:</strong> <a href="/pdf-tools.html">PDF Tools Suite</a>, <a href="/qr-tools.html">QR &amp; Barcode Studio</a>, and <a href="/file-converter.html">Universal File Converter</a> run locally in your web browser with zero server uploads and no sign-in required.</li>
+          <li><strong>Public Operations Hub:</strong> Our <a href="/operations-hub.html">Operations Hub</a> documents our e-commerce operations architecture, workflow lifecycle, and transparent roadmap—distinguishing verified capabilities from planned modules.</li>
+          <li><strong>Authenticated Operational Workspaces:</strong> Live docket verification, private return-processing modules, and dispatch reports remain strictly isolated behind verified authentication and role-based permissions.</li>
+        </ul>
 
         <h2>Engineering Principles</h2>
         <ul>
-          <li><strong>Deterministic barcode matching:</strong> Parent docket or LRN scans identify a shipment without incrementing box counts. Box labels are validated strictly against courier rules and expected box quantities.</li>
-          <li><strong>Local-first privacy for public tools:</strong> PDF processing, OCR, barcode generation, image conversion, and archive creation run client-side in the browser using self-hosted libraries—your files are never uploaded to our servers.</li>
-          <li><strong>Data safety on exports and imports:</strong> CSV exports neutralize spreadsheet formula injection prefixes, CSV imports report accepted, duplicate, and rejected rows transparently, and existing business records are protected against accidental overwrites.</li>
-          <li><strong>Fast, distraction-free interfaces:</strong> Operational screens prioritize high-contrast readability, clear audio feedback for valid versus error scans, keyboard shortcuts, and mobile-friendly touch targets.</li>
+          <li><strong>Deterministic verification logic:</strong> Shipment identifiers are separated strictly from individual physical box scans, duplicate scans are blocked atomically, and courier-specific rules are never weakened for convenience.</li>
+          <li><strong>Local-first privacy for public tools:</strong> PDF processing, OCR, barcode generation, image conversion, and archive packaging execute directly inside your browser using self-hosted libraries with magic-byte and ZIP safety validation.</li>
+          <li><strong>Data safety on exports and imports:</strong> Spreadsheet exports neutralize CSV formula-injection payloads, CSV imports summarize accepted, duplicate, and rejected rows transparently, and existing business records are protected from silent overwrites.</li>
+          <li><strong>Fast, accessible interfaces:</strong> Both light and dark themes prioritize high contrast, keyboard accessibility, reduced-motion compliance, and zero horizontal overflow on desktop and mobile screens.</li>
         </ul>
 
-        <h2>How the Site Is Supported</h2>
+        <h2>Transparency &amp; Sustainability</h2>
         <p>
-          DocketScanner's public guides and browser utilities are provided free of charge without mandatory subscriptions or paywalls. To help sustain ongoing maintenance and documentation, informational public pages are architected for optional, policy-compliant Google AdSense placements once formally reviewed and approved. Operational workspaces, login screens, and interactive tool canvases remain permanently free of advertisements.
+          Ops Workspace's public documentation and browser utilities are available free of charge without mandatory subscriptions or paywalls. Public informational pages are structured to support optional, policy-compliant display advertising only if formally reviewed and approved in the future—and currently remain completely ad-free. Authenticated workspaces, login screens, and interactive tool canvases never display advertisements.
         </p>
 
         <div class="pub-note">
-          <strong>Need help or want to report a bug?</strong> Visit our <a href="/contact.html">Contact &amp; Support page</a> or browse our <a href="/faq.html">Frequently Asked Questions</a> and <a href="/guides/docket-scanning.html">Operational Guides</a>.
+          <strong>Want to explore capabilities or share feedback?</strong> Visit the <a href="/operations-hub.html">Operations Hub</a>, browse our <a href="/faq.html">Frequently Asked Questions</a>, or prepare a message via our <a href="/contact.html">Contact &amp; Support page</a>.
         </div>
       </article>
 
       <aside class="pub-aside" aria-label="Related pages">
         <div class="pub-aside-box">
-          <div class="pub-aside-title">Explore the Platform</div>
+          <div class="pub-aside-title">Explore Ops Workspace</div>
           <ul class="pub-aside-list">
-            <li><a href="/tools.html">Tools Directory</a></li>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/tools.html">Productivity Tools Directory</a></li>
             <li><a href="/guides/docket-scanning.html">Multi-Box Scanning Guide</a></li>
-            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
             <li><a href="/guides/warehouse-barcode-errors.html">7 Barcode &amp; CSV Errors</a></li>
             <li><a href="/faq.html">Frequently Asked Questions</a></li>
           </ul>
         </div>
         <div class="pub-aside-box">
-          <div class="pub-aside-title">Policies &amp; Transparency</div>
+          <div class="pub-aside-title">Policies &amp; Support</div>
           <ul class="pub-aside-list">
             <li><a href="/privacy.html">Privacy Policy</a></li>
             <li><a href="/terms.html">Terms &amp; Conditions</a></li>
@@ -132,32 +136,34 @@
     <div class="pub-container">
       <div class="pub-footer-grid">
         <div class="pub-footer-col">
-          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
-          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">Ops Workspace</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">One Workspace. Every Operation. Better Productivity. E-commerce operations workflows and browser-private productivity tools.</p>
         </div>
         <div class="pub-footer-col">
-          <h3>Browser Tools</h3>
+          <h3>Platform</h3>
           <ul>
-            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/tools.html">Productivity Tools</a></li>
             <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
             <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
-            <li><a href="/file-converter.html">File Converter</a></li>
+            <li><a href="/file-converter.html">Universal File Converter</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Documentation</h3>
+          <h3>Guides &amp; Resources</h3>
           <ul>
             <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
-            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
             <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Processing Guide</a></li>
             <li><a href="/faq.html">Frequently Asked Questions</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Platform &amp; Legal</h3>
+          <h3>Company &amp; Access</h3>
           <ul>
-            <li><a href="/index.html">Warehouse Workspace Login</a></li>
-            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/about.html">About Ops Workspace</a></li>
             <li><a href="/contact.html">Contact &amp; Support</a></li>
             <li><a href="/privacy.html">Privacy Policy</a></li>
             <li><a href="/terms.html">Terms &amp; Conditions</a></li>
@@ -165,7 +171,7 @@
         </div>
       </div>
       <div class="pub-footer-bottom">
-        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
         <span>Transparent architecture · Privacy-first local tools</span>
       </div>
     </div>

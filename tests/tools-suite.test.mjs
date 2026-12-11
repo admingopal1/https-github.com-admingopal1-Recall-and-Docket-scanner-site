@@ -555,3 +555,114 @@ test('Performance & Stability: getDeviceMemoryLimitMb, validateFileSize, and dis
   }
 });
 
+// ============================================================================
+// PART 4 TESTS: TOOLS-FIRST REGISTRY, INSTANT SEARCH, DEEP LINKS & DIRECTORY
+// ============================================================================
+test('Tools Registry: unique IDs, real existing routes, dynamic counts, and zero private route leaks', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    TOOL_CATEGORIES,
+    TOOL_REGISTRY,
+    getCategoriesWithCounts,
+    getPopularTools,
+    searchTools,
+    getRecentToolIds,
+    recordRecentTool,
+    clearRecentTools,
+  } = await import('../tools/tool-registry.js');
+
+  const root = process.cwd();
+  const seenIds = new Set();
+  const validCats = new Set(TOOL_CATEGORIES.map((c) => c.id));
+  const pdfToolsHtml = fs.readFileSync(path.join(root, 'pdf-tools.html'), 'utf8');
+
+  assert.ok(TOOL_REGISTRY.length >= 25, 'Registry should expose all real implemented tools');
+
+  for (const tool of TOOL_REGISTRY) {
+    assert.ok(!seenIds.has(tool.id), `Duplicate tool ID: ${tool.id}`);
+    seenIds.add(tool.id);
+    assert.ok(validCats.has(tool.category), `Invalid category "${tool.category}" on ${tool.id}`);
+    assert.ok(tool.name && tool.shortDesc, `Missing name/desc on ${tool.id}`);
+    assert.doesNotMatch(tool.href, /\/(recall|reports|index|login)\.html/i, `Public tool must never link to private route: ${tool.href}`);
+
+    const cleanPath = tool.href.split('?')[0].replace(/^\//, '');
+    assert.equal(fs.existsSync(path.join(root, cleanPath)), true, `Tool route target missing: ${cleanPath}`);
+
+    // Verify every ?tool=<id> deep-link targeting pdf-tools.html exists in pdf-tools.html TOOLS array
+    if (cleanPath === 'pdf-tools.html' && tool.href.includes('?tool=')) {
+      const toolParam = new URLSearchParams(tool.href.split('?')[1]).get('tool');
+      assert.ok(
+        pdfToolsHtml.includes(`id: '${toolParam}'`),
+        `PDF deep-link ?tool=${toolParam} must exist in pdf-tools.html TOOLS`
+      );
+    }
+  }
+
+  // Dynamic category counts must sum to exact registry length with zero empty categories
+  const catsWithCounts = getCategoriesWithCounts();
+  assert.equal(catsWithCounts.length, TOOL_CATEGORIES.length);
+  let sum = 0;
+  for (const c of catsWithCounts) {
+    assert.ok(c.count > 0, `Category ${c.id} must not be empty`);
+    assert.ok(c.examples.length > 0, `Category ${c.id} should include real examples`);
+    sum += c.count;
+  }
+  assert.equal(sum, TOOL_REGISTRY.length);
+
+  // Popular tools are curated and ordered cleanly
+  const popular = getPopularTools(12);
+  assert.equal(popular.length, 12);
+  assert.equal(popular[0].id, 'pdf-edit-text');
+
+  // Instant search verifies every required real user query ranks the right tool first
+  assert.equal(searchTools('merge pdf')[0]?.id, 'pdf-merge');
+  assert.equal(searchTools('edit pdf text')[0]?.id, 'pdf-edit-text');
+  assert.equal(searchTools('compress pdf')[0]?.id, 'pdf-compress');
+  assert.equal(searchTools('create qr code')[0]?.id, 'qr-generator');
+  assert.equal(searchTools('generate barcode')[0]?.id, 'barcode-generator');
+  assert.equal(searchTools('convert files')[0]?.id, 'file-converter');
+  assert.equal(searchTools('resize image')[0]?.id, 'image-converter');
+
+  // Combined search + category filtering and empty results
+  const pdfQrCombined = searchTools('qr', { category: 'pdf' });
+  assert.equal(pdfQrCombined.length, 0);
+  const qrOnly = searchTools('barcode', { category: 'qr-barcode' });
+  assert.ok(qrOnly.length >= 2);
+  assert.equal(searchTools('zzzznonexistenttool123').length, 0);
+
+  // Recently used localStorage helper stores ONLY valid tool IDs and clears cleanly
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  assert.deepEqual(getRecentToolIds(fakeStorage), []);
+  recordRecentTool('invalid-fake-id', fakeStorage);
+  assert.deepEqual(getRecentToolIds(fakeStorage), []);
+  recordRecentTool('pdf-merge', fakeStorage);
+  recordRecentTool('qr-generator', fakeStorage);
+  recordRecentTool('pdf-merge', fakeStorage);
+  assert.deepEqual(getRecentToolIds(fakeStorage), ['pdf-merge', 'qr-generator']);
+  clearRecentTools(fakeStorage);
+  assert.deepEqual(getRecentToolIds(fakeStorage), []);
+
+  // Verify redesigned homepage & directory pages wire tool-registry.js cleanly and preserve deep-link handlers
+  const homeHtml = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
+  const toolsHtml = fs.readFileSync(path.join(root, 'tools.html'), 'utf8');
+  const qrHtml = fs.readFileSync(path.join(root, 'qr-tools.html'), 'utf8');
+  const convHtml = fs.readFileSync(path.join(root, 'file-converter.html'), 'utf8');
+
+  assert.match(homeHtml, /Find the Right Tool\. Get Work Done\./);
+  assert.match(homeHtml, /id="homeToolSearch"/);
+  assert.match(homeHtml, /\/tools\/tool-registry\.js/);
+  assert.match(toolsHtml, /All Free Tools/);
+  assert.match(toolsHtml, /id="dirToolSearch"/);
+  assert.match(toolsHtml, /\/tools\/tool-registry\.js/);
+  assert.match(pdfToolsHtml, /URLSearchParams\(window\.location\.search\)\.get\('tool'\)/);
+  assert.match(qrHtml, /URLSearchParams\(window\.location\.search\)/);
+  assert.match(convHtml, /URLSearchParams\(window\.location\.search\)/);
+});
+
+

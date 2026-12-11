@@ -2934,6 +2934,286 @@ body[data-pdf-state="editing"] .studio-shell {
   opacity: 0.72;
 }
 
+/* =========================================================================
+   EXISTING PDF TEXT EDITOR LAYER & CONTEXTUAL PANEL
+   ========================================================================= */
+.st-tool-btn.st-tool-primary {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.st-tool-btn.st-tool-primary:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+.st-tool-btn.st-tool-primary.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.studio-edit-text-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.studio-viewport.mode-edit-text .studio-edit-text-layer {
+  pointer-events: auto;
+}
+.studio-viewport.mode-edit-text .studio-annot-canvas {
+  pointer-events: none;
+}
+
+.st-et-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed rgba(37, 99, 235, 0.32);
+  border-radius: 2px;
+  background: transparent;
+  cursor: text;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.st-et-box:hover {
+  border: 1.5px solid #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  z-index: 2;
+}
+.st-et-box.is-selected {
+  border: 2px solid #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  z-index: 4;
+}
+.st-et-box.is-edited {
+  border: 1.5px solid #16a34a;
+  z-index: 3;
+}
+.st-et-box.is-deleted {
+  border: 1.5px dashed #dc2626;
+  z-index: 3;
+}
+.st-et-box.is-selected.is-edited,
+.st-et-box.is-selected.is-deleted {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+  z-index: 5;
+}
+
+/* Live WYSIWYG Preview Surface inside edited/active block */
+.st-et-preview {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  min-width: calc(100% + 2px);
+  min-height: calc(100% + 2px);
+  box-sizing: border-box;
+  white-space: pre;
+  overflow: visible;
+  pointer-events: none;
+  line-height: 1.25;
+  padding: 0 1px;
+}
+.st-et-preview.is-deleted-preview {
+  opacity: 0.94;
+}
+.st-et-deleted-strike {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(220, 38, 38, 0.72);
+  pointer-events: none;
+}
+
+.st-mode-banner {
+  padding: 8px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+}
+.st-mode-banner.is-overlay {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+.st-mode-banner-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.st-mode-banner-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.st-et-scanned {
+  padding: 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  background: #fffbeb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: #78350f;
+}
+.st-et-scanned p { margin: 0; line-height: 1.4; }
+.st-et-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-et-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-et-orig-wrap {
+  padding: 7px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+}
+.st-et-orig-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+.st-et-orig-quote {
+  font-size: 12px;
+  color: #0f172a;
+  line-height: 1.35;
+  word-break: break-word;
+  max-height: 54px;
+  overflow-y: auto;
+}
+.st-et-meta {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.st-et-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 2px 0;
+}
+.st-et-fr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-et-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.st-et-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 7px 8px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.st-et-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.st-et-item-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #15803d;
+}
+.st-et-item-tag.is-del {
+  color: #dc2626;
+}
+.st-et-item-diff {
+  color: #334155;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.st-et-item-diff del {
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+.st-et-item-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.st-et-item-actions button {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.st-et-item-actions button:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+/* Dark theme pairing for Existing Text Editor */
+html.dark .st-tool-btn.st-tool-primary {
+  background: rgba(37, 99, 235, 0.22);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+html.dark .st-tool-btn.st-tool-primary.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+html.dark .st-mode-banner {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+html.dark .st-mode-banner.is-overlay {
+  background: #1e293b;
+  border-color: #334155;
+}
+html.dark .st-mode-banner-title { color: #f8fafc; }
+html.dark .st-mode-banner-meta { color: #cbd5e1; }
+html.dark .st-et-orig-wrap {
+  background: #0f172a;
+  border-color: #334155;
+}
+html.dark .st-et-orig-quote { color: #f1f5f9; }
+html.dark .st-et-meta,
+html.dark .st-et-orig-label { color: #94a3b8; }
+html.dark .st-et-divider { background: #334155; }
+html.dark .st-et-item {
+  background: #0f172a;
+  border-color: #334155;
+}
+html.dark .st-et-item-diff { color: #e2e8f0; }
+html.dark .st-et-item-actions button {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+html.dark .st-et-scanned {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
 /* Optional Collapsible Right Contextual Properties Panel (260px Desktop) */
 .studio-right-panel {
   width: 260px;

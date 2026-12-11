@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>All PDF Tools — Docket Scanner Cloud App</title>
+  <title>PDF Tools Suite — Ops Workspace</title>
   <meta name="description" content="Complete browser-side PDF productivity suite: organize, merge, split, Office convert (DOCX/XLSX/PPTX), interactive editor, forms, verified permanent redaction, local OCR, compare, repair, Bates numbering, and metadata tools.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/pdf-tools.html">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="DocketScanner">
+  <meta property="og:site_name" content="Ops Workspace">
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/pdf-tools.html">
-  <meta property="og:title" content="All PDF Tools — DocketScanner">
+  <meta property="og:title" content="PDF Tools Suite — Ops Workspace">
   <meta property="og:description" content="Private browser-side PDF suite with Office conversion, interactive annotation editor, verified permanent redaction, local OCR, and enterprise utilities.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="All PDF Tools — DocketScanner">
+  <meta name="twitter:title" content="PDF Tools Suite — Ops Workspace">
   <meta name="twitter:description" content="Private browser-side PDF suite with Office conversion, permanent redaction, and local OCR.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -27,7 +27,7 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "All PDF Tools — DocketScanner",
+    "name": "PDF Tools Suite — Ops Workspace",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Web Browser",
     "url": "https://recall-segrigate-new.ai.studio/pdf-tools.html",
@@ -64,18 +64,18 @@
   <!-- Unified 3-Zone Suite Top Bar (Visible in Home & Focused Suite Tool states; hidden in Full-Viewport PDF Studio) -->
   <header class="suite-topbar standalone-only pdf-chrome-topbar" role="banner">
     <div class="suite-topbar-inner">
-      <a href="index.html" class="suite-brand">
+      <a href="/" class="suite-brand">
         <span class="suite-brand-mark" aria-hidden="true">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
         </span>
-        <span>DocketScanner Studio</span>
+        <span>Ops Workspace</span>
       </a>
       <nav class="suite-nav" aria-label="Productivity suite">
-        <a href="index.html" class="suite-nav-link">Dashboard</a>
+        <a href="/operations-hub.html" class="suite-nav-link">Operations Hub</a>
         <a href="qr-tools.html" class="suite-nav-link">QR Studio</a>
         <a href="pdf-tools.html" class="suite-nav-link active" aria-current="page">PDF Tools</a>
         <a href="file-converter.html" class="suite-nav-link">File Converter</a>
-        <a href="/guides/pdf-tools-guide.html" class="suite-nav-link">Guides</a>
+        <a href="index.html" class="suite-nav-link">Workspace</a>
       </nav>
       <div class="suite-topbar-action">
         <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
@@ -158,13 +158,13 @@
 
       <!-- Popular Actions & Phoenix Studios Strip -->
       <div class="pdf-quick-strip" aria-label="Popular PDF workflows">
+        <button type="button" class="pdf-quick-card" data-launch-tool="edit_existing_text"><strong>Edit PDF Text</strong><span>Edit or delete existing PDF text</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="intelligence"><strong>Doc Intelligence</strong><span>Outline, tables, Q&amp;A &amp; index</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="composer"><strong>Page Composer</strong><span>Copy pages across open PDFs</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="batch"><strong>Batch Center</strong><span>Queue, pause, retry &amp; ZIP</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="workflow"><strong>Workflow Builder</strong><span>Multi-step PDF pipelines</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="forms"><strong>Visual Forms</strong><span>Click-place AcroForms &amp; validate</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Sync scroll, heatmap &amp; report</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="ocr"><strong>Scan &amp; OCR Studio</strong><span>Deskew, clean &amp; searchable PDF</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact"><strong>Smart Redact</strong><span>Pattern scan + 216-DPI burn</span></button>
       </div>
     </section>
@@ -318,13 +318,17 @@
           <span>Hand</span>
         </button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
-        <button type="button" class="st-tool-btn" data-st-tool="highlight" aria-pressed="false">
+        <button type="button" class="st-tool-btn st-tool-primary" data-st-tool="edit-text" aria-pressed="false" title="Edit or delete existing text inside the PDF (Shortcut: E)">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Edit PDF Text</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false" title="Add new overlay text anywhere on the page (Shortcut: T)">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          <span>Add New Text</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="highlight" aria-pressed="false" title="Highlight text on page">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
           <span>Highlight</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-          <span>Add Text</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3.333-3.333 5-5 5-5s1 3 2 3 3-4 4-4 1.5 2 3 2 4-1 4-1"/><path d="M3 21h18"/></svg>
@@ -351,10 +355,15 @@
 
       <!-- 2. EDIT -->
       <div class="st-ribbon-pane hidden" data-ribbon-pane="edit">
-        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-          <span>Add Text</span>
+        <button type="button" class="st-tool-btn st-tool-primary" data-st-tool="edit-text" aria-pressed="false" title="Click existing text inside the PDF to edit, replace, or delete it">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Edit Existing Text</span>
         </button>
+        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false" title="Place brand-new vector text anywhere on the page">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          <span>Add New Text</span>
+        </button>
+        <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-st-tool="image" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           <span>Add Image</span>
@@ -607,12 +616,124 @@
             </div>
           </div>
 
-          <!-- Text Settings -->
+          <!-- Edit Existing PDF Text Panel -->
+          <div data-prop-section="edit-text" class="st-prop-stack hidden">
+            <div class="st-mode-banner">
+              <div class="st-mode-banner-title">Edit Existing PDF Text</div>
+              <div id="stEditTextStatus" class="st-mode-banner-meta mono">Click any outlined text line on the page to edit or delete it.</div>
+            </div>
+
+            <!-- Scanned Page Notice inside Edit Existing Text -->
+            <div id="stEditTextScannedBox" class="st-et-scanned hidden">
+              <strong>Image-Only / Scanned Page</strong>
+              <p>No editable vector text was detected on this page. Run Browser OCR to recognize text, or use Add New Text / Permanent Redact.</p>
+              <div class="action-row" style="gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" data-jump-suite="ocr" style="flex:1;">Run Browser OCR</button>
+                <button id="stEditSwitchAddTextBtn" type="button" class="btn btn-sm" style="flex:1;">Add New Text</button>
+              </div>
+            </div>
+
+            <!-- Empty Selection Prompt -->
+            <div id="stEditTextEmpty" class="st-et-empty">
+              <p class="st-prop-hint">Click any outlined line of existing text on the PDF page to replace words, edit sentences, restyle, or delete it in-place. Hold <strong>Shift</strong> + click adjacent lines to edit them together.</p>
+              <button id="stEditJumpAddNewBtn" type="button" class="btn btn-sm" style="width:100%;">Need brand-new text instead? Switch to Add New Text</button>
+            </div>
+
+            <!-- Active Selected Existing Text Editor -->
+            <div id="stEditTextForm" class="st-et-form hidden">
+              <div class="st-et-orig-wrap">
+                <span class="st-et-orig-label">Original PDF Text</span>
+                <div id="stEditTextOrig" class="st-et-orig-quote"></div>
+                <div id="stEditTextMeta" class="st-et-meta mono"></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stEditTextInput">Replacement Text (Live Preview)</label>
+                <textarea id="stEditTextInput" class="textarea" rows="3" placeholder="Edit existing text or leave empty to delete..."></textarea>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stEditTextFont">Font Family</label>
+                <select id="stEditTextFont" class="select select-sm">
+                  <option value="helvetica">Helvetica (Sans)</option>
+                  <option value="times">Times Roman (Serif)</option>
+                  <option value="courier">Courier (Monospace)</option>
+                </select>
+              </div>
+
+              <div class="form-grid" style="gap:8px;">
+                <div class="field">
+                  <label class="field-label" for="stEditTextSize">Size (pt)</label>
+                  <input id="stEditTextSize" type="number" min="6" max="96" step="0.5" value="12" class="input input-sm mono">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stEditTextColor">Text Color</label>
+                  <input id="stEditTextColor" type="color" value="#0f172a" class="st-color-input" style="width:100%;height:34px;">
+                </div>
+              </div>
+
+              <div class="form-grid" style="gap:8px;">
+                <div class="field">
+                  <label class="field-label" for="stEditTextAlign">Alignment</label>
+                  <select id="stEditTextAlign" class="select select-sm">
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stEditTextLineHeight">Line Spacing</label>
+                  <input id="stEditTextLineHeight" type="number" min="0.95" max="2.4" step="0.05" value="1.25" class="input input-sm mono">
+                </div>
+              </div>
+
+              <div class="action-row" style="gap:10px;align-items:center;justify-content:space-between;">
+                <label class="check-inline"><input id="stEditTextBold" type="checkbox"><span>Bold</span></label>
+                <label class="check-inline"><input id="stEditTextItalic" type="checkbox"><span>Italic</span></label>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <label class="field-label" for="stEditTextRot" style="margin:0;font-size:11px;">Rot°</label>
+                  <input id="stEditTextRot" type="number" min="-180" max="180" step="1" value="0" class="input input-sm mono" style="width:62px;">
+                </div>
+              </div>
+
+              <div class="action-row" style="gap:6px;margin-top:2px;">
+                <button id="stEditTextApplyBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;">Apply Edit</button>
+                <button id="stEditTextDeleteBtn" type="button" class="btn btn-danger btn-sm">Delete</button>
+                <button id="stEditTextRevertBtn" type="button" class="btn btn-sm">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Page Find & Replace -->
+            <div class="st-et-divider"></div>
+            <div class="st-prop-subhead">Find &amp; Replace on This Page</div>
+            <div class="st-et-fr">
+              <input id="stEditFindInput" type="text" class="input input-sm" placeholder="Find word or phrase...">
+              <input id="stEditReplaceInput" type="text" class="input input-sm" placeholder="Replace with (empty = remove)...">
+              <button id="stEditReplacePageBtn" type="button" class="btn btn-sm" style="width:100%;">Replace All on Page</button>
+            </div>
+
+            <!-- Staged Existing-Text Edits List -->
+            <div class="st-et-divider"></div>
+            <div class="action-row-spread">
+              <span class="st-prop-subhead" style="margin:0;">Staged Text Edits</span>
+              <span id="stEditStagedCount" class="mono" style="font-size:11px;color:#64748b;">0</span>
+            </div>
+            <div id="stEditTextList" class="st-et-list">
+              <div class="st-prop-note">No existing-text edits staged yet.</div>
+            </div>
+            <p class="st-prop-note">Rewrites PDF content streams so replaced/deleted text is removed from the exported PDF. Embedded subset fonts map to the nearest Standard PDF font (Helvetica, Times, or Courier); original file stays untouched.</p>
+          </div>
+
+          <!-- Add New Text Settings -->
           <div data-prop-section="text" class="st-prop-stack hidden">
-            <p class="st-prop-hint">Enter text below, then click anywhere on the PDF page to place it as a vector overlay.</p>
+            <div class="st-mode-banner is-overlay">
+              <div class="st-mode-banner-title">Add New Text (Overlay)</div>
+              <div class="st-mode-banner-meta">Places new text without modifying existing PDF lines.</div>
+            </div>
+            <p class="st-prop-hint">Enter new text below, then click anywhere on the PDF page to place it.</p>
             <div class="field">
-              <label class="field-label" for="stTextVal">Text Content</label>
-              <textarea id="stTextVal" class="textarea" rows="3" placeholder="Type annotation text...">Reviewed</textarea>
+              <label class="field-label" for="stTextVal">New Text Content</label>
+              <textarea id="stTextVal" class="textarea" rows="3" placeholder="Type new text to add...">Reviewed</textarea>
             </div>
             <div class="field">
               <label class="field-label" for="stTextFont">Font Family</label>
@@ -641,6 +762,7 @@
               </select>
             </div>
             <label class="check-inline"><input id="stTextBold" type="checkbox"><span>Bold weight</span></label>
+            <button id="stAddSwitchEditTextBtn" type="button" class="btn btn-sm" style="width:100%;">Want to edit existing text? Switch to Edit PDF Text</button>
           </div>
 
           <!-- Hyperlink (URI) Settings -->
@@ -890,9 +1012,9 @@
     <!-- E. Mobile Touch Bottom Editing Bar (<=640px only) -->
     <nav id="studioMobileBar" class="studio-mobile-bar" aria-label="Mobile editing tools">
       <button type="button" class="st-mob-btn active" data-st-tool="select">Select</button>
-      <button type="button" class="st-mob-btn" data-st-tool="hand">Pan</button>
+      <button type="button" class="st-mob-btn" data-st-tool="edit-text">Edit Text</button>
+      <button type="button" class="st-mob-btn" data-st-tool="text">Add Text</button>
       <button type="button" class="st-mob-btn" data-st-tool="highlight">Highlight</button>
-      <button type="button" class="st-mob-btn" data-st-tool="text">Text</button>
       <button type="button" class="st-mob-btn" data-st-tool="draw">Draw</button>
       <button type="button" class="st-mob-btn" data-st-tool="sign">Sign</button>
       <button type="button" class="st-mob-btn danger" data-st-tool="redact">Redact</button>
@@ -2456,8 +2578,9 @@
       { id: 'reader', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'home', name: 'Full-Screen PDF Reader', desc: 'Crisp multi-tab PDF workspace with Split-Screen Sync Scroll, Fit Width/Page, Single, Scroll & 2-Up spreads, bookmarks & search.' },
       { id: 'reader_dual', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'view', name: 'Dual-Page 2-Up & Split-Screen', desc: 'Read two pages side-by-side or open Split-Screen Synchronized Scrolling across two open PDF tabs.' },
       // 2. Edit PDF & Forms
+      { id: 'edit_existing_text', panel: 'edit', cat: 'edit', studioTool: 'edit-text', studioRibbon: 'edit', name: 'Edit Existing PDF Text', desc: 'Click existing text on any digital PDF page to edit words, replace sentences, restyle font/size/color, or delete in-place via content-stream rewriting.' },
       { id: 'forms', panel: 'forms', cat: 'edit', name: 'Visual Forms Studio (AcroForm)', desc: 'Click/drag on PDF pages to create Text, Multiline, Checkbox, Radio, Dropdown & Date fields with Tab Order, Validation & Flatten.' },
-      { id: 'edit_text', panel: 'edit', cat: 'edit', studioTool: 'text', studioRibbon: 'edit', name: 'Add Text & Hyperlinks', desc: 'Place formatted vector text overlays (Helvetica, Times, Courier) and real clickable URI links directly on any page.' },
+      { id: 'edit_text', panel: 'edit', cat: 'edit', studioTool: 'text', studioRibbon: 'edit', name: 'Add New Text & Hyperlinks', desc: 'Place brand-new vector text overlays (Helvetica, Times, Courier) and real clickable URI links anywhere on a page.' },
       { id: 'edit_image', panel: 'edit', cat: 'edit', studioTool: 'image', studioRibbon: 'edit', name: 'Insert & Rotate Images', desc: 'Stamp PNG or JPG graphics directly on PDF pages with live width scaling and 90°/180°/270° rotation.' },
       { id: 'stamp', panel: 'stamp', cat: 'edit', name: 'Watermark, Headers & Page Numbers', desc: 'Apply vector text/logo watermarks, running headers/footers with tokens, or custom page numbering.' },
       // 3. Annotate & Sign
@@ -2829,6 +2952,31 @@
     $('pdfToolSwitcher')?.addEventListener('change', (e) => {
       if (e.target.value) selectTool(e.target.value);
     });
+
+    // Support direct ?tool=<id> deep-linking from Ops Workspace Homepage & Free Tools Directory
+    (() => {
+      const requestedTool = new URLSearchParams(window.location.search).get('tool');
+      if (!requestedTool) return;
+      const target = TOOLS.find((x) => x.id === requestedTool);
+      if (!target) return;
+      if (target.studioTool) {
+        activeTool = target.id;
+        pendingStudioTool = target.studioTool;
+        pendingStudioRibbon = target.studioRibbon || 'home';
+        ensureStudio().catch(() => {});
+        const dz = $('homeOpenDropzone');
+        if (dz) {
+          const h2 = dz.querySelector('h2');
+          const p = dz.querySelector('p');
+          const cta = dz.querySelector('.btn');
+          if (h2) h2.textContent = `Open a PDF for ${target.name}`;
+          if (p) p.textContent = target.desc;
+          if (cta) cta.textContent = `Open PDF — ${target.name}`;
+        }
+      } else {
+        selectTool(target.id);
+      }
+    })();
 
     // Seamless 1-click handoff of the currently open Studio PDF into any single-PDF specialized tool!
     $('toolUseOpenPdfBtn')?.addEventListener('click', () => {
@@ -4984,15 +5132,17 @@
         docRows +
         `<div class="cap-grid">` +
           `<div class="cap-box"><strong>Keyboard Shortcuts (PDF Studio)</strong><ul>` +
+            `<li><code>E</code> / <code>T</code>: Edit Existing PDF Text / Add New Text</li>` +
             `<li><code>← / →</code> or <code>PgUp / PgDn</code>: Previous / Next page</li>` +
             `<li><code>Ctrl + / − / 0</code>: Zoom in, zoom out, Fit Width</li>` +
             `<li><code>F</code>: Toggle Fullscreen (with CSS fallback)</li>` +
             `<li><code>Ctrl+F</code>: Search inside PDF text</li>` +
-            `<li><code>Ctrl+Z / Ctrl+Y</code>: Undo / Redo annotations</li>` +
+            `<li><code>Ctrl+Z / Ctrl+Y</code>: Undo / Redo text edits &amp; annotations</li>` +
             `<li><code>Alt+Shift+D</code>: Toggle Dark / Light theme</li>` +
           `</ul></div>` +
           `<div class="cap-box"><strong>Browser-Local Capabilities &amp; Limits</strong><ul>` +
-            `<li><strong>100% Private:</strong> PDF files never leave your device.</li>` +
+            `<li><strong>100% Private:</strong> PDF files never leave your device and originals are never overwritten.</li>` +
+            `<li><strong>Existing PDF Text Editor:</strong> Rewrites PDF content streams to remove replaced or deleted text. Custom embedded subset fonts substitute cleanly to Helvetica, Times, or Courier; scanned/image-only pages require Browser OCR first.</li>` +
             `<li><strong>Permanent Redaction:</strong> Rasterizes redacted pages at 216 DPI to destroy underlying text.</li>` +
             `<li><strong>Unsupported Formats:</strong> Adobe XFA dynamic forms, DRM/LiveCycle-locked PDFs, and cryptographic CA digital certificates are not supported in client-side browsers.</li>` +
             `<li><strong>Recommended Limit:</strong> Up to 150 MB per PDF depending on device RAM.</li>` +

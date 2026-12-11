@@ -17,6 +17,8 @@ import {
   resizePdfPages,
   createBookletPdf,
   applyVisualAnnotationsToPdf,
+  extractEditableTextBlocks,
+  applyExistingTextEditsToPdf,
   inspectPdfRemnants,
   extractPdfAttachments,
   verifyRedactedCanvasBoxes,
@@ -26,14 +28,15 @@ import {
 } from './pdf-logic.js';
 
 const EDITING_TOOLS = new Set([
-  'text', 'link', 'highlight', 'underline', 'strike', 'squiggly', 'draw', 'shapes',
+  'edit-text', 'text', 'link', 'highlight', 'underline', 'strike', 'squiggly', 'draw', 'shapes',
   'comment', 'stamp', 'image', 'sign', 'redact', 'page-tools',
 ]);
 
 const TOOL_LABELS = {
   select: 'Document Properties',
   hand: 'Document Properties',
-  text: 'Text Properties',
+  'edit-text': 'Edit Existing PDF Text',
+  text: 'Add New Text',
   link: 'Hyperlink Properties',
   highlight: 'Highlight Style',
   underline: 'Underline Style',
@@ -52,6 +55,7 @@ const TOOL_LABELS = {
 const TOOL_TO_RIBBON = {
   select: 'home',
   hand: 'home',
+  'edit-text': 'edit',
   text: 'edit',
   link: 'edit',
   image: 'edit',
@@ -102,6 +106,11 @@ export function createPdfStudio(deps) {
     shapeType: 'rect', // rect | circle | line
     annotations: [],
     redoStack: [],
+    textEdits: [],
+    textEditRedoStack: [],
+    pageTextBlocks: new Map(), // pageNumber -> { blocks, isScannedPage, zoom, rotation }
+    selectedTextBlock: null, // currently selected block (or merged range block)
+    activeTextDraft: null, // live draft of selected block while editing in right panel
     redactionBoxes: [], // { pageIndex, x, y, w, h }
     attachments: [], // { name, bytes }
     outlineItems: [],
@@ -174,7 +183,7 @@ export function createPdfStudio(deps) {
   }
 
   function syncHeaderAndActions() {
-    const totalEdits = state.annotations.length;
+    const totalEdits = state.annotations.length + state.textEdits.length;
     const totalRed = state.redactionBoxes.length;
     if ($('stDocTitle')) {
       $('stDocTitle').textContent = state.name || 'Untitled.pdf';
@@ -190,10 +199,18 @@ export function createPdfStudio(deps) {
       $('stPageInput').max = String(Math.max(1, state.total));
       $('stPageInput').value = String(state.pageNum || 1);
     }
-    if ($('stUndoBtn')) $('stUndoBtn').disabled = state.tool === 'redact' ? totalRed === 0 : totalEdits === 0;
-    if ($('stRedoBtn')) $('stRedoBtn').disabled = state.redoStack.length === 0;
-    if ($('stPropUndoBtn')) $('stPropUndoBtn').disabled = state.tool === 'redact' ? totalRed === 0 : totalEdits === 0;
-    if ($('stPropRedoBtn')) $('stPropRedoBtn').disabled = state.redoStack.length === 0;
+    const canUndo = state.tool === 'redact'
+      ? totalRed > 0
+      : state.tool === 'edit-text'
+        ? state.textEdits.length > 0
+        : state.annotations.length > 0;
+    const canRedo = state.tool === 'edit-text'
+      ? state.textEditRedoStack.length > 0
+      : state.redoStack.length > 0;
+    if ($('stUndoBtn')) $('stUndoBtn').disabled = !canUndo;
+    if ($('stRedoBtn')) $('stRedoBtn').disabled = !canRedo;
+    if ($('stPropUndoBtn')) $('stPropUndoBtn').disabled = !canUndo;
+    if ($('stPropRedoBtn')) $('stPropRedoBtn').disabled = !canRedo;
 
     const saveBtn = $('stSaveBtn');
     if (saveBtn) {
@@ -226,6 +243,7 @@ export function createPdfStudio(deps) {
     snapshotActiveDoc();
     renderDocTabs();
     renderCommentsList();
+    renderStagedTextEditsList();
 
     // Resume / Open Documents bar on PDF Home
     const resumeBar = $('homeResumeBar');
@@ -254,6 +272,8 @@ export function createPdfStudio(deps) {
     entry.viewMode = state.viewMode;
     entry.annotations = state.annotations;
     entry.redoStack = state.redoStack;
+    entry.textEdits = state.textEdits;
+    entry.textEditRedoStack = state.textEditRedoStack;
     entry.redactionBoxes = state.redactionBoxes;
     entry.isLikelyScanned = state.isLikelyScanned;
     entry.attachments = state.attachments;
@@ -269,7 +289,7 @@ export function createPdfStudio(deps) {
     }
     mount.innerHTML = state.docs.map((d) => {
       const active = d.id === state.activeDocId;
-      const dirty = (d.annotations?.length || 0) + (d.redactionBoxes?.length || 0) > 0;
+      const dirty = (d.annotations?.length || 0) + (d.textEdits?.length || 0) + (d.redactionBoxes?.length || 0) > 0;
       return (
         `<div class="st-doc-tab${active ? ' active' : ''}" role="tab" aria-selected="${active}" data-doc-tab="${d.id}" title="${escHtml(d.name)} (${d.total} pages)">` +
           `<span class="st-doc-tab-badge" aria-hidden="true">PDF</span>` +
@@ -417,6 +437,8 @@ export function createPdfStudio(deps) {
       keepViewMode: target.viewMode,
       restoreAnnotations: target.annotations || [],
       restoreRedo: target.redoStack || [],
+      restoreTextEdits: target.textEdits || [],
+      restoreTextEditRedo: target.textEditRedoStack || [],
       restoreRedactions: target.redactionBoxes || [],
       restoreBookmarks: target.userBookmarks || [],
       openTool: state.tool,
@@ -504,26 +526,38 @@ export function createPdfStudio(deps) {
     if (vp) {
       vp.classList.toggle('mode-select', state.tool === 'select');
       vp.classList.toggle('mode-hand', state.tool === 'hand');
-      vp.classList.toggle('mode-edit', EDITING_TOOLS.has(state.tool) && state.tool !== 'page-tools');
+      vp.classList.toggle('mode-edit-text', state.tool === 'edit-text');
+      vp.classList.toggle('mode-edit', EDITING_TOOLS.has(state.tool) && state.tool !== 'page-tools' && state.tool !== 'edit-text');
     }
     syncHeaderAndActions();
     syncAppShellClasses();
   }
 
   function setActiveTool(toolId, { autoOpenPanel = true, syncRibbon = false } = {}) {
+    const prevTool = state.tool;
     state.tool = toolId;
+    if (prevTool === 'edit-text' && toolId !== 'edit-text') {
+      state.selectedTextBlock = null;
+      state.activeTextDraft = null;
+      syncEditTextFormUI();
+    }
     if (syncRibbon && TOOL_TO_RIBBON[toolId]) {
       setRibbonCategory(TOOL_TO_RIBBON[toolId]);
     }
     if (EDITING_TOOLS.has(toolId)) {
       if (autoOpenPanel && window.innerWidth > 1180) {
         state.rightOpen = true;
-      } else if (autoOpenPanel && (toolId === 'sign' || toolId === 'image' || toolId === 'redact' || toolId === 'page-tools' || toolId === 'text' || toolId === 'link' || toolId === 'stamp' || toolId === 'comment')) {
+      } else if (autoOpenPanel && (toolId === 'edit-text' || toolId === 'sign' || toolId === 'image' || toolId === 'redact' || toolId === 'page-tools' || toolId === 'text' || toolId === 'link' || toolId === 'stamp' || toolId === 'comment')) {
         state.rightOpen = true;
       }
     }
     syncContextualRightPanel();
     redrawAllVisibleOverlays();
+    if (toolId === 'edit-text') {
+      ensureVisiblePagesEditableText().catch(() => {});
+    } else {
+      refreshAllVisibleEditTextLayers();
+    }
   }
 
   // --- Fit Zoom Computation ---
@@ -615,6 +649,8 @@ export function createPdfStudio(deps) {
           viewMode: opts.keepViewMode || state.viewMode || 'single',
           annotations: [],
           redoStack: [],
+          textEdits: [],
+          textEditRedoStack: [],
           redactionBoxes: [],
           isLikelyScanned: false,
           attachments: [],
@@ -633,6 +669,9 @@ export function createPdfStudio(deps) {
       if (opts.keepZoom) state.zoom = opts.keepZoom;
       if (opts.keepViewMode) state.viewMode = opts.keepViewMode;
       state.pagesTextCache = [];
+      state.pageTextBlocks = new Map();
+      state.selectedTextBlock = null;
+      state.activeTextDraft = null;
       state.matches = [];
       state.matchCursor = -1;
       state.isLikelyScanned = false;
@@ -641,16 +680,20 @@ export function createPdfStudio(deps) {
       if (Array.isArray(opts.restoreAnnotations)) {
         state.annotations = opts.restoreAnnotations;
         state.redoStack = opts.restoreRedo || [];
+        state.textEdits = opts.restoreTextEdits || [];
+        state.textEditRedoStack = opts.restoreTextEditRedo || [];
         state.redactionBoxes = opts.restoreRedactions || [];
         state.userBookmarks = opts.restoreBookmarks || [];
       } else if (!preserveAnnotations) {
         state.annotations = [];
         state.redoStack = [];
+        state.textEdits = [];
+        state.textEditRedoStack = [];
         state.redactionBoxes = [];
         state.userBookmarks = [];
       }
       state.leftOpen = window.innerWidth > 1024;
-      state.rightOpen = opts.openTool ? EDITING_TOOLS.has(opts.openTool) && window.innerWidth > 1180 : false;
+      state.rightOpen = opts.openTool ? EDITING_TOOLS.has(opts.openTool) && (window.innerWidth > 1180 || opts.openTool === 'edit-text') : false;
       state.tool = opts.openTool || 'select';
       if (opts.openRibbon) {
         setRibbonCategory(opts.openRibbon);
@@ -841,11 +884,18 @@ export function createPdfStudio(deps) {
     const mount = $('stCommentsList');
     if (!mount) return;
     const items = [
+      ...state.textEdits.map((te, idx) => ({
+        kind: 'txtedit',
+        idx,
+        page: te.pageIndex + 1,
+        type: te.deleted ? 'text deleted' : 'text edited',
+        label: te.deleted ? `Removed: ${te.originalText}` : `${te.originalText} → ${te.newText}`,
+      })),
       ...state.annotations.map((a, idx) => ({ kind: 'ann', idx, page: a.pageIndex + 1, type: a.type, label: a.text || a.url || a.type })),
       ...state.redactionBoxes.map((b, idx) => ({ kind: 'red', idx, page: b.pageIndex + 1, type: 'redaction', label: 'Permanent Redaction Box' })),
     ];
     if (!items.length) {
-      mount.innerHTML = `<div class="studio-left-empty">No comments or annotations yet. Use Annotate or Edit tools on any page.</div>`;
+      mount.innerHTML = `<div class="studio-left-empty">No text edits, comments, or annotations yet. Use Edit or Annotate tools on any page.</div>`;
       return;
     }
     mount.innerHTML = items.map((it) => (
@@ -1015,7 +1065,375 @@ export function createPdfStudio(deps) {
     badge.textContent = `${pNo} / ${state.total}`;
 
     redrawPageOverlay(annotCanvas, pNo - 1);
+
+    // Layer 4: Interactive Existing PDF Text Editor Layer (extracted when edit-text is active or page has edits)
+    const hasPageTextEdits = state.textEdits.some((te) => te.pageIndex === pNo - 1);
+    if (state.tool === 'edit-text' || hasPageTextEdits) {
+      try {
+        const extracted = await extractEditableTextBlocks(pdfJs, page, vp, { pageIndex: pNo - 1, canvas: pdfCanvas });
+        if (state.pdfJsDoc === docRef && state.renderSeq === seq) {
+          state.pageTextBlocks.set(pNo, {
+            blocks: extracted.blocks,
+            isScannedPage: extracted.isScannedPage,
+            zoom: state.zoom,
+            rotation: state.rotation,
+          });
+          renderPageEditTextLayer(boxEl, pNo);
+          if (pNo === state.pageNum) syncEditTextPageStatus(pNo);
+        }
+      } catch {
+        // Non-fatal: page still renders cleanly
+      }
+    } else {
+      const existingLayer = boxEl.querySelector('.studio-edit-text-layer');
+      if (existingLayer) existingLayer.innerHTML = '';
+    }
+
     if (typeof page.cleanup === 'function') page.cleanup();
+  }
+
+  // --- Existing PDF Text Editor Layer & Contextual UI Helpers ---
+  function cssFontFamilyForPdf(fam) {
+    if (fam === 'times') return 'Georgia, "Times New Roman", Times, serif';
+    if (fam === 'courier') return '"Courier New", Courier, monospace';
+    return 'Helvetica, Arial, sans-serif';
+  }
+
+  function findStagedEditForBlock(blockId, pageIndex) {
+    return state.textEdits.find(
+      (te) =>
+        te.pageIndex === pageIndex &&
+        (te.blockId === blockId || (Array.isArray(te.mergedBlockIds) && te.mergedBlockIds.includes(blockId)))
+    ) || null;
+  }
+
+  function syncEditTextPageStatus(pNo = state.pageNum) {
+    const info = state.pageTextBlocks.get(pNo);
+    const statusEl = $('stEditTextStatus');
+    const scanBox = $('stEditTextScannedBox');
+    const emptyBox = $('stEditTextEmpty');
+    if (!info) {
+      if (statusEl) statusEl.textContent = 'Scanning page text blocks...';
+      if (scanBox) scanBox.classList.add('hidden');
+      return;
+    }
+    if (info.isScannedPage) {
+      if (statusEl) statusEl.textContent = `Page ${pNo}: 0 vector text lines (image-only page).`;
+      if (scanBox) scanBox.classList.remove('hidden');
+      if (emptyBox) emptyBox.classList.add('hidden');
+    } else {
+      if (statusEl) statusEl.textContent = `Page ${pNo}: ${info.blocks.length} editable text line${info.blocks.length === 1 ? '' : 's'} detected.`;
+      if (scanBox) scanBox.classList.add('hidden');
+      if (emptyBox) emptyBox.classList.toggle('hidden', Boolean(state.selectedTextBlock));
+    }
+  }
+
+  function syncEditTextFormUI() {
+    const form = $('stEditTextForm');
+    const emptyBox = $('stEditTextEmpty');
+    const blk = state.selectedTextBlock;
+    const draft = state.activeTextDraft;
+    if (!blk || !draft) {
+      if (form) form.classList.add('hidden');
+      syncEditTextPageStatus(state.pageNum);
+      if (emptyBox && !state.pageTextBlocks.get(state.pageNum)?.isScannedPage) {
+        emptyBox.classList.remove('hidden');
+      }
+      return;
+    }
+    if (emptyBox) emptyBox.classList.add('hidden');
+    if (form) form.classList.remove('hidden');
+
+    if ($('stEditTextOrig')) $('stEditTextOrig').textContent = blk.text;
+    if ($('stEditTextMeta')) {
+      const styleTag = [blk.rawFontName || blk.fontFamily, `${blk.fontSize}pt`, blk.bold ? 'Bold' : '', blk.italic ? 'Italic' : '', blk.rotation ? `${blk.rotation}°` : '']
+        .filter(Boolean)
+        .join(' · ');
+      $('stEditTextMeta').textContent = `Page ${blk.pageIndex + 1} · ${styleTag}`;
+    }
+    if ($('stEditTextInput') && document.activeElement !== $('stEditTextInput')) {
+      $('stEditTextInput').value = draft.deleted ? '' : (draft.newText ?? '');
+    }
+    if ($('stEditTextFont')) $('stEditTextFont').value = draft.fontFamily || 'helvetica';
+    if ($('stEditTextSize')) $('stEditTextSize').value = String(draft.fontSize || 12);
+    if ($('stEditTextColor')) $('stEditTextColor').value = draft.color || '#0f172a';
+    if ($('stEditTextAlign')) $('stEditTextAlign').value = draft.align || 'left';
+    if ($('stEditTextLineHeight')) $('stEditTextLineHeight').value = String(draft.lineHeight || 1.25);
+    if ($('stEditTextBold')) $('stEditTextBold').checked = Boolean(draft.bold);
+    if ($('stEditTextItalic')) $('stEditTextItalic').checked = Boolean(draft.italic);
+    if ($('stEditTextRot')) $('stEditTextRot').value = String(draft.rotation || 0);
+  }
+
+  function selectTextBlockForEditing(block, { extendRange = false } = {}) {
+    if (!block) return;
+    let targetBlock = block;
+
+    // Shift+click adjacent block on the same page to merge into a multi-line editable range
+    if (
+      extendRange &&
+      state.selectedTextBlock &&
+      state.selectedTextBlock.pageIndex === block.pageIndex &&
+      state.selectedTextBlock.id !== block.id
+    ) {
+      const prev = state.selectedTextBlock;
+      const pageInfo = state.pageTextBlocks.get(block.pageIndex + 1);
+      const prevIds = prev.mergedBlockIds || [prev.id];
+      const combinedIds = Array.from(new Set([...prevIds, block.id]));
+      const parts = pageInfo
+        ? pageInfo.blocks.filter((b) => combinedIds.includes(b.id))
+        : [prev, block];
+      if (parts.length > 1) {
+        const minPdfX = Math.min(...parts.map((p) => p.pdfBbox.x));
+        const minPdfY = Math.min(...parts.map((p) => p.pdfBbox.y));
+        const maxPdfX = Math.max(...parts.map((p) => p.pdfBbox.x + p.pdfBbox.width));
+        const maxPdfY = Math.max(...parts.map((p) => p.pdfBbox.y + p.pdfBbox.height));
+        const minNX = Math.min(...parts.map((p) => p.normBbox.x));
+        const minNY = Math.min(...parts.map((p) => p.normBbox.y));
+        const maxNX = Math.max(...parts.map((p) => p.normBbox.x + p.normBbox.w));
+        const maxNY = Math.max(...parts.map((p) => p.normBbox.y + p.normBbox.h));
+        const topPart = parts.slice().sort((a, b) => b.baselineY - a.baselineY)[0];
+        targetBlock = {
+          ...topPart,
+          id: combinedIds.join('+'),
+          mergedBlockIds: combinedIds,
+          text: parts.map((p) => p.text).join('\n'),
+          pdfBbox: { x: minPdfX, y: minPdfY, width: maxPdfX - minPdfX, height: maxPdfY - minPdfY },
+          normBbox: { x: minNX, y: minNY, w: maxNX - minNX, h: maxNY - minNY },
+        };
+      }
+    }
+
+    const existing = findStagedEditForBlock(targetBlock.id, targetBlock.pageIndex);
+    state.selectedTextBlock = targetBlock;
+    state.pageNum = targetBlock.pageIndex + 1;
+    state.activeTextDraft = existing
+      ? { ...existing }
+      : {
+          id: `te_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          blockId: targetBlock.id,
+          mergedBlockIds: targetBlock.mergedBlockIds || [targetBlock.id],
+          pageIndex: targetBlock.pageIndex,
+          originalText: targetBlock.text,
+          newText: targetBlock.text,
+          deleted: false,
+          pdfBbox: { ...targetBlock.pdfBbox },
+          normBbox: { ...targetBlock.normBbox },
+          baselineX: targetBlock.baselineX,
+          baselineY: targetBlock.baselineY,
+          fontSize: targetBlock.fontSize,
+          fontFamily: targetBlock.fontFamily || 'helvetica',
+          bold: Boolean(targetBlock.bold),
+          italic: Boolean(targetBlock.italic),
+          color: targetBlock.color || '#0f172a',
+          bgColor: targetBlock.bgColor || '#ffffff',
+          align: targetBlock.align || 'left',
+          lineHeight: targetBlock.lineHeight || 1.25,
+          rotation: targetBlock.rotation || 0,
+        };
+
+    if (!state.rightOpen) {
+      state.rightOpen = true;
+      syncAppShellClasses();
+    }
+    syncEditTextFormUI();
+    if ($('stEditTextInput')) {
+      $('stEditTextInput').value = state.activeTextDraft.deleted ? '' : state.activeTextDraft.newText;
+      $('stEditTextInput').focus();
+      $('stEditTextInput').select();
+    }
+    refreshAllVisibleEditTextLayers();
+  }
+
+  function renderPageEditTextLayer(boxEl, pNo) {
+    if (!boxEl) return;
+    let layer = boxEl.querySelector('.studio-edit-text-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'studio-edit-text-layer';
+      boxEl.appendChild(layer);
+    }
+    layer.innerHTML = '';
+
+    const pageIndex = pNo - 1;
+    const isEditMode = state.tool === 'edit-text';
+    const pageInfo = state.pageTextBlocks.get(pNo);
+    const pageEdits = state.textEdits.filter((te) => te.pageIndex === pageIndex);
+    const activeDraft = state.activeTextDraft && state.activeTextDraft.pageIndex === pageIndex ? state.activeTextDraft : null;
+
+    if (!isEditMode && !pageEdits.length && !activeDraft) return;
+
+    const frag = document.createDocumentFragment();
+    const renderedEditIds = new Set();
+
+    const appendPreviewEl = (parentEl, editObj) => {
+      const prev = document.createElement('div');
+      prev.className = `st-et-preview${editObj.deleted ? ' is-deleted-preview' : ''}`;
+      prev.style.background = editObj.bgColor || '#ffffff';
+      if (editObj.deleted) {
+        if (isEditMode) {
+          const strike = document.createElement('span');
+          strike.className = 'st-et-deleted-strike';
+          prev.appendChild(strike);
+        }
+      } else {
+        prev.textContent = editObj.newText || '';
+        prev.style.color = editObj.color || '#0f172a';
+        prev.style.fontFamily = cssFontFamilyForPdf(editObj.fontFamily);
+        prev.style.fontSize = `${Math.max(6, (Number(editObj.fontSize) || 12) * state.zoom)}px`;
+        prev.style.fontWeight = editObj.bold ? '700' : '400';
+        prev.style.fontStyle = editObj.italic ? 'italic' : 'normal';
+        prev.style.textAlign = editObj.align || 'left';
+        prev.style.lineHeight = String(editObj.lineHeight || 1.25);
+        if (editObj.rotation) {
+          prev.style.transform = `rotate(${-Number(editObj.rotation)}deg)`;
+          prev.style.transformOrigin = 'left bottom';
+        }
+      }
+      parentEl.appendChild(prev);
+    };
+
+    if (isEditMode && pageInfo && pageInfo.blocks.length) {
+      const selectedIds = new Set(state.selectedTextBlock?.mergedBlockIds || (state.selectedTextBlock ? [state.selectedTextBlock.id] : []));
+
+      for (const blk of pageInfo.blocks) {
+        const isSel = selectedIds.has(blk.id);
+        const staged = findStagedEditForBlock(blk.id, pageIndex);
+        const isPrimarySelected = state.selectedTextBlock && (state.selectedTextBlock.id === blk.id || (state.selectedTextBlock.mergedBlockIds?.[0] === blk.id));
+
+        const el = document.createElement('div');
+        el.className = 'st-et-box';
+        if (isSel) el.classList.add('is-selected');
+        if (staged) el.classList.add(staged.deleted ? 'is-deleted' : 'is-edited');
+        el.dataset.etBlock = blk.id;
+        el.title = staged
+          ? (staged.deleted ? `Deleted: "${blk.text}" (click to edit/restore)` : `Edited: "${staged.newText}" (click to re-edit)`)
+          : `Click to edit: "${blk.text}"`;
+        el.style.left = `${blk.normBbox.x * 100}%`;
+        el.style.top = `${blk.normBbox.y * 100}%`;
+        el.style.width = `${blk.normBbox.w * 100}%`;
+        el.style.height = `${blk.normBbox.h * 100}%`;
+
+        if (isPrimarySelected && activeDraft) {
+          const isModified = activeDraft.deleted || activeDraft.newText !== activeDraft.originalText ||
+            activeDraft.fontFamily !== blk.fontFamily || Number(activeDraft.fontSize) !== Number(blk.fontSize) ||
+            activeDraft.color !== blk.color || Boolean(activeDraft.bold) !== Boolean(blk.bold) ||
+            Boolean(activeDraft.italic) !== Boolean(blk.italic) || Number(activeDraft.rotation) !== Number(blk.rotation);
+          if (isModified) appendPreviewEl(el, activeDraft);
+          if (staged) renderedEditIds.add(staged.id);
+        } else if (staged && !renderedEditIds.has(staged.id)) {
+          renderedEditIds.add(staged.id);
+          appendPreviewEl(el, staged);
+        }
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectTextBlockForEditing(blk, { extendRange: e.shiftKey });
+        });
+        frag.appendChild(el);
+      }
+    } else if (pageEdits.length) {
+      // Non-edit mode live preview: keep staged existing-text edits cleanly visible on page before saving!
+      for (const te of pageEdits) {
+        if (!te.normBbox) continue;
+        const el = document.createElement('div');
+        el.style.position = 'absolute';
+        el.style.left = `${te.normBbox.x * 100}%`;
+        el.style.top = `${te.normBbox.y * 100}%`;
+        el.style.width = `${te.normBbox.w * 100}%`;
+        el.style.height = `${te.normBbox.h * 100}%`;
+        el.style.pointerEvents = 'none';
+        appendPreviewEl(el, te);
+        frag.appendChild(el);
+      }
+    }
+
+    layer.appendChild(frag);
+  }
+
+  function refreshAllVisibleEditTextLayers() {
+    document.querySelectorAll('#studioViewport .studio-page-box').forEach((boxEl) => {
+      const pNo = Number(boxEl.dataset.vpage);
+      if (pNo >= 1) renderPageEditTextLayer(boxEl, pNo);
+    });
+  }
+
+  async function ensureVisiblePagesEditableText() {
+    if (!state.pdfJsDoc) return;
+    const pdfJs = await getPdfJs();
+    const boxes = Array.from(document.querySelectorAll('#studioViewport .studio-page-box'));
+    for (const boxEl of boxes) {
+      const pNo = Number(boxEl.dataset.vpage);
+      if (!pNo) continue;
+      const pdfCanvas = boxEl.querySelector('.studio-pdf-canvas');
+      if (!pdfCanvas) continue;
+      const cached = state.pageTextBlocks.get(pNo);
+      if (!cached || cached.zoom !== state.zoom || cached.rotation !== state.rotation) {
+        const page = await state.pdfJsDoc.getPage(pNo);
+        const vp = page.getViewport({ scale: state.zoom, rotation: (page.rotate + state.rotation) % 360 });
+        const extracted = await extractEditableTextBlocks(pdfJs, page, vp, { pageIndex: pNo - 1, canvas: pdfCanvas });
+        if (typeof page.cleanup === 'function') page.cleanup();
+        state.pageTextBlocks.set(pNo, {
+          blocks: extracted.blocks,
+          isScannedPage: extracted.isScannedPage,
+          zoom: state.zoom,
+          rotation: state.rotation,
+        });
+      }
+      renderPageEditTextLayer(boxEl, pNo);
+    }
+    syncEditTextPageStatus(state.pageNum);
+  }
+
+  function commitActiveTextDraft({ forceDelete = false } = {}) {
+    if (!state.activeTextDraft) return;
+    const draft = { ...state.activeTextDraft };
+    if (forceDelete) {
+      draft.deleted = true;
+      draft.newText = '';
+    } else {
+      draft.deleted = String(draft.newText ?? '').trim().length === 0;
+    }
+
+    const overlaps = new Set(draft.mergedBlockIds || [draft.blockId]);
+    state.textEdits = state.textEdits.filter((te) => {
+      if (te.pageIndex !== draft.pageIndex) return true;
+      const teIds = te.mergedBlockIds || [te.blockId];
+      return !teIds.some((id) => overlaps.has(id));
+    });
+    state.textEditRedoStack = [];
+    state.textEdits.push(draft);
+    state.selectedTextBlock = null;
+    state.activeTextDraft = null;
+    syncEditTextFormUI();
+    refreshAllVisibleEditTextLayers();
+    syncHeaderAndActions();
+    notify(draft.deleted ? 'Text marked for deletion on export.' : 'Existing text edit applied (preview updated).', 'success');
+  }
+
+  function renderStagedTextEditsList() {
+    const mount = $('stEditTextList');
+    if ($('stEditStagedCount')) $('stEditStagedCount').textContent = String(state.textEdits.length);
+    if (!mount) return;
+    if (!state.textEdits.length) {
+      mount.innerHTML = `<div class="st-prop-note">No existing-text edits staged yet.</div>`;
+      return;
+    }
+    mount.innerHTML = state.textEdits.map((te, idx) => (
+      `<div class="st-et-item">` +
+        `<div class="st-et-item-head">` +
+          `<span class="st-et-item-tag${te.deleted ? ' is-del' : ''}">${te.deleted ? 'Deleted' : 'Replaced'}</span>` +
+          `<span class="mono" style="font-size:10.5px;color:#64748b;">p.${te.pageIndex + 1}</span>` +
+        `</div>` +
+        `<div class="st-et-item-diff">` +
+          `<del>${escHtml(String(te.originalText).slice(0, 64))}</del>` +
+          (te.deleted ? '' : ` → <strong>${escHtml(String(te.newText).slice(0, 64))}</strong>`) +
+        `</div>` +
+        `<div class="st-et-item-actions">` +
+          `<button type="button" data-et-reedit="${idx}">Edit</button>` +
+          `<button type="button" data-et-remove="${idx}">Revert</button>` +
+        `</div>` +
+      `</div>`
+    )).join('');
   }
 
   function createPagePlaceholderBox(pNo, estW, estH) {
@@ -1521,35 +1939,68 @@ export function createPdfStudio(deps) {
     await renderViewport();
   }
 
-  // --- Save / Export Annotated PDF ---
+  // --- Save / Export Modified PDF (Existing-Text Content-Stream Rewrites + Annotations) ---
   async function saveCurrentPdf() {
     if (!state.bytes) return;
     try {
-      if (state.annotations.length === 0) {
+      const textEditCount = state.textEdits.length;
+      const annCount = state.annotations.length;
+      if (textEditCount === 0 && annCount === 0) {
         downloadBlob(new Blob([state.bytes], { type: 'application/pdf' }), state.name || 'document.pdf');
         notify(`Downloaded ${state.name}.`, 'success');
         return;
       }
-      setProgress(45, `Saving ${state.annotations.length} annotation(s) into PDF...`);
-      const out = await applyVisualAnnotationsToPdf(await getPdfLib(), state.bytes, state.annotations);
-      downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(state.name)}-edited.pdf`);
-      logHistory('PDF Editor Save', `${state.name} (${state.annotations.length} edits)`);
+
+      const pdfLib = await getPdfLib();
+      let workingBytes = state.bytes;
+      let textSummary = null;
+
+      if (textEditCount > 0) {
+        setProgress(35, `Rewriting PDF content streams for ${textEditCount} existing text edit(s)...`);
+        const res = await applyExistingTextEditsToPdf(pdfLib, workingBytes, state.textEdits);
+        workingBytes = res.bytes;
+        textSummary = res.summary;
+      }
+
+      if (annCount > 0) {
+        setProgress(72, `Applying ${annCount} annotation(s) into PDF...`);
+        workingBytes = await applyVisualAnnotationsToPdf(pdfLib, workingBytes, state.annotations);
+      }
+
+      downloadBlob(new Blob([workingBytes], { type: 'application/pdf' }), `${stripExt(state.name)}-edited.pdf`);
+      logHistory('PDF Editor Save', `${state.name} (${textEditCount} text edits, ${annCount} annotations)`);
       setProgress(null);
-      notify(`Saved PDF with ${state.annotations.length} edit(s).`, 'success');
+
+      if (textSummary) {
+        const parts = [];
+        if (textSummary.streamRewritten > 0) parts.push(`${textSummary.streamRewritten} content-stream rewrite(s)`);
+        if (textSummary.fallbackMasked > 0) parts.push(`${textSummary.fallbackMasked} local background-mask fallback(s)`);
+        if (annCount > 0) parts.push(`${annCount} annotation(s)`);
+        notify(`Saved modified PDF cleanly (${parts.join(' · ')}). Original file untouched.`, 'success');
+      } else {
+        notify(`Saved PDF with ${annCount} edit(s). Original file untouched.`, 'success');
+      }
     } catch (err) {
       setProgress(null);
       notify(normalizePdfError(err), 'danger');
     }
   }
 
-  // --- Print Active PDF (including live annotations if present) ---
+  // --- Print Active PDF (including live existing-text edits & annotations if present) ---
   async function printCurrentPdf() {
     if (!state.bytes) return;
     try {
       let bytesToPrint = state.bytes;
-      if (state.annotations.length > 0) {
-        setProgress(40, 'Preparing annotated PDF for printing...');
-        bytesToPrint = await applyVisualAnnotationsToPdf(await getPdfLib(), state.bytes, state.annotations);
+      if (state.textEdits.length > 0 || state.annotations.length > 0) {
+        setProgress(40, 'Preparing modified PDF for printing...');
+        const pdfLib = await getPdfLib();
+        if (state.textEdits.length > 0) {
+          const res = await applyExistingTextEditsToPdf(pdfLib, bytesToPrint, state.textEdits);
+          bytesToPrint = res.bytes;
+        }
+        if (state.annotations.length > 0) {
+          bytesToPrint = await applyVisualAnnotationsToPdf(pdfLib, bytesToPrint, state.annotations);
+        }
         setProgress(null);
       }
       const blobUrl = URL.createObjectURL(new Blob([bytesToPrint], { type: 'application/pdf' }));
@@ -1692,6 +2143,10 @@ export function createPdfStudio(deps) {
     const doUndo = () => {
       if (state.tool === 'redact') {
         state.redactionBoxes.pop();
+      } else if (state.tool === 'edit-text') {
+        const popped = state.textEdits.pop();
+        if (popped) state.textEditRedoStack.push(popped);
+        refreshAllVisibleEditTextLayers();
       } else {
         const popped = state.annotations.pop();
         if (popped) state.redoStack.push(popped);
@@ -1699,8 +2154,14 @@ export function createPdfStudio(deps) {
       redrawAllVisibleOverlays();
     };
     const doRedo = () => {
-      const restored = state.redoStack.pop();
-      if (restored) state.annotations.push(restored);
+      if (state.tool === 'edit-text') {
+        const restored = state.textEditRedoStack.pop();
+        if (restored) state.textEdits.push(restored);
+        refreshAllVisibleEditTextLayers();
+      } else {
+        const restored = state.redoStack.pop();
+        if (restored) state.annotations.push(restored);
+      }
       redrawAllVisibleOverlays();
     };
     $('stUndoBtn')?.addEventListener('click', doUndo);
@@ -1711,11 +2172,158 @@ export function createPdfStudio(deps) {
       const idx = state.pageNum - 1;
       if (state.tool === 'redact') {
         state.redactionBoxes = state.redactionBoxes.filter((b) => b.pageIndex !== idx);
+      } else if (state.tool === 'edit-text') {
+        state.textEditRedoStack = [];
+        state.textEdits = state.textEdits.filter((te) => te.pageIndex !== idx);
+        state.selectedTextBlock = null;
+        state.activeTextDraft = null;
+        syncEditTextFormUI();
+        refreshAllVisibleEditTextLayers();
       } else {
         state.redoStack = [];
         state.annotations = state.annotations.filter((a) => a.pageIndex !== idx);
       }
       redrawAllVisibleOverlays();
+    });
+
+    // --- Wire Existing PDF Text Editor Controls ---
+    const updateActiveDraft = (patch) => {
+      if (!state.activeTextDraft) return;
+      Object.assign(state.activeTextDraft, patch);
+      refreshAllVisibleEditTextLayers();
+    };
+    $('stEditTextInput')?.addEventListener('input', (e) => {
+      const val = e.target.value;
+      updateActiveDraft({ newText: val, deleted: val.trim().length === 0 });
+    });
+    $('stEditTextFont')?.addEventListener('change', (e) => updateActiveDraft({ fontFamily: e.target.value }));
+    $('stEditTextSize')?.addEventListener('input', (e) => updateActiveDraft({ fontSize: Math.max(6, Math.min(96, Number(e.target.value) || 12)) }));
+    $('stEditTextColor')?.addEventListener('input', (e) => updateActiveDraft({ color: e.target.value || '#0f172a' }));
+    $('stEditTextAlign')?.addEventListener('change', (e) => updateActiveDraft({ align: e.target.value || 'left' }));
+    $('stEditTextLineHeight')?.addEventListener('input', (e) => updateActiveDraft({ lineHeight: Math.max(0.95, Math.min(2.4, Number(e.target.value) || 1.25)) }));
+    $('stEditTextBold')?.addEventListener('change', (e) => updateActiveDraft({ bold: Boolean(e.target.checked) }));
+    $('stEditTextItalic')?.addEventListener('change', (e) => updateActiveDraft({ italic: Boolean(e.target.checked) }));
+    $('stEditTextRot')?.addEventListener('input', (e) => updateActiveDraft({ rotation: Math.max(-180, Math.min(180, Number(e.target.value) || 0)) }));
+
+    $('stEditTextApplyBtn')?.addEventListener('click', () => commitActiveTextDraft({ forceDelete: false }));
+    $('stEditTextDeleteBtn')?.addEventListener('click', () => commitActiveTextDraft({ forceDelete: true }));
+    $('stEditTextRevertBtn')?.addEventListener('click', () => {
+      state.selectedTextBlock = null;
+      state.activeTextDraft = null;
+      syncEditTextFormUI();
+      refreshAllVisibleEditTextLayers();
+    });
+
+    $('stEditSwitchAddTextBtn')?.addEventListener('click', () => setActiveTool('text', { autoOpenPanel: true, syncRibbon: true }));
+    $('stEditJumpAddNewBtn')?.addEventListener('click', () => setActiveTool('text', { autoOpenPanel: true, syncRibbon: true }));
+    $('stAddSwitchEditTextBtn')?.addEventListener('click', () => setActiveTool('edit-text', { autoOpenPanel: true, syncRibbon: true }));
+
+    // Page Find & Replace across existing PDF text blocks
+    $('stEditReplacePageBtn')?.addEventListener('click', async () => {
+      const needle = ($('stEditFindInput')?.value || '');
+      const repl = ($('stEditReplaceInput')?.value || '');
+      if (!needle.trim()) return notify('Enter text to find on this page.', 'warning');
+      await ensureVisiblePagesEditableText();
+      const pageInfo = state.pageTextBlocks.get(state.pageNum);
+      if (!pageInfo || !pageInfo.blocks.length) {
+        return notify('No editable vector text blocks found on this page.', 'warning');
+      }
+      const escRegex = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(escRegex, 'gi');
+      let count = 0;
+      for (const blk of pageInfo.blocks) {
+        const existing = findStagedEditForBlock(blk.id, blk.pageIndex);
+        const currentTxt = existing ? (existing.deleted ? '' : existing.newText) : blk.text;
+        if (!re.test(currentTxt)) continue;
+        re.lastIndex = 0;
+        const nextTxt = currentTxt.replace(re, repl);
+        const isDel = nextTxt.trim().length === 0;
+        const entry = existing
+          ? { ...existing, newText: nextTxt, deleted: isDel }
+          : {
+              id: `te_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              blockId: blk.id,
+              mergedBlockIds: [blk.id],
+              pageIndex: blk.pageIndex,
+              originalText: blk.text,
+              newText: nextTxt,
+              deleted: isDel,
+              pdfBbox: { ...blk.pdfBbox },
+              normBbox: { ...blk.normBbox },
+              baselineX: blk.baselineX,
+              baselineY: blk.baselineY,
+              fontSize: blk.fontSize,
+              fontFamily: blk.fontFamily || 'helvetica',
+              bold: Boolean(blk.bold),
+              italic: Boolean(blk.italic),
+              color: blk.color || '#0f172a',
+              bgColor: blk.bgColor || '#ffffff',
+              align: blk.align || 'left',
+              lineHeight: blk.lineHeight || 1.25,
+              rotation: blk.rotation || 0,
+            };
+        state.textEdits = state.textEdits.filter((te) => !(te.pageIndex === blk.pageIndex && te.blockId === blk.id));
+        state.textEdits.push(entry);
+        count++;
+      }
+      if (!count) {
+        notify(`"${needle}" was not found on page ${state.pageNum}.`, 'info');
+        return;
+      }
+      state.textEditRedoStack = [];
+      refreshAllVisibleEditTextLayers();
+      syncHeaderAndActions();
+      notify(`Updated ${count} text line${count === 1 ? '' : 's'} on page ${state.pageNum}. Preview live or click Save PDF.`, 'success');
+    });
+
+    // Staged Existing-Text Edits list actions (Re-edit / Revert individual edit)
+    $('stEditTextList')?.addEventListener('click', async (e) => {
+      const remBtn = e.target.closest('[data-et-remove]');
+      if (remBtn) {
+        const idx = Number(remBtn.dataset.etRemove);
+        const removed = state.textEdits.splice(idx, 1)[0];
+        if (removed && state.selectedTextBlock && removed.blockId === state.selectedTextBlock.id) {
+          state.selectedTextBlock = null;
+          state.activeTextDraft = null;
+          syncEditTextFormUI();
+        }
+        refreshAllVisibleEditTextLayers();
+        syncHeaderAndActions();
+        return;
+      }
+      const reeditBtn = e.target.closest('[data-et-reedit]');
+      if (reeditBtn) {
+        const te = state.textEdits[Number(reeditBtn.dataset.etReedit)];
+        if (!te) return;
+        const targetPage = te.pageIndex + 1;
+        if (state.pageNum !== targetPage) {
+          state.pageNum = targetPage;
+          if (state.viewMode === 'single') await renderViewport();
+          else $('studioViewport')?.querySelector(`[data-vpage="${targetPage}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        await ensureVisiblePagesEditableText();
+        const pageInfo = state.pageTextBlocks.get(targetPage);
+        const foundBlk = pageInfo?.blocks.find((b) => b.id === te.blockId) || {
+          id: te.blockId,
+          mergedBlockIds: te.mergedBlockIds || [te.blockId],
+          pageIndex: te.pageIndex,
+          text: te.originalText,
+          pdfBbox: te.pdfBbox,
+          normBbox: te.normBbox,
+          baselineX: te.baselineX,
+          baselineY: te.baselineY,
+          fontSize: te.fontSize,
+          fontFamily: te.fontFamily,
+          bold: te.bold,
+          italic: te.italic,
+          color: te.color,
+          bgColor: te.bgColor,
+          align: te.align,
+          lineHeight: te.lineHeight,
+          rotation: te.rotation,
+        };
+        selectTextBlockForEditing(foundBlk);
+      }
     });
 
     const toggleFullscreen = () => {
@@ -1919,7 +2527,10 @@ export function createPdfStudio(deps) {
         const [kind, rawIdx] = delBtn.dataset.delItem.split(':');
         const idx = Number(rawIdx);
         if (kind === 'red') state.redactionBoxes.splice(idx, 1);
-        else state.annotations.splice(idx, 1);
+        else if (kind === 'txtedit') {
+          state.textEdits.splice(idx, 1);
+          refreshAllVisibleEditTextLayers();
+        } else state.annotations.splice(idx, 1);
         redrawAllVisibleOverlays();
         return;
       }
@@ -2438,12 +3049,23 @@ export function createPdfStudio(deps) {
         const infoModal = $('stDocInfoModal');
         if (infoModal && !infoModal.classList.contains('hidden')) {
           infoModal.classList.add('hidden');
+        } else if (state.selectedTextBlock) {
+          state.selectedTextBlock = null;
+          state.activeTextDraft = null;
+          syncEditTextFormUI();
+          refreshAllVisibleEditTextLayers();
         } else if ($('studioShell')?.classList.contains('studio-maximized')) {
           $('studioShell').classList.remove('studio-maximized');
           $('stFullscreenBtn')?.setAttribute('aria-pressed', 'false');
         } else if (state.tool !== 'select') {
           setActiveTool('select', { autoOpenPanel: false });
         }
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        setActiveTool('edit-text', { autoOpenPanel: true, syncRibbon: true });
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        setActiveTool('text', { autoOpenPanel: true, syncRibbon: true });
       } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'ArrowRight' || e.key === 'PageDown')) {
         if (state.pageNum < state.total) {
           e.preventDefault();
@@ -2526,6 +3148,11 @@ export function createPdfStudio(deps) {
     state.pageNum = 1;
     state.annotations = [];
     state.redoStack = [];
+    state.textEdits = [];
+    state.textEditRedoStack = [];
+    state.pageTextBlocks = new Map();
+    state.selectedTextBlock = null;
+    state.activeTextDraft = null;
     state.redactionBoxes = [];
     state.attachments = [];
     state.pendingImg = null;

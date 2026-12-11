@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Private Browser PDF Processing Guide — Merge, Redact &amp; Local OCR | DocketScanner</title>
+  <title>Private Browser PDF Processing Guide — Merge, Redact &amp; Local OCR | Ops Workspace</title>
   <meta name="description" content="Learn how to merge shipping manifests, split pages, apply Bates numbering, use permanent raster redaction safely, and run local browser OCR without uploading sensitive PDFs." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/guides/pdf-tools-guide.html" />
   <meta property="og:type" content="article" />
-  <meta property="og:site_name" content="DocketScanner" />
+  <meta property="og:site_name" content="Ops Workspace" />
   <meta property="og:title" content="Private Browser PDF Processing Guide" />
   <meta property="og:description" content="How to safely merge, split, redact, and OCR sensitive invoices and shipping packets locally in your browser." />
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/guides/pdf-tools-guide.html" />
@@ -28,10 +28,10 @@
         "headline": "Private Browser PDF Processing Guide: Merging, Permanent Redaction & Local OCR",
         "description": "Best practices for handling sensitive invoices and logistics PDFs locally in the browser using PDF Tools.",
         "mainEntityOfPage": "https://recall-segrigate-new.ai.studio/guides/pdf-tools-guide.html",
-        "author": { "@type": "Organization", "name": "DocketScanner" },
-        "publisher": { "@type": "Organization", "name": "DocketScanner" },
+        "author": { "@type": "Organization", "name": "Ops Workspace" },
+        "publisher": { "@type": "Organization", "name": "Ops Workspace" },
         "datePublished": "2026-12-10",
-        "dateModified": "2026-12-10"
+        "dateModified": "2026-12-11"
       },
       {
         "@type": "BreadcrumbList",
@@ -50,28 +50,30 @@
 
   <header class="pub-header">
     <div class="pub-header-inner">
-      <a href="/" class="pub-brand">DocketScanner</a>
+      <a href="/" class="pub-brand">Ops Workspace</a>
       <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/operations-hub.html">Operations Hub</a>
         <a href="/tools.html">Tools</a>
         <a href="/guides/docket-scanning.html" aria-current="page">Guides</a>
-        <a href="/faq.html">FAQ</a>
         <a href="/about.html">About</a>
         <a href="/contact.html">Contact</a>
       </nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <a href="/login.html" class="pub-cta">Sign In</a>
         <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
       </div>
     </div>
     <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
-      <a href="/tools.html">Tools Directory</a>
-      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/">Home</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/tools.html">Productivity Tools</a>
+      <a href="/guides/docket-scanning.html">Guides &amp; Resources</a>
       <a href="/faq.html">FAQ</a>
       <a href="/about.html">About</a>
       <a href="/contact.html">Contact</a>
-      <a href="/index.html">Open Warehouse Workspace</a>
+      <a href="/login.html">Sign In to Workspace</a>
     </nav>
   </header>
 
@@ -96,7 +98,7 @@
         </div>
 
         <p>
-          Tax invoices, GST e-way bills, signed Proof of Delivery (POD) packets, and vendor contracts routinely contain customer addresses, pricing tables, and phone numbers. Uploading those PDFs to unknown cloud converters exposes confidential data unnecessarily. DocketScanner's <a href="/pdf-tools.html">PDF Tools Suite</a> loads self-hosted browser libraries on demand so every page edit happens strictly inside local RAM.
+          Tax invoices, GST e-way bills, signed Proof of Delivery (POD) packets, and vendor contracts routinely contain customer addresses, pricing tables, and phone numbers. Uploading those PDFs to unknown cloud converters exposes confidential data unnecessarily. Ops Workspace's <a href="/pdf-tools.html">PDF Tools Suite</a> loads self-hosted browser libraries on demand so every page edit happens strictly inside local RAM.
         </p>
 
         <h2 id="merge-split">1. Merging, Splitting &amp; Reordering Dispatch Packets</h2>
@@ -114,7 +116,7 @@
           One of the most dangerous mistakes in PDF handling is drawing a black rectangle over sensitive text in a casual editor. In a standard vector PDF, the hidden text still exists in the underlying content stream—anyone can drag-select under the black box and copy the redacted phone number or invoice rate.
         </p>
         <p>
-          DocketScanner's <strong>Redact PDF</strong> workflow solves this by rasterizing redacted pages into flat pixel images with the masked areas permanently overwritten before rebuilding the output PDF. Once downloaded, the original hidden text stream no longer exists on redacted pages. Even so, always open your downloaded PDF and try selecting text over redacted zones to verify before external sharing.
+          Ops Workspace's <strong>Redact PDF</strong> workflow solves this by rasterizing redacted pages into flat pixel images with the masked areas permanently overwritten before rebuilding the output PDF. Once downloaded, the original hidden text stream no longer exists on redacted pages. Even so, always open your downloaded PDF and try selecting text over redacted zones to verify before external sharing.
         </p>
 
         <div class="ad-slot-container" data-ad-slot="guideArticleMid" hidden aria-label="Advertisement"></div>
@@ -164,32 +166,34 @@
     <div class="pub-container">
       <div class="pub-footer-grid">
         <div class="pub-footer-col">
-          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
-          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">Ops Workspace</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">One Workspace. Every Operation. Better Productivity. E-commerce operations workflows and browser-private productivity tools.</p>
         </div>
         <div class="pub-footer-col">
-          <h3>Browser Tools</h3>
+          <h3>Platform</h3>
           <ul>
-            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/tools.html">Productivity Tools</a></li>
             <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
             <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
-            <li><a href="/file-converter.html">File Converter</a></li>
+            <li><a href="/file-converter.html">Universal File Converter</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Documentation</h3>
+          <h3>Guides &amp; Resources</h3>
           <ul>
             <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
-            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
             <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Processing Guide</a></li>
             <li><a href="/faq.html">Frequently Asked Questions</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Platform &amp; Legal</h3>
+          <h3>Company &amp; Access</h3>
           <ul>
-            <li><a href="/index.html">Warehouse Workspace Login</a></li>
-            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/about.html">About Ops Workspace</a></li>
             <li><a href="/contact.html">Contact &amp; Support</a></li>
             <li><a href="/privacy.html">Privacy Policy</a></li>
             <li><a href="/terms.html">Terms &amp; Conditions</a></li>
@@ -197,7 +201,7 @@
         </div>
       </div>
       <div class="pub-footer-bottom">
-        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
         <span>Document Processing Guide</span>
       </div>
     </div>

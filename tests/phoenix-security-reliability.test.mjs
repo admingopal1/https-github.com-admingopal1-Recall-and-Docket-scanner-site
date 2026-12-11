@@ -555,10 +555,11 @@ test("sanitizeDownloadFilename removes traversal, unsafe characters, and Windows
   assert.equal(sanitizeDownloadFilename("   \u0000  ", "default.csv"), "default.csv");
 });
 
-test("theme.js defaults cleanly in Node and is wired across all 20 HTML pages", () => {
+test("theme.js defaults cleanly in Node and is wired across all 21 HTML pages", () => {
   assert.equal(getSavedTheme(), "light");
   const allHtmlPages = [
     "home.html",
+    "operations-hub.html",
     "tools.html",
     "about.html",
     "contact.html",
@@ -604,5 +605,64 @@ test("No payment gateways, subscriptions, or paid runtime dependencies introduce
   assert.doesNotMatch(allDeps, /\b(stripe|razorpay|paypal|paddle|lemonsqueezy)\b/i);
   assert.equal(ADSENSE_CONFIG.enabled, false);
 });
+
+// ============================================================================
+// 10. OPS WORKSPACE IDENTITY, OPERATIONS HUB ISOLATION & PRIVACY SEPARATION
+// ============================================================================
+test("Operations Hub is strictly public, privacy-isolated from Recall Segregation, and transparently labeled", () => {
+  const hubHtml = fs.readFileSync(path.join(ROOT, "operations-hub.html"), "utf8");
+  assert.match(hubHtml, /<title>[^<]*Operations Hub[^<]*Ops Workspace<\/title>/i);
+  assert.match(hubHtml, /rel="canonical"[^>]+operations-hub\.html/i);
+  assert.match(hubHtml, /<script\s+type="module"\s+src="\/theme\.js"><\/script>/i);
+
+  // Must remain completely isolated from private Recall records, Firebase, internal RO data, and ads
+  assert.doesNotMatch(hubHtml, /adsbygoogle|adsense-config/i, "Operations Hub must remain ad-free");
+  assert.doesNotMatch(hubHtml, /firebasejs|firestore|dockets_master|recall_batches/i, "Operations Hub must not load Firebase or private collections");
+  assert.doesNotMatch(hubHtml, /href="\/recall\.html"|href="\/reports\.html"/i, "Operations Hub must not expose private recall or reports links");
+  assert.doesNotMatch(hubHtml, /\b(XpressBees|Shadowfax|RO ID)\b/i, "Operations Hub must not expose internal recall buckets or RO IDs");
+
+  // Must transparently separate implemented capabilities from planned roadmap modules
+  assert.match(hubHtml, /Implemented/i);
+  assert.match(hubHtml, /Planned/i);
+  assert.match(hubHtml, /\/assets\/images\/ops-hub-hero\.jpg/);
+  assert.equal(fs.existsSync(path.join(ROOT, "assets/images/ops-hub-hero.jpg")), true, "Operations Hub hero image asset must exist");
+});
+
+test("Public Ops Workspace pages share unified branding, link to Operations Hub, and never expose /recall.html in header/footer", () => {
+  const publicPages = [
+    "home.html",
+    "operations-hub.html",
+    "tools.html",
+    "about.html",
+    "contact.html",
+    "privacy.html",
+    "terms.html",
+    "faq.html",
+    "guides/docket-scanning.html",
+    "guides/recall-segregation.html",
+    "guides/qr-barcode-guide.html",
+    "guides/pdf-tools-guide.html",
+    "guides/file-converter-guide.html",
+    "guides/warehouse-barcode-errors.html",
+  ];
+
+  for (const rel of publicPages) {
+    const html = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.match(html, /Ops Workspace/, `${rel} must carry Ops Workspace brand`);
+    assert.match(html, /href="\/operations-hub\.html"/, `${rel} must link to /operations-hub.html`);
+
+    const headerMatch = html.match(/<header\s+class="pub-header"[\s\S]*?<\/header>/i);
+    const footerMatch = html.match(/<footer\s+class="pub-footer"[\s\S]*?<\/footer>/i);
+    assert.ok(headerMatch, `${rel} must include unified pub-header`);
+    assert.ok(footerMatch, `${rel} must include unified pub-footer`);
+    assert.doesNotMatch(headerMatch[0], /\/recall\.html|\/reports\.html/i, `${rel} header must not expose private recall/reports links`);
+    assert.doesNotMatch(footerMatch[0], /\/recall\.html|\/reports\.html/i, `${rel} footer must not expose private recall/reports links`);
+  }
+
+  const sitemap = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
+  assert.match(sitemap, /<loc>https:\/\/recall-segrigate-new\.ai\.studio\/operations-hub\.html<\/loc>/);
+  assert.doesNotMatch(sitemap, /\/(index|login|recall|reports)\.html/);
+});
+
 
 
