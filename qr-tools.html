@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/assets/styles.css">
   <link rel="stylesheet" href="/assets/tools.css">
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=optional"></noscript>
   <style>
     /* Page-specific QR & Barcode Studio refinements */
     .logo-preview-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -732,7 +732,6 @@
       parseTabularText,
       parseBulkInput,
     } from '/tools/qr-logic.js';
-    import { buildSafeCsv } from '/ops-utils.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -741,6 +740,8 @@
     // Lazy library loaders
     let _qrLib = null;
     const getQrLib = async () => (_qrLib ||= (await import('/vendor/qrcode.esm.js')).default || (await import('/vendor/qrcode.esm.js')));
+    let _opsUtils = null;
+    const getOpsUtils = async () => (_opsUtils ||= await import('/ops-utils.js'));
     const getJsBarcode = async () => { if (!window.JsBarcode) await loadScript('/vendor/jsbarcode.min.js'); return window.JsBarcode; };
     const getJsQR = async () => { if (!window.jsQR) await loadScript('/vendor/jsqr.min.js'); return window.jsQR; };
     const getXlsx = async () => { if (!window.XLSX) await loadScript('/vendor/xlsx.mini.min.js'); return window.XLSX; };
@@ -1381,9 +1382,10 @@
       }
     });
 
-    $('exportCampaignsCsvBtn').addEventListener('click', () => {
+    $('exportCampaignsCsvBtn').addEventListener('click', async () => {
       const list = readCampaigns();
       if (!list.length) return notify('No saved presets to export.', 'warning');
+      const { buildSafeCsv } = await getOpsUtils();
       const csv = buildSafeCsv(['type', 'payload', 'savedAt'], list.map((c) => [c.type, c.payload, c.savedAt]), { alwaysQuote: true });
       downloadText('\ufeff' + csv, 'saved-qr-presets.csv', 'text/csv;charset=utf-8');
     });
@@ -1806,9 +1808,10 @@
       }
     });
 
-    $('bulkInvalidReportBtn').addEventListener('click', () => {
+    $('bulkInvalidReportBtn').addEventListener('click', async () => {
       const bad = bulkItems.filter((it) => !it.ok);
       if (!bad.length) return;
+      const { buildSafeCsv } = await getOpsUtils();
       const csv = buildSafeCsv(['row', 'value', 'error'], bad.map((b) => [b.rowNum, b.value, b.error]), { alwaysQuote: true });
       downloadText('\ufeff' + csv, 'invalid-rows-report.csv', 'text/csv;charset=utf-8');
     });
@@ -1938,9 +1941,10 @@
       if (item) { await navigator.clipboard.writeText(item.value); notify('Scanned value copied.', 'success'); }
     });
     $('scanClearHistBtn').addEventListener('click', () => { writeScanHist([]); renderScanHistory(); });
-    $('scanExportCsvBtn').addEventListener('click', () => {
+    $('scanExportCsvBtn').addEventListener('click', async () => {
       const hist = readScanHist();
       if (!hist.length) return notify('No scan history to export.', 'warning');
+      const { buildSafeCsv } = await getOpsUtils();
       const csv = buildSafeCsv(['format', 'value', 'time'], hist.map((h) => [h.format, h.value, h.time]), { alwaysQuote: true });
       downloadText('\ufeff' + csv, 'scan-history.csv', 'text/csv;charset=utf-8');
     });
@@ -2086,13 +2090,18 @@
 
     window.addEventListener('pagehide', stopCameraScanner);
 
-    // Init
+    // Init — defer initial QR engine import until after first paint so load/LCP stay instant
     syncQrFavsAndRecents();
     renderQrFields();
-    renderQrLive();
     renderCampaigns();
     renderScanHistory();
     updateBarcodeHint();
+    const scheduleInitialQr = () => {
+      if ('requestIdleCallback' in window) requestIdleCallback(() => renderQrLive(), { timeout: 300 });
+      else setTimeout(() => renderQrLive(), 0);
+    };
+    if (document.readyState === 'complete') scheduleInitialQr();
+    else window.addEventListener('load', scheduleInitialQr, { once: true });
   </script>
 </body>
 </html>

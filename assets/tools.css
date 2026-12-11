@@ -151,12 +151,6 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: toolFadeIn 160ms var(--suite-ease) both;
-}
-
-@keyframes toolFadeIn {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

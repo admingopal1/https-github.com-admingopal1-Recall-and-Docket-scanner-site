@@ -44,7 +44,10 @@ service cloud.firestore {
     // One-time admin bootstrap marker
     // ------------------------------------------------------------------------
     match /meta/bootstrap {
-      allow read: if isSignedIn();
+      // Single-document get is required by unauthenticated login.html to check
+      // whether initial admin setup has completed; collection listing is denied.
+      allow get: if true;
+      allow list: if false;
       allow create: if isSignedIn() && isBootstrapOpen();
       allow update, delete: if false;
     }
@@ -79,17 +82,18 @@ service cloud.firestore {
     match /dockets_master/{docId} {
       allow read: if isActiveUser();
 
-      // Active operators and admins can upload new master dockets and update
-      // scan progress fields (never allowing arbitrary schema wipe).
+      // Active operators and admins can upload new master dockets.
+      // Matches live client schema: docketId (string) and allowedBoxes (int >= 0).
       allow create: if isActiveUser()
         && request.resource.data.docketId is string
         && request.resource.data.docketId.size() > 0
-        && request.resource.data.boxCount is int
-        && request.resource.data.boxCount > 0;
+        && request.resource.data.allowedBoxes is int
+        && request.resource.data.allowedBoxes >= 0;
 
+      // Preserve existing docketId (when present on legacy or new docs) and allowedBoxes.
       allow update: if isActiveUser()
-        && request.resource.data.docketId == resource.data.docketId
-        && request.resource.data.boxCount == resource.data.boxCount;
+        && (!('docketId' in resource.data) || request.resource.data.docketId == resource.data.docketId)
+        && request.resource.data.allowedBoxes == resource.data.allowedBoxes;
 
       // Destructive master batch / docket deletion is strictly Admin-only.
       allow delete: if isAdmin();

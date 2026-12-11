@@ -232,15 +232,15 @@
     let opsUtilsMod = null;
     import("./ops-utils.js").then((m) => { opsUtilsMod = m; }).catch(() => {});
 
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
     try {
       const savedFilter = sessionStorage.getItem("ro_report_filter");
       if (savedFilter && (savedFilter === "all" || TYPES[savedFilter])) filter = savedFilter;
       const savedPending = sessionStorage.getItem("ro_report_only_pending");
       if (savedPending === "1") $("onlyPending").checked = true;
     } catch (_) {}
-
-    const $ = (id) => document.getElementById(id);
-    const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 
     function numberValue(v) {
       const n = Number(String(v ?? "").replace(/,/g, "").replace(/[^\d.-]/g, ""));
