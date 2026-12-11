@@ -42,6 +42,9 @@
     .compat-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
     .compat-yes { color: var(--success); }
     .compat-no { color: var(--text-muted); }
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .matrix-table th, .matrix-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .matrix-table th { color: var(--text-muted); font-weight: 700; background: var(--surface-hover); }
   </style>
 </head>
 <body>
@@ -59,6 +62,7 @@
         <a href="qr-tools.html" class="suite-nav-link">QR Studio</a>
         <a href="pdf-tools.html" class="suite-nav-link">PDF Tools</a>
         <a href="file-converter.html" class="suite-nav-link active" aria-current="page">File Converter</a>
+        <a href="/guides/file-converter-guide.html" class="suite-nav-link">Guides</a>
       </nav>
       <div class="suite-topbar-action">
         <button id="topConvHistBtn" type="button" class="btn btn-sm">History</button>
@@ -92,6 +96,7 @@
         </div>
       </div>
       <div class="tool-header-actions">
+        <button id="convMatrixBtn" type="button" class="btn btn-sm" title="View supported format conversions and browser-local limitations">Format Matrix &amp; Limits</button>
         <button id="convHistoryBtn" type="button" class="btn btn-sm">History</button>
         <button id="convResetBtn" type="button" class="btn btn-sm">Clear Active Studio</button>
       </div>
@@ -675,7 +680,13 @@
       extractEpubChaptersFromZip,
       getDocumentTargetsForExt,
     } from '/tools/converter-logic.js';
-    import { sanitizeHtmlFragment } from '/ops-utils.js';
+    import {
+      sanitizeHtmlFragment,
+      inspectFileMagicBytes,
+      sanitizeSvgContent,
+      validateZipSafety,
+      sanitizeDownloadFilename,
+    } from '/ops-utils.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -1025,7 +1036,12 @@
         srcCanvas = document.createElement('canvas'); srcCanvas.width = ifds[0].width; srcCanvas.height = ifds[0].height;
         srcCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), ifds[0].width, ifds[0].height), 0, 0);
       } else {
-        const url = URL.createObjectURL(file);
+        let srcBlob = file;
+        if (ext === 'svg') {
+          const cleanSvg = sanitizeSvgContent(await file.text());
+          srcBlob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+        }
+        const url = URL.createObjectURL(srcBlob);
         try {
           const img = await new Promise((resolve, reject) => {
             const el = new Image(); el.onload = () => resolve(el);
@@ -1177,11 +1193,31 @@
       }).join('');
     }
 
-    wireDropzone($('imgDropzone'), $('imgFileInput'), (files) => {
+    async function verifyUploadedFileSignature(file) {
+      try {
+        const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+        return inspectFileMagicBytes(head, file.name);
+      } catch {
+        return { ok: true, detected: 'unknown', warning: '' };
+      }
+    }
+
+    wireDropzone($('imgDropzone'), $('imgFileInput'), async (files) => {
       const defTarget = $('imgTargetFmt').value;
       for (const f of files) {
+        const sig = await verifyUploadedFileSignature(f);
+        if (!sig.ok) { notify(sig.reason, 'danger'); continue; }
         const ext = getExt(f.name);
-        imgQueue.push({ id: qId++, file: f, srcUrl: !['tif', 'tiff', 'heic', 'heif'].includes(ext) ? URL.createObjectURL(f) : '', target: defTarget, status: 'idle', error: '', outBlob: null, outName: '', outUrl: '', outDims: '' });
+        let srcUrl = '';
+        if (ext === 'svg') {
+          try {
+            const cleanSvg = sanitizeSvgContent(await f.text());
+            srcUrl = URL.createObjectURL(new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' }));
+          } catch {}
+        } else if (!['tif', 'tiff', 'heic', 'heif'].includes(ext)) {
+          srcUrl = URL.createObjectURL(f);
+        }
+        imgQueue.push({ id: qId++, file: f, srcUrl, target: defTarget, status: 'idle', error: '', outBlob: null, outName: '', outUrl: '', outDims: '' });
       }
       renderImgQueue();
     });
@@ -1244,8 +1280,10 @@
         );
       }).join('');
     }
-    wireDropzone($('docDropzone'), $('docFileInput'), (files) => {
+    wireDropzone($('docDropzone'), $('docFileInput'), async (files) => {
       for (const f of files) {
+        const sig = await verifyUploadedFileSignature(f);
+        if (!sig.ok) { notify(sig.reason, 'danger'); continue; }
         const ext = getExt(f.name), targets = getDocumentTargetsForExt(ext);
         if (!targets.length) { notify(`Unsupported document format ".${ext}" for ${f.name}.`, 'warning'); continue; }
         docQueue.push({ id: qId++, file: f, ext, targets, target: targets[0], status: 'idle', error: '', outBlob: null, outName: '' });
@@ -1659,23 +1697,42 @@
     let arcEntries = []; // { name, size, getBlob }
     wireDropzone($('arcInspectDrop'), $('arcInspectInput'), async (files) => {
       const f = files[0]; if (!f) return;
+      const sig = await verifyUploadedFileSignature(f);
+      if (!sig.ok) return notify(sig.reason, 'danger');
       const ext = getExt(f.name);
       arcEntries = [];
       try {
         if (ext === 'zip') {
           const JSZip = await getJSZip();
           const zip = await JSZip.loadAsync(await f.arrayBuffer());
+          const rawMeta = [];
+          for (const [path, entry] of Object.entries(zip.files)) {
+            if (entry.dir) continue;
+            rawMeta.push({
+              name: path,
+              uncompressedSize: entry._data?.uncompressedSize || 0,
+              compressedSize: entry._data?.compressedSize || 0,
+            });
+          }
+          const safety = validateZipSafety(rawMeta, { maxFiles: 500, maxTotalBytes: 250 * 1024 * 1024, maxCompressionRatio: 100 });
+          if (!safety.ok) {
+            return notify(`Archive blocked: ${safety.reason}`, 'danger');
+          }
           for (const [path, entry] of Object.entries(zip.files)) {
             if (entry.dir) continue;
             arcEntries.push({ name: path, size: entry._data?.uncompressedSize || 0, getBlob: () => entry.async('blob') });
           }
         } else if (ext === 'tar') {
           const parsed = parseTarArchive(new Uint8Array(await f.arrayBuffer()));
+          const safety = validateZipSafety(parsed.map((p) => ({ name: p.name, uncompressedSize: p.size || 0 })), { maxFiles: 500, maxTotalBytes: 250 * 1024 * 1024 });
+          if (!safety.ok) {
+            return notify(`TAR archive blocked: ${safety.reason}`, 'danger');
+          }
           parsed.forEach((p) => arcEntries.push({ name: p.name, size: p.size, getBlob: async () => new Blob([p.data]) }));
         } else {
           return notify('Only .zip and .tar archives can be inspected locally in the browser.', 'warning');
         }
-        $('arcInspectMeta').textContent = `${f.name} · ${arcEntries.length} file(s)`;
+        $('arcInspectMeta').textContent = `${f.name} · ${arcEntries.length} file(s) · verified safe`;
         const list = $('arcEntryList');
         list.classList.remove('hidden');
         list.innerHTML = arcEntries.length
@@ -1686,7 +1743,10 @@
     $('arcEntryList').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-arc-dl]'); if (!b) return;
       const ent = arcEntries[Number(b.dataset.arcDl)];
-      if (ent) { downloadBlob(await ent.getBlob(), ent.name.split('/').pop() || ent.name); }
+      if (ent) {
+        const safeName = sanitizeDownloadFilename(ent.name.split('/').pop() || ent.name, 'extracted-file');
+        downloadBlob(await ent.getBlob(), safeName);
+      }
     });
 
     let arcCreateFiles = [];
@@ -1715,9 +1775,16 @@
     wireDropzone($('epubDropzone'), $('epubFileInput'), async (files) => {
       const f = files[0]; if (!f) return;
       if (getExt(f.name) !== 'epub') return notify('Please upload a DRM-free .epub file.', 'warning');
+      const sig = await verifyUploadedFileSignature(f);
+      if (!sig.ok) return notify(sig.reason, 'danger');
       try {
         const JSZip = await getJSZip();
         const zip = await JSZip.loadAsync(await f.arrayBuffer());
+        const rawMeta = Object.entries(zip.files)
+          .filter(([, entry]) => !entry.dir)
+          .map(([path, entry]) => ({ name: path, uncompressedSize: entry._data?.uncompressedSize || 0, compressedSize: entry._data?.compressedSize || 0 }));
+        const safety = validateZipSafety(rawMeta, { maxFiles: 1000, maxTotalBytes: 200 * 1024 * 1024, maxCompressionRatio: 100 });
+        if (!safety.ok) return notify(`EPUB blocked: ${safety.reason}`, 'danger');
         epubData = await extractEpubChaptersFromZip(zip);
         epubName = stripExt(f.name);
         $('epubFileMeta').textContent = `"${epubData.title}" · ${epubData.chapters.length} chapter(s) parsed`;
@@ -1767,6 +1834,86 @@
       }
       setProgress(null); notify('Active studio cleared.', 'info');
     });
+
+    // Format Compatibility Matrix & Known Limitations Modal
+    $('convMatrixBtn')?.addEventListener('click', () => {
+      $('convMatrixModal')?.classList.remove('hidden');
+      $('convMatrixCloseBtn')?.focus();
+    });
+    $('convMatrixCloseBtn')?.addEventListener('click', () => $('convMatrixModal')?.classList.add('hidden'));
+    $('convMatrixModal')?.addEventListener('click', (e) => {
+      if (e.target === $('convMatrixModal')) $('convMatrixModal').classList.add('hidden');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('convMatrixModal')?.classList.contains('hidden')) {
+        $('convMatrixModal').classList.add('hidden');
+      }
+    });
   </script>
+
+  <!-- Format Compatibility Matrix & Browser Limitations Modal -->
+  <div id="convMatrixModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="convMatrixTitle">
+    <div class="modal-card" style="max-width:720px;width:min(95vw,720px);max-height:86vh;overflow:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h2 id="convMatrixTitle" class="modal-title" style="margin:0;">Format Compatibility Matrix &amp; Limits</h2>
+        <button id="convMatrixCloseBtn" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin:8px 0 12px;">
+        All conversions run 100% locally in your browser with zero server uploads, magic-byte file checks, SVG sanitization, and ZIP-bomb/Zip-Slip path guards.
+      </p>
+      <div class="table-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Supported Inputs</th>
+              <th>Supported Outputs</th>
+              <th>Security &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Images</strong></td>
+              <td>PNG, JPG, WebP, BMP, TIFF, SVG (sanitized), AVIF/HEIC (browser-dependent)</td>
+              <td>PNG, JPG, WebP, BMP, AVIF (where browser supports)</td>
+              <td>EXIF stripped on canvas export; DPI stamping for PNG/JPG; SVG scripts stripped.</td>
+            </tr>
+            <tr>
+              <td><strong>Documents</strong></td>
+              <td>DOCX, PDF, RTF, Markdown (.md), HTML, TXT</td>
+              <td>PDF, HTML (sanitized), TXT, MD, PNG/JPG (PDF pages)</td>
+              <td>HTML/MD/DOCX outputs are DOM-sanitized. Legacy binary <code>.doc</code> is not supported.</td>
+            </tr>
+            <tr>
+              <td><strong>Spreadsheets &amp; Data</strong></td>
+              <td>CSV, XLSX (OOXML), JSON, XML</td>
+              <td>XLSX, CSV (formula-safe), JSON, XML, PDF</td>
+              <td>Zero-CVE custom OOXML engine; CSV cells neutralized against formula injection. Legacy <code>.xls</code> unsupported.</td>
+            </tr>
+            <tr>
+              <td><strong>Audio Studio</strong></td>
+              <td>MP3, WAV, OGG, M4A, FLAC (browser-decodable)</td>
+              <td>WAV (PCM 16-bit), MP3 (LAME encoder)</td>
+              <td>Trim, normalize, fade-in/out, and sample-rate DSP run locally in Web Audio API.</td>
+            </tr>
+            <tr>
+              <td><strong>Video &amp; GIF</strong></td>
+              <td>MP4, WebM, MOV (browser-playable)</td>
+              <td>Animated GIF, WebM/MP4 (MediaRecorder), PNG Storyboard ZIP, WAV Audio</td>
+              <td>Real-time browser capture; large 4K videos depend on device RAM.</td>
+            </tr>
+            <tr>
+              <td><strong>Archives &amp; eBooks</strong></td>
+              <td>ZIP, POSIX TAR, DRM-free EPUB</td>
+              <td>Extracted files, ZIP, TAR, EPUB → TXT / HTML / PDF</td>
+              <td>Blocks path traversal (<code>../</code>), ZIP bombs (&gt;500 files / &gt;250 MB / &gt;100× ratio), and DRM-locked EPUBs.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

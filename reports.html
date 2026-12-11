@@ -127,8 +127,9 @@
       .filter-right { width: 100%; }
     }
     @media print {
-      .report-actions, .filter-strip { display: none !important; }
-      .report-table-wrap { max-height: none; }
+      .report-actions, .filter-strip, .pager-bar { display: none !important; }
+      .report-table-wrap { max-height: none; overflow: visible; }
+      body { background: #ffffff !important; color: #0f172a !important; }
     }
   </style>
 </head>
@@ -150,6 +151,14 @@
         <button type="button" class="btn btn-sm" onclick="exportCsv()">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
           <span>Export CSV</span>
+        </button>
+        <button type="button" id="exportXlsxBtn" class="btn btn-sm" onclick="exportXlsx()">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+          <span>Export XLSX</span>
+        </button>
+        <button type="button" class="btn btn-sm" onclick="window.print()" title="Print or Save as PDF">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+          <span>Print / PDF</span>
         </button>
         <button type="button" class="btn btn-primary btn-sm" onclick="fetchSheetData()">Refresh</button>
         <a href="index.html" class="btn btn-sm standalone-only">Back to Main</a>
@@ -201,6 +210,19 @@
           </tfoot>
         </table>
       </div>
+      <div id="reportPagerBar" class="pager-bar hidden" style="padding:10px 14px;margin-top:0;">
+        <span id="reportPagerInfo" class="mono"></span>
+        <div class="pager-controls">
+          <label class="sr-only" for="reportPageSize">Rows per page</label>
+          <select id="reportPageSize" class="select select-sm" aria-label="Rows per page">
+            <option value="50">50 / page</option>
+            <option value="100" selected>100 / page</option>
+            <option value="100000">Show all</option>
+          </select>
+          <button type="button" id="reportPrevPage" class="btn btn-sm">Prev</button>
+          <button type="button" id="reportNextPage" class="btn btn-sm">Next</button>
+        </div>
+      </div>
     </section>
 
     <div class="foot-note" id="foot"></div>
@@ -230,6 +252,9 @@
     let sortDir = 1;
     let timer = null;
     let authVerified = false;
+    let reportPage = 1;
+    let reportPageSize = 100;
+    let xlsxLoaderPromise = null;
     let opsUtilsMod = null;
     import("./ops-utils.js").then((m) => { opsUtilsMod = m; }).catch(() => {});
 
@@ -405,6 +430,7 @@
 
     function setFilter(f) {
       filter = filter === f && f !== "all" ? "all" : f;
+      reportPage = 1;
       try { sessionStorage.setItem("ro_report_filter", filter); } catch (_) {}
       render();
     }
@@ -467,14 +493,22 @@
       renderHead();
       const rows = visibleRows();
       const tbody = $("reportTableBody");
+      const pagerBar = $("reportPagerBar");
+      const totalPages = Math.max(1, Math.ceil(rows.length / reportPageSize));
+      if (reportPage > totalPages) reportPage = totalPages;
+      if (reportPage < 1) reportPage = 1;
+      const startIdx = (reportPage - 1) * reportPageSize;
+      const pageRows = rows.slice(startIdx, startIdx + reportPageSize);
+
       if (!rows.length) {
         tbody.innerHTML =
           `<tr><td colspan="8"><div class="empty-state">` +
             `<div class="empty-state-title">${ALL.length ? "No rows match these filters" : "No partner rows found"}</div>` +
             `<div class="empty-state-desc">${ALL.length ? "Clear the search query, switch category tabs, or turn off the pending-only toggle." : "No rows matched the A–G column layout."}</div>` +
           `</div></td></tr>`;
+        pagerBar?.classList.add("hidden");
       } else {
-        tbody.innerHTML = rows
+        tbody.innerHTML = pageRows
           .map((r) => {
             const z = (v) => (v ? fmt(v) : '<span class="zero">0</span>');
             const pc = donePct(r);
@@ -494,6 +528,12 @@
             );
           })
           .join("");
+        if (pagerBar) {
+          pagerBar.classList.toggle("hidden", rows.length <= 50 && reportPage === 1);
+          $("reportPagerInfo").textContent = `Page ${reportPage} of ${totalPages} (${fmt(startIdx + 1)}–${fmt(startIdx + pageRows.length)} of ${fmt(rows.length)} rows)`;
+          $("reportPrevPage").disabled = reportPage <= 1;
+          $("reportNextPage").disabled = reportPage >= totalPages;
+        }
       }
 
       const fd = sum(rows, "dBox");
@@ -505,6 +545,70 @@
       $("footPendQty").textContent = fmt(sum(rows, "pQty"));
       $("footDone").textContent = (fd + fp ? Math.round((fd / (fd + fp)) * 100) : 0) + "% boxes dispatched";
       $("foot").textContent = `Showing ${rows.length} of ${ALL.length} rows`;
+    }
+
+    function ensureXlsxEngine() {
+      if (window.XLSX && window.XLSX.utils && window.XLSX.write) return Promise.resolve(window.XLSX);
+      if (xlsxLoaderPromise) return xlsxLoaderPromise;
+      xlsxLoaderPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = "/vendor/xlsx.mini.min.js";
+        sc.async = true;
+        sc.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error("XLSX engine unavailable.")));
+        sc.onerror = () => reject(new Error("Could not load XLSX export library."));
+        document.head.appendChild(sc);
+      });
+      return xlsxLoaderPromise;
+    }
+
+    function neutralizeCell(val) {
+      if (typeof val === "number") return val;
+      if (opsUtilsMod?.neutralizeCsvFormula) return opsUtilsMod.neutralizeCsvFormula(val);
+      const s = String(val ?? "");
+      return /^-\d+(?:\.\d+)?$/.test(s) ? s : /^(?:[\t\r]|[\s\u0000-\u001F]*[=+\-@])/.test(s) ? "'" + s : s;
+    }
+
+    async function exportXlsx() {
+      const rows = visibleRows();
+      if (!rows.length) return;
+      const btn = $("exportXlsxBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const XLSX = await ensureXlsxEngine();
+        const fd = sum(rows, "dBox");
+        const fp = sum(rows, "pBox");
+        const aoa = [
+          ["Category", "Partner / Channel", "Dispatch Box", "Dispatch Qty", "Pending Box", "Pending Qty", "Done %", "Pending Reason"],
+          ...rows.map((r) => [
+            neutralizeCell(r.cat),
+            neutralizeCell(r.name),
+            r.dBox,
+            r.dQty,
+            r.pBox,
+            r.pQty,
+            donePct(r) + "%",
+            neutralizeCell(r.reason),
+          ]),
+          ["TOTAL", `${rows.length} rows`, fd, sum(rows, "dQty"), fp, sum(rows, "pQty"), (fd + fp ? Math.round((fd / (fd + fp)) * 100) : 0) + "%", ""],
+        ];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, "Dispatch Report");
+        const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const blob = new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ro-recall-dispatch-" + $("reportDate").textContent.replace(/\//g, "-") + ".xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      } catch (err) {
+        console.error("XLSX export error:", err);
+        setStatus("err", "XLSX export failed");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function exportCsv() {
@@ -533,11 +637,25 @@
 
     let reportSearchTimer = null;
     $("search").addEventListener("input", () => {
+      reportPage = 1;
       clearTimeout(reportSearchTimer);
-      reportSearchTimer = setTimeout(renderTable, 100);
+      reportSearchTimer = setTimeout(renderTable, 150);
     });
     $("onlyPending").addEventListener("change", () => {
+      reportPage = 1;
       try { sessionStorage.setItem("ro_report_only_pending", $("onlyPending").checked ? "1" : "0"); } catch (_) {}
+      renderTable();
+    });
+    $("reportPageSize")?.addEventListener("change", (e) => {
+      reportPageSize = Math.max(10, parseInt(e.target.value, 10) || 100);
+      reportPage = 1;
+      renderTable();
+    });
+    $("reportPrevPage")?.addEventListener("click", () => {
+      if (reportPage > 1) { reportPage--; renderTable(); }
+    });
+    $("reportNextPage")?.addEventListener("click", () => {
+      reportPage++;
       renderTable();
     });
     $("autoRefresh").addEventListener("change", (e) => {
@@ -575,5 +693,6 @@
       }
     });
   </script>
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

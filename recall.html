@@ -240,12 +240,32 @@
               <option value="progress">In Progress</option>
               <option value="done">Completed</option>
             </select>
+            <select id="cnSortSelect" class="select select-sm" aria-label="Sort CN IDs">
+              <option value="default">Sort: Default</option>
+              <option value="rem_desc">Remaining (High → Low)</option>
+              <option value="id_asc">CN ID (A → Z)</option>
+              <option value="vendor_asc">Vendor (A → Z)</option>
+              <option value="status">Status</option>
+            </select>
           </div>
         </div>
         <div id="docketCardsContainerVisible" class="table-wrap table-scroll work-scroll">
           <div class="empty-state">
             <div class="empty-state-title">No recall batch selected</div>
             <div class="empty-state-desc">Upload a CSV file to view CN-wise progress.</div>
+          </div>
+        </div>
+        <div id="cnPagerBar" class="pager-bar hidden">
+          <span id="cnPagerInfo" class="mono"></span>
+          <div class="pager-controls">
+            <label class="sr-only" for="cnPageSize">Rows per page</label>
+            <select id="cnPageSize" class="select select-sm" aria-label="Rows per page">
+              <option value="50" selected>50 / page</option>
+              <option value="100">100 / page</option>
+              <option value="250">250 / page</option>
+            </select>
+            <button type="button" id="cnPrevPage" class="btn btn-sm">Prev</button>
+            <button type="button" id="cnNextPage" class="btn btn-sm">Next</button>
           </div>
         </div>
       </div>
@@ -339,6 +359,8 @@
     let unsubscribeLogs = null;
     let pending = {};
     let renderScheduled = false;
+    let cnPage = 1;
+    let cnPageSize = 50;
 
     const VENDORS = ["Safexpress", "XpressBees", "Delhivery", "Shadowfax", "Hold"];
     const VENDOR_COLORS = {
@@ -486,6 +508,7 @@
       if (!batch) return;
       activeBatchId = batchId;
       activeBatch = batch;
+      cnPage = 1;
       renderBatchSelector();
 
       $("activeBatchName").textContent = batch.fileName || "Uploaded CSV";
@@ -830,6 +853,7 @@
     function renderOverviewTable(allIds = Object.keys(MASTER_DATA)) {
       const q = ($("cnSearchInput")?.value || "").trim().toLowerCase();
       const stFilter = $("cnStatusSelect")?.value || "all";
+      const sortMode = $("cnSortSelect")?.value || "default";
       const filtered = [];
       for (const id of allIds) {
         const d = MASTER_DATA[id];
@@ -838,22 +862,48 @@
         const st = e > 0 && s >= e ? "done" : s > 0 ? "progress" : "pending";
         if (stFilter !== "all" && st !== stFilter) continue;
         if (q && !id.toLowerCase().includes(q) && !String(d.vendor || "").toLowerCase().includes(q)) continue;
-        filtered.push({ id, vendor: d.vendor || "Hold", e, s, st });
+        filtered.push({ id, vendor: d.vendor || "Hold", e, s, rem: Math.max(0, e - s), st });
       }
+
+      if (sortMode === "rem_desc") {
+        filtered.sort((a, b) => b.rem - a.rem || a.id.localeCompare(b.id));
+      } else if (sortMode === "id_asc") {
+        filtered.sort((a, b) => a.id.localeCompare(b.id));
+      } else if (sortMode === "vendor_asc") {
+        filtered.sort((a, b) => a.vendor.localeCompare(b.vendor) || a.id.localeCompare(b.id));
+      } else if (sortMode === "status") {
+        const rank = { pending: 0, progress: 1, done: 2 };
+        filtered.sort((a, b) => rank[a.st] - rank[b.st] || b.rem - a.rem);
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / cnPageSize));
+      if (cnPage > totalPages) cnPage = totalPages;
+      if (cnPage < 1) cnPage = 1;
+      const startIdx = (cnPage - 1) * cnPageSize;
+      const pageRows = filtered.slice(startIdx, startIdx + cnPageSize);
 
       $("overviewMeta").textContent = `Showing ${fmt(filtered.length)} of ${fmt(allIds.length)} CN IDs`;
       const ovWrap = $("docketCardsContainerVisible");
+      const pagerBar = $("cnPagerBar");
       if (!allIds.length) {
         ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No recall batch selected</div><div class="empty-state-desc">Upload a CSV file to view CN-wise status.</div></div>';
+        pagerBar?.classList.add("hidden");
       } else if (!filtered.length) {
         ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No matching CN IDs</div><div class="empty-state-desc">Adjust your search or status filter.</div></div>';
+        pagerBar?.classList.add("hidden");
       } else {
-        const trs = filtered.map((r) => {
+        const trs = pageRows.map((r) => {
           const cls = r.st === "done" ? "state-done" : r.st === "progress" ? "state-progress" : "state-pending";
-          const lbl = r.st === "done" ? "Completed" : `${r.e - r.s} Left`;
+          const lbl = r.st === "done" ? "Completed" : `${r.rem} Left`;
           return `<tr><td class="mono" style="font-weight:700;">${esc(r.id)}</td><td>${esc(r.vendor)}</td><td class="mono">${r.s} / ${r.e}</td><td><span class="state-text ${cls}">${lbl}</span></td></tr>`;
         });
         ovWrap.innerHTML = `<table class="data-table cn-overview-table"><thead><tr><th>CN ID</th><th>Vendor</th><th>Scanned</th><th>Status</th></tr></thead><tbody>${trs.join("")}</tbody></table>`;
+        if (pagerBar) {
+          pagerBar.classList.toggle("hidden", filtered.length <= 25 && cnPage === 1);
+          $("cnPagerInfo").textContent = `Page ${cnPage} of ${totalPages} (${fmt(startIdx + 1)}–${fmt(startIdx + pageRows.length)} of ${fmt(filtered.length)})`;
+          $("cnPrevPage").disabled = cnPage <= 1;
+          $("cnNextPage").disabled = cnPage >= totalPages;
+        }
       }
     }
 
@@ -866,8 +916,9 @@
     $("logoutBtn").addEventListener("click", () => logout());
     let cnSearchTimer = null;
     $("cnSearchInput").addEventListener("input", () => {
+      cnPage = 1;
       clearTimeout(cnSearchTimer);
-      cnSearchTimer = setTimeout(() => renderOverviewTable(), 110);
+      cnSearchTimer = setTimeout(() => renderOverviewTable(), 150);
     });
     try {
       const savedStatus = sessionStorage.getItem("recall_status_filter");
@@ -876,7 +927,24 @@
       }
     } catch (_) {}
     $("cnStatusSelect").addEventListener("change", () => {
+      cnPage = 1;
       try { sessionStorage.setItem("recall_status_filter", $("cnStatusSelect").value); } catch (_) {}
+      renderOverviewTable();
+    });
+    $("cnSortSelect")?.addEventListener("change", () => {
+      cnPage = 1;
+      renderOverviewTable();
+    });
+    $("cnPageSize")?.addEventListener("change", (e) => {
+      cnPageSize = Math.max(10, parseInt(e.target.value, 10) || 50);
+      cnPage = 1;
+      renderOverviewTable();
+    });
+    $("cnPrevPage")?.addEventListener("click", () => {
+      if (cnPage > 1) { cnPage--; renderOverviewTable(); }
+    });
+    $("cnNextPage")?.addEventListener("click", () => {
+      cnPage++;
       renderOverviewTable();
     });
     window.addEventListener("offline", () => showAlert("Network offline — scans will retry once connection returns.", "warning"));
@@ -905,5 +973,6 @@
       if (scanInput) scanInput.focus();
     });
   </script>
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

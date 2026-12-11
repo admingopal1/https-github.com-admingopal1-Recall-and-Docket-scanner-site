@@ -157,6 +157,10 @@
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Settings</span>
           </button>
+          <a href="/guides/docket-scanning.html" target="_blank" rel="noopener noreferrer" class="nav-item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Help &amp; Guides</span>
+          </a>
         </nav>
       </div>
 
@@ -278,6 +282,18 @@
               </div>
             </section>
 
+            <!-- Courier-Wise Summary (computed strictly from already-loaded in-memory data) -->
+            <section id="courierSummaryPanel" class="panel panel-tight hidden" aria-label="Courier-wise completion summary">
+              <div class="filter-bar" style="margin-bottom:10px;">
+                <div>
+                  <h2 class="panel-title">Courier-Wise Summary</h2>
+                  <p class="panel-sub">Click any courier card to filter active dockets (live in-memory calculation)</p>
+                </div>
+                <span id="courierSummaryTotalMeta" class="meta-inline mono"></span>
+              </div>
+              <div id="courierSummaryGrid" class="courier-summary-grid"></div>
+            </section>
+
             <!-- Handheld / Manual Docket Scan Bar -->
             <section class="panel panel-tight" aria-label="Docket scan entry">
               <form id="manualScanForm" autocomplete="off">
@@ -319,9 +335,17 @@
                       <button type="button" class="seg-btn status-filter-btn" data-status="progress" onclick="setStatusFilter('progress')">In Progress</button>
                       <button type="button" class="seg-btn status-filter-btn" data-status="done" onclick="setStatusFilter('done')">Completed</button>
                     </div>
-                    <div class="input-icon-wrap search-compact">
-                      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                      <input type="search" id="docketSearchInput" placeholder="Search docket or courier..." class="input input-sm" aria-label="Search dockets">
+                    <div class="panel-controls">
+                      <select id="docketSortSelect" class="select select-sm" aria-label="Sort dockets">
+                        <option value="default">Sort: Default</option>
+                        <option value="rem_desc">Remaining (High → Low)</option>
+                        <option value="pct_desc">Completion (High → Low)</option>
+                        <option value="id_asc">Docket ID (A → Z)</option>
+                      </select>
+                      <div class="input-icon-wrap search-compact">
+                        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" id="docketSearchInput" placeholder="Search docket or courier (/)..." class="input input-sm" aria-label="Search dockets">
+                      </div>
                     </div>
                   </div>
 
@@ -1232,13 +1256,17 @@
     $("docketSearchInput").addEventListener("input", () => {
       docketLimit = 80;
       clearTimeout(docketSearchTimer);
-      docketSearchTimer = setTimeout(scheduleRender, 110);
+      docketSearchTimer = setTimeout(scheduleRender, 150);
+    });
+    $("docketSortSelect")?.addEventListener("change", () => {
+      docketLimit = 80;
+      scheduleRender();
     });
     let logsSearchTimer = null;
     $("logsSearchInput").addEventListener("input", () => {
       logsLimit = 100;
       clearTimeout(logsSearchTimer);
-      logsSearchTimer = setTimeout(renderScanLogs, 110);
+      logsSearchTimer = setTimeout(renderScanLogs, 150);
     });
     $("logsCourierFilter").addEventListener("change", () => {
       logsLimit = 100;
@@ -1329,8 +1357,86 @@
       return rows;
     }
 
+    function renderCourierSummary() {
+      const panel = $("courierSummaryPanel");
+      const grid = $("courierSummaryGrid");
+      if (!panel || !grid) return;
+
+      const buckets = [
+        { key: "Safexpress", label: "Safexpress" },
+        { key: "Delhivery", label: "Delhivery" },
+        { key: "Shadowfax", label: "Shadowfax" },
+        { key: "Bluedart", label: "BlueDart" },
+        { key: "Others", label: "Others" },
+      ];
+      const stats = new Map(buckets.map((b) => [b.key, { ...b, dockets: 0, expected: 0, scanned: 0, done: 0 }]));
+      let totalDocketsAll = 0;
+
+      for (const docketId in MASTER_DATA) {
+        const item = MASTER_DATA[docketId];
+        const norm = normalizeVendorKey(item.courier || "Others");
+        const bucketKey =
+          norm === "safexpress"
+            ? "Safexpress"
+            : norm === "delhivery"
+              ? "Delhivery"
+              : norm === "shadowfax"
+                ? "Shadowfax"
+                : norm === "bluedart"
+                  ? "Bluedart"
+                  : "Others";
+        const b = stats.get(bucketKey);
+        const allowed = Number(item.allowedBoxes) || 0;
+        const scanned = Math.min(scannedData[docketId] || 0, allowed || (scannedData[docketId] || 0));
+        b.dockets++;
+        b.expected += allowed;
+        b.scanned += scanned;
+        if (allowed > 0 && scanned >= allowed) b.done++;
+        totalDocketsAll++;
+      }
+
+      if (!totalDocketsAll) {
+        panel.classList.add("hidden");
+        return;
+      }
+
+      panel.classList.remove("hidden");
+      const activeBuckets = Array.from(stats.values()).filter((b) => b.dockets > 0);
+      const totalMeta = $("courierSummaryTotalMeta");
+      if (totalMeta) totalMeta.textContent = `${activeBuckets.length} active courier${activeBuckets.length === 1 ? "" : "s"}`;
+
+      grid.innerHTML = activeBuckets
+        .map((b) => {
+          const pct = b.expected > 0 ? Math.min(100, Math.round((b.scanned / b.expected) * 100)) : 0;
+          const rem = Math.max(0, b.expected - b.scanned);
+          const isActive = selectedVendorFilter === b.key;
+          return (
+            `<button type="button" class="courier-summary-card${isActive ? " active" : ""}" data-courier-card="${esc(b.key)}" aria-pressed="${isActive}">` +
+              `<div class="courier-summary-head">` +
+                `<span class="courier-summary-name">${esc(b.label)}</span>` +
+                `<span class="courier-summary-pct">${pct}%</span>` +
+              `</div>` +
+              `<div class="courier-summary-nums">` +
+                `<span>${fmt(b.dockets)} dockets · ${fmt(b.scanned)}/${fmt(b.expected)} boxes</span>` +
+                `<strong class="mono">${fmt(rem)} left</strong>` +
+              `</div>` +
+              `<div class="courier-mini-bar"><i style="width:${pct}%"></i></div>` +
+            `</button>`
+          );
+        })
+        .join("");
+    }
+
+    $("courierSummaryGrid")?.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-courier-card]");
+      if (!card) return;
+      const key = card.dataset.courierCard;
+      selectVendor(selectedVendorFilter === key ? "ALL" : key);
+    });
+
     function renderDashboard() {
       renderMasterFiles();
+      renderCourierSummary();
       const container = $("docketCardsContainer");
       if (!container) return;
 
@@ -1355,6 +1461,15 @@
       $("syncMasterCount").textContent = fmt(Object.keys(MASTER_DATA).length);
 
       const visible = allScoped.filter((r) => r.matchesView);
+      const sortMode = $("docketSortSelect")?.value || "default";
+      if (sortMode === "rem_desc") {
+        visible.sort((a, b) => Math.max(0, b.allowed - b.scanned) - Math.max(0, a.allowed - a.scanned));
+      } else if (sortMode === "pct_desc") {
+        visible.sort((a, b) => b.pct - a.pct || a.docketId.localeCompare(b.docketId));
+      } else if (sortMode === "id_asc") {
+        visible.sort((a, b) => a.docketId.localeCompare(b.docketId));
+      }
+
       $("docketListMeta").textContent = `Showing ${fmt(Math.min(visible.length, docketLimit))} of ${fmt(visible.length)} matching dockets`;
 
       if (!visible.length) {
@@ -1820,5 +1935,6 @@
       });
     });
   </script>
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

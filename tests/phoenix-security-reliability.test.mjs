@@ -18,7 +18,12 @@ import {
   sanitizeHtmlFragment,
   redactSensitive,
   createOpsDiagnostics,
+  inspectFileMagicBytes,
+  sanitizeSvgContent,
+  validateZipSafety,
+  sanitizeDownloadFilename,
 } from "../ops-utils.js";
+import { getSavedTheme } from "../theme.js";
 import * as XLSX from "../tools/xlsx-engine.js";
 import {
   jsonToCsvText,
@@ -454,4 +459,150 @@ test("Private operational pages carry noindex/nofollow and zero ad scripts; ads.
   const serverSrc = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
   assert.match(serverSrc, /normalized === '\/' \? 'home\.html'/, "root / must serve public home.html while preserving /index.html");
 });
+
+// ============================================================================
+// 9. ULTIMATE UPGRADE SECURITY, THEME & PROTECTED-FILE INTEGRITY
+// ============================================================================
+test("inspectFileMagicBytes detects true formats, blocks executables, and catches spoofed extensions", () => {
+  // Valid signatures
+  assert.equal(inspectFileMagicBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]), "doc.pdf").ok, true);
+  assert.equal(inspectFileMagicBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "img.png").ok, true);
+  assert.equal(inspectFileMagicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "photo.jpg").ok, true);
+  assert.equal(inspectFileMagicBytes(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), "pack.zip").ok, true);
+  assert.equal(inspectFileMagicBytes(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'), "icon.svg").ok, true);
+
+  // Blocked native executables disguised as safe files
+  const peExe = inspectFileMagicBytes(new Uint8Array([0x4d, 0x5a, 0x90, 0x00]), "fake.png");
+  assert.equal(peExe.ok, false);
+  assert.equal(peExe.detected, "executable");
+
+  const elfBin = inspectFileMagicBytes(new Uint8Array([0x7f, 0x45, 0x4c, 0x46]), "payload.pdf");
+  assert.equal(elfBin.ok, false);
+  assert.equal(elfBin.detected, "executable");
+
+  // Spoofed HTML disguised as PNG
+  const htmlAsPng = inspectFileMagicBytes(Buffer.from("<!doctype html><script>alert(1)</script>"), "banner.png");
+  assert.equal(htmlAsPng.ok, false);
+  assert.equal(htmlAsPng.spoofed, true);
+
+  // PDF disguised as PNG
+  const pdfAsPng = inspectFileMagicBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), "scan.png");
+  assert.equal(pdfAsPng.ok, false);
+  assert.equal(pdfAsPng.spoofed, true);
+
+  // HTML disguised as PDF
+  const htmlAsPdf = inspectFileMagicBytes(Buffer.from("<html><body>bad</body></html>"), "invoice.pdf");
+  assert.equal(htmlAsPdf.ok, false);
+  assert.equal(htmlAsPdf.spoofed, true);
+
+  // Legacy OLE2 .xls masquerading as .xlsx
+  const oleAsXlsx = inspectFileMagicBytes(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), "sheet.xlsx");
+  assert.equal(oleAsXlsx.ok, false);
+  assert.equal(oleAsXlsx.spoofed, true);
+
+  // Empty upload rejected
+  assert.equal(inspectFileMagicBytes(new Uint8Array([]), "empty.pdf").ok, false);
+});
+
+test("sanitizeSvgContent strips active scripts, foreignObject, event handlers, and unsafe hrefs", () => {
+  const dirtySvg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)">',
+    "<script>alert('xss')</script>",
+    '<foreignObject><body xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="alert(2)"/></body></foreignObject>',
+    '<a href="javascript:alert(3)"><rect width="10" height="10" onclick="steal()"/></a>',
+    '<image xlink:href="https://evil.example/track.png" width="10" height="10"/>',
+    '<rect x="2" y="2" width="20" height="20" fill="#0f766e"/>',
+    "</svg>",
+  ].join("");
+
+  const clean = sanitizeSvgContent(dirtySvg);
+  assert.doesNotMatch(clean, /<script/i);
+  assert.doesNotMatch(clean, /<foreignObject/i);
+  assert.doesNotMatch(clean, /\bonload\s*=/i);
+  assert.doesNotMatch(clean, /\bonclick\s*=/i);
+  assert.doesNotMatch(clean, /javascript:/i);
+  assert.doesNotMatch(clean, /https:\/\/evil\.example/i);
+  assert.match(clean, /<rect x="2" y="2" width="20" height="20" fill="#0f766e"\/>/);
+});
+
+test("validateZipSafety blocks Zip-Slip paths, excessive entry counts, oversized totals, and ZIP bombs", () => {
+  const safe = validateZipSafety([
+    { name: "docs/readme.txt", uncompressedSize: 1024, compressedSize: 512 },
+    { name: "images/box.png", uncompressedSize: 20480, compressedSize: 18000 },
+  ]);
+  assert.equal(safe.ok, true);
+  assert.equal(safe.fileCount, 2);
+
+  assert.equal(validateZipSafety([{ name: "../../etc/passwd", uncompressedSize: 100, compressedSize: 50 }]).ok, false);
+  assert.equal(validateZipSafety([{ name: "/abs/secret.txt", uncompressedSize: 100, compressedSize: 50 }]).ok, false);
+  assert.equal(validateZipSafety([{ name: "C:\\Windows\\evil.dll", uncompressedSize: 100, compressedSize: 50 }]).ok, false);
+
+  const tooMany = Array.from({ length: 501 }, (_, i) => ({ name: `f${i}.txt`, uncompressedSize: 10, compressedSize: 10 }));
+  assert.equal(validateZipSafety(tooMany).ok, false);
+
+  const tooBig = validateZipSafety([{ name: "huge.bin", uncompressedSize: 300 * 1024 * 1024, compressedSize: 100 * 1024 * 1024 }]);
+  assert.equal(tooBig.ok, false);
+
+  const zipBomb = validateZipSafety([{ name: "bomb.txt", uncompressedSize: 50 * 1024 * 1024, compressedSize: 50 * 1024 }]);
+  assert.equal(zipBomb.ok, false);
+});
+
+test("sanitizeDownloadFilename removes traversal, unsafe characters, and Windows reserved device names", () => {
+  assert.equal(sanitizeDownloadFilename("../../evil/file:name*.csv"), "evil_file_name_.csv");
+  assert.equal(sanitizeDownloadFilename("CON.txt", "safe.txt"), "safe.txt");
+  assert.equal(sanitizeDownloadFilename("NUL", "fallback.bin"), "fallback.bin");
+  assert.equal(sanitizeDownloadFilename("report_2026-04.xlsx"), "report_2026-04.xlsx");
+  assert.equal(sanitizeDownloadFilename("   \u0000  ", "default.csv"), "default.csv");
+});
+
+test("theme.js defaults cleanly in Node and is wired across all 20 HTML pages", () => {
+  assert.equal(getSavedTheme(), "light");
+  const allHtmlPages = [
+    "home.html",
+    "tools.html",
+    "about.html",
+    "contact.html",
+    "privacy.html",
+    "terms.html",
+    "faq.html",
+    "guides/docket-scanning.html",
+    "guides/recall-segregation.html",
+    "guides/qr-barcode-guide.html",
+    "guides/pdf-tools-guide.html",
+    "guides/file-converter-guide.html",
+    "guides/warehouse-barcode-errors.html",
+    "index.html",
+    "login.html",
+    "recall.html",
+    "reports.html",
+    "qr-tools.html",
+    "pdf-tools.html",
+    "file-converter.html",
+  ];
+  for (const rel of allHtmlPages) {
+    const html = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.match(html, /<script\s+type="module"\s+src="\/theme\.js"><\/script>/i, `${rel} must load /theme.js`);
+  }
+});
+
+test("CRITICAL: All 4 protected operational/auth/security files remain byte-for-byte unchanged", () => {
+  const expectedHashes = {
+    "barcode-matcher.js": "d4453de9c091603299ffa665963abc36cef8526772fc744097d39594add89ff9",
+    "auth.js": "b652aa01b43c196d1449841431fe0f64781b50b974c9b6f8c211060898ac4f62",
+    "auth-core.js": "d290a9a77399e874d3931e91ef98a8ec8f4c50cdedc3f6ea58a1257b305573ad",
+    "firestore.rules": "f06e10d12c3a1ed8be6817ae45b0a865bc822c31bc705b8630fd86082727b06c",
+  };
+  for (const [rel, expected] of Object.entries(expectedHashes)) {
+    const actual = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
+    assert.equal(actual, expected, `${rel} SHA-256 hash mismatch — protected file must not be modified`);
+  }
+});
+
+test("No payment gateways, subscriptions, or paid runtime dependencies introduced", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const allDeps = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) }).join(" ");
+  assert.doesNotMatch(allDeps, /\b(stripe|razorpay|paypal|paddle|lemonsqueezy)\b/i);
+  assert.equal(ADSENSE_CONFIG.enabled, false);
+});
+
 

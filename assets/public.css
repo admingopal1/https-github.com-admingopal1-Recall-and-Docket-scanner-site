@@ -33,6 +33,23 @@
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(8px);
 }
+html[data-theme="dark"] .pub-header {
+  background: rgba(17, 24, 39, 0.96);
+}
+.pub-theme-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  transition: background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.pub-theme-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
 
 .pub-header-inner {
   max-width: 1180px;
@@ -689,4 +706,12 @@
   .pub-card-wide { grid-column: span 1; }
   .pub-article { padding: 24px 20px; }
   .pub-footer-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .pub-header-inner { gap: 8px; padding: 0 12px; }
+  .pub-brand { font-size: 15px; }
+  .pub-cta { padding: 7px 11px; min-height: 36px; font-size: 12.5px; }
+  .pub-theme-btn { width: 36px; height: 36px; }
+  .pub-menu-btn { width: 36px; height: 36px; }
 }

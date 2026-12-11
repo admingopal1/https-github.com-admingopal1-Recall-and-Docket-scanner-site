@@ -530,3 +530,218 @@ export function createOpsDiagnostics(maxEntries = 60) {
 
   return { record, installGlobalListeners, getEntries, clear };
 }
+
+// ============================================================
+// File Signature (Magic Bytes), SVG Sanitization & ZIP Safety
+// ============================================================
+function hasPrefix(bytes, sig, offset = 0) {
+  if (!bytes || bytes.length < offset + sig.length) return false;
+  for (let i = 0; i < sig.length; i++) {
+    if (bytes[offset + i] !== sig[i]) return false;
+  }
+  return true;
+}
+
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "svg", "ico"]);
+const ARCHIVE_EXTS = new Set(["zip", "tar", "xlsx", "docx", "pptx", "epub"]);
+
+/**
+ * Inspects leading file bytes to detect true binary/text format, flag executable
+ * payloads (MZ / ELF / Mach-O), and catch spoofed file extensions.
+ */
+export function inspectFileMagicBytes(bytesInput, filename = "") {
+  const bytes = bytesInput instanceof Uint8Array ? bytesInput : new Uint8Array(bytesInput || []);
+  const ext = String(filename || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
+
+  if (!bytes.length) {
+    return { ok: false, detected: "empty", expectedExt: ext, spoofed: false, reason: "File is empty (0 bytes)." };
+  }
+
+  // Block native executable signatures regardless of filename extension
+  if (
+    hasPrefix(bytes, [0x4d, 0x5a]) || // Windows PE / MZ
+    hasPrefix(bytes, [0x7f, 0x45, 0x4c, 0x46]) || // Linux ELF
+    hasPrefix(bytes, [0xfe, 0xed, 0xfa, 0xce]) || // Mach-O
+    hasPrefix(bytes, [0xcf, 0xfa, 0xed, 0xfe]) // Mach-O 64
+  ) {
+    return {
+      ok: false,
+      detected: "executable",
+      expectedExt: ext,
+      spoofed: true,
+      reason: `Blocked executable binary signature inside "${filename || "upload"}".`,
+    };
+  }
+
+  let detected = "unknown";
+  if (hasPrefix(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) detected = "pdf";
+  else if (hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) detected = "png";
+  else if (hasPrefix(bytes, [0xff, 0xd8, 0xff])) detected = "jpeg";
+  else if (hasPrefix(bytes, [0x47, 0x49, 0x46, 0x38])) detected = "gif";
+  else if (hasPrefix(bytes, [0x52, 0x49, 0x46, 0x46]) && hasPrefix(bytes, [0x57, 0x45, 0x42, 0x50], 8)) detected = "webp";
+  else if (hasPrefix(bytes, [0x52, 0x49, 0x46, 0x46]) && hasPrefix(bytes, [0x57, 0x41, 0x56, 0x45], 8)) detected = "wav";
+  else if (hasPrefix(bytes, [0x42, 0x4d])) detected = "bmp";
+  else if (hasPrefix(bytes, [0x49, 0x49, 0x2a, 0x00]) || hasPrefix(bytes, [0x4d, 0x4d, 0x00, 0x2a])) detected = "tiff";
+  else if (hasPrefix(bytes, [0x50, 0x4b, 0x03, 0x04]) || hasPrefix(bytes, [0x50, 0x4b, 0x05, 0x06])) detected = "zip";
+  else if (hasPrefix(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) detected = "ole2";
+  else if (hasPrefix(bytes, [0x49, 0x44, 0x33]) || hasPrefix(bytes, [0xff, 0xfb]) || hasPrefix(bytes, [0xff, 0xf3])) detected = "mp3";
+  else if (hasPrefix(bytes, [0x4f, 0x67, 0x67, 0x53])) detected = "ogg";
+  else if (hasPrefix(bytes, [0x1a, 0x45, 0xdf, 0xa3])) detected = "webm";
+  else if (bytes.length >= 12 && hasPrefix(bytes, [0x66, 0x74, 0x79, 0x70], 4)) detected = "mp4";
+  else if (bytes.length >= 265 && hasPrefix(bytes, [0x75, 0x73, 0x74, 0x61, 0x72], 257)) detected = "tar";
+  else {
+    // Check UTF-8 / ASCII text-based formats (SVG, HTML, XML, JSON, CSV, TXT, MD, RTF)
+    let sampleText = "";
+    const limit = Math.min(bytes.length, 512);
+    let hasNull = false;
+    for (let i = 0; i < limit; i++) {
+      if (bytes[i] === 0) { hasNull = true; break; }
+      sampleText += String.fromCharCode(bytes[i]);
+    }
+    if (!hasNull) {
+      const trimmed = sampleText.replace(/^\uFEFF/, "").trimStart().toLowerCase();
+      if (trimmed.startsWith("{\\rtf")) detected = "rtf";
+      else if (trimmed.includes("<svg")) detected = "svg";
+      else if (trimmed.startsWith("<!doctype html") || trimmed.startsWith("<html") || trimmed.startsWith("<script")) detected = "html";
+      else if (trimmed.startsWith("<?xml")) detected = "xml";
+      else detected = "text";
+    }
+  }
+
+  // Flag high-risk MIME/extension spoofing mismatches
+  let spoofed = false;
+  let reason = "";
+  if (ext === "pdf" && detected !== "pdf") {
+    spoofed = true;
+    reason = `File "${filename}" does not have a valid %PDF header (detected: ${detected}).`;
+  } else if (IMAGE_EXTS.has(ext) && detected === "html") {
+    spoofed = true;
+    reason = `Blocked disguised HTML/script payload inside image "${filename}".`;
+  } else if ((ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif" || ext === "webp") && detected === "pdf") {
+    spoofed = true;
+    reason = `File "${filename}" is actually a PDF document, not a ${ext.toUpperCase()} image.`;
+  } else if ((ext === "xlsx" || ext === "docx" || ext === "pptx" || ext === "epub" || ext === "zip") && detected !== "zip") {
+    if (detected === "ole2") {
+      spoofed = true;
+      reason = `File "${filename}" uses legacy binary Office format (OLE2), not modern ZIP-based OOXML.`;
+    } else if (ext === "zip" || ext === "xlsx" || ext === "docx") {
+      spoofed = true;
+      reason = `File "${filename}" is not a valid ZIP/OOXML archive (detected: ${detected}).`;
+    }
+  } else if (ext === "svg" && detected !== "svg" && detected !== "xml") {
+    spoofed = true;
+    reason = `File "${filename}" does not appear to be valid SVG markup (detected: ${detected}).`;
+  } else if (!ARCHIVE_EXTS.has(ext) && ext === "csv" && (detected === "zip" || detected === "pdf" || detected === "ole2")) {
+    spoofed = true;
+    reason = `File "${filename}" appears to be binary (${detected}) rather than plain CSV text.`;
+  }
+
+  return { ok: !spoofed, detected, expectedExt: ext, spoofed, reason };
+}
+
+/**
+ * Sanitizes untrusted SVG XML before browser preview or canvas rasterization:
+ * strips executable elements (<script>, <foreignObject>, <iframe>, <object>, <embed>),
+ * inline on* event handlers, and javascript:/data:text/html URLs.
+ */
+export function sanitizeSvgContent(svgText) {
+  let out = String(svgText || "");
+  if (!out) return "";
+
+  out = out.replace(/<!--[\s\S]*?-->/g, "");
+  for (const tag of ["script", "foreignObject", "iframe", "object", "embed", "audio", "video", "animate", "set"]) {
+    out = out
+      .replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, "gi"), "")
+      .replace(new RegExp(`<\\/?${tag}\\b[^>]*>`, "gi"), "");
+  }
+  // Remove inline event handlers (onload=, onclick=, onerror=, etc.)
+  out = out.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  // Strip dangerous href / xlink:href targets (javascript:, vbscript:, data:text/html, external http/https)
+  out = out.replace(
+    /\s+(?:xlink:)?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    (full, d1, d2) => {
+      const val = String(d1 ?? d2 ?? "").trim();
+      const compact = val.replace(/\s+/g, "").toLowerCase();
+      if (
+        compact.startsWith("javascript:") ||
+        compact.startsWith("vbscript:") ||
+        compact.startsWith("data:text/html") ||
+        compact.startsWith("http:") ||
+        compact.startsWith("https:") ||
+        compact.startsWith("//")
+      ) {
+        return "";
+      }
+      return full;
+    }
+  );
+  return out;
+}
+
+/**
+ * Guards archive extraction against ZIP bombs (excessive entry count,
+ * total uncompressed size, extreme compression ratio) and Zip-Slip path traversal.
+ */
+export function validateZipSafety(
+  entries,
+  { maxFiles = 500, maxTotalBytes = 250 * 1024 * 1024, maxCompressionRatio = 100 } = {}
+) {
+  const list = Array.isArray(entries) ? entries : [];
+  if (list.length > maxFiles) {
+    return {
+      ok: false,
+      error: `Archive contains ${list.length} entries, exceeding the safety cap of ${maxFiles} files.`,
+    };
+  }
+  let totalUncompressed = 0;
+  for (const entry of list) {
+    const name = String(entry?.name || "");
+    const normalized = name.replace(/\\/g, "/");
+    if (
+      normalized.startsWith("/") ||
+      /^[a-zA-Z]:/.test(normalized) ||
+      normalized.split("/").some((seg) => seg === "..")
+    ) {
+      return {
+        ok: false,
+        error: `Blocked unsafe archive path traversal entry: "${name}".`,
+      };
+    }
+    const uncomp = Number(entry?.uncompressedSize) || 0;
+    const comp = Number(entry?.compressedSize) || 0;
+    totalUncompressed += uncomp;
+    if (totalUncompressed > maxTotalBytes) {
+      const mb = Math.round(maxTotalBytes / (1024 * 1024));
+      return {
+        ok: false,
+        error: `Archive uncompressed size exceeds the ${mb} MB browser safety cap (possible ZIP bomb).`,
+      };
+    }
+    if (comp > 0 && uncomp > 1024 * 1024 && uncomp / comp > maxCompressionRatio) {
+      return {
+        ok: false,
+        error: `Entry "${name}" has an extreme compression ratio (${Math.round(uncomp / comp)}:1), blocked for browser safety.`,
+      };
+    }
+  }
+  return { ok: true, totalUncompressed, fileCount: list.length };
+}
+
+/**
+ * Produces a safe download filename stripped of path separators, control chars,
+ * traversal segments, and Windows reserved device names.
+ */
+export function sanitizeDownloadFilename(name, fallback = "download") {
+  let clean = String(name || "")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/[/\\]+/g, "_")
+    .replace(/[<>:"|?*]/g, "_")
+    .replace(/\.\.+/g, ".")
+    .replace(/^[\s._-]+|[\s.]+$/g, "")
+    .slice(0, 120);
+  if (!clean || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(clean)) {
+    return fallback;
+  }
+  return clean;
+}
+

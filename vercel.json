@@ -35,7 +35,7 @@
       ]
     },
     {
-      "source": "/(auth|auth-core|barcode-matcher|ops-utils|adsense-config)\\.js",
+      "source": "/(auth|auth-core|barcode-matcher|ops-utils|adsense-config|theme)\\.js",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]
@@ -53,7 +53,7 @@
       ]
     },
     {
-      "source": "/favicon\\.svg",
+      "source": "/favicon\\.(svg|ico)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
       ]

@@ -25,6 +25,37 @@
   --suite-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+html[data-theme="dark"] {
+  --suite-canvas: #0b1120;
+  --suite-surface: #111827;
+  --suite-subtle: #1e293b;
+  --suite-hover: #172133;
+  --suite-ink: #f8fafc;
+  --suite-ink-2: #cbd5e1;
+  --suite-muted: #94a3b8;
+  --suite-border: #1f2937;
+  --suite-border-strong: #334155;
+  --suite-accent: #3b82f6;
+  --suite-accent-hover: #60a5fa;
+  --suite-accent-soft: rgba(59, 130, 246, 0.16);
+  --suite-accent-border: rgba(96, 165, 250, 0.36);
+}
+html[data-theme="dark"] .suite-topbar {
+  background: rgba(17, 24, 39, 0.94);
+}
+html[data-theme="dark"] .suite-brand-mark {
+  background: var(--suite-accent);
+  color: #ffffff;
+}
+/* Keep barcode, QR, and signature canvases bright white for reliable optical scanning */
+html[data-theme="dark"] .barcode-stage,
+html[data-theme="dark"] .qr-canvas-stage,
+html[data-theme="dark"] .label-template-preview,
+html[data-theme="dark"] .sig-pad-wrap {
+  background: #ffffff;
+  color: #0f172a;
+}
+
 html, body {
   overflow-x: clip;
   background: var(--suite-canvas);

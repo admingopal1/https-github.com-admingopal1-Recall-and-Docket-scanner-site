@@ -28,7 +28,7 @@ const HTML_FILES = [
   'pdf-tools.html',
   'file-converter.html',
 ];
-const AUX_STATIC_FILES = ['favicon.svg', 'robots.txt', 'sitemap.xml', 'ads.txt'];
+const AUX_STATIC_FILES = ['favicon.svg', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'ads.txt'];
 
 function shortHash(content) {
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
@@ -157,6 +157,11 @@ async function runBuild() {
   const hashedAdSense = `adsense-config.${shortHash(minAdSense)}.js`;
   fs.writeFileSync(path.join(DIST, hashedAdSense), minAdSense, 'utf8');
   fs.writeFileSync(path.join(DIST, 'adsense-config.js'), minAdSense, 'utf8');
+
+  const minTheme = await minifyJsFile(fs.readFileSync(path.join(ROOT, 'theme.js'), 'utf8'), 'theme.js');
+  const hashedTheme = `theme.${shortHash(minTheme)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedTheme), minTheme, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'theme.js'), minTheme, 'utf8');
 
   // 3. Copy & bundle lazy-loaded browser vendor libraries into dist/vendor/
   //    These are NEVER loaded by Dashboard/Recall/Login/Reports — only loaded on demand by the 3 tool pages.
@@ -342,7 +347,9 @@ async function runBuild() {
       .replaceAll('/barcode-matcher.js', `/${hashedMatcher}`)
       .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`)
       .replaceAll('/adsense-config.js', `/${hashedAdSense}`)
-      .replaceAll('./adsense-config.js', `./${hashedAdSense}`);
+      .replaceAll('./adsense-config.js', `./${hashedAdSense}`)
+      .replaceAll('/theme.js', `/${hashedTheme}`)
+      .replaceAll('./theme.js', `./${hashedTheme}`);
     for (const [orig, hashed] of toolRewrites) {
       html = html.replaceAll(orig, hashed);
     }

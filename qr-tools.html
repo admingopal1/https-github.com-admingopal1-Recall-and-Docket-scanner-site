@@ -58,6 +58,10 @@
     [data-studio-view="create"] .only-in-design { display: none !important; }
     [data-studio-view="design"] .only-in-create { display: none !important; }
     .qr-search-results { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .ps-preview-grid { display: grid; gap: 8px; padding: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 9px; max-height: 360px; overflow: auto; }
+    .ps-cell { border: 1px dashed #cbd5e1; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #ffffff; color: #0f172a; }
+    .ps-cell img { max-width: 100%; max-height: 110px; object-fit: contain; }
+    .ps-cell span { font-size: 10.5px; font-family: var(--font-mono); color: #334155; text-align: center; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -75,6 +79,7 @@
         <a href="qr-tools.html" class="suite-nav-link active" aria-current="page">QR Studio</a>
         <a href="pdf-tools.html" class="suite-nav-link">PDF Tools</a>
         <a href="file-converter.html" class="suite-nav-link">File Converter</a>
+        <a href="/guides/qr-barcode-guide.html" class="suite-nav-link">Guides</a>
       </nav>
       <div class="suite-topbar-action">
         <button id="topSavePresetBtn" type="button" class="btn btn-primary btn-sm">Save Preset</button>
@@ -108,6 +113,8 @@
         </div>
       </div>
       <div class="tool-header-actions">
+        <button id="qrPrintSheetBtn" type="button" class="btn btn-sm" title="Preview and print a multi-label sheet for the active QR or Barcode">Print Sheet</button>
+        <button id="qrHistQuickBtn" type="button" class="btn btn-sm" title="View local scan &amp; saved preset history">History</button>
         <button id="saveCampaignBtn" type="button" class="btn btn-sm">Save Preset</button>
         <button id="resetActiveTabBtn" type="button" class="btn btn-sm">Reset Section</button>
       </div>
@@ -2021,7 +2028,7 @@
     let lastCamCode = '';
     let lastCamAt = 0;
     const camCanvas = document.createElement('canvas');
-    const CAM_MAX_DIM = 960;
+    const CAM_MAX_DIM = 720;
 
     function stopCameraScanner() {
       clearTimeout(camTimer);
@@ -2124,6 +2131,178 @@
     };
     if (document.readyState === 'complete') scheduleInitialQr();
     else window.addEventListener('load', scheduleInitialQr, { once: true });
+
+    // Interactive Multi-Label Print Sheet Preview Modal
+    let psActiveBlobUrl = '';
+    async function buildActiveCodeDataUrl() {
+      if (activeTab === 'barcodeTab') {
+        const svg = $('bcSvgPreview');
+        if (!svg || !svg.innerHTML.trim()) return null;
+        const w = Number(svg.getAttribute('width')) || 420;
+        const h = Number(svg.getAttribute('height')) || 160;
+        const xml = new XMLSerializer().serializeToString(svg);
+        const blob = await svgToRasterBlob(xml, w, h, 'image/png');
+        return { url: URL.createObjectURL(blob), caption: `${$('bcFormat').value}: ${$('bcValue').value}` };
+      }
+      if (!lastQrSvg) return null;
+      const blob = await svgToRasterBlob(lastQrSvg, lastQrDims.w, lastQrDims.h, 'image/png');
+      return { url: URL.createObjectURL(blob), caption: lastQrPayload || 'QR Code' };
+    }
+
+    function renderPrintSheetPreviewGrid() {
+      const grid = $('psPreviewGrid');
+      const layout = $('psLayoutSelect')?.value || '2x4';
+      const caption = $('psCaptionInput')?.value || '';
+      if (!grid || !psActiveBlobUrl) return;
+      const [cols, rows] = layout.split('x').map(Number);
+      const total = Math.max(1, cols * rows);
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      const cells = [];
+      for (let i = 0; i < total; i++) {
+        cells.push(`<div class="ps-cell"><img src="${psActiveBlobUrl}" alt="Label ${i + 1}"><span>${escHtml(caption)}</span></div>`);
+      }
+      grid.innerHTML = cells.join('');
+    }
+
+    function closePrintSheetModal() {
+      $('qrPrintSheetModal')?.classList.add('hidden');
+      if (psActiveBlobUrl) {
+        URL.revokeObjectURL(psActiveBlobUrl);
+        psActiveBlobUrl = '';
+      }
+    }
+
+    $('qrPrintSheetBtn')?.addEventListener('click', async () => {
+      try {
+        const code = await buildActiveCodeDataUrl();
+        if (!code) return notify('Generate a valid QR code or barcode first.', 'warning');
+        if (psActiveBlobUrl) URL.revokeObjectURL(psActiveBlobUrl);
+        psActiveBlobUrl = code.url;
+        $('psCaptionInput').value = code.caption.slice(0, 64);
+        renderPrintSheetPreviewGrid();
+        $('qrPrintSheetModal')?.classList.remove('hidden');
+        $('psPrintNowBtn')?.focus();
+      } catch (err) {
+        notify(err.message || 'Could not build print sheet preview.', 'danger');
+      }
+    });
+    $('psLayoutSelect')?.addEventListener('change', renderPrintSheetPreviewGrid);
+    $('psCaptionInput')?.addEventListener('input', renderPrintSheetPreviewGrid);
+    $('psCloseBtn')?.addEventListener('click', closePrintSheetModal);
+    $('qrPrintSheetModal')?.addEventListener('click', (e) => {
+      if (e.target === $('qrPrintSheetModal')) closePrintSheetModal();
+    });
+    $('psPrintNowBtn')?.addEventListener('click', () => {
+      if (!psActiveBlobUrl) return;
+      const layout = $('psLayoutSelect')?.value || '2x4';
+      const [cols, rows] = layout.split('x').map(Number);
+      const total = Math.max(1, cols * rows);
+      const caption = $('psCaptionInput')?.value || '';
+      const sheet = $('printOnlySheet');
+      sheet.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      const cells = [];
+      for (let i = 0; i < total; i++) {
+        cells.push(`<div class="print-cell"><img src="${psActiveBlobUrl}" alt="Label ${i + 1}"><span>${escHtml(caption)}</span></div>`);
+      }
+      sheet.innerHTML = cells.join('');
+      document.body.classList.add('printing-sheet');
+      setTimeout(() => { window.print(); document.body.classList.remove('printing-sheet'); }, 100);
+    });
+
+    // Quick Unified History Modal (Saved Presets + Recent Scans + Safe CSV Export)
+    function renderQuickHistoryModal() {
+      const hist = readScanHist();
+      const camps = readCampaigns();
+      const el = $('qrQuickHistBody');
+      if (!el) return;
+      const scanHtml = hist.length
+        ? hist.slice(0, 25).map((h, i) =>
+            `<div class="history-row">` +
+              `<div style="min-width:0;flex:1;"><div class="mono truncate" style="font-weight:700;">${escHtml(h.value)}</div><div class="field-hint">${escHtml(h.format)} · ${escHtml(h.time)}</div></div>` +
+              `<button type="button" class="btn btn-sm" data-qhist-copy="${i}">Copy</button>` +
+            `</div>`
+          ).join('')
+        : `<div class="field-hint">No camera or image scans recorded yet.</div>`;
+      const campHtml = camps.length
+        ? camps.slice(0, 15).map((c, i) =>
+            `<div class="history-row">` +
+              `<div class="truncate"><strong>${escHtml(c.type.toUpperCase())}</strong> · <span class="mono">${escHtml(c.payload.slice(0, 48))}</span></div>` +
+              `<button type="button" class="btn btn-sm" data-qcamp-load="${i}">Load</button>` +
+            `</div>`
+          ).join('')
+        : `<div class="field-hint">No saved QR presets yet.</div>`;
+      el.innerHTML =
+        `<div style="display:flex;flex-direction:column;gap:14px;">` +
+          `<div><div class="field-label">Recent Scans (${hist.length})</div><div class="history-list" style="max-height:190px;">${scanHtml}</div></div>` +
+          `<div><div class="field-label">Saved Presets (${camps.length})</div><div class="history-list" style="max-height:170px;">${campHtml}</div></div>` +
+        `</div>`;
+    }
+    $('qrHistQuickBtn')?.addEventListener('click', () => {
+      renderQuickHistoryModal();
+      $('qrHistoryModal')?.classList.remove('hidden');
+    });
+    $('qrHistCloseBtn')?.addEventListener('click', () => $('qrHistoryModal')?.classList.add('hidden'));
+    $('qrHistoryModal')?.addEventListener('click', (e) => { if (e.target === $('qrHistoryModal')) $('qrHistoryModal').classList.add('hidden'); });
+    $('qrHistExportCsvBtn')?.addEventListener('click', () => $('scanExportCsvBtn')?.click());
+    $('qrQuickHistBody')?.addEventListener('click', async (e) => {
+      const cp = e.target.closest('[data-qhist-copy]');
+      if (cp) {
+        const item = readScanHist()[Number(cp.dataset.qhistCopy)];
+        if (item) { await navigator.clipboard.writeText(item.value); notify('Scanned value copied.', 'success'); }
+        return;
+      }
+      const ld = e.target.closest('[data-qcamp-load]');
+      if (ld) {
+        const btn = document.querySelector(`[data-camp-load="${ld.dataset.qcampLoad}"]`);
+        if (btn) btn.click();
+        $('qrHistoryModal')?.classList.add('hidden');
+      }
+    });
   </script>
+
+  <!-- Multi-Label Print Sheet Preview Modal -->
+  <div id="qrPrintSheetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="psModalTitle">
+    <div class="modal-card" style="max-width:680px;width:min(94vw,680px);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h2 id="psModalTitle" class="modal-title" style="margin:0;">Print Sheet Preview</h2>
+        <button id="psCloseBtn" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <div class="form-row" style="margin-top:12px;gap:10px;">
+        <div style="min-width:170px;">
+          <label class="field-label" for="psLayoutSelect">Sheet Grid</label>
+          <select id="psLayoutSelect" class="select select-sm">
+            <option value="1x1">1 × 1 (Single Thermal Label)</option>
+            <option value="2x4" selected>2 × 4 (8 Shipping Labels)</option>
+            <option value="3x5">3 × 5 (15 Compact Labels)</option>
+            <option value="4x6">4 × 6 (24 Asset Stickers)</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <label class="field-label" for="psCaptionInput">Label Caption</label>
+          <input id="psCaptionInput" type="text" class="input input-sm mono" maxlength="80" placeholder="Optional caption under each label">
+        </div>
+      </div>
+      <div id="psPreviewGrid" class="ps-preview-grid" style="margin-top:12px;"></div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button id="psPrintNowBtn" type="button" class="btn btn-primary">Print Label Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Scan & Preset History Modal -->
+  <div id="qrHistoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrHistModalTitle">
+    <div class="modal-card" style="max-width:620px;width:min(94vw,620px);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h2 id="qrHistModalTitle" class="modal-title" style="margin:0;">Local History &amp; Saved Presets</h2>
+        <div class="action-row" style="gap:8px;">
+          <button id="qrHistExportCsvBtn" type="button" class="btn btn-sm">Export Scans CSV</button>
+          <button id="qrHistCloseBtn" type="button" class="btn btn-sm">Close</button>
+        </div>
+      </div>
+      <div id="qrQuickHistBody" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

@@ -215,9 +215,12 @@
           <span>DocketScanner</span>
         </div>
 
-        <div class="auth-card-head">
-          <h2 id="authHeading">Sign in</h2>
-          <p id="sub">Sign in to continue to your workspace</p>
+        <div class="auth-card-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+          <div>
+            <h2 id="authHeading">Sign in</h2>
+            <p id="sub">Sign in to continue to your workspace</p>
+          </div>
+          <button type="button" data-theme-toggle="1" class="theme-toggle-btn btn btn-sm btn-icon" aria-label="Toggle dark mode"></button>
         </div>
 
         <div class="segmented method-switch" role="tablist" aria-label="Sign-in method">
@@ -517,5 +520,6 @@
 
     ui();
   </script>
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

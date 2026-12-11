@@ -4,6 +4,7 @@
 // Inline Drawn Visual Signatures, Image Insertion, Permanent Verified Redaction, and Contextual Right Properties.
 
 import { escHtml, formatBytes, stripExt, downloadBlob, showStatusBanner, yieldToBrowser, validateFileSize } from './tool-common.js';
+import { inspectFileMagicBytes } from '../ops-utils.js';
 import {
   validatePdfHeader,
   releaseCanvas,
@@ -562,6 +563,12 @@ export function createPdfStudio(deps) {
       }
       raw = new Uint8Array(await f.arrayBuffer());
       name = f.name;
+    }
+
+    const sig = inspectFileMagicBytes(raw, name);
+    if (!sig.ok || sig.detected !== 'pdf') {
+      notify(sig.ok ? `Security check failed: "${name}" is not a genuine PDF file (detected ${sig.detected}).` : sig.reason, 'danger');
+      return false;
     }
 
     const hdr = validatePdfHeader(raw);
@@ -1713,8 +1720,29 @@ export function createPdfStudio(deps) {
 
     const toggleFullscreen = () => {
       const el = $('studioShell');
-      if (document.fullscreenElement) document.exitFullscreen?.();
-      else el?.requestFullscreen?.().catch(() => notify('Fullscreen blocked by browser settings.', 'warning'));
+      if (!el) return;
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.();
+        el.classList.remove('studio-maximized');
+        $('stFullscreenBtn')?.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      if (el.classList.contains('studio-maximized')) {
+        el.classList.remove('studio-maximized');
+        $('stFullscreenBtn')?.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      if (typeof el.requestFullscreen === 'function') {
+        el.requestFullscreen()
+          .then(() => $('stFullscreenBtn')?.setAttribute('aria-pressed', 'true'))
+          .catch(() => {
+            el.classList.add('studio-maximized');
+            $('stFullscreenBtn')?.setAttribute('aria-pressed', 'true');
+          });
+      } else {
+        el.classList.add('studio-maximized');
+        $('stFullscreenBtn')?.setAttribute('aria-pressed', 'true');
+      }
     };
     $('stFullscreenBtn')?.addEventListener('click', toggleFullscreen);
     $('stStatusFullscreenBtn')?.addEventListener('click', toggleFullscreen);
@@ -2407,7 +2435,34 @@ export function createPdfStudio(deps) {
         e.preventDefault();
         doRedo();
       } else if (e.key === 'Escape') {
-        if (state.tool !== 'select') setActiveTool('select', { autoOpenPanel: false });
+        const infoModal = $('stDocInfoModal');
+        if (infoModal && !infoModal.classList.contains('hidden')) {
+          infoModal.classList.add('hidden');
+        } else if ($('studioShell')?.classList.contains('studio-maximized')) {
+          $('studioShell').classList.remove('studio-maximized');
+          $('stFullscreenBtn')?.setAttribute('aria-pressed', 'false');
+        } else if (state.tool !== 'select') {
+          setActiveTool('select', { autoOpenPanel: false });
+        }
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'ArrowRight' || e.key === 'PageDown')) {
+        if (state.pageNum < state.total) {
+          e.preventDefault();
+          $('stNextBtn')?.click();
+        }
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'PageUp')) {
+        if (state.pageNum > 1) {
+          e.preventDefault();
+          $('stPrevBtn')?.click();
+        }
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        if ($('stZoomSelect')) {
+          $('stZoomSelect').value = 'fit-width';
+          $('stZoomSelect').dispatchEvent(new Event('change'));
+        }
       } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
         e.preventDefault();
         stepZoom(0.15);
