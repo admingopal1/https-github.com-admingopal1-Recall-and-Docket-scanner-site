@@ -1195,6 +1195,7 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
   const summary = {
     total: 0,
     streamRewritten: 0,
+    visualReplacementMode: 0,
     fallbackMasked: 0,
     replaced: 0,
     deleted: 0,
@@ -1212,7 +1213,8 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
     for (const edit of pageEdits) {
       summary.total++;
       const isDelete = edit.deleted === true || String(edit.newText ?? '').trim().length === 0;
-      const match = matchEditToStreamOps(edit, streams, usedOpKeys);
+      const forceVisual = edit.mode === 'visual-replace';
+      const match = forceVisual ? null : matchEditToStreamOps(edit, streams, usedOpKeys);
 
       if (match) {
         const targetStream = streams[match.sIdx];
@@ -1238,15 +1240,17 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
           newText: isDelete ? '' : String(edit.newText ?? ''),
         });
       } else {
-        summary.fallbackMasked++;
+        const strat = forceVisual ? 'visual-replacement-mode' : 'background-mask-fallback';
+        if (forceVisual) summary.visualReplacementMode++;
+        else summary.fallbackMasked++;
         if (isDelete) summary.deleted++;
         else summary.replaced++;
-        resolvedEdits.push({ edit, isDelete, strategy: 'background-mask-fallback' });
+        resolvedEdits.push({ edit, isDelete, strategy: strat });
         summary.perEdit.push({
           id: edit.id || null,
           pageIndex,
           action: isDelete ? 'delete' : 'replace',
-          strategy: 'background-mask-fallback',
+          strategy: strat,
           originalText: edit.originalText,
           newText: isDelete ? '' : String(edit.newText ?? ''),
         });
@@ -1279,7 +1283,7 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
       }
     }
 
-    // Draw replacement text (and fallback masks ONLY where content-stream matching failed)
+    // Draw replacement text (and opaque mask ONLY in visual-replacement-mode or when stream matching failed)
     for (const { edit, isDelete, strategy } of resolvedEdits) {
       const bbox = edit.pdfBbox || {
         x: edit.baselineX || 36,
@@ -1289,7 +1293,7 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
       };
       const rotDeg = Number(edit.rotation) || 0;
 
-      if (strategy === 'background-mask-fallback') {
+      if (strategy === 'background-mask-fallback' || strategy === 'visual-replacement-mode') {
         page.drawRectangle({
           x: Math.max(0, bbox.x - 1),
           y: Math.max(0, bbox.y - 1),
@@ -1304,6 +1308,7 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
 
       const fontSize = Math.max(6, Math.min(96, Number(edit.fontSize) || 12));
       const lineHeight = Math.max(0.95, Math.min(2.4, Number(edit.lineHeight) || 1.25));
+      const letterSpacing = Math.max(0, Math.min(10, Number(edit.letterSpacing) || 0));
       const font = await getFont(edit.fontFamily, Boolean(edit.bold), Boolean(edit.italic));
       const color = hexToPdfRgb(pdfLib, edit.color || '#0f172a');
       const align = edit.align || 'left';
@@ -1318,7 +1323,7 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
       for (let li = 0; li < lines.length; li++) {
         const safeLine = toWinAnsiSafe(lines[li]);
         if (!safeLine) continue;
-        const lineW = font.widthOfTextAtSize(safeLine, fontSize);
+        const lineW = font.widthOfTextAtSize(safeLine, fontSize) + Math.max(0, safeLine.length - 1) * letterSpacing;
         let dxAlong = 0;
         if (align === 'center') dxAlong = (boxW - lineW) / 2;
         else if (align === 'right') dxAlong = boxW - lineW;
@@ -1326,15 +1331,72 @@ export async function applyExistingTextEditsToPdf(pdfLib, buffer, textEdits = []
 
         const drawX = baseX + dxAlong * cosR + dyDown * sinR;
         const drawY = baseY + dxAlong * sinR - dyDown * cosR;
+        let renderedW = lineW;
 
-        page.drawText(safeLine, {
-          x: drawX,
-          y: drawY,
-          size: fontSize,
-          font,
-          color,
-          rotate: rotDeg ? pdfLib.degrees(rotDeg) : undefined,
-        });
+        if (align === 'justify' && li < lines.length - 1 && boxW > lineW + 6 && safeLine.includes(' ')) {
+          const words = safeLine.split(/\s+/).filter(Boolean);
+          if (words.length > 1) {
+            const wordsW = words.reduce((a, w) => a + font.widthOfTextAtSize(w, fontSize), 0);
+            const gap = (boxW - wordsW) / (words.length - 1);
+            let curAlong = 0;
+            for (const w of words) {
+              page.drawText(w, {
+                x: baseX + curAlong * cosR + dyDown * sinR,
+                y: baseY + curAlong * sinR - dyDown * cosR,
+                size: fontSize,
+                font,
+                color,
+                rotate: rotDeg ? pdfLib.degrees(rotDeg) : undefined,
+              });
+              curAlong += font.widthOfTextAtSize(w, fontSize) + gap;
+            }
+            renderedW = boxW;
+          } else {
+            page.drawText(safeLine, { x: drawX, y: drawY, size: fontSize, font, color, rotate: rotDeg ? pdfLib.degrees(rotDeg) : undefined });
+          }
+        } else if (letterSpacing > 0.05) {
+          let curAlong = dxAlong;
+          for (let ci = 0; ci < safeLine.length; ci++) {
+            const ch = safeLine[ci];
+            page.drawText(ch, {
+              x: baseX + curAlong * cosR + dyDown * sinR,
+              y: baseY + curAlong * sinR - dyDown * cosR,
+              size: fontSize,
+              font,
+              color,
+              rotate: rotDeg ? pdfLib.degrees(rotDeg) : undefined,
+            });
+            curAlong += font.widthOfTextAtSize(ch, fontSize) + letterSpacing;
+          }
+        } else {
+          page.drawText(safeLine, {
+            x: drawX,
+            y: drawY,
+            size: fontSize,
+            font,
+            color,
+            rotate: rotDeg ? pdfLib.degrees(rotDeg) : undefined,
+          });
+        }
+
+        if (edit.underline && renderedW > 1) {
+          const uy = -fontSize * 0.14;
+          page.drawLine({
+            start: { x: drawX - uy * sinR, y: drawY + uy * cosR },
+            end: { x: drawX + renderedW * cosR - uy * sinR, y: drawY + renderedW * sinR + uy * cosR },
+            thickness: Math.max(0.7, fontSize * 0.065),
+            color,
+          });
+        }
+        if (edit.strikethrough && renderedW > 1) {
+          const sy = fontSize * 0.3;
+          page.drawLine({
+            start: { x: drawX - sy * sinR, y: drawY + sy * cosR },
+            end: { x: drawX + renderedW * cosR - sy * sinR, y: drawY + renderedW * sinR + sy * cosR },
+            thickness: Math.max(0.7, fontSize * 0.065),
+            color,
+          });
+        }
       }
     }
   }

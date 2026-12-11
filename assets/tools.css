@@ -3759,6 +3759,156 @@ html.dark .st-et-scanned {
   .studio-split-pane { border-left: 0; border-top: 2px solid #94a3b8; }
 }
 
+/* =========================================================================
+   PDF STUDIO PRO UPGRADE STYLES (Context Menu, Dirty Badge, Inline Bars,
+   3-Tab Signature Studio, Bookmark Reorder, Shape Grid — Light & Dark)
+   ========================================================================= */
+.st-dirty-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #475569;
+  white-space: nowrap;
+}
+.st-dirty-badge.is-dirty {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.st-inline-recovery {
+  background: #eff6ff;
+  border-bottom: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  justify-content: space-between;
+}
+.st-inline-confirm {
+  background: #fef2f2;
+  border-bottom: 1px solid #fecaca;
+  color: #991b1b;
+  justify-content: space-between;
+}
+
+.st-context-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 184px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.st-context-menu.hidden { display: none; }
+.st-ctx-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.st-ctx-item:hover:not(:disabled) { background: #f1f5f9; color: #1d4ed8; }
+.st-ctx-item.danger:hover:not(:disabled) { background: #fef2f2; color: #b91c1c; }
+.st-ctx-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.st-ctx-sep { height: 1px; background: #e2e8f0; margin: 3px 4px; }
+
+.studio-bm-act {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.studio-bm-act:hover:not(:disabled) { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+.studio-bm-act:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.st-shape-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.st-sig-type-preview {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  text-align: center;
+}
+.st-saved-sigs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.st-saved-sig-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff;
+}
+.st-saved-sig-use {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+}
+.st-saved-sig-use img {
+  max-height: 34px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+[data-theme="dark"] .st-context-menu,
+[data-theme="dark"] .studio-bm-act,
+[data-theme="dark"] .st-saved-sig-item {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+[data-theme="dark"] .st-ctx-item { color: #e2e8f0; }
+[data-theme="dark"] .st-ctx-item:hover:not(:disabled) { background: #334155; color: #93c5fd; }
+[data-theme="dark"] .st-ctx-sep { background: #334155; }
+[data-theme="dark"] .st-dirty-badge { background: #1e293b; color: #94a3b8; }
+[data-theme="dark"] .st-dirty-badge.is-dirty { background: #451a03; color: #fde68a; border-color: #92400e; }
+[data-theme="dark"] .st-inline-recovery { background: #172554; border-color: #1e40af; color: #dbeafe; }
+[data-theme="dark"] .st-inline-confirm { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+[data-theme="dark"] .st-sig-type-preview { background: #f8fafc; border-color: #475569; }
+
+
 
 
 

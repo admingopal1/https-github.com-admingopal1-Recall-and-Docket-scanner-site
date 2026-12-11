@@ -119,6 +119,7 @@
           <input id="pdfToolSearch" type="search" class="suite-search-input" style="height:36px;font-size:13px;" placeholder="Search PDF tools (OCR, redact, DOCX...)" aria-label="Search PDF tools">
           <span class="suite-search-kbd" aria-hidden="true">/</span>
         </div>
+        <button id="homeCreateBlankBtn" type="button" class="btn btn-primary btn-sm" title="Create a brand-new blank PDF document in Studio">+ New Blank PDF</button>
         <button id="homeCapsInfoBtn" type="button" class="btn btn-sm" title="View PDF document info, keyboard shortcuts, and browser capabilities">Doc Info &amp; Limits</button>
         <button id="pdfClearAllBtn" type="button" class="btn btn-sm">Clear Workspace</button>
       </div>
@@ -226,6 +227,9 @@
       </div>
 
       <div class="studio-topbar-right">
+        <button id="stCreateBlankBtn" type="button" class="st-btn st-hide-md" title="Create a new blank PDF document">
+          <span>+ Blank</span>
+        </button>
         <label class="st-btn st-hide-sm" title="Open PDF files">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>Open</span>
@@ -317,6 +321,10 @@
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.5L3.3 16a2 2 0 0 1 2.8-2.8L8 15"/></svg>
           <span>Hand</span>
         </button>
+        <button type="button" class="st-tool-btn" data-st-tool="object-select" aria-pressed="false" title="Select, move, resize, duplicate, or delete annotations & objects">
+          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+          <span>Objects</span>
+        </button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn st-tool-primary" data-st-tool="edit-text" aria-pressed="false" title="Edit or delete existing text inside the PDF (Shortcut: E)">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -363,14 +371,20 @@
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
           <span>Add New Text</span>
         </button>
+        <button type="button" class="st-tool-btn" data-st-tool="object-select" aria-pressed="false" title="Select, drag-move, resize, duplicate, or reorder objects">
+          <span>Select Objects</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="eraser" aria-pressed="false" title="Click or drag over annotations to erase them">
+          <span>Eraser</span>
+        </button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-st-tool="image" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          <span>Add Image</span>
+          <span>Images</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="link" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Add Link (URL)</span>
+          <span>Links</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="shapes" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
@@ -378,13 +392,7 @@
         </button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
-          <span>Watermarks</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
-          <span>Headers &amp; Footers</span>
-        </button>
-        <button type="button" class="st-tool-btn" data-ribbon-suite="stamp">
-          <span>Page Numbers</span>
+          <span>Watermarks &amp; Headers</span>
         </button>
         <button type="button" class="st-tool-btn" data-ribbon-suite="ent_bates">
           <span>Bates Numbering</span>
@@ -412,38 +420,43 @@
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-st-tool="draw" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-          <span>Pen / Draw</span>
+          <span>Pen</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="shapes" aria-pressed="false">
           <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
           <span>Shapes</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="comment" aria-pressed="false">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Comment</span>
+        <button type="button" class="st-tool-btn" data-st-tool="callout" aria-pressed="false" title="Drag from anchor point to place a callout box with leader arrow">
+          <span>Callout</span>
         </button>
-        <button type="button" class="st-tool-btn" data-st-tool="text" aria-pressed="false">
-          <span>Text Box</span>
+        <button type="button" class="st-tool-btn" data-st-tool="measure" aria-pressed="false" title="Measure exact distance on PDF page in mm, inches, or points">
+          <span>Measure</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="comment" aria-pressed="false">
+          <span>Note</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="stamp" aria-pressed="false">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/></svg>
           <span>Stamp</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-tool="sign" aria-pressed="false">
-          <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c3.333-3.333 5-5 5-5s1 3 2 3 3-4 4-4 1.5 2 3 2 4-1 4-1"/><path d="M3 21h18"/></svg>
-          <span>Visual Sign</span>
+          <span>Sign</span>
+        </button>
+        <button type="button" class="st-tool-btn" data-st-tool="eraser" aria-pressed="false">
+          <span>Eraser</span>
         </button>
       </div>
 
       <!-- 4. ORGANIZE -->
       <div class="st-ribbon-pane hidden" data-ribbon-pane="organize">
         <button type="button" class="st-tool-btn" data-st-tool="page-tools" aria-pressed="false">
-          <span>Page Properties</span>
+          <span>Page Tools</span>
         </button>
         <button type="button" class="st-tool-btn" data-st-action="page-rot-cw"><span>Rotate +90°</span></button>
         <button type="button" class="st-tool-btn" data-st-action="page-rot-ccw"><span>Rotate −90°</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="page-dup"><span>Duplicate Page</span></button>
         <button type="button" class="st-tool-btn" data-st-action="page-blank"><span>+ Blank Page</span></button>
         <button type="button" class="st-tool-btn st-tool-danger" data-st-action="page-del"><span>Delete Page</span></button>
+        <button type="button" class="st-tool-btn" data-st-action="page-flatten"><span>Flatten PDF</span></button>
         <span class="st-ribbon-sep" aria-hidden="true"></span>
         <button type="button" class="st-tool-btn" data-st-action="booklet"><span>Booklet 2-Up</span></button>
         <button type="button" class="st-tool-btn" data-ribbon-suite="organize"><span>Full Page Organizer</span></button>
@@ -548,6 +561,24 @@
           </div>
         </div>
 
+        <!-- Inline Session Recovery Bar -->
+        <div id="stRecoveryBar" class="studio-inline-bar st-inline-recovery hidden">
+          <span id="stRecoveryMsg">Recovered unsaved edits from your previous session.</span>
+          <div class="action-row" style="gap:6px;">
+            <button id="stRecoveryRestoreBtn" type="button" class="btn btn-primary btn-sm">Restore Edits</button>
+            <button id="stRecoveryDiscardBtn" type="button" class="btn btn-sm">Discard</button>
+          </div>
+        </div>
+
+        <!-- Inline Destructive Action Confirmation Bar (iframe-safe, zero window.confirm) -->
+        <div id="stConfirmBar" class="studio-inline-bar st-inline-confirm hidden" role="alertdialog" aria-live="assertive">
+          <span id="stConfirmMsg">Confirm action?</span>
+          <div class="action-row" style="gap:6px;">
+            <button id="stConfirmOkBtn" type="button" class="btn btn-danger btn-sm">Confirm</button>
+            <button id="stConfirmCancelBtn" type="button" class="btn btn-sm">Cancel</button>
+          </div>
+        </div>
+
         <!-- DOMINANT PDF CANVAS VIEWPORT + OPTIONAL SPLIT-SCREEN SECOND DOCUMENT PANE -->
         <div class="studio-center-split">
           <div id="studioViewport" class="studio-viewport mode-select" tabindex="0" aria-label="PDF Document Canvas"></div>
@@ -582,18 +613,75 @@
               <div class="st-kv-row"><span>Version</span><strong id="stInfoVer" class="mono">—</strong></div>
               <div class="st-kv-row"><span>Page Size</span><strong id="stInfoDim" class="mono">—</strong></div>
               <div class="st-kv-row"><span>Content</span><strong id="stInfoScan">—</strong></div>
+              <div class="st-kv-row"><span>Security</span><strong id="stInfoEnc">—</strong></div>
+              <div class="st-kv-row"><span>Fonts</span><strong id="stInfoFonts" class="truncate">—</strong></div>
             </div>
+            <div class="st-et-divider"></div>
+            <div class="st-prop-subhead">Document Properties &amp; Accessibility</div>
+            <div class="field"><label class="field-label" for="stPropTitle">Title</label><input id="stPropTitle" type="text" class="input input-sm" placeholder="Document title"></div>
+            <div class="field"><label class="field-label" for="stPropAuthor">Author</label><input id="stPropAuthor" type="text" class="input input-sm" placeholder="Author name"></div>
+            <div class="field"><label class="field-label" for="stPropSubject">Subject</label><input id="stPropSubject" type="text" class="input input-sm" placeholder="Subject"></div>
+            <div class="form-grid" style="gap:6px;">
+              <div class="field"><label class="field-label" for="stPropKeywords">Keywords</label><input id="stPropKeywords" type="text" class="input input-sm" placeholder="tag1, tag2"></div>
+              <div class="field"><label class="field-label" for="stPropLang">Lang (/Lang)</label><input id="stPropLang" type="text" class="input input-sm mono" placeholder="en-US"></div>
+            </div>
+            <label class="check-inline"><input id="stPropMarked" type="checkbox"><span>Mark Tagged (/MarkInfo)</span></label>
+            <label class="check-inline"><input id="stPropDisplayTitle" type="checkbox"><span>Display Document Title</span></label>
+            <button id="stPropSaveBtn" type="button" class="btn btn-primary btn-sm" style="width:100%;">Save Properties to PDF</button>
+            <div class="st-et-divider"></div>
             <div class="st-prop-subhead">Open This PDF In</div>
             <div class="st-quick-links">
               <button type="button" class="btn btn-sm" data-jump-suite="compress">Compress PDF</button>
               <button type="button" class="btn btn-sm" data-jump-suite="ocr">OCR Searchable</button>
               <button type="button" class="btn btn-sm" data-jump-suite="office">Convert to DOCX/XLSX</button>
-              <button type="button" class="btn btn-sm" data-jump-suite="sec_forms">Fill / Add Forms</button>
+              <button type="button" class="btn btn-sm" data-jump-suite="forms">Visual AcroForms</button>
               <button type="button" class="btn btn-sm" data-jump-suite="security">Protect Password</button>
               <button type="button" class="btn btn-sm" data-jump-suite="sec_audit">Security Audit</button>
               <button type="button" class="btn btn-sm" data-jump-suite="stamp">Watermark / Numbers</button>
               <button type="button" class="btn btn-sm" data-jump-suite="ent_props">PDF/UA Accessibility</button>
             </div>
+          </div>
+
+          <!-- Select & Edit Objects Panel -->
+          <div data-prop-section="object-select" class="st-prop-stack hidden">
+            <div id="stObjEmpty">
+              <p class="st-prop-hint">Click any placed annotation, text box, shape, callout, image, or signature on the PDF to select it. Drag to move, drag the blue corner handle to resize, or right-click for quick actions.</p>
+            </div>
+            <div id="stObjCard" class="stack hidden" style="gap:8px;">
+              <div class="st-mode-banner">
+                <div class="st-mode-banner-title">Selected Object</div>
+                <div id="stObjTypeLabel" class="st-mode-banner-meta mono">OBJECT</div>
+              </div>
+              <div id="stObjTextWrap" class="field hidden">
+                <label class="field-label" for="stObjTextInput">Object Text</label>
+                <textarea id="stObjTextInput" class="textarea" rows="2"></textarea>
+              </div>
+              <div class="form-grid" style="gap:8px;">
+                <div class="field">
+                  <label class="field-label" for="stObjColor">Color</label>
+                  <input id="stObjColor" type="color" value="#1d4ed8" class="st-color-input" style="width:100%;height:32px;">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stObjOpacity">Opacity <span id="stObjOpacityVal" class="mono">100%</span></label>
+                  <input id="stObjOpacity" type="range" min="10" max="100" value="100">
+                </div>
+              </div>
+              <div class="st-quick-links">
+                <button id="stObjDuplicateBtn" type="button" class="btn btn-sm">Duplicate</button>
+                <button id="stObjFrontBtn" type="button" class="btn btn-sm">Bring Front</button>
+                <button id="stObjBackBtn" type="button" class="btn btn-sm">Send Back</button>
+                <button id="stObjDeleteBtn" type="button" class="btn btn-sm btn-danger">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Annotation Eraser Panel -->
+          <div data-prop-section="eraser" class="st-prop-stack hidden">
+            <div class="st-mode-banner">
+              <div class="st-mode-banner-title">Annotation Eraser</div>
+              <div class="st-mode-banner-meta">Click or drag over placed markups to erase them.</div>
+            </div>
+            <p class="st-prop-hint">Removes placed annotations, highlights, ink strokes, shapes, stamps, and text overlays without touching original PDF content. Use Undo (Ctrl+Z) to restore erased items.</p>
           </div>
 
           <!-- Highlight Settings -->
@@ -679,6 +767,7 @@
                     <option value="left">Left</option>
                     <option value="center">Center</option>
                     <option value="right">Right</option>
+                    <option value="justify">Justify</option>
                   </select>
                 </div>
                 <div class="field">
@@ -687,13 +776,30 @@
                 </div>
               </div>
 
-              <div class="action-row" style="gap:10px;align-items:center;justify-content:space-between;">
+              <div class="form-grid" style="gap:8px;">
+                <div class="field">
+                  <label class="field-label" for="stEditTextLetterSpacing">Letter Spacing (pt)</label>
+                  <input id="stEditTextLetterSpacing" type="number" min="-2" max="12" step="0.2" value="0" class="input input-sm mono">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="stEditTextRot">Rotation (°)</label>
+                  <input id="stEditTextRot" type="number" min="-180" max="180" step="1" value="0" class="input input-sm mono">
+                </div>
+              </div>
+
+              <div class="action-row" style="gap:8px;flex-wrap:wrap;">
                 <label class="check-inline"><input id="stEditTextBold" type="checkbox"><span>Bold</span></label>
                 <label class="check-inline"><input id="stEditTextItalic" type="checkbox"><span>Italic</span></label>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  <label class="field-label" for="stEditTextRot" style="margin:0;font-size:11px;">Rot°</label>
-                  <input id="stEditTextRot" type="number" min="-180" max="180" step="1" value="0" class="input input-sm mono" style="width:62px;">
-                </div>
+                <label class="check-inline"><input id="stEditTextUnderline" type="checkbox"><span>Underline</span></label>
+                <label class="check-inline"><input id="stEditTextStrike" type="checkbox"><span>Strike</span></label>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="stEditTextMode">Edit Export Engine</label>
+                <select id="stEditTextMode" class="select select-sm">
+                  <option value="native" selected>Native Content-Stream Rewrite (Recommended)</option>
+                  <option value="visual-replace">Visual Replacement Mode (Mask + Draw)</option>
+                </select>
               </div>
 
               <div class="action-row" style="gap:6px;margin-top:2px;">
@@ -703,13 +809,16 @@
               </div>
             </div>
 
-            <!-- Page Find & Replace -->
+            <!-- Page & Document-Wide Find & Replace -->
             <div class="st-et-divider"></div>
-            <div class="st-prop-subhead">Find &amp; Replace on This Page</div>
+            <div class="st-prop-subhead">Find &amp; Replace Existing Text</div>
             <div class="st-et-fr">
               <input id="stEditFindInput" type="text" class="input input-sm" placeholder="Find word or phrase...">
               <input id="stEditReplaceInput" type="text" class="input input-sm" placeholder="Replace with (empty = remove)...">
-              <button id="stEditReplacePageBtn" type="button" class="btn btn-sm" style="width:100%;">Replace All on Page</button>
+              <div class="action-row" style="gap:6px;">
+                <button id="stEditReplacePageBtn" type="button" class="btn btn-sm" style="flex:1;">This Page</button>
+                <button id="stEditReplaceAllBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;">All Pages</button>
+              </div>
             </div>
 
             <!-- Staged Existing-Text Edits List -->
@@ -721,16 +830,16 @@
             <div id="stEditTextList" class="st-et-list">
               <div class="st-prop-note">No existing-text edits staged yet.</div>
             </div>
-            <p class="st-prop-note">Rewrites PDF content streams so replaced/deleted text is removed from the exported PDF. Embedded subset fonts map to the nearest Standard PDF font (Helvetica, Times, or Courier); original file stays untouched.</p>
+            <p class="st-prop-note">Native mode rewrites PDF content streams to remove original text operators; Visual Replacement mode cleanly masks and draws over complex custom-encoded text. Embedded subset fonts map to Standard PDF fonts (Helvetica, Times, Courier).</p>
           </div>
 
-          <!-- Add New Text Settings -->
+          <!-- Add New Text Box Settings -->
           <div data-prop-section="text" class="st-prop-stack hidden">
             <div class="st-mode-banner is-overlay">
-              <div class="st-mode-banner-title">Add New Text (Overlay)</div>
-              <div class="st-mode-banner-meta">Places new text without modifying existing PDF lines.</div>
+              <div class="st-mode-banner-title">Add New Text Box</div>
+              <div class="st-mode-banner-meta">Places styled vector text without modifying existing lines.</div>
             </div>
-            <p class="st-prop-hint">Enter new text below, then click anywhere on the PDF page to place it.</p>
+            <p class="st-prop-hint">Configure your text box below, then click anywhere on the PDF page to place it.</p>
             <div class="field">
               <label class="field-label" for="stTextVal">New Text Content</label>
               <textarea id="stTextVal" class="textarea" rows="3" placeholder="Type new text to add...">Reviewed</textarea>
@@ -746,33 +855,73 @@
             <div class="form-grid" style="gap:8px;">
               <div class="field">
                 <label class="field-label" for="stTextSize">Size (pt)</label>
-                <input id="stTextSize" type="number" min="8" max="48" value="14" class="input input-sm mono">
+                <input id="stTextSize" type="number" min="8" max="64" value="14" class="input input-sm mono">
               </div>
               <div class="field">
                 <label class="field-label" for="stTextColor">Color</label>
                 <input id="stTextColor" type="color" value="#0f172a" class="st-color-input" style="width:100%;height:34px;">
               </div>
             </div>
-            <div class="field">
-              <label class="field-label" for="stTextAlign">Alignment</label>
-              <select id="stTextAlign" class="select select-sm">
-                <option value="left" selected>Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
-              </select>
+            <div class="form-grid" style="gap:8px;">
+              <div class="field">
+                <label class="field-label" for="stTextAlign">Alignment</label>
+                <select id="stTextAlign" class="select select-sm">
+                  <option value="left" selected>Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                  <option value="justify">Justify</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="stTextLineHeight">Line Spacing</label>
+                <input id="stTextLineHeight" type="number" min="1.0" max="2.4" step="0.05" value="1.25" class="input input-sm mono">
+              </div>
             </div>
-            <label class="check-inline"><input id="stTextBold" type="checkbox"><span>Bold weight</span></label>
+            <div class="action-row" style="gap:8px;flex-wrap:wrap;">
+              <label class="check-inline"><input id="stTextBold" type="checkbox"><span>Bold</span></label>
+              <label class="check-inline"><input id="stTextItalic" type="checkbox"><span>Italic</span></label>
+              <label class="check-inline"><input id="stTextUnderline" type="checkbox"><span>Underline</span></label>
+              <label class="check-inline"><input id="stTextStrike" type="checkbox"><span>Strike</span></label>
+            </div>
+            <div class="form-grid" style="gap:8px;">
+              <div class="field">
+                <label class="check-inline"><input id="stTextBgChk" type="checkbox"><span>Box Fill</span></label>
+                <input id="stTextBgColor" type="color" value="#fef9c3" class="st-color-input" style="width:100%;height:28px;margin-top:4px;">
+              </div>
+              <div class="field">
+                <label class="check-inline"><input id="stTextBorderChk" type="checkbox"><span>Box Border</span></label>
+                <input id="stTextBorderColor" type="color" value="#2563eb" class="st-color-input" style="width:100%;height:28px;margin-top:4px;">
+              </div>
+            </div>
             <button id="stAddSwitchEditTextBtn" type="button" class="btn btn-sm" style="width:100%;">Want to edit existing text? Switch to Edit PDF Text</button>
           </div>
 
-          <!-- Hyperlink (URI) Settings -->
+          <!-- Hyperlink (External URI & Internal Page Link) Settings -->
           <div data-prop-section="link" class="st-prop-stack hidden">
-            <p class="st-prop-hint">Enter a web URL below, then drag a rectangle over any text or area on the PDF page to embed a real clickable PDF hyperlink.</p>
+            <p class="st-prop-hint">Choose External URL or Internal Page jump, then drag a rectangle on the PDF page to add a clickable link.</p>
             <div class="field">
-              <label class="field-label" for="stLinkUrl">Target URL (https://)</label>
+              <label class="field-label" for="stLinkKind">Link Target Type</label>
+              <select id="stLinkKind" class="select select-sm">
+                <option value="url" selected>External Web URL (https://)</option>
+                <option value="page">Internal PDF Page (/GoTo)</option>
+              </select>
+            </div>
+            <div id="stLinkUrlWrap" class="field">
+              <label class="field-label" for="stLinkUrl">Target URL</label>
               <input id="stLinkUrl" type="url" class="input input-sm" value="https://example.com" placeholder="https://your-link.com">
             </div>
-            <p class="st-prop-note">Saved as a native PDF URI link annotation compatible with Acrobat, Chrome, Edge, and Preview.</p>
+            <div id="stLinkPageWrap" class="field hidden">
+              <label class="field-label" for="stLinkPage">Target Page Number</label>
+              <input id="stLinkPage" type="number" min="1" value="1" class="input input-sm mono">
+            </div>
+            <div class="st-et-divider"></div>
+            <div class="action-row-spread">
+              <span class="st-prop-subhead" style="margin:0;">Existing Page Links</span>
+              <button id="stLinkScanBtn" type="button" class="btn btn-sm">Scan Page</button>
+            </div>
+            <div id="stLinkList" class="st-et-list">
+              <div class="st-prop-note">Click Scan Page to inspect, edit, or delete existing PDF hyperlinks on the current page.</div>
+            </div>
           </div>
 
           <!-- Draw / Underline / Strike / Squiggly Settings -->
@@ -794,15 +943,18 @@
             </div>
           </div>
 
-          <!-- Shapes Settings -->
+          <!-- Shapes Settings (Rect, Circle, Line, Arrow, Polygon, Cloud) -->
           <div data-prop-section="shapes" class="st-prop-stack hidden">
             <p class="st-prop-hint">Choose a shape and drag on the PDF page to draw.</p>
             <div class="field">
               <label class="field-label">Shape Type</label>
-              <div id="stShapeTypeSeg" class="studio-seg" style="width:100%;">
-                <button type="button" class="studio-seg-btn active" data-shape="rect" style="flex:1;">Rect</button>
-                <button type="button" class="studio-seg-btn" data-shape="circle" style="flex:1;">Circle</button>
-                <button type="button" class="studio-seg-btn" data-shape="line" style="flex:1;">Line</button>
+              <div id="stShapeTypeSeg" class="studio-seg st-shape-grid" style="width:100%;">
+                <button type="button" class="studio-seg-btn active" data-shape="rect">Rect</button>
+                <button type="button" class="studio-seg-btn" data-shape="circle">Circle</button>
+                <button type="button" class="studio-seg-btn" data-shape="line">Line</button>
+                <button type="button" class="studio-seg-btn" data-shape="arrow">Arrow</button>
+                <button type="button" class="studio-seg-btn" data-shape="polygon">Hexagon</button>
+                <button type="button" class="studio-seg-btn" data-shape="cloud">Cloud</button>
               </div>
             </div>
             <div class="form-grid" style="gap:8px;">
@@ -819,6 +971,38 @@
             <div class="field">
               <label class="field-label" for="stShapeStrokeWidth">Stroke Width <span id="stShapeStrokeWidthVal" class="mono">2.2px</span></label>
               <input id="stShapeStrokeWidth" type="range" min="1" max="8" step="0.4" value="2.2">
+            </div>
+          </div>
+
+          <!-- Callout Box Settings -->
+          <div data-prop-section="callout" class="st-prop-stack hidden">
+            <p class="st-prop-hint">Drag from the target anchor point to where you want the callout box placed.</p>
+            <div class="field">
+              <label class="field-label" for="stCalloutVal">Callout Label</label>
+              <textarea id="stCalloutVal" class="textarea" rows="2" placeholder="Enter callout text...">Verify this item</textarea>
+            </div>
+            <div class="form-grid" style="gap:8px;">
+              <div class="field"><label class="field-label" for="stCalloutColor">Border &amp; Arrow</label><input id="stCalloutColor" type="color" value="#dc2626" class="st-color-input" style="width:100%;height:32px;"></div>
+              <div class="field"><label class="field-label" for="stCalloutFill">Box Fill</label><input id="stCalloutFill" type="color" value="#fef2f2" class="st-color-input" style="width:100%;height:32px;"></div>
+            </div>
+          </div>
+
+          <!-- Distance Measurement Tool Settings -->
+          <div data-prop-section="measure" class="st-prop-stack hidden">
+            <p class="st-prop-hint">Drag between any two points on the PDF page to measure exact page distance using true PDF point dimensions.</p>
+            <div class="form-grid" style="gap:8px;">
+              <div class="field">
+                <label class="field-label" for="stMeasureUnit">Unit</label>
+                <select id="stMeasureUnit" class="select select-sm">
+                  <option value="mm" selected>Millimeters (mm)</option>
+                  <option value="in">Inches (in)</option>
+                  <option value="pt">PDF Points (pt)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="stMeasureColor">Line Color</label>
+                <input id="stMeasureColor" type="color" value="#0f766e" class="st-color-input" style="width:100%;height:34px;">
+              </div>
             </div>
           </div>
 
@@ -855,7 +1039,7 @@
             </div>
           </div>
 
-          <!-- Image Settings -->
+          <!-- Image Settings (Insert, Opacity, Flip, Crop, Replace/Delete Embedded Images) -->
           <div data-prop-section="image" class="st-prop-stack hidden">
             <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;width:100%;">
               <span>Choose PNG / JPG Image</span>
@@ -867,6 +1051,10 @@
               <input id="stImgWidth" type="range" min="10" max="65" value="24">
             </div>
             <div class="field">
+              <label class="field-label" for="stImgOpacity">Opacity <span id="stImgOpacityVal" class="mono">100%</span></label>
+              <input id="stImgOpacity" type="range" min="15" max="100" value="100">
+            </div>
+            <div class="field">
               <label class="field-label" for="stImgRot">Rotation</label>
               <select id="stImgRot" class="select select-sm">
                 <option value="0" selected>0°</option>
@@ -875,12 +1063,40 @@
                 <option value="270">270° CW</option>
               </select>
             </div>
+            <div class="action-row" style="gap:10px;">
+              <label class="check-inline"><input id="stImgFlipH" type="checkbox"><span>Flip H</span></label>
+              <label class="check-inline"><input id="stImgFlipV" type="checkbox"><span>Flip V</span></label>
+            </div>
+            <details class="adv-accordion">
+              <summary>Crop Selected Image (%)</summary>
+              <div class="adv-accordion-body stack" style="gap:6px;">
+                <div class="form-grid" style="gap:6px;">
+                  <div class="field"><label class="field-label" for="stImgCropTop">Top %</label><input id="stImgCropTop" type="number" min="0" max="45" value="0" class="input input-sm mono"></div>
+                  <div class="field"><label class="field-label" for="stImgCropRight">Right %</label><input id="stImgCropRight" type="number" min="0" max="45" value="0" class="input input-sm mono"></div>
+                  <div class="field"><label class="field-label" for="stImgCropBottom">Bottom %</label><input id="stImgCropBottom" type="number" min="0" max="45" value="0" class="input input-sm mono"></div>
+                  <div class="field"><label class="field-label" for="stImgCropLeft">Left %</label><input id="stImgCropLeft" type="number" min="0" max="45" value="0" class="input input-sm mono"></div>
+                </div>
+                <button id="stImgCropApplyBtn" type="button" class="btn btn-sm" style="width:100%;">Apply Image Crop</button>
+              </div>
+            </details>
+            <div class="st-et-divider"></div>
+            <div class="action-row-spread">
+              <span class="st-prop-subhead" style="margin:0;">Embedded PDF Images</span>
+              <button id="stImgScanEmbeddedBtn" type="button" class="btn btn-sm">Scan Page</button>
+            </div>
+            <div id="stImgEmbeddedList" class="st-et-list">
+              <div class="st-prop-note">Scan current page to replace or delete existing embedded images.</div>
+            </div>
           </div>
 
-          <!-- Visual Signature Pad -->
+          <!-- 3-Tab Visual Signature Studio (Draw / Type / Upload + Saved + Initials + Date + Multi-Page + Digital Sig Inspector) -->
           <div data-prop-section="sign" class="st-prop-stack hidden">
-            <p class="st-prop-hint">Draw your visual signature below, click Ready to Place, then click anywhere on the PDF.</p>
-            <div class="sig-pad-wrap"><canvas id="stSigCanvas" class="sig-pad-canvas" width="236" height="110" style="height:110px;"></canvas></div>
+            <div id="stSigModeSeg" class="studio-seg st-sig-tabs" style="width:100%;">
+              <button type="button" class="studio-seg-btn active" data-sig-mode="draw" style="flex:1;">Draw</button>
+              <button type="button" class="studio-seg-btn" data-sig-mode="type" style="flex:1;">Type</button>
+              <button type="button" class="studio-seg-btn" data-sig-mode="upload" style="flex:1;">Upload</button>
+            </div>
+
             <div class="field">
               <label class="field-label">Ink Color</label>
               <div class="st-swatches" data-swatch-target="stSigColor">
@@ -890,20 +1106,75 @@
                 <input id="stSigColor" type="color" value="#0f172a" class="st-color-input" aria-label="Custom ink">
               </div>
             </div>
+
+            <!-- Draw Tab -->
+            <div id="stSigTabDraw" class="stack" style="gap:6px;">
+              <div class="sig-pad-wrap"><canvas id="stSigCanvas" class="sig-pad-canvas" width="236" height="104" style="height:104px;"></canvas></div>
+              <div class="action-row" style="gap:6px;">
+                <button id="stSigClearBtn" type="button" class="btn btn-sm" style="flex:1;">Clear</button>
+                <button id="stSigUseBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;">Ready to Place</button>
+              </div>
+            </div>
+
+            <!-- Type Tab -->
+            <div id="stSigTabType" class="stack hidden" style="gap:6px;">
+              <input id="stSigTypeInput" type="text" class="input input-sm" placeholder="Type full name..." value="A. Sharma">
+              <select id="stSigTypeFont" class="select select-sm">
+                <option value="italic 34px Georgia, serif" selected>Classic Script Serif</option>
+                <option value="italic 600 32px 'Times New Roman', serif">Formal Italic</option>
+                <option value="700 30px 'Trebuchet MS', sans-serif">Clean Modern</option>
+              </select>
+              <div id="stSigTypePreview" class="st-sig-type-preview">A. Sharma</div>
+              <button id="stSigTypeUseBtn" type="button" class="btn btn-primary btn-sm" style="width:100%;">Use Typed Signature</button>
+            </div>
+
+            <!-- Upload Tab -->
+            <div id="stSigTabUpload" class="stack hidden" style="gap:6px;">
+              <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;width:100%;">
+                <span>Upload Signature PNG / JPG</span>
+                <input id="stSigUploadInput" type="file" accept="image/png,image/jpeg" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+              </label>
+            </div>
+
             <div class="field">
               <label class="field-label" for="stSigWidth">Signature Width <span id="stSigWidthVal" class="mono">24%</span></label>
               <input id="stSigWidth" type="range" min="12" max="50" value="24">
             </div>
-            <div class="action-row">
-              <button id="stSigClearBtn" type="button" class="btn btn-sm" style="flex:1;">Clear Pad</button>
-              <button id="stSigUseBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;">Ready to Place</button>
+
+            <div class="action-row" style="gap:6px;">
+              <button id="stSigSaveLocalBtn" type="button" class="btn btn-sm" style="flex:1;">Save Locally</button>
+              <button id="stSigDateStampBtn" type="button" class="btn btn-sm" style="flex:1;">+ Date Stamp</button>
             </div>
-            <p class="st-prop-note">Visual drawn image overlay only (not a cryptographic X.509 PKI certificate).</p>
+
+            <div style="display:flex;gap:4px;">
+              <input id="stSigInitialsInput" type="text" class="input input-sm mono" style="width:74px;" placeholder="Init." value="AS" maxlength="6">
+              <button id="stSigInitialsBtn" type="button" class="btn btn-sm" style="flex:1;">Use Initials</button>
+            </div>
+
+            <div class="st-et-divider"></div>
+            <div class="st-prop-subhead">Apply Across Pages</div>
+            <div style="display:flex;gap:4px;">
+              <input id="stSigApplyRange" type="text" class="input input-sm mono" style="flex:1;" value="all" placeholder="all or 1-3, 5">
+              <button id="stSigApplyPagesBtn" type="button" class="btn btn-sm">Stamp Pages</button>
+            </div>
+
+            <div class="st-et-divider"></div>
+            <div class="st-prop-subhead">Saved Local Signatures</div>
+            <div id="stSavedSigsList" class="st-saved-sigs"></div>
+
+            <div class="st-et-divider"></div>
+            <button id="stSigInspectBtn" type="button" class="btn btn-sm" style="width:100%;">Inspect Digital Signatures (/Sig)</button>
+            <div id="stSigInspectOut" class="st-prop-note hidden"></div>
+            <p class="st-prop-note">Visual signature placement only (not cryptographic X.509 PKI certificate signing).</p>
           </div>
 
-          <!-- Permanent Redaction Panel -->
+          <!-- Permanent Redaction Panel (Search & Redact + Draw + 216-DPI Verify) -->
           <div data-prop-section="redact" class="st-prop-stack hidden">
-            <p class="st-prop-hint">Drag rectangles over sensitive areas directly on the PDF page. Affected pages flatten to 216-DPI PNG with black pixels burned in.</p>
+            <p class="st-prop-hint">Search words across all pages or drag black rectangles directly on the PDF. Affected pages flatten to 216-DPI PNG with zero residual text.</p>
+            <div style="display:flex;gap:4px;">
+              <input id="stRedSearchInput" type="text" class="input input-sm" style="flex:1;min-width:0;" placeholder="Search word/phrase to redact...">
+              <button id="stRedSearchBtn" type="button" class="btn btn-sm">Mark All</button>
+            </div>
             <div class="st-red-summary"><strong id="stRedCount" class="mono">0 boxes</strong></div>
             <div class="action-row">
               <button id="stRedUndoBtn" type="button" class="btn btn-sm" style="flex:1;">Undo Box</button>
@@ -915,14 +1186,29 @@
             <div id="stRedVerifyBanner" class="notice hidden"></div>
           </div>
 
-          <!-- Quick Page Operations Panel -->
+          <!-- Quick & Advanced Page Operations Panel -->
           <div data-prop-section="page-tools" class="st-prop-stack hidden">
-            <p class="st-prop-hint">Apply operations to the current page or entire document, or drag thumbnails on the left to reorder.</p>
+            <p class="st-prop-hint">Apply operations to the current page, a custom range, or the entire document, or drag thumbnails on the left to reorder.</p>
             <div class="st-quick-links">
               <button id="stPageRotCwBtn" type="button" class="btn btn-sm">Rotate Page +90°</button>
               <button id="stPageRotCcwBtn" type="button" class="btn btn-sm">Rotate Page −90°</button>
+              <button id="stPageDupBtn" type="button" class="btn btn-sm">Duplicate Page</button>
               <button id="stPageInsertBlankBtn" type="button" class="btn btn-sm">+ Blank Page After</button>
-              <button id="stPageDeleteBtn" type="button" class="btn btn-sm btn-danger">Delete Current Page</button>
+              <label class="btn btn-sm" style="position:relative;overflow:hidden;cursor:pointer;">
+                <span>Replace Page</span>
+                <input id="stPageReplaceInput" type="file" accept="application/pdf,.pdf" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+              </label>
+              <button id="stPageDeleteBtn" type="button" class="btn btn-sm btn-danger">Delete Page</button>
+            </div>
+            <div class="st-prop-subhead">Page Range Actions</div>
+            <input id="stPageRangeInput" type="text" class="input input-sm mono" placeholder="e.g. 1-3, 5 or all">
+            <div class="action-row" style="gap:6px;">
+              <button id="stPageExtractBtn" type="button" class="btn btn-sm" style="flex:1;">Extract Range</button>
+              <button id="stPageRotRangeBtn" type="button" class="btn btn-sm" style="flex:1;">Rotate +90°</button>
+            </div>
+            <div class="action-row" style="gap:6px;">
+              <button id="stPageRemoveBlankBtn" type="button" class="btn btn-sm" style="flex:1;">Remove Blanks</button>
+              <button id="stPageFlattenBtn" type="button" class="btn btn-sm" style="flex:1;">Flatten PDF</button>
             </div>
             <div class="st-prop-subhead">Crop Margins (pt)</div>
             <div class="form-grid" style="gap:6px;">
@@ -969,6 +1255,7 @@
         <span class="st-page-sep mono">/ <span id="stPageTotal">0</span></span>
         <button id="stNextBtn" type="button" class="st-mini-btn" title="Next page" aria-label="Next page">›</button>
         <span id="stStatusDim" class="st-status-dim mono st-hide-md"></span>
+        <span id="stDocDirtyBadge" class="st-dirty-badge mono st-hide-xs">Saved</span>
       </div>
 
       <div class="studio-status-group">
@@ -1020,6 +1307,20 @@
       <button type="button" class="st-mob-btn danger" data-st-tool="redact">Redact</button>
       <button type="button" class="st-mob-btn" data-st-action="toggle-left">Pages</button>
     </nav>
+
+    <!-- Floating Right-Click Context Menu for Canvas Objects & Pages -->
+    <div id="stContextMenu" class="st-context-menu hidden" role="menu" aria-label="Canvas quick actions">
+      <button type="button" class="st-ctx-item" data-ctx-act="duplicate" data-ctx-obj="1">Duplicate Object</button>
+      <button type="button" class="st-ctx-item" data-ctx-act="front" data-ctx-obj="1">Bring to Front</button>
+      <button type="button" class="st-ctx-item" data-ctx-act="back" data-ctx-obj="1">Send to Back</button>
+      <button type="button" class="st-ctx-item danger" data-ctx-act="delete" data-ctx-obj="1">Delete Object</button>
+      <div class="st-ctx-sep"></div>
+      <button type="button" class="st-ctx-item" data-ctx-act="edit-text">Edit Existing Text</button>
+      <button type="button" class="st-ctx-item" data-ctx-act="add-text">Add New Text Box</button>
+      <div class="st-ctx-sep"></div>
+      <button type="button" class="st-ctx-item" data-ctx-act="rotate-cw">Rotate Page +90°</button>
+      <button type="button" class="st-ctx-item" data-ctx-act="dup-page">Duplicate Page</button>
+    </div>
   </div>
 
   <!-- =========================================================================
@@ -2290,9 +2591,9 @@
           <div class="panel panel-tight stack" style="gap:8px;">
             <h3 class="panel-title">1. Configure Next Field (Then Click/Drag Page)</h3>
             <div class="form-grid" style="gap:8px;">
-              <div class="field"><label class="field-label" for="vfType">Field Type</label><select id="vfType" class="select select-sm"><option value="text" selected>Text Input</option><option value="multiline">Multiline Text</option><option value="checkbox">Checkbox</option><option value="radio">Radio Group</option><option value="dropdown">Dropdown</option><option value="date">Date (YYYY-MM-DD)</option></select></div>
+              <div class="field"><label class="field-label" for="vfType">Field Type</label><select id="vfType" class="select select-sm"><option value="text" selected>Text Input</option><option value="multiline">Multiline Text</option><option value="checkbox">Checkbox</option><option value="radio">Radio Group</option><option value="dropdown">Dropdown</option><option value="listbox">List Box</option><option value="date">Date (YYYY-MM-DD)</option><option value="signature">Signature Field (/Sig)</option></select></div>
               <div class="field"><label class="field-label" for="vfName">Field Name</label><input id="vfName" type="text" class="input input-sm" value="full_name" placeholder="e.g. applicant_email"></div>
-              <div class="field form-full"><label class="field-label" for="vfDefault">Default Value / Comma-Separated Options (for Dropdown/Radio)</label><input id="vfDefault" type="text" class="input input-sm" placeholder="e.g. Yes, No, N/A"></div>
+              <div class="field form-full"><label class="field-label" for="vfDefault">Default Value / Comma-Separated Options (for Dropdown/ListBox/Radio)</label><input id="vfDefault" type="text" class="input input-sm" placeholder="e.g. Yes, No, N/A"></div>
               <div class="field form-full"><label class="field-label" for="vfTooltip">Accessible Tooltip (/TU)</label><input id="vfTooltip" type="text" class="input input-sm" placeholder="Screen-reader & hover description"></div>
             </div>
             <label class="check-inline"><input id="vfRequired" type="checkbox"><span>Mark field as Required</span></label>
@@ -2300,13 +2601,18 @@
 
           <div class="panel panel-tight stack" style="gap:10px;">
             <div class="action-row-spread">
-              <h3 class="panel-title">2. Fill, Tab Order &amp; Validate</h3>
+              <h3 class="panel-title">2. Fill, Tab Order &amp; Data JSON</h3>
               <label class="check-inline"><input id="vfFlattenChk" type="checkbox"><span>Flatten</span></label>
             </div>
             <div id="vfValidationBanner" class="notice hidden"></div>
             <div id="vformFieldsList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;"></div>
-            <div class="action-row">
-              <button id="vfValidateBtn" type="button" class="btn btn-sm" disabled>Validate Form</button>
+            <div class="action-row" style="flex-wrap:wrap;gap:6px;">
+              <button id="vfValidateBtn" type="button" class="btn btn-sm" disabled>Validate</button>
+              <button id="vfExportJsonBtn" type="button" class="btn btn-sm" disabled>Export JSON</button>
+              <label class="btn btn-sm" style="position:relative;overflow:hidden;cursor:pointer;">
+                <span>Import JSON</span>
+                <input id="vfImportJsonInput" type="file" accept="application/json,.json" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+              </label>
               <button id="vfSaveFilledBtn" type="button" class="btn btn-primary btn-sm" disabled>Save Filled PDF</button>
             </div>
           </div>
@@ -2669,6 +2975,9 @@
       async openDocument(...args) {
         return (await ensureStudio()).openDocument(...args);
       },
+      async createNewBlankDocument(...args) {
+        return (await ensureStudio()).createNewBlankDocument(...args);
+      },
       async openFiles(...args) {
         return (await ensureStudio()).openFiles(...args);
       },
@@ -2907,6 +3216,7 @@
       e.target.value = '';
     });
     $('homeResumeBtn')?.addEventListener('click', () => studio.resumeDocument());
+    $('homeCreateBlankBtn')?.addEventListener('click', () => studio.createNewBlankDocument());
 
     // Quick Action cards & Recently Used tools on PDF Home
     document.querySelectorAll('[data-launch-tool]').forEach((btn) => {

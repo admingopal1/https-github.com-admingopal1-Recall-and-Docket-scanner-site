@@ -39,6 +39,8 @@ import {
   fillAndOptionallyFlattenForm,
   validatePdfFormValues,
   reorderPdfFormTabOrder,
+  exportPdfFormDataJson,
+  importPdfFormDataJson,
   enhanceScanRgba,
   estimateDeskewAngle,
   comparePdfTextLines,
@@ -1244,6 +1246,7 @@ export function initPhoenixStudios(ctx) {
     if (!mount) return;
     if ($('vfSaveFilledBtn')) $('vfSaveFilledBtn').disabled = vfState.fields.length === 0;
     if ($('vfValidateBtn')) $('vfValidateBtn').disabled = vfState.fields.length === 0;
+    if ($('vfExportJsonBtn')) $('vfExportJsonBtn').disabled = vfState.fields.length === 0;
     if (!vfState.fields.length) {
       mount.innerHTML = `<div class="field-hint">No AcroForm fields detected yet. Select a field type above and click/drag on the PDF page to place one!</div>`;
       return;
@@ -1252,8 +1255,10 @@ export function initPhoenixStudios(ctx) {
       let ctrl = '';
       if (f.type === 'checkbox') {
         ctrl = `<label class="check-inline"><input type="checkbox" data-vf-fill="${escHtml(f.name)}"${f.value ? ' checked' : ''}><span>Checked</span></label>`;
-      } else if (f.type === 'select' || f.type === 'dropdown' || f.type === 'radio') {
+      } else if (f.type === 'select' || f.type === 'dropdown' || f.type === 'radio' || f.type === 'listbox') {
         ctrl = `<select class="select select-sm" data-vf-fill="${escHtml(f.name)}"><option value="">— Select —</option>${(f.options || []).map((o) => `<option value="${escHtml(o)}"${o === f.value ? ' selected' : ''}>${escHtml(o)}</option>`).join('')}</select>`;
+      } else if (f.type === 'signature') {
+        ctrl = `<div class="field-hint">Cryptographic /Sig placeholder field (can be signed by external PKI tools or visually stamped in Studio).</div>`;
       } else if (f.multiline) {
         ctrl = `<textarea class="textarea" rows="2" data-vf-fill="${escHtml(f.name)}">${escHtml(String(f.value || ''))}</textarea>`;
       } else {
@@ -1360,7 +1365,7 @@ export function initPhoenixStudios(ctx) {
       const type = $('vfType')?.value || 'text';
       const isBox = type === 'checkbox' || type === 'radio';
       const defaultW = isBox ? 20 : 190;
-      const defaultH = type === 'multiline' ? 68 : isBox ? 20 : 24;
+      const defaultH = (type === 'multiline' || type === 'listbox') ? 68 : type === 'signature' ? 48 : isBox ? 20 : 24;
       const xPt = Math.min(start.x, pt.x) * sx;
       const yPt = Math.min(start.y, pt.y) * sy;
       await placeVisualFormField(xPt, yPt, rawW > 14 ? rawW : defaultW, rawH > 14 ? rawH : defaultH);
@@ -1421,6 +1426,31 @@ export function initPhoenixStudios(ctx) {
       downloadBlob(new Blob([out], { type: 'application/pdf' }), `${stripExt(vfState.name)}-${flatten ? 'flattened' : 'filled'}-form.pdf`);
       logHistory('Visual Forms', `${vfState.name} (${flatten ? 'flattened' : 'fillable'})`);
       notify(`Saved ${flatten ? 'flattened' : 'fillable'} AcroForm PDF.`, 'success');
+    } catch (err) { notify(normalizePdfError(err), 'danger'); }
+  });
+
+  $('vfExportJsonBtn')?.addEventListener('click', async () => {
+    if (!vfState.bytes) return;
+    try {
+      const liveVals = readVisualFormValues();
+      const exported = await exportPdfFormDataJson(await getPdfLib(), vfState.bytes);
+      const merged = { ...exported, fields: { ...exported.fields, ...liveVals } };
+      downloadText(JSON.stringify(merged, null, 2), `${stripExt(vfState.name)}-form-data.json`, 'application/json');
+      logHistory('Export Form JSON', vfState.name);
+      notify(`Exported ${Object.keys(merged.fields).length} form field value(s) to JSON.`, 'success');
+    } catch (err) { notify(normalizePdfError(err), 'danger'); }
+  });
+
+  $('vfImportJsonInput')?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f || !vfState.bytes) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const out = await importPdfFormDataJson(await getPdfLib(), vfState.bytes, parsed, false);
+      await loadVisualFormPdf(out, vfState.name);
+      logHistory('Import Form JSON', `${vfState.name} ← ${f.name}`);
+      notify(`Imported form data from ${f.name} cleanly.`, 'success');
     } catch (err) { notify(normalizePdfError(err), 'danger'); }
   });
 

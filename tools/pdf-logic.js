@@ -15,4 +15,5 @@ export * from './pdf/pdf-validation-engine.js';
 export * from './pdf/pdf-intelligence-engine.js';
 export * from './pdf/pdf-workflow-engine.js';
 export * from './pdf/pdf-text-editor.js';
+export * from './pdf/pdf-pro-engine.js';
 

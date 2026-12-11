@@ -173,11 +173,55 @@ export async function addBasicFormField(pdfLib, buffer, def = {}) {
       .split(',')
       .map((s) => toWinAnsiSafe(s.trim()))
       .filter(Boolean);
+    const list = opts.length ? opts : ['Option 1', 'Option 2'];
     const dd = form.createDropdown(name);
-    dd.addOptions(opts.length ? opts : ['Option 1', 'Option 2']);
-    if (opts.length) dd.select(opts[0]);
+    dd.addOptions(list);
+    if (def.defaultValue && list.includes(toWinAnsiSafe(def.defaultValue))) dd.select(toWinAnsiSafe(def.defaultValue));
+    else dd.select(list[0]);
     dd.addToPage(page, { x, y, width: w, height: h });
     createdField = dd;
+  } else if (def.fieldType === 'listbox') {
+    const opts = String(def.options || def.defaultValue || 'Item 1, Item 2, Item 3')
+      .split(',')
+      .map((s) => toWinAnsiSafe(s.trim()))
+      .filter(Boolean);
+    const list = opts.length ? opts : ['Item 1', 'Item 2', 'Item 3'];
+    const lb = form.createOptionList(name);
+    lb.addOptions(list);
+    if (def.defaultValue && list.includes(toWinAnsiSafe(def.defaultValue))) lb.select(toWinAnsiSafe(def.defaultValue));
+    else lb.select(list[0]);
+    lb.addToPage(page, { x, y, width: w, height: Math.max(54, h) });
+    createdField = lb;
+  } else if (def.fieldType === 'signature') {
+    const { PDFArray, PDFNumber } = pdfLib;
+    const sigH = Math.max(36, h);
+    const sigWidget = doc.context.obj({
+      Type: PDFName.of('Annot'),
+      Subtype: PDFName.of('Widget'),
+      FT: PDFName.of('Sig'),
+      T: PDFString.of(toWinAnsiSafe(name)),
+      TU: PDFString.of(toWinAnsiSafe(def.tooltip || `Signature field: ${name}`)),
+      Rect: [x, y, x + w, y + sigH],
+      P: page.ref,
+      F: PDFNumber.of(4),
+      MK: doc.context.obj({ BC: [0.2, 0.3, 0.45], BG: [0.97, 0.98, 1] }),
+    });
+    const sigRef = doc.context.register(sigWidget);
+    const pageAnnots = page.node.lookup(PDFName.of('Annots'));
+    if (pageAnnots instanceof PDFArray) pageAnnots.push(sigRef);
+    else page.node.set(PDFName.of('Annots'), doc.context.obj([sigRef]));
+
+    let acro = doc.catalog.lookup(PDFName.of('AcroForm'));
+    if (!acro || typeof acro.lookup !== 'function') {
+      acro = doc.context.obj({ Fields: [sigRef], SigFlags: PDFNumber.of(1) });
+      doc.catalog.set(PDFName.of('AcroForm'), acro);
+    } else {
+      const fArr = acro.lookup(PDFName.of('Fields'));
+      if (fArr instanceof PDFArray) fArr.push(sigRef);
+      else acro.set(PDFName.of('Fields'), doc.context.obj([sigRef]));
+      acro.set(PDFName.of('SigFlags'), PDFNumber.of(1));
+    }
+    createdField = null;
   } else {
     const tf = form.createTextField(name);
     if (def.fieldType === 'multiline') {
@@ -237,5 +281,31 @@ export async function reorderPdfFormTabOrder(pdfLib, buffer, orderedFieldNames =
   });
 
   return await doc.save({ useObjectStreams: true });
+}
+
+export async function exportPdfFormDataJson(pdfLib, buffer) {
+  const fields = await getPdfFormFields(pdfLib, buffer);
+  const data = {};
+  for (const f of fields) {
+    if (f.type === 'signature') continue;
+    data[f.name] = f.value;
+  }
+  return {
+    exportedAt: new Date().toISOString(),
+    fieldCount: Object.keys(data).length,
+    values: data,
+    fields: data,
+  };
+}
+
+export async function importPdfFormDataJson(pdfLib, buffer, payload, flatten = false) {
+  const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  const values = parsed && typeof parsed.values === 'object'
+    ? parsed.values
+    : (parsed && typeof parsed.fields === 'object' ? parsed.fields : parsed);
+  if (!values || typeof values !== 'object') {
+    throw new Error('Invalid form data JSON. Expected an object of field name/value pairs.');
+  }
+  return await fillAndOptionallyFlattenForm(pdfLib, buffer, values, flatten);
 }
 

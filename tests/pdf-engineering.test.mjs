@@ -62,6 +62,26 @@ import {
   decodeFontCMap,
   parsePdfContentStream,
   applyExistingTextEditsToPdf,
+  exportPdfFormDataJson,
+  importPdfFormDataJson,
+  createBlankPdf,
+  duplicatePdfPage,
+  replacePdfPage,
+  extractPdfPages,
+  rotateSelectedPdfPages,
+  detectBlankPdfPages,
+  removeBlankPdfPages,
+  flattenEntirePdf,
+  inspectEmbeddedPdfImages,
+  replaceOrDeleteEmbeddedPdfImage,
+  writePdfBookmarksToCatalog,
+  generateTocPageInPdf,
+  setPdfPageLabels,
+  inspectPageHyperlinks,
+  updateOrDeletePageHyperlink,
+  inspectPdfDigitalSignatures,
+  inspectPdfDocumentDetails,
+  updatePdfPropertiesAndAccessibility,
 } from '../tools/pdf-logic.js';
 
 // Minimal valid 1x1 PNG (68 bytes) for scanned/image-only corpus fixtures
@@ -1113,6 +1133,274 @@ test('Existing PDF Text Editor: CMap ToUnicode decoder, TJ kerning stream parser
     await taskScan.destroy();
   }
 });
+
+// =============================================================================
+// PDF STUDIO PRO ENGINE END-TO-END VERIFICATION SUITE
+// =============================================================================
+
+test('PDF Pro Engine: createBlankPdf, duplicatePdfPage, replacePdfPage, extractPdfPages, rotateSelectedPdfPages, blank detection & removal', async () => {
+  // 1. Create blank PDFs (A4 Portrait 2p & Letter Landscape 1p)
+  const blankA4 = await createBlankPdf(pdfLib, { pageSize: 'A4', orientation: 'portrait', pageCount: 2 });
+  const a4Doc = await pdfLib.PDFDocument.load(blankA4);
+  assert.equal(a4Doc.getPageCount(), 2);
+  assert.ok(Math.abs(a4Doc.getPage(0).getWidth() - 595.28) < 1);
+  assert.ok(Math.abs(a4Doc.getPage(0).getHeight() - 841.89) < 1);
+
+  const blankLetterL = await createBlankPdf(pdfLib, { pageSize: 'Letter', orientation: 'landscape', pageCount: 1 });
+  const llDoc = await pdfLib.PDFDocument.load(blankLetterL);
+  assert.equal(llDoc.getPageCount(), 1);
+  assert.ok(llDoc.getPage(0).getWidth() > llDoc.getPage(0).getHeight());
+
+  // 2. Duplicate, Replace, Extract, Rotate Selected
+  const { multiPagePdf, textBasedPdf } = await getCorpus(); // 6 pages & 1 page
+  const duped = await duplicatePdfPage(pdfLib, multiPagePdf, 0);
+  assert.equal((await pdfLib.PDFDocument.load(duped)).getPageCount(), 7);
+
+  const replaced = await replacePdfPage(pdfLib, multiPagePdf, 1, textBasedPdf, 0);
+  const taskRep = pdfJs.getDocument({ data: replaced.slice() });
+  try {
+    const jsRep = await taskRep.promise;
+    const p2Text = (await (await jsRep.getPage(2)).getTextContent()).items.map((i) => i.str).join(' ');
+    assert.match(p2Text, /QUARTERLY LOGISTICS REPORT/);
+  } finally {
+    await taskRep.destroy();
+  }
+
+  const extracted = await extractPdfPages(pdfLib, multiPagePdf, [2, 5]);
+  assert.equal((await pdfLib.PDFDocument.load(extracted)).getPageCount(), 2);
+
+  const rotated = await rotateSelectedPdfPages(pdfLib, multiPagePdf, [1, 3], 90);
+  const rotDoc = await pdfLib.PDFDocument.load(rotated);
+  assert.equal(rotDoc.getPage(0).getRotation().angle, 90);
+  assert.equal(rotDoc.getPage(1).getRotation().angle, 0);
+  assert.equal(rotDoc.getPage(2).getRotation().angle, 90);
+
+  // 3. Detect & remove blank pages (create 3-page PDF where page 2 is blank)
+  const mixed = await pdfLib.PDFDocument.create();
+  const f = await mixed.embedFont(pdfLib.StandardFonts.Helvetica);
+  mixed.addPage([595, 842]).drawText('Page One Content', { x: 50, y: 700, size: 14, font: f });
+  mixed.addPage([595, 842]); // blank page 2
+  mixed.addPage([595, 842]).drawText('Page Three Content', { x: 50, y: 700, size: 14, font: f });
+  const mixedBytes = await mixed.save();
+
+  const taskMix = pdfJs.getDocument({ data: mixedBytes.slice() });
+  let det;
+  try {
+    const jsMix = await taskMix.promise;
+    det = await detectBlankPdfPages(pdfJs, jsMix);
+  } finally {
+    await taskMix.destroy();
+  }
+  assert.deepEqual(det.blankPages, [2]);
+
+  const cleaned = await removeBlankPdfPages(pdfLib, mixedBytes, det.blankPages);
+  assert.equal(cleaned.removedCount, 1);
+  assert.equal(cleaned.remainingPages, 2);
+  const cleanedDoc = await pdfLib.PDFDocument.load(cleaned.bytes);
+  assert.equal(cleanedDoc.getPageCount(), 2);
+});
+
+test('PDF Pro Engine: Bookmarks (/Outlines), Clickable TOC Page, /PageLabels, Embedded Images Inspector/Replace/Delete & Hyperlinks Inspector', async () => {
+  const { multiPagePdf } = await getCorpus();
+
+  // 1. Embed /Outlines bookmarks & verify via PDF.js getOutline()
+  const bmBytes = await writePdfBookmarksToCatalog(pdfLib, multiPagePdf, [
+    { label: 'Introduction', pageNumber: 1 },
+    { label: 'Chapter Two', pageNumber: 3 },
+    { label: 'Appendix', pageNumber: 6 },
+  ]);
+  const taskBm = pdfJs.getDocument({ data: bmBytes.slice() });
+  try {
+    const jsBm = await taskBm.promise;
+    const outline = await jsBm.getOutline();
+    assert.ok(Array.isArray(outline) && outline.length === 3);
+    assert.equal(outline[0].title, 'Introduction');
+    assert.equal(outline[1].title, 'Chapter Two');
+    assert.equal(outline[2].title, 'Appendix');
+  } finally {
+    await taskBm.destroy();
+  }
+
+  // 2. Generate clickable TOC page at Page 1
+  const tocBytes = await generateTocPageInPdf(pdfLib, multiPagePdf, [
+    { label: 'Executive Summary', pageNumber: 1 },
+    { label: 'Financials', pageNumber: 4 },
+  ]);
+  const tocDoc = await pdfLib.PDFDocument.load(tocBytes);
+  assert.equal(tocDoc.getPageCount(), 7);
+  const tocLinks = await inspectPageHyperlinks(pdfLib, tocBytes, 0);
+  assert.equal(tocLinks.length, 2);
+  assert.equal(tocLinks[0].kind, 'page');
+  assert.equal(tocLinks[0].targetPage, 2); // shifted by +1 for inserted TOC page
+
+  // 3. Apply /PageLabels
+  const labelBytes = await setPdfPageLabels(pdfLib, multiPagePdf, [
+    { startPage: 1, style: 'roman-lower', prefix: '', startNumber: 1 },
+    { startPage: 3, style: 'decimal', prefix: 'CH-', startNumber: 1 },
+  ]);
+  const labelDoc = await pdfLib.PDFDocument.load(labelBytes);
+  assert.ok(labelDoc.catalog.get(pdfLib.PDFName.of('PageLabels')), 'Catalog must contain /PageLabels');
+
+  // 4. Embedded PDF Images: inspect, replace with JPEG, then delete
+  const imgPdf = await pdfLib.PDFDocument.create();
+  const p = imgPdf.addPage([595, 842]);
+  const pngEmb = await imgPdf.embedPng(TINY_PNG);
+  p.drawImage(pngEmb, { x: 50, y: 600, width: 100, height: 100 });
+  const imgPdfBytes = await imgPdf.save();
+
+  const foundImgs = await inspectEmbeddedPdfImages(pdfLib, imgPdfBytes, 0);
+  assert.equal(foundImgs.length, 1);
+  assert.equal(foundImgs[0].width, 1);
+
+  const repImgBytes = await replaceOrDeleteEmbeddedPdfImage(pdfLib, imgPdfBytes, {
+    pageIndex: 0,
+    xObjectName: foundImgs[0].name,
+    action: 'replace',
+    imageBytes: TINY_JPG,
+    mime: 'image/jpeg',
+  });
+  const afterRep = await inspectEmbeddedPdfImages(pdfLib, repImgBytes, 0);
+  assert.equal(afterRep.length, 1);
+
+  const delImgBytes = await replaceOrDeleteEmbeddedPdfImage(pdfLib, repImgBytes, {
+    pageIndex: 0,
+    xObjectName: foundImgs[0].name,
+    action: 'delete',
+  });
+  const afterDel = await inspectEmbeddedPdfImages(pdfLib, delImgBytes, 0);
+  assert.equal(afterDel.length, 0);
+
+  // 5. Hyperlinks: add external URL & internal /GoTo link, inspect, update URL, then delete
+  const withLinks = await applyVisualAnnotationsToPdf(pdfLib, multiPagePdf, [
+    { pageIndex: 0, type: 'link', linkKind: 'url', url: 'https://ops-old.example.com', x: 0.1, y: 0.1, w: 0.25, h: 0.05 },
+    { pageIndex: 0, type: 'link', linkKind: 'page', targetPage: 4, x: 0.1, y: 0.2, w: 0.25, h: 0.05 },
+  ]);
+  const scannedLinks = await inspectPageHyperlinks(pdfLib, withLinks, 0);
+  assert.equal(scannedLinks.length, 2);
+  assert.equal(scannedLinks[0].url, 'https://ops-old.example.com');
+  assert.equal(scannedLinks[1].kind, 'page');
+  assert.equal(scannedLinks[1].targetPage, 4);
+
+  const updatedLinkBytes = await updateOrDeletePageHyperlink(pdfLib, withLinks, {
+    pageIndex: 0,
+    annotIndex: 0,
+    action: 'update',
+    url: 'https://ops-updated.example.com',
+  });
+  const afterUpdLinks = await inspectPageHyperlinks(pdfLib, updatedLinkBytes, 0);
+  assert.equal(afterUpdLinks[0].url, 'https://ops-updated.example.com');
+
+  const deletedLinkBytes = await updateOrDeletePageHyperlink(pdfLib, updatedLinkBytes, {
+    pageIndex: 0,
+    annotIndex: 0,
+    action: 'delete',
+  });
+  const afterDelLinks = await inspectPageHyperlinks(pdfLib, deletedLinkBytes, 0);
+  assert.equal(afterDelLinks.length, 1);
+});
+
+test('PDF Pro Engine: Rich Annotations (Arrow/Callout/Polygon/Cloud/Measure/Styled TextBox/Flipped Image), Visual Replacement Mode, Forms Listbox/Sig/JSON, Flatten & Properties/Accessibility', async () => {
+  const { textBasedPdf } = await getCorpus();
+
+  // 1. Rich annotations export & integrity
+  const richBytes = await applyVisualAnnotationsToPdf(pdfLib, textBasedPdf, [
+    { pageIndex: 0, type: 'text', x: 0.1, y: 0.55, text: 'Styled Box Text', fontFamily: 'times', fontSize: 13, bold: true, italic: true, underline: true, strikethrough: true, bgColor: '#fef9c3', borderColor: '#2563eb', borderWidth: 1.5, color: '#0f172a' },
+    { pageIndex: 0, type: 'arrow', x1: 0.1, y1: 0.3, x2: 0.4, y2: 0.35, color: '#dc2626', strokeWidth: 2 },
+    { pageIndex: 0, type: 'callout', x1: 0.2, y1: 0.4, x2: 0.5, y2: 0.45, text: 'Check SLA', color: '#dc2626', fillColor: '#fef2f2' },
+    { pageIndex: 0, type: 'polygon', x: 0.6, y: 0.2, w: 0.15, h: 0.12, color: '#1d4ed8', fillColor: '#dbeafe', fill: true },
+    { pageIndex: 0, type: 'cloud', x: 0.6, y: 0.4, w: 0.2, h: 0.12, color: '#0f766e', fill: false },
+    { pageIndex: 0, type: 'measure', x1: 0.1, y1: 0.8, x2: 0.5, y2: 0.8, label: '84.0 mm', color: '#0f766e' },
+    { pageIndex: 0, type: 'image', x: 0.72, y: 0.72, w: 0.14, h: 0.1, bytes: TINY_PNG, mime: 'image/png', opacity: 0.8, flipH: true, flipV: false, rotation: 90 },
+  ]);
+  const vRich = await verifyPdfBytesIntegrity(pdfLib, richBytes, { expectedPages: 1, pdfJs });
+  assert.equal(vRich.ok, true, `Rich annotations PDF must be valid: ${vRich.error}`);
+
+  // 2. Explicit Visual Replacement Mode in applyExistingTextEditsToPdf
+  const taskE = pdfJs.getDocument({ data: textBasedPdf.slice() });
+  let firstBlk;
+  try {
+    const jsE = await taskE.promise;
+    const p1 = await jsE.getPage(1);
+    const ext = await extractEditableTextBlocks(pdfJs, p1, p1.getViewport({ scale: 1 }), { pageIndex: 0 });
+    firstBlk = ext.blocks.find((b) => /Executive Summary/i.test(b.text));
+  } finally {
+    await taskE.destroy();
+  }
+  assert.ok(firstBlk);
+  const visRes = await applyExistingTextEditsToPdf(pdfLib, textBasedPdf, [
+    {
+      ...firstBlk,
+      originalText: firstBlk.text,
+      newText: 'Visual Mode Headline',
+      mode: 'visual-replace',
+      underline: true,
+      letterSpacing: 1.5,
+      color: '#1e40af',
+    },
+  ]);
+  assert.equal(visRes.summary.visualReplacementMode, 1);
+  assert.equal(visRes.summary.streamRewritten, 0);
+
+  // 3. AcroForm Listbox + Signature (/FT /Sig) + JSON Export/Import + Digital Signature Inspection + Flatten
+  let formPdf = await addBasicFormField(pdfLib, textBasedPdf, {
+    name: 'priority_list',
+    fieldType: 'listbox',
+    options: 'Low, Medium, High',
+    defaultValue: 'Medium',
+    pageNum: 1,
+    x: 48,
+    yFromTop: 320,
+    width: 160,
+    height: 60,
+  });
+  formPdf = await addBasicFormField(pdfLib, formPdf, {
+    name: 'approver_sig',
+    fieldType: 'signature',
+    tooltip: 'Manager Signature',
+    pageNum: 1,
+    x: 240,
+    yFromTop: 320,
+    width: 180,
+    height: 48,
+  });
+
+  const sigInfo = await inspectPdfDigitalSignatures(pdfLib, formPdf);
+  assert.equal(sigInfo.hasSignatures, true);
+  assert.equal(sigInfo.signatures.length, 1);
+  assert.equal(sigInfo.signatures[0].fieldName, 'approver_sig');
+  assert.match(sigInfo.limitationNote, /X\.509|cryptographic/i);
+
+  const exportedJson = await exportPdfFormDataJson(pdfLib, formPdf);
+  assert.equal(exportedJson.fields.priority_list, 'Medium');
+
+  const importedBytes = await importPdfFormDataJson(pdfLib, formPdf, { fields: { priority_list: 'High' } }, false);
+  const reExported = await exportPdfFormDataJson(pdfLib, importedBytes);
+  assert.equal(reExported.fields.priority_list, 'High');
+
+  const flattenedBytes = await flattenEntirePdf(pdfLib, importedBytes);
+  const flatFields = await getPdfFormFields(pdfLib, flattenedBytes);
+  assert.equal(flatFields.filter((f) => f.name === 'priority_list').length, 0);
+
+  // 4. Document Properties & Accessibility Editor (/Info + /Lang + /MarkInfo + /ViewerPreferences)
+  const propBytes = await updatePdfPropertiesAndAccessibility(pdfLib, textBasedPdf, {
+    title: 'Updated Pro Title',
+    author: 'Ops Workspace QA',
+    subject: 'Logistics Compliance',
+    keywords: 'warehouse, phoenix, pdf',
+    language: 'en-US',
+    markTagged: true,
+    displayDocTitle: true,
+  });
+  const details = await inspectPdfDocumentDetails(pdfLib, propBytes);
+  assert.equal(details.title, 'Updated Pro Title');
+  assert.equal(details.author, 'Ops Workspace QA');
+  assert.equal(details.subject, 'Logistics Compliance');
+  assert.equal(details.language, 'en-US');
+  assert.equal(details.isTagged, true);
+  assert.equal(details.displayDocTitle, true);
+  assert.ok(Array.isArray(details.fonts) && details.fonts.length >= 1);
+});
+
 
 
 
