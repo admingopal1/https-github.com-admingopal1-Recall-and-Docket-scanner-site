@@ -1,4 +1,31 @@
+# robots.txt — Docket Scanner Cloud App & Public Documentation
+# Allow search engines and Google AdSense crawler on public pages & guides.
+# Disallow authenticated operational workspaces, login, and private reports.
+
+User-agent: Mediapartners-Google
+Allow: /
+Allow: /home.html
+Allow: /tools.html
+Allow: /about.html
+Allow: /contact.html
+Allow: /privacy.html
+Allow: /terms.html
+Allow: /faq.html
+Allow: /guides/
+Allow: /ads.txt
+Disallow: /index.html
+Disallow: /login.html
+Disallow: /recall.html
+Disallow: /reports.html
+
 User-agent: *
 Allow: /
+Disallow: /index.html
+Disallow: /login.html
+Disallow: /recall.html
+Disallow: /reports.html
 Disallow: /ORIGINALS/
-Sitemap: /sitemap.xml
+Disallow: /originals/
+Disallow: /firestore.rules
+
+Sitemap: https://recall-segrigate-new.ai.studio/sitemap.xml

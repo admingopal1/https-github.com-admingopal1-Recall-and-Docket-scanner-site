@@ -3,5 +3,8 @@
   "description": "Integrated web application for docket scanning, recall segregation, and RO & recall dispatch reports.",
   "requestFramePermissions": [
     "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }

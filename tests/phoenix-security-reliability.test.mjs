@@ -33,6 +33,12 @@ import {
   normalizeVendorKey,
   recordAtomicDocketScan,
 } from "../barcode-matcher.js";
+import {
+  ADSENSE_CONFIG,
+  isValidPublisherId,
+  isPathEligibleForAds,
+  isAdSenseActive,
+} from "../adsense-config.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -377,3 +383,75 @@ test("Security configuration checks: package.json, server.js, firestore.rules, r
   assert.deepEqual(splitCsv('"A,1","B""2",C'), ["A,1", 'B"2', "C"]);
   assert.equal(formatCsvCell("=1+1"), "'=1+1");
 });
+
+// ============================================================================
+// 8. ADSENSE POLICY COMPLIANCE, PUBLIC/PRIVATE SEPARATION & SEO INTEGRITY
+// ============================================================================
+test("AdSense configuration is disabled by default with no fake publisher ID and strict page isolation", () => {
+  assert.equal(ADSENSE_CONFIG.enabled, false, "AdSense must remain disabled until official approval");
+  assert.equal(ADSENSE_CONFIG.publisherId, "", "No fake or placeholder publisherId allowed");
+  assert.equal(isValidPublisherId(""), false);
+  assert.equal(isValidPublisherId("ca-pub-0000"), false);
+  assert.equal(isValidPublisherId("ca-pub-1234567890123456"), true);
+
+  // Eligible public informational pages
+  for (const p of [
+    "/",
+    "/home.html",
+    "/tools.html",
+    "/faq.html",
+    "/guides/docket-scanning.html",
+    "/guides/recall-segregation.html",
+    "/guides/qr-barcode-guide.html",
+    "/guides/pdf-tools-guide.html",
+    "/guides/file-converter-guide.html",
+    "/guides/warehouse-barcode-errors.html",
+  ]) {
+    assert.equal(isPathEligibleForAds(p), true, `${p} should be allowlisted for post-approval ads`);
+    assert.equal(isAdSenseActive(p), false, `${p} must not activate ads before approval`);
+  }
+
+  // Strictly blocked operational, auth, legal, and interactive tool pages
+  for (const p of [
+    "/index.html",
+    "/login.html",
+    "/recall.html",
+    "/reports.html",
+    "/qr-tools.html",
+    "/pdf-tools.html",
+    "/file-converter.html",
+    "/about.html",
+    "/contact.html",
+    "/privacy.html",
+    "/terms.html",
+  ]) {
+    assert.equal(isPathEligibleForAds(p), false, `${p} must NEVER be eligible for ads`);
+    assert.equal(isAdSenseActive(p), false);
+  }
+});
+
+test("Private operational pages carry noindex/nofollow and zero ad scripts; ads.txt & sitemap.xml contain no fake IDs or private routes", () => {
+  for (const priv of ["index.html", "login.html", "recall.html", "reports.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, priv), "utf8");
+    assert.match(html, /<meta\s+name="robots"\s+content="noindex,\s*nofollow"/i, `${priv} must have noindex, nofollow`);
+    assert.doesNotMatch(html, /adsbygoogle|adsense-config/i, `${priv} must contain zero ad scripts`);
+  }
+
+  for (const tool of ["qr-tools.html", "pdf-tools.html", "file-converter.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, tool), "utf8");
+    assert.doesNotMatch(html, /adsbygoogle|adsense-config/i, `${tool} workspace must remain ad-free`);
+    assert.match(html, /rel="canonical"/i, `${tool} must declare a canonical URL`);
+  }
+
+  const adsTxt = fs.readFileSync(path.join(ROOT, "ads.txt"), "utf8");
+  assert.doesNotMatch(adsTxt, /^\s*google\.com\s*,\s*pub-\d+/m, "ads.txt must not contain an active fake publisher ID");
+
+  const sitemap = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
+  assert.match(sitemap, /<loc>https:\/\/recall-segrigate-new\.ai\.studio\/<\/loc>/);
+  assert.match(sitemap, /guides\/docket-scanning\.html/);
+  assert.doesNotMatch(sitemap, /\/(index|login|recall|reports)\.html/, "sitemap.xml must exclude private operational pages");
+
+  const serverSrc = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
+  assert.match(serverSrc, /normalized === '\/' \? 'home\.html'/, "root / must serve public home.html while preserving /index.html");
+});
+

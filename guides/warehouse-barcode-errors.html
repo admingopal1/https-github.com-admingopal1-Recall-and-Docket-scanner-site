@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>7 Common Warehouse Barcode &amp; CSV Import Errors (and How to Prevent Them) | DocketScanner</title>
+  <meta name="description" content="How to prevent leading-zero loss in Excel, slash characters in docket IDs, parent docket miscounts, duplicate rapid scans, invoice scans, CSV formula injection, and upload overwrites." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/guides/warehouse-barcode-errors.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="DocketScanner" />
+  <meta property="og:title" content="7 Common Warehouse Barcode &amp; CSV Import Errors (and How to Prevent Them)" />
+  <meta property="og:description" content="Practical engineering and operational checklist to eliminate silent shipping discrepancies at the packing desk." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/guides/warehouse-barcode-errors.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "7 Common Warehouse Barcode & CSV Import Errors (and How to Prevent Them)",
+        "description": "Operational troubleshooting guide covering Excel leading zeros, slash characters in CN IDs, docket-vs-box confusion, rapid duplicate scans, and CSV security.",
+        "mainEntityOfPage": "https://recall-segrigate-new.ai.studio/guides/warehouse-barcode-errors.html",
+        "author": { "@type": "Organization", "name": "DocketScanner" },
+        "publisher": { "@type": "Organization", "name": "DocketScanner" },
+        "datePublished": "2026-12-10",
+        "dateModified": "2026-12-10"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://recall-segrigate-new.ai.studio/" },
+          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://recall-segrigate-new.ai.studio/guides/docket-scanning.html" },
+          { "@type": "ListItem", "position": 3, "name": "7 Common Barcode & CSV Errors" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">DocketScanner</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/tools.html">Tools</a>
+        <a href="/guides/docket-scanning.html" aria-current="page">Guides</a>
+        <a href="/faq.html">FAQ</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/tools.html">Tools Directory</a>
+      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/index.html">Open Warehouse Workspace</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <div class="pub-article-wrap">
+      <article class="pub-article pub-prose">
+        <nav class="pub-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/guides/docket-scanning.html">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span>7 Warehouse Barcode &amp; CSV Errors</span>
+        </nav>
+
+        <h1>7 Common Warehouse Barcode &amp; CSV Import Errors (and How to Prevent Them)</h1>
+        <div class="pub-article-meta">
+          <span>Operational Troubleshooting</span>
+          <span aria-hidden="true">·</span>
+          <span>7 min read</span>
+          <span aria-hidden="true">·</span>
+          <span>Dispatch &amp; Data Hygiene</span>
+        </div>
+
+        <p>
+          Most dispatch discrepancies do not stem from broken hardware—they come from subtle interactions between spreadsheet software, barcode string matching, and busy floor habits. Below are the seven most frequent failure modes seen across warehouse scanning operations and how deterministic engineering prevents each one.
+        </p>
+
+        <h2 id="err-1">1. Excel Stripping Leading Zeros &amp; Converting Long Waybills to Scientific Notation</h2>
+        <p>
+          Double-clicking a CSV file in Microsoft Excel automatically reformats long numeric waybills like <code>004829104829104</code> into <code>4.8291E+12</code>, destroying the trailing digits permanently if the user clicks Save. Always import CSV files via Excel's <strong>Data &rarr; From Text/CSV</strong> wizard with ID columns set to <strong>Text</strong>, or convert raw carrier <code>.xlsx</code> workbooks directly using our local <a href="/file-converter.html">File Converter</a>.
+        </p>
+
+        <h2 id="err-2">2. Counting the Parent Docket Number as a Physical Box</h2>
+        <p>
+          When a scanner uses loose <code>startsWith()</code> or substring matching, scanning docket <code>123</code> matches the shipment and increments the box count from 0 to 1—even though no box sticker was scanned. Always classify an exact match on the parent docket as <code>DOCKET_ONLY</code> and require a valid piece suffix (<code>1230001</code>) or explicit mapped box barcode to increment verified cartons.
+        </p>
+
+        <h2 id="err-3">3. Slash Characters in Consignment Identifiers Breaking Database Paths</h2>
+        <p>
+          Many regional transporters issue consignment identifiers containing forward slashes, such as <code>DEL/2026/0841</code>. Writing that raw string directly as a Firestore document ID creates invalid nested path segments and crashes the upload. The safe pattern is to preserve the original CN string verbatim inside the document fields while deriving a deterministic, slash-safe document ID key for database storage.
+        </p>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleMid" hidden aria-label="Advertisement"></div>
+
+        <h2 id="err-4">4. Double-Counting from Rapid Re-Scans</h2>
+        <p>
+          Handheld USB scanners can easily fire twice if a carton pauses in front of the beam. Storing verified piece barcodes inside an array/set and updating counts inside an atomic database transaction guarantees that the second scan of <code>1230002</code> is always flagged as a duplicate and never increments the count.
+        </p>
+
+        <h2 id="err-5">5. Accidentally Scanning Invoice or E-Way Bill Barcodes</h2>
+        <p>
+          Shipping pouches often sit right next to box labels and carry multiple linear barcodes—GST invoice IDs, PO numbers, and carrier internal routing codes. Strict carrier validation (and explicit document-barcode exclusion on carriers like Delhivery) ensures paperwork scans trigger an unmistakable error buzz instead of quietly completing a box.
+        </p>
+
+        <h2 id="err-6">6. Silently Overwriting Active Shipments During Re-Uploads</h2>
+        <p>
+          Mid-shift manifest updates frequently contain both newly released orders and rows from the morning export. Blindly overwriting existing records wipes out scanned box counts that operators already verified. A reliable CSV importer inspects every row against existing records, skips or flags duplicates transparently, and displays exact accepted, duplicate, and invalid counts.
+        </p>
+
+        <h2 id="err-7">7. Spreadsheet Formula Injection in Exported Reports</h2>
+        <p>
+          If a customer name, remark, or malformed barcode begins with <code>=</code>, <code>+</code>, <code>-</code>, or <code>@</code>, opening an unescaped CSV report in Excel can interpret that field as an executable spreadsheet formula. Neutralizing dangerous leading characters on every CSV export protects accounting and operations staff automatically.
+        </p>
+
+        <div class="pub-note">
+          <strong>Want to verify your workflow?</strong> Review the <a href="/guides/docket-scanning.html">Multi-Box Docket Scanning Guide</a> and the <a href="/guides/recall-segregation.html">Recall Segregation Guide</a>, or visit our <a href="/faq.html">FAQ</a> for quick answers.
+        </div>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleFooter" hidden aria-label="Advertisement"></div>
+      </article>
+
+      <aside class="pub-aside" aria-label="Error checklist">
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">7 Errors Covered</div>
+          <ul class="pub-aside-list">
+            <li><a href="#err-1">1. Excel Scientific Notation</a></li>
+            <li><a href="#err-2">2. Docket Counted as Box</a></li>
+            <li><a href="#err-3">3. Slash Characters in IDs</a></li>
+            <li><a href="#err-4">4. Rapid Duplicate Scans</a></li>
+            <li><a href="#err-5">5. Invoice Barcode Misreads</a></li>
+            <li><a href="#err-6">6. Silent CSV Overwrites</a></li>
+            <li><a href="#err-7">7. CSV Formula Injection</a></li>
+          </ul>
+        </div>
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">Related Guides</div>
+          <ul class="pub-aside-list">
+            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
+            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Browser Tools</h3>
+          <ul>
+            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+            <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
+            <li><a href="/file-converter.html">File Converter</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
+            <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/faq.html">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Legal</h3>
+          <ul>
+            <li><a href="/index.html">Warehouse Workspace Login</a></li>
+            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/contact.html">Contact &amp; Support</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>Troubleshooting Documentation</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+  <script type="module" src="/adsense-config.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ const HOST = '0.0.0.0';
 const ROOT_DIR = path.resolve(__dirname);
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
-if (!fs.existsSync(path.join(DIST_DIR, 'index.html')) || !fs.existsSync(path.join(DIST_DIR, 'vendor'))) {
+if (!fs.existsSync(path.join(DIST_DIR, 'index.html')) || !fs.existsSync(path.join(DIST_DIR, 'home.html')) || !fs.existsSync(path.join(DIST_DIR, 'vendor'))) {
   try {
     require('child_process').execFileSync(process.execPath, [path.join(ROOT_DIR, 'build.js')], {
       cwd: ROOT_DIR,
@@ -102,7 +102,9 @@ app.get('/health', (_req, res) => {
 const responseCache = new Map();
 
 function getCacheControl(relPath, ext) {
-  if (ext === '.html') return 'no-cache';
+  if (ext === '.html' || relPath === 'ads.txt' || relPath === 'robots.txt' || relPath === 'sitemap.xml') {
+    return 'no-cache';
+  }
   if (/\.[a-f0-9]{8}\.(css|js|mjs)$/i.test(relPath) || relPath.startsWith('vendor/')) {
     return 'public, max-age=31536000, immutable';
   }
@@ -124,7 +126,7 @@ app.use((req, res, next) => {
   }
 
   const normalized = path.posix.normalize(decodedPath);
-  const relPath = normalized === '/' ? 'index.html' : normalized.replace(/^\/+/, '');
+  const relPath = normalized === '/' ? 'home.html' : normalized.replace(/^\/+/, '');
   const segments = relPath.split('/');
 
   if (

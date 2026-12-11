@@ -1,0 +1,11 @@
+# ads.txt — Authorized Digital Sellers (IAB Tech Lab specification)
+#
+# STATUS: Inactive — pending Google AdSense site review and approval.
+#
+# INSTRUCTIONS AFTER GOOGLE ADSENSE APPROVAL:
+# Replace the commented line below with your real publisher ID from
+# AdSense -> Sites -> ads.txt (removing the leading '# '):
+#
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+#
+# NOTE: Never publish a fake or placeholder publisher ID.

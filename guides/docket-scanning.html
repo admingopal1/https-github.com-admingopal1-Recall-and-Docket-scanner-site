@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-Box Docket Scanning Guide — Courier Rules &amp; Box Verification | DocketScanner</title>
+  <meta name="description" content="Complete operational guide to multi-box warehouse docket scanning: DOCKET_ONLY vs BOX rules, 4-digit suffixes for Safexpress and BlueDart, Delhivery explicit boxBarcodes mapping, and CSV upload standards." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/guides/docket-scanning.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="DocketScanner" />
+  <meta property="og:title" content="Multi-Box Docket Scanning Guide — Courier Rules &amp; Box Verification" />
+  <meta property="og:description" content="How parent docket numbers, 4-digit box suffixes, Delhivery explicit box lists, document exclusion, and duplicate prevention work together." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/guides/docket-scanning.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Multi-Box Docket Scanning Guide: Courier Rules & Box Verification",
+        "description": "Operational guide explaining strict parent docket separation, Safexpress/BlueDart 4-digit suffixes, Delhivery explicit box mapping, and CSV manifest standards.",
+        "mainEntityOfPage": "https://recall-segrigate-new.ai.studio/guides/docket-scanning.html",
+        "author": { "@type": "Organization", "name": "DocketScanner" },
+        "publisher": { "@type": "Organization", "name": "DocketScanner" },
+        "datePublished": "2026-12-10",
+        "dateModified": "2026-12-10"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://recall-segrigate-new.ai.studio/" },
+          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://recall-segrigate-new.ai.studio/guides/docket-scanning.html" },
+          { "@type": "ListItem", "position": 3, "name": "Multi-Box Docket Scanning Guide" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">DocketScanner</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/tools.html">Tools</a>
+        <a href="/guides/docket-scanning.html" aria-current="page">Guides</a>
+        <a href="/faq.html">FAQ</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/tools.html">Tools Directory</a>
+      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/index.html">Open Warehouse Workspace</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <div class="pub-article-wrap">
+      <article class="pub-article pub-prose">
+        <nav class="pub-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/tools.html">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span>Multi-Box Docket Scanning</span>
+        </nav>
+
+        <h1>Multi-Box Docket Scanning Guide</h1>
+        <div class="pub-article-meta">
+          <span>Warehouse Operations</span>
+          <span aria-hidden="true">·</span>
+          <span>8 min read</span>
+          <span aria-hidden="true">·</span>
+          <span>Applies to Docket Scanner Dashboard</span>
+        </div>
+
+        <p>
+          In B2B and retail parcel dispatch, a single consignment note (CN), waybill, or Logistics Reference Number (LRN) frequently represents multiple physical cartons traveling together. A common source of short-shipped orders is loose barcode matching—where scanning the parent docket number on an invoice or packing slip accidentally increments the verified box count. This guide explains the exact matching rules that keep multi-box verification accurate.
+        </p>
+
+        <h2 id="docket-vs-box">1. Why a Docket Number Must Never Count as a Box</h2>
+        <p>
+          Consider a shipment with docket <code>123</code> and an expected box count of <code>5</code>. The five physical cartons carry distinct piece labels: <code>1230001</code>, <code>1230002</code>, <code>1230003</code>, <code>1230004</code>, and <code>1230005</code>.
+        </p>
+        <p>
+          When an operator scans <code>123</code> directly from a shipping manifest or invoice copy, the scanner must classify that input as <code>DOCKET_ONLY</code>. It surfaces the shipment record so the operator can inspect pending cartons, destination details, and courier name, but it must <strong>never</strong> increment the box count. Counting a parent docket as a box masks missing cartons until a customer files a short-delivery claim.
+        </p>
+
+        <h2 id="suffix-couriers">2. Sequential 4-Digit Suffix Labels (Safexpress &amp; BlueDart)</h2>
+        <p>
+          Carriers such as Safexpress and BlueDart commonly print deterministic carton barcodes by appending a zero-padded 4-digit piece index to the parent docket number:
+        </p>
+        <div class="pub-table-wrap" style="margin:18px 0 22px;">
+          <table class="pub-table">
+            <thead>
+              <tr>
+                <th>Scanned Barcode</th>
+                <th>Expected Boxes</th>
+                <th>Classification</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>123</code></td>
+                <td>5</td>
+                <td><code>DOCKET_ONLY</code></td>
+                <td>Identifies docket only; box count stays unchanged</td>
+              </tr>
+              <tr>
+                <td><code>1230001</code></td>
+                <td>5</td>
+                <td><code>BOX</code> (Box 1 of 5)</td>
+                <td>Accepted; verified count increments by 1</td>
+              </tr>
+              <tr>
+                <td><code>1230005</code></td>
+                <td>5</td>
+                <td><code>BOX</code> (Box 5 of 5)</td>
+                <td>Accepted; marks shipment complete when all 5 unique boxes are scanned</td>
+              </tr>
+              <tr>
+                <td><code>1230006</code></td>
+                <td>5</td>
+                <td><code>INVALID_BOX_RANGE</code></td>
+                <td>Rejected; piece index 6 exceeds expected box count of 5</td>
+              </tr>
+              <tr>
+                <td><code>1230001</code> (2nd scan)</td>
+                <td>5</td>
+                <td><code>DUPLICATE_BOX</code></td>
+                <td>Rejected with duplicate alert; count does not increment</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Strict suffix validation also blocks cross-docket collisions. A barcode belonging to docket <code>1234</code> or a partial substring match will never be assigned to docket <code>123</code>.
+        </p>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleMid" hidden aria-label="Advertisement"></div>
+
+        <h2 id="delhivery-mapping">3. Non-Sequential Barcodes (Delhivery Explicit Mapping)</h2>
+        <p>
+          Not every carrier derives carton barcodes by concatenating a 4-digit suffix onto the LRN. Delhivery multi-box shipments often assign independent waybill or child box barcodes that do not follow a predictable suffix formula.
+        </p>
+        <ul>
+          <li><strong>Explicit <code>boxBarcodes</code> list:</strong> Upload the exact list of child box barcodes associated with each Delhivery docket in your master CSV. Only barcodes explicitly mapped to that docket are accepted as valid boxes.</li>
+          <li><strong>Unmapped scans rejected cleanly:</strong> Scanning an unmapped barcode triggers an immediate error signal instead of guessing a docket match by numeric proximity.</li>
+          <li><strong>Document exclusion:</strong> Invoice, e-way bill, and ancillary document barcodes are explicitly excluded so paperwork scans never inflate carton counts.</li>
+        </ul>
+
+        <h2 id="csv-prep">4. Preparing Clean Master Dispatch CSV Files</h2>
+        <p>
+          Before a dispatch shift begins, download the built-in CSV template directly next to the Upload CSV button inside the <a href="/index.html">Docket Scanner Dashboard</a>. Keeping column headers exact prevents misparsed box counts:
+        </p>
+        <pre><code>docketNumber,expectedBoxes,courier,customerName,boxBarcodes
+SFX902184,3,Safexpress,North Depot,
+DLV441092,2,Delhivery,Central Hub,DLVBOX99101|DLVBOX99102</code></pre>
+        <p>
+          During upload, DocketScanner evaluates every row and reports an import summary separating accepted rows, duplicate entries inside the CSV, invalid rows (such as non-numeric box counts), and existing records already stored in Firestore so live scanning progress is never silently overwritten.
+        </p>
+
+        <h2 id="audio-and-hardware">5. Hardware Scanners, Camera Mode &amp; Audio Signals</h2>
+        <p>
+          On busy packing tables, operators rarely stare continuously at the monitor. DocketScanner pairs rapid USB/Bluetooth HID keyboard-wedge scanning with distinct Web Audio signals: a crisp, loud confirmation tone for accepted boxes and a clearly contrasting error buzz for duplicate scans, docket-only scans, out-of-range pieces, or unknown labels. When a handheld scanner is unavailable, built-in camera mode lets staff scan directly from mobile devices without installing extra apps.
+        </p>
+
+        <div class="pub-note">
+          <strong>Related reading:</strong> Troubleshooting messy spreadsheets or scanner misreads? Read <a href="/guides/warehouse-barcode-errors.html">7 Common Warehouse Barcode &amp; CSV Import Errors</a> or learn about returns sorting in the <a href="/guides/recall-segregation.html">Recall Segregation Guide</a>.
+        </div>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleFooter" hidden aria-label="Advertisement"></div>
+      </article>
+
+      <aside class="pub-aside" aria-label="Table of contents and related guides">
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">In This Guide</div>
+          <ul class="pub-aside-list">
+            <li><a href="#docket-vs-box">1. Docket vs. Box Separation</a></li>
+            <li><a href="#suffix-couriers">2. 4-Digit Suffix Couriers</a></li>
+            <li><a href="#delhivery-mapping">3. Delhivery Explicit Mapping</a></li>
+            <li><a href="#csv-prep">4. Master CSV Standards</a></li>
+            <li><a href="#audio-and-hardware">5. Scanners &amp; Audio Signals</a></li>
+          </ul>
+        </div>
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">More Operational Guides</div>
+          <ul class="pub-aside-list">
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Workflow</a></li>
+            <li><a href="/guides/warehouse-barcode-errors.html">7 Barcode &amp; CSV Errors</a></li>
+            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Linear Barcode Guide</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">Private Browser PDF Guide</a></li>
+            <li><a href="/guides/file-converter-guide.html">Safe File Conversion Guide</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Browser Tools</h3>
+          <ul>
+            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+            <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
+            <li><a href="/file-converter.html">File Converter</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
+            <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/faq.html">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Legal</h3>
+          <ul>
+            <li><a href="/index.html">Warehouse Workspace Login</a></li>
+            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/contact.html">Contact &amp; Support</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>Operational Documentation</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+  <script type="module" src="/adsense-config.js"></script>
+</body>
+</html>

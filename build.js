@@ -7,6 +7,19 @@ const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
 
 const HTML_FILES = [
+  'home.html',
+  'tools.html',
+  'about.html',
+  'contact.html',
+  'privacy.html',
+  'terms.html',
+  'faq.html',
+  'guides/docket-scanning.html',
+  'guides/recall-segregation.html',
+  'guides/qr-barcode-guide.html',
+  'guides/pdf-tools-guide.html',
+  'guides/file-converter-guide.html',
+  'guides/warehouse-barcode-errors.html',
   'index.html',
   'login.html',
   'recall.html',
@@ -15,7 +28,7 @@ const HTML_FILES = [
   'pdf-tools.html',
   'file-converter.html',
 ];
-const AUX_STATIC_FILES = ['favicon.svg', 'robots.txt', 'sitemap.xml'];
+const AUX_STATIC_FILES = ['favicon.svg', 'robots.txt', 'sitemap.xml', 'ads.txt'];
 
 function shortHash(content) {
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
@@ -106,7 +119,7 @@ async function runBuild() {
 
   // 1. Minify and content-hash stylesheets for immutable 1-year caching
   const cssRewrites = [];
-  for (const cssName of ['styles.css', 'tools.css']) {
+  for (const cssName of ['styles.css', 'tools.css', 'public.css']) {
     const srcPath = path.join(ROOT, 'assets', cssName);
     if (!fs.existsSync(srcPath)) continue;
     const rawCss = fs.readFileSync(srcPath, 'utf8');
@@ -139,6 +152,11 @@ async function runBuild() {
   const hashedMatcher = `barcode-matcher.${shortHash(minMatcher)}.js`;
   fs.writeFileSync(path.join(DIST, hashedMatcher), minMatcher, 'utf8');
   fs.writeFileSync(path.join(DIST, 'barcode-matcher.js'), minMatcher, 'utf8');
+
+  const minAdSense = await minifyJsFile(fs.readFileSync(path.join(ROOT, 'adsense-config.js'), 'utf8'), 'adsense-config.js');
+  const hashedAdSense = `adsense-config.${shortHash(minAdSense)}.js`;
+  fs.writeFileSync(path.join(DIST, hashedAdSense), minAdSense, 'utf8');
+  fs.writeFileSync(path.join(DIST, 'adsense-config.js'), minAdSense, 'utf8');
 
   // 3. Copy & bundle lazy-loaded browser vendor libraries into dist/vendor/
   //    These are NEVER loaded by Dashboard/Recall/Login/Reports — only loaded on demand by the 3 tool pages.
@@ -322,15 +340,19 @@ async function runBuild() {
       .replaceAll('/ops-utils.js', `/${hashedOpsUtils}`)
       .replaceAll('./ops-utils.js', `./${hashedOpsUtils}`)
       .replaceAll('/barcode-matcher.js', `/${hashedMatcher}`)
-      .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`);
+      .replaceAll('./barcode-matcher.js', `./${hashedMatcher}`)
+      .replaceAll('/adsense-config.js', `/${hashedAdSense}`)
+      .replaceAll('./adsense-config.js', `./${hashedAdSense}`);
     for (const [orig, hashed] of toolRewrites) {
       html = html.replaceAll(orig, hashed);
     }
-    fs.writeFileSync(path.join(DIST, rel), await minifyHtml(html, rel), 'utf8');
+    const outHtmlPath = path.join(DIST, rel);
+    fs.mkdirSync(path.dirname(outHtmlPath), { recursive: true });
+    fs.writeFileSync(outHtmlPath, await minifyHtml(html, rel), 'utf8');
     builtHtmlCount++;
   }
 
-  // 6. Copy auxiliary static assets
+  // 6. Copy auxiliary static assets & editorial images
   for (const rel of AUX_STATIC_FILES) {
     const src = path.join(ROOT, rel);
     const dest = path.join(DIST, rel);
@@ -343,15 +365,40 @@ async function runBuild() {
     }
   }
 
-  // 7. Build-time asset, module import, worker & WASM integrity verification
+  const imagesSrcDir = path.join(ROOT, 'assets', 'images');
+  if (fs.existsSync(imagesSrcDir)) {
+    const imagesDestDir = path.join(DIST, 'assets', 'images');
+    fs.mkdirSync(imagesDestDir, { recursive: true });
+    for (const imgFile of fs.readdirSync(imagesSrcDir)) {
+      const srcImg = path.join(imagesSrcDir, imgFile);
+      if (fs.statSync(srcImg).isFile()) {
+        fs.copyFileSync(srcImg, path.join(imagesDestDir, imgFile));
+      }
+    }
+  }
+
+  // 7. Build-time asset, module import, image, link, worker & WASM integrity verification
   const missingRefs = [];
   const checkDistRef = (sourceFile, refUrl) => {
-    if (!refUrl || /^https?:\/\//i.test(refUrl) || refUrl.startsWith('data:') || refUrl.startsWith('#')) return;
+    if (
+      !refUrl ||
+      /^https?:\/\//i.test(refUrl) ||
+      refUrl.startsWith('data:') ||
+      refUrl.startsWith('blob:') ||
+      refUrl.startsWith('#') ||
+      refUrl.startsWith('mailto:') ||
+      refUrl.includes('${')
+    ) return;
     const cleanRef = refUrl.split('?')[0].split('#')[0];
     if (!cleanRef) return;
-    const resolved = cleanRef.startsWith('/')
-      ? path.join(DIST, cleanRef.slice(1))
-      : path.resolve(path.dirname(sourceFile), cleanRef);
+    let resolved;
+    if (cleanRef === '/') {
+      resolved = path.join(DIST, 'home.html');
+    } else if (cleanRef.startsWith('/')) {
+      resolved = path.join(DIST, cleanRef.slice(1));
+    } else {
+      resolved = path.resolve(path.dirname(sourceFile), cleanRef);
+    }
     if (!fs.existsSync(resolved)) {
       missingRefs.push(`${path.relative(DIST, sourceFile)} -> ${refUrl}`);
     }
@@ -361,7 +408,14 @@ async function runBuild() {
     const htmlPath = path.join(DIST, rel);
     if (!fs.existsSync(htmlPath)) continue;
     const content = fs.readFileSync(htmlPath, 'utf8');
+    const htmlWithoutScripts = content.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     for (const m of content.matchAll(/<(?:link|script)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {
+      checkDistRef(htmlPath, m[1]);
+    }
+    for (const m of htmlWithoutScripts.matchAll(/<img\b[^>]*?\bsrc=["']([^"']+)["']/gi)) {
+      checkDistRef(htmlPath, m[1]);
+    }
+    for (const m of htmlWithoutScripts.matchAll(/<a\b[^>]*?\bhref=["']([^"']+)["']/gi)) {
       checkDistRef(htmlPath, m[1]);
     }
     for (const m of content.matchAll(/\b(?:from|import|safeImport|loadScript)\s*\(?\s*["'](\/[^"']+\.(?:js|mjs)(?:\?[^"']*)?)["']/g)) {

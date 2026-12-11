@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Safe File &amp; Spreadsheet Conversion Guide — CSV, XLSX, Images &amp; Archives | DocketScanner</title>
+  <meta name="description" content="Practical guide to local browser file conversion: modern OOXML .xlsx spreadsheets, formula-safe CSV exports, sanitized Markdown and DOCX HTML, image formats, audio encoding, and ZIP/TAR archives." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/guides/file-converter-guide.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="DocketScanner" />
+  <meta property="og:title" content="Safe File &amp; Spreadsheet Conversion Guide" />
+  <meta property="og:description" content="How to convert spreadsheets, documents, images, audio, and archives locally while avoiding CSV formula injection and unsafe HTML." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/guides/file-converter-guide.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Safe File & Spreadsheet Conversion Guide",
+        "description": "Practical guide to client-side CSV/XLSX conversion, sanitized Markdown/DOCX HTML export, image formats, and archives.",
+        "mainEntityOfPage": "https://recall-segrigate-new.ai.studio/guides/file-converter-guide.html",
+        "author": { "@type": "Organization", "name": "DocketScanner" },
+        "publisher": { "@type": "Organization", "name": "DocketScanner" },
+        "datePublished": "2026-12-10",
+        "dateModified": "2026-12-10"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://recall-segrigate-new.ai.studio/" },
+          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://recall-segrigate-new.ai.studio/tools.html" },
+          { "@type": "ListItem", "position": 3, "name": "File Converter Guide" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">DocketScanner</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/tools.html">Tools</a>
+        <a href="/guides/docket-scanning.html" aria-current="page">Guides</a>
+        <a href="/faq.html">FAQ</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/tools.html">Tools Directory</a>
+      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/index.html">Open Warehouse Workspace</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <div class="pub-article-wrap">
+      <article class="pub-article pub-prose">
+        <nav class="pub-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/tools.html">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>File Converter Guide</span>
+        </nav>
+
+        <h1>Safe File &amp; Spreadsheet Conversion Guide</h1>
+        <div class="pub-article-meta">
+          <span>Data &amp; Media Formats</span>
+          <span aria-hidden="true">·</span>
+          <span>5 min read</span>
+          <span aria-hidden="true">·</span>
+          <span>Companion to File Converter</span>
+        </div>
+
+        <p>
+          Operations and back-office teams constantly juggle incompatible file formats—carrier portals export <code>.xlsx</code> workbooks when a scanner expects UTF-8 <code>.csv</code>, field agents send phone photos in oversized PNG or TIFF formats, and SOP manuals arrive in Markdown or <code>.docx</code>. DocketScanner's <a href="/file-converter.html">File Converter</a> handles these conversions locally in your browser without uploading files to external servers.
+        </p>
+
+        <h2 id="spreadsheets">1. Spreadsheets: Modern OOXML (.xlsx) &amp; Formula-Safe CSV</h2>
+        <p>
+          When exchanging shipment tables between ERP systems and warehouse dashboards, prefer modern OOXML <code>.xlsx</code> or UTF-8 <code>.csv</code> rather than legacy binary <code>.xls</code> files. Key safety practices built into DocketScanner's converter include:
+        </p>
+        <ul>
+          <li><strong>Zero-CVE OOXML parsing:</strong> Spreadsheet reading and writing run through a lightweight, self-hosted OOXML engine directly inside the browser.</li>
+          <li><strong>Formula injection protection:</strong> Text cells starting with <code>=</code>, <code>+</code>, <code>-</code>, or <code>@</code> are safely neutralized during CSV export so untrusted customer notes cannot execute spreadsheet commands when opened in Excel.</li>
+          <li><strong>Structured JSON/XML transforms:</strong> Convert tabular manifests cleanly into JSON arrays or XML records for integrations and backups.</li>
+        </ul>
+
+        <h2 id="documents">2. Markdown &amp; DOCX to Sanitized HTML</h2>
+        <p>
+          Converting Markdown or Word (<code>.docx</code>) files into HTML is useful for publishing SOPs or email notices, but raw HTML output from arbitrary documents can contain dangerous <code>&lt;script&gt;</code> tags, inline <code>onerror</code> attributes, or <code>javascript:</code> links. DocketScanner strips executable tags, unsafe URL schemes, and event handlers automatically before rendering previews or exporting HTML files.
+        </p>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleMid" hidden aria-label="Advertisement"></div>
+
+        <h2 id="images">3. Choosing the Right Image Format</h2>
+        <ul>
+          <li><strong>WebP or JPG:</strong> Best for parcel damage photographs and POD camera snapshots where smaller file sizes speed up claims uploads.</li>
+          <li><strong>PNG:</strong> Best for crisp screenshots, diagrams, and barcode images where lossless edges matter.</li>
+          <li><strong>TIFF to PNG/JPG:</strong> Warehouse flatbed scanners frequently output multi-megabyte TIFF files; converting them locally makes them viewable across mobile phones and email clients.</li>
+        </ul>
+
+        <h2 id="audio-archives">4. Audio &amp; Archive Packaging</h2>
+        <p>
+          Need to bundle multiple POD scans and CSV reconciliation sheets into a single handover file? The archive tab packages and extracts standard <code>.zip</code> and <code>.tar</code> archives locally. Meanwhile, the audio utility decodes and encodes standard WAV and MP3 clips directly inside the browser without external media servers.
+        </p>
+
+        <div class="pub-note">
+          <strong>Launch locally:</strong> <a href="/file-converter.html">Open File Converter</a> (free, no login required). Working with multi-page shipping PDFs? Read our <a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a>.
+        </div>
+
+        <div class="ad-slot-container" data-ad-slot="guideArticleFooter" hidden aria-label="Advertisement"></div>
+      </article>
+
+      <aside class="pub-aside" aria-label="Table of contents and tool link">
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">In This Guide</div>
+          <ul class="pub-aside-list">
+            <li><a href="#spreadsheets">1. Spreadsheets &amp; CSV Safety</a></li>
+            <li><a href="#documents">2. Sanitized Markdown &amp; DOCX</a></li>
+            <li><a href="#images">3. Choosing Image Formats</a></li>
+            <li><a href="#audio-archives">4. Audio &amp; Archives</a></li>
+          </ul>
+        </div>
+        <div class="pub-aside-box">
+          <div class="pub-aside-title">Launch Companion Tool</div>
+          <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">Convert images, CSV/XLSX, documents, audio, and ZIP archives locally.</p>
+          <a href="/file-converter.html" class="pub-cta" style="width:100%;">Open File Converter</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Browser Tools</h3>
+          <ul>
+            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+            <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
+            <li><a href="/file-converter.html">File Converter</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
+            <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/faq.html">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Legal</h3>
+          <ul>
+            <li><a href="/index.html">Warehouse Workspace Login</a></li>
+            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/contact.html">Contact &amp; Support</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>File Conversion Documentation</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+  <script type="module" src="/adsense-config.js"></script>
+</body>
+</html>

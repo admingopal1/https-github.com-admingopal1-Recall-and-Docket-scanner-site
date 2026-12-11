@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frequently Asked Questions (FAQ) — DocketScanner</title>
+  <meta name="description" content="Answers to common questions about DocketScanner's multi-box barcode rules, Delhivery mapping, Recall Segregation, browser-private PDF/QR/file tools, and data privacy." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/faq.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DocketScanner" />
+  <meta property="og:title" content="Frequently Asked Questions — DocketScanner" />
+  <meta property="og:description" content="Common questions on multi-box docket scanning, recall segregation, browser-private file tools, and privacy." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/faq.html" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do I need an account to use QR Studio, PDF Tools, or File Converter?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. QR & Barcode Studio, PDF Tools, and File Converter are completely open public utilities. All file processing runs locally inside your browser without signing in or uploading files to a server."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does scanning the parent docket number not increment the box count?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A docket or LRN number identifies the overall shipment, not an individual carton. DocketScanner classifies an exact docket scan as DOCKET_ONLY so operators can view shipment details without falsely inflating the verified box count."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Delhivery multi-box barcodes handled differently from Safexpress or BlueDart?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Couriers like Safexpress and BlueDart commonly append a 4-digit box suffix such as 0001 through 0005 to the docket number. Delhivery frequently assigns non-sequential waybill or box barcodes, so DocketScanner matches Delhivery cartons against explicit boxBarcodes lists while excluding document barcodes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my PDFs, spreadsheets, or images uploaded when I use the free browser tools?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All PDF operations, OCR, QR generation, image conversion, spreadsheet exports, and archive packaging execute client-side in your browser using self-hosted vendor libraries."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does DocketScanner prevent duplicate box counts during fast scanning?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Each verified box barcode is recorded inside the shipment's scanned list using atomic database transactions. Re-scanning the same carton triggers a clear duplicate alert and distinct error tone without incrementing the box count."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Will advertisements ever appear inside the Warehouse Dashboard or PDF/QR tool canvases?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Policy-compliant Google AdSense placements are restricted strictly to public informational pages such as Home, Tools Directory, FAQ, and Guides once approved. Login screens, operational dashboards, recall pages, reports, and interactive tool workspaces never show ads."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">DocketScanner</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/tools.html">Tools</a>
+        <a href="/guides/docket-scanning.html">Guides</a>
+        <a href="/faq.html" aria-current="page">FAQ</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/index.html" class="pub-cta">Open Workspace</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/tools.html">Tools Directory</a>
+      <a href="/guides/docket-scanning.html">Operational Guides</a>
+      <a href="/faq.html">FAQ</a>
+      <a href="/about.html">About</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/index.html">Open Warehouse Workspace</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <section class="pub-section pub-section-surface">
+      <div class="pub-container">
+        <div class="pub-sec-head" style="margin-bottom:20px;">
+          <div class="pub-kicker">Help &amp; Documentation</div>
+          <h1 class="pub-hero-title" style="font-size:clamp(1.9rem,3.1vw,2.65rem);">Frequently Asked Questions</h1>
+          <p class="pub-sec-sub">
+            Clear answers on warehouse docket verification, recall segregation, browser-private document tools, security, and site policies.
+          </p>
+        </div>
+
+        <div class="pub-field" style="max-width:480px;">
+          <label for="faqFilter">Filter questions by keyword</label>
+          <input type="search" id="faqFilter" placeholder="Search e.g. Delhivery, PDF, CSV, privacy, duplicate..." />
+        </div>
+      </div>
+    </section>
+
+    <section class="pub-section">
+      <div class="pub-container" style="max-width:900px;">
+        <h2 class="pub-sec-title" style="font-size:20px;margin-bottom:16px;">Free Browser Utilities (QR, PDF &amp; File Converter)</h2>
+        <div class="pub-faq-list" data-faq-group>
+          <details class="pub-faq-item" open>
+            <summary>Do I need an account to use QR Studio, PDF Tools, or File Converter?</summary>
+            <div class="pub-faq-body">
+              No. <a href="/qr-tools.html">QR &amp; Barcode Studio</a>, <a href="/pdf-tools.html">PDF Tools</a>, and <a href="/file-converter.html">File Converter</a> are open to everyone without signing in. Only the live warehouse dispatch workspace (<a href="/index.html">Dashboard</a>, <a href="/recall.html">Recall Segregation</a>, and <a href="/reports.html">Reports</a>) requires authorized login.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>Are my PDFs, spreadsheets, or images uploaded to a server?</summary>
+            <div class="pub-faq-body">
+              No. All public browser utilities process files strictly on your device using client-side JavaScript and WebAssembly libraries. Your documents stay inside your browser memory and are discarded when you close or refresh the tab.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>Is PDF redaction permanent or just a black box overlay?</summary>
+            <div class="pub-faq-body">
+              DocketScanner's PDF redaction tool burns redaction regions permanently into rasterized page images rather than placing removable vector rectangles over selectable text. For step-by-step guidance, read the <a href="/guides/pdf-tools-guide.html">Private Browser PDF Guide</a>.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>Which barcode formats can I generate in bulk?</summary>
+            <div class="pub-faq-body">
+              QR &amp; Barcode Studio supports QR codes alongside linear formats including CODE128, EAN-13, UPC-A, and ITF-14. You can upload a CSV or XLSX list and download a ZIP archive of labeled images ready for printing.
+            </div>
+          </details>
+        </div>
+
+        <div class="ad-slot-container" data-ad-slot="faqMidContent" hidden aria-label="Advertisement"></div>
+
+        <h2 class="pub-sec-title" style="font-size:20px;margin:36px 0 16px;">Warehouse Docket Scanning &amp; Recall Segregation</h2>
+        <div class="pub-faq-list" data-faq-group>
+          <details class="pub-faq-item">
+            <summary>Why does scanning the parent docket number not count as a box?</summary>
+            <div class="pub-faq-body">
+              A docket or LRN identifies the entire shipment, not an individual physical carton. Scanning the exact docket value (for example <code>123</code> on a 5-box shipment) classifies the scan as <code>DOCKET_ONLY</code> so the operator sees shipment details without falsely incrementing the verified box count. Individual boxes must be scanned via their box stickers (such as <code>1230001</code> through <code>1230005</code>).
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>How are Delhivery multi-box barcodes handled compared to Safexpress or BlueDart?</summary>
+            <div class="pub-faq-body">
+              Safexpress and BlueDart typically use deterministic 4-digit box suffixes (<code>0001</code> to <code>000N</code>) appended to the docket number. Delhivery shipments often assign non-sequential box barcodes, so DocketScanner validates Delhivery cartons against explicit <code>boxBarcodes</code> lists while excluding invoice or document barcodes. See the <a href="/guides/docket-scanning.html">Multi-Box Docket Scanning Guide</a> for full examples.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>What happens if a box sticker is scanned twice?</summary>
+            <div class="pub-faq-body">
+              Duplicate box scans are detected deterministically and rejected with a distinct error audio tone and visual warning. Atomic database transactions prevent double counting even when operators scan rapidly.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>What if a CSV manifest contains slash characters in docket numbers or duplicate rows?</summary>
+            <div class="pub-faq-body">
+              DocketScanner preserves the original docket/CN identifier exactly as uploaded while mapping Firestore document IDs safely so slash characters never crash database paths. During import, the uploader flags duplicate rows inside the CSV and protects existing operational records from silent overwrites.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>How does CSV export protect against Excel formula injection?</summary>
+            <div class="pub-faq-body">
+              Every CSV export path neutralizes cells beginning with spreadsheet formula characters (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, or carriage return) so downloaded dispatch and recall reports open safely in Excel and Google Sheets.
+            </div>
+          </details>
+        </div>
+
+        <h2 class="pub-sec-title" style="font-size:20px;margin:36px 0 16px;">Privacy, Security &amp; Advertising Transparency</h2>
+        <div class="pub-faq-list" data-faq-group>
+          <details class="pub-faq-item">
+            <summary>Will ads ever appear inside the Warehouse Dashboard or PDF/QR tools?</summary>
+            <div class="pub-faq-body">
+              No. Advertising containers are strictly limited to public informational pages (Home, Tools Directory, FAQ, and Guides) and remain completely disabled until Google AdSense reviews and approves the domain. Login screens, operational dashboards, recall pages, reports, and interactive tool canvases never display ads.
+            </div>
+          </details>
+
+          <details class="pub-faq-item">
+            <summary>Where can I report a bug or request help?</summary>
+            <div class="pub-faq-body">
+              Use our <a href="/contact.html">Contact &amp; Support page</a> to generate a structured support summary with your browser details and reproduction steps.
+            </div>
+          </details>
+        </div>
+        <p id="faqEmpty" hidden style="margin-top:18px;color:var(--text-muted);font-size:14px;">No matching questions found. Try a broader term or visit our <a href="/contact.html">Contact page</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <div class="pub-brand" style="margin-bottom:10px;display:inline-block;">DocketScanner</div>
+          <p style="font-size:13.5px;color:var(--text-secondary);max-width:34ch;">Warehouse barcode reconciliation, recall segregation, and browser-private document utilities.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Browser Tools</h3>
+          <ul>
+            <li><a href="/tools.html">All Tools Directory</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+            <li><a href="/pdf-tools.html">PDF Tools Suite</a></li>
+            <li><a href="/file-converter.html">File Converter</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="/guides/docket-scanning.html">Docket Scanning Guide</a></li>
+            <li><a href="/guides/recall-segregation.html">Recall Segregation Guide</a></li>
+            <li><a href="/guides/warehouse-barcode-errors.html">Common Barcode Errors</a></li>
+            <li><a href="/faq.html">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Legal</h3>
+          <ul>
+            <li><a href="/index.html">Warehouse Workspace Login</a></li>
+            <li><a href="/about.html">About DocketScanner</a></li>
+            <li><a href="/contact.html">Contact &amp; Support</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>DocketScanner &copy; 2026. All rights reserved.</span>
+        <span>Frequently Asked Questions</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      var input = document.getElementById('faqFilter');
+      var items = Array.prototype.slice.call(document.querySelectorAll('.pub-faq-item'));
+      var empty = document.getElementById('faqEmpty');
+      if (input) {
+        input.addEventListener('input', function(){
+          var q = (input.value || '').trim().toLowerCase();
+          var visible = 0;
+          items.forEach(function(el){
+            var match = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+            el.hidden = !match;
+            if (match) visible++;
+          });
+          if (empty) empty.hidden = visible > 0;
+        });
+      }
+    })();
+  </script>
+  <script type="module" src="/adsense-config.js"></script>
+</body>
+</html>
