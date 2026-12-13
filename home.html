@@ -86,8 +86,57 @@
   </header>
 
   <main id="main-content" class="pub-main">
-    <!-- Compact Tools-First Hero + Instant Search + Quick Category Bar -->
+    <!-- Official Ops Workspace Midnight Navy Hero + Glassmorphism Search + Quick Category Bar -->
     <section class="tw-hero" aria-label="Find a tool">
+      <div class="ow-hero-backdrop" aria-hidden="true">
+        <span class="ow-orb ow-orb-violet"></span>
+        <span class="ow-orb ow-orb-aqua"></span>
+        <span class="ow-orb ow-orb-coral"></span>
+      </div>
+
+      <!-- Subtle Floating Glassmorphism Tool Illustrations (Desktop flanks, zero overlap) -->
+      <div class="ow-hero-floats" aria-hidden="true">
+        <div class="ow-float-card ow-float-pdf">
+          <span class="ow-float-card-ico is-coral">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </span>
+          <span class="ow-float-card-text">
+            <strong>PDF Studio</strong>
+            <span>Edit · Merge · Split</span>
+          </span>
+        </div>
+
+        <div class="ow-float-card ow-float-convert">
+          <span class="ow-float-card-ico is-aqua">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </span>
+          <span class="ow-float-card-text">
+            <strong>File Converter</strong>
+            <span>CSV · JSON · WebP</span>
+          </span>
+        </div>
+
+        <div class="ow-float-card ow-float-qr">
+          <span class="ow-float-card-ico is-aqua">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>
+          </span>
+          <span class="ow-float-card-text">
+            <strong>QR &amp; Barcode</strong>
+            <span>QR · Code128 · Labels</span>
+          </span>
+        </div>
+
+        <div class="ow-float-card ow-float-image">
+          <span class="ow-float-card-ico is-violet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </span>
+          <span class="ow-float-card-text">
+            <strong>Image Tools</strong>
+            <span>Resize · Compress</span>
+          </span>
+        </div>
+      </div>
+
       <div class="pub-container">
         <div class="tw-hero-inner">
           <h1 class="tw-hero-title">Find the Right Tool. Get Work Done.</h1>
@@ -121,11 +170,11 @@
           </div>
 
           <nav class="tw-quick-cats" id="homeQuickCats" aria-label="Quick tool categories">
-            <a class="tw-quick-cat" href="/tools.html?category=pdf">PDF &amp; Documents</a>
-            <a class="tw-quick-cat" href="/tools.html?category=qr-barcode">QR &amp; Barcode</a>
-            <a class="tw-quick-cat" href="/tools.html?category=image">Image Tools</a>
-            <a class="tw-quick-cat" href="/tools.html?category=file-conversion">File Converter</a>
-            <a class="tw-quick-cat" href="/tools.html?category=productivity">Productivity Tools</a>
+            <a class="tw-quick-cat" data-accent="pdf" href="/tools.html?category=pdf">PDF &amp; Documents</a>
+            <a class="tw-quick-cat" data-accent="qr" href="/tools.html?category=qr-barcode">QR &amp; Barcode</a>
+            <a class="tw-quick-cat" data-accent="image" href="/tools.html?category=image">Image Tools</a>
+            <a class="tw-quick-cat" data-accent="convert" href="/tools.html?category=file-conversion">File Converter</a>
+            <a class="tw-quick-cat" data-accent="prod" href="/tools.html?category=productivity">Productivity Tools</a>
           </nav>
         </div>
       </div>
@@ -154,22 +203,22 @@
 
         <div class="tw-grid" id="homePopularGrid">
           <!-- Static SEO-friendly fallback cards hydrated immediately from /tools/tool-registry.js -->
-          <a class="tw-card" href="/pdf-tools.html?tool=edit_existing_text" data-tool-id="pdf-edit-text">
+          <a class="tw-card is-featured" href="/pdf-tools.html?tool=edit_existing_text" data-tool-id="pdf-edit-text" data-accent="pdf" style="--card-idx:0">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">Aa</span><span class="tw-card-tag" data-tag="New">New</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Edit PDF Text</h3><p class="tw-card-desc">Click existing text on a PDF page to rewrite, replace, restyle, or delete in-place.</p></div>
             <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
-          <a class="tw-card" href="/pdf-tools.html?tool=merge" data-tool-id="pdf-merge">
+          <a class="tw-card is-featured" href="/pdf-tools.html?tool=merge" data-tool-id="pdf-merge" data-accent="pdf" style="--card-idx:1">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">PDF</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Merge PDF</h3><p class="tw-card-desc">Combine multiple PDF documents into a single file in your chosen page order.</p></div>
             <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
-          <a class="tw-card" href="/pdf-tools.html?tool=compress" data-tool-id="pdf-compress">
+          <a class="tw-card" href="/pdf-tools.html?tool=compress" data-tool-id="pdf-compress" data-accent="pdf" style="--card-idx:2">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">KB</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Compress PDF</h3><p class="tw-card-desc">Reduce PDF file size with lossless, image-only, or target-KB optimization.</p></div>
             <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
-          <a class="tw-card" href="/qr-tools.html?section=create&kind=qrTab" data-tool-id="qr-generator">
+          <a class="tw-card" href="/qr-tools.html?section=create&kind=qrTab" data-tool-id="qr-generator" data-accent="qr" style="--card-idx:3">
             <div class="tw-card-top"><span class="tw-ico" data-accent="qr" aria-hidden="true">QR</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">QR Code Generator</h3><p class="tw-card-desc">Create URL, Wi-Fi, vCard, UPI, SMS, and text QR codes with PNG/SVG export.</p></div>
             <div class="tw-card-foot"><span class="tw-card-studio">QR &amp; Barcode Studio</span><span class="tw-card-open">Open &rarr;</span></div>
@@ -301,7 +350,7 @@
     const quickCatsEl = $('homeQuickCats');
     if (quickCatsEl) {
       quickCatsEl.innerHTML = categories.map((cat) => (
-        `<a class="tw-quick-cat" href="/tools.html?category=${encodeURIComponent(cat.id)}">` +
+        `<a class="tw-quick-cat" data-accent="${escapeHtml(cat.accent)}" href="/tools.html?category=${encodeURIComponent(cat.id)}">` +
           getToolIconSvg(cat.icon) +
           `<span>${escapeHtml(cat.shortName)}</span>` +
           `<span class="tw-quick-cat-count">${cat.count}</span>` +
@@ -309,15 +358,16 @@
       )).join('');
     }
 
-    // 3. Render Popular Tools Grid
-    function renderToolCard(tool) {
+    // 3. Render Popular Tools Bento Grid (2 featured marquee cards + 8 standard bento cards = balanced 4-col rows)
+    function renderToolCard(tool, idx) {
       const cat = getCategoryById(tool.category);
       const accent = cat ? cat.accent : 'pdf';
+      const featuredClass = idx < 2 ? ' is-featured' : '';
       const tagHtml = tool.badge
         ? `<span class="tw-card-tag" data-tag="${escapeHtml(tool.badge)}">${escapeHtml(tool.badge)}</span>`
         : '';
       return (
-        `<a class="tw-card" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}">` +
+        `<a class="tw-card${featuredClass}" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}" data-accent="${escapeHtml(accent)}" style="--card-idx:${idx}">` +
           `<div class="tw-card-top">` +
             `<span class="tw-ico" data-accent="${escapeHtml(accent)}">${getToolIconSvg(tool.icon)}</span>` +
             tagHtml +
@@ -336,14 +386,14 @@
 
     const popGridEl = $('homePopularGrid');
     if (popGridEl) {
-      popGridEl.innerHTML = getPopularTools(12).map(renderToolCard).join('');
+      popGridEl.innerHTML = getPopularTools(10).map((t, idx) => renderToolCard(t, idx)).join('');
     }
 
-    // 4. Render Browse by Category Grid (dynamically computed real counts)
+    // 4. Render Browse by Category Asymmetric Bento Grid (5 categories = 2+1 / 1+1+1 balanced rows)
     const catGridEl = $('homeCategoryGrid');
     if (catGridEl) {
-      catGridEl.innerHTML = categories.map((cat) => (
-        `<article class="tw-cat-card">` +
+      catGridEl.innerHTML = categories.map((cat, idx) => (
+        `<article class="tw-cat-card${idx === 0 ? ' is-wide' : ''}" data-accent="${escapeHtml(cat.accent)}">` +
           `<div class="tw-cat-card-head">` +
             `<span class="tw-ico" data-accent="${escapeHtml(cat.accent)}">${getToolIconSvg(cat.icon)}</span>` +
             `<div>` +

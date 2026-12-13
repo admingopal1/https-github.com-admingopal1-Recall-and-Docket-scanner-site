@@ -5,46 +5,81 @@
    ============================================================================ */
 
 :root {
-  --suite-canvas: #f8fafc;
-  --suite-surface: #ffffff;
-  --suite-subtle: #f1f5f9;
-  --suite-hover: #f8fafc;
-  --suite-ink: #0f172a;
-  --suite-ink-2: #334155;
-  --suite-muted: #64748b;
-  --suite-border: #e2e8f0;
-  --suite-border-strong: #cbd5e1;
-  --suite-accent: #2563eb;
-  --suite-accent-hover: #1d4ed8;
-  --suite-accent-soft: #eff6ff;
-  --suite-accent-border: #bfdbfe;
-  --suite-radius-sm: 6px;
-  --suite-radius: 10px;
-  --suite-radius-lg: 14px;
-  --suite-topbar-h: 56px;
-  --suite-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Official Ops Workspace Palette Tokens */
+  --ow-navy: #11152B;
+  --ow-violet: #7957FF;
+  --ow-coral: #FF6B6B;
+  --ow-aqua: #36D6C5;
+  --ow-cream: #F7F5F0;
+  --ow-lavender: #EDE8FF;
+  --ow-ink: #20243A;
+  --ow-white: #FFFFFF;
+
+  --suite-canvas: #F7F5F0;
+  --suite-surface: #FFFFFF;
+  --suite-subtle: #EFECE5;
+  --suite-hover: #F5F2FA;
+  --suite-ink: #11152B;
+  --suite-ink-2: #20243A;
+  --suite-muted: #525775;
+  --suite-border: rgba(17, 21, 43, 0.11);
+  --suite-border-strong: rgba(17, 21, 43, 0.22);
+  --suite-accent: #7957FF;
+  --suite-accent-hover: #6442EE;
+  --suite-accent-soft: #EDE8FF;
+  --suite-accent-border: rgba(121, 87, 255, 0.34);
+  --suite-radius-sm: 8px;
+  --suite-radius: 12px;
+  --suite-radius-lg: 16px;
+  --suite-topbar-h: 58px;
+  --suite-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Align shared base tokens from styles.css inside Tool Studios only */
+  --bg: #F7F5F0;
+  --surface: #FFFFFF;
+  --surface-subtle: #EFECE5;
+  --text: #11152B;
+  --text-secondary: #20243A;
+  --text-muted: #525775;
+  --accent: #7957FF;
+  --accent-hover: #6442EE;
+  --accent-soft: #EDE8FF;
+  --border: rgba(17, 21, 43, 0.11);
+  --border-strong: rgba(17, 21, 43, 0.22);
 }
 
 html[data-theme="dark"] {
-  --suite-canvas: #0b1120;
-  --suite-surface: #111827;
-  --suite-subtle: #1e293b;
-  --suite-hover: #172133;
-  --suite-ink: #f8fafc;
-  --suite-ink-2: #cbd5e1;
-  --suite-muted: #94a3b8;
-  --suite-border: #1f2937;
-  --suite-border-strong: #334155;
-  --suite-accent: #3b82f6;
-  --suite-accent-hover: #60a5fa;
-  --suite-accent-soft: rgba(59, 130, 246, 0.16);
-  --suite-accent-border: rgba(96, 165, 250, 0.36);
+  --suite-canvas: #11152B;
+  --suite-surface: #1A1F3C;
+  --suite-subtle: #20243A;
+  --suite-hover: #252B4D;
+  --suite-ink: #FFFFFF;
+  --suite-ink-2: #D4D0EC;
+  --suite-muted: #9D98BE;
+  --suite-border: rgba(237, 232, 255, 0.12);
+  --suite-border-strong: rgba(237, 232, 255, 0.24);
+  --suite-accent: #7957FF;
+  --suite-accent-hover: #967BFF;
+  --suite-accent-soft: rgba(121, 87, 255, 0.20);
+  --suite-accent-border: rgba(121, 87, 255, 0.42);
+
+  --bg: #11152B;
+  --surface: #1A1F3C;
+  --surface-subtle: #20243A;
+  --text: #FFFFFF;
+  --text-secondary: #D4D0EC;
+  --text-muted: #9D98BE;
+  --accent: #7957FF;
+  --accent-hover: #967BFF;
+  --accent-soft: rgba(121, 87, 255, 0.20);
+  --border: rgba(237, 232, 255, 0.12);
+  --border-strong: rgba(237, 232, 255, 0.24);
 }
 html[data-theme="dark"] .suite-topbar {
-  background: rgba(17, 24, 39, 0.94);
+  background: rgba(17, 21, 43, 0.90);
 }
 html[data-theme="dark"] .suite-brand-mark {
-  background: var(--suite-accent);
+  background: linear-gradient(135deg, #7957FF 0%, #36D6C5 100%);
   color: #ffffff;
 }
 /* Keep barcode, QR, and signature canvases bright white for reliable optical scanning */
@@ -53,7 +88,7 @@ html[data-theme="dark"] .qr-canvas-stage,
 html[data-theme="dark"] .label-template-preview,
 html[data-theme="dark"] .sig-pad-wrap {
   background: #ffffff;
-  color: #0f172a;
+  color: #11152B;
 }
 
 html, body {
@@ -72,9 +107,9 @@ html, body {
   top: 0;
   z-index: 40;
   height: var(--suite-topbar-h);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(247, 245, 240, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--suite-border);
 }
 
@@ -105,9 +140,10 @@ html, body {
 .suite-brand-mark {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
-  background: var(--suite-ink);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7957FF 0%, #36D6C5 100%);
   color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(121, 87, 255, 0.42);
   display: grid;
   place-items: center;
   flex-shrink: 0;

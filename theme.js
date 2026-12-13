@@ -47,6 +47,18 @@ export function toggleTheme() {
     typeof document !== "undefined"
       ? document.documentElement.getAttribute("data-theme") || getSavedTheme()
       : "light";
+  if (typeof document !== "undefined" && typeof window !== "undefined") {
+    const reduceMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) {
+      document.documentElement.classList.add("ow-theme-transition");
+      window.clearTimeout(window.__owThemeTimer);
+      window.__owThemeTimer = window.setTimeout(() => {
+        document.documentElement.classList.remove("ow-theme-transition");
+      }, 280);
+    }
+  }
   return applyTheme(current === "dark" ? "light" : "dark", { persist: true });
 }
 

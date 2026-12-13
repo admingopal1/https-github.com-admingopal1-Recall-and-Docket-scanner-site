@@ -51,8 +51,12 @@
   </header>
 
   <main id="main-content" class="pub-main">
-    <!-- Compact Directory Header + Instant Search + Category Filter Bar -->
+    <!-- Official Ops Workspace Midnight Navy Directory Header + Instant Search + Category Filter Bar -->
     <section class="tw-dir-head" aria-label="Search and filter tools">
+      <div class="ow-hero-backdrop" aria-hidden="true">
+        <span class="ow-orb ow-orb-violet"></span>
+        <span class="ow-orb ow-orb-aqua"></span>
+      </div>
       <div class="pub-container">
         <div class="tw-dir-top">
           <div>
@@ -253,14 +257,14 @@
       }
     }
 
-    function renderToolCard(tool) {
+    function renderToolCard(tool, idx) {
       const cat = getCategoryById(tool.category);
       const accent = cat ? cat.accent : 'pdf';
       const tagHtml = tool.badge
         ? `<span class="tw-card-tag" data-tag="${escapeHtml(tool.badge)}">${escapeHtml(tool.badge)}</span>`
         : '';
       return (
-        `<a class="tw-card" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}">` +
+        `<a class="tw-card" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}" data-accent="${escapeHtml(accent)}" style="--card-idx:${idx}">` +
           `<div class="tw-card-top">` +
             `<span class="tw-ico" data-accent="${escapeHtml(accent)}">${getToolIconSvg(tool.icon)}</span>` +
             tagHtml +
@@ -323,7 +327,7 @@
       if (emptyEl) emptyEl.hidden = true;
       if (gridEl) {
         gridEl.hidden = false;
-        gridEl.innerHTML = matches.map(renderToolCard).join('');
+        gridEl.innerHTML = matches.map((t, idx) => renderToolCard(t, idx)).join('');
       }
     }
 
