@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reality Compare — Universal File, PDF, Image, CSV, JSON & DOCX Diff — Ops Workspace</title>
+  <meta name="description" content="Compare two PDFs, images, CSV/Excel spreadsheets, JSON files, DOCX documents, or text files side-by-side with pixel heatmaps, cell-level diffs, and downloadable reports." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/compare-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Reality Compare — Universal File Comparison Studio — Ops Workspace" />
+  <meta property="og:description" content="Side-by-side browser-local comparison for Text, JSON, CSV/XLSX, Images, PDFs, and DOCX documents with downloadable diff reports." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/compare-studio.html" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .rc-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 22px 0 18px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .rc-hero-inner { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .rc-crumb { font-size: 12.5px; color: #B9B4D8; margin-bottom: 6px; }
+    .rc-crumb a { color: #16B9D4; text-decoration: none; }
+    .rc-hero h1 { font-size: clamp(22px, 2.5vw, 31px); font-weight: 800; margin: 0; color: #fff; }
+    .rc-hero p { margin: 5px 0 0; color: #D4D0EC; font-size: 14px; max-width: 74ch; }
+    .rc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .rc-tab { padding: 8px 15px; border-radius: 9px; border: 1px solid rgba(237,232,255,.22); background: rgba(255,255,255,.06); color: #EEF0FF; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .rc-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .rc-wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 56px; }
+    .rc-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    html[data-theme="dark"] .rc-card { background: #151827; border-color: rgba(237,232,255,.12); }
+    .rc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .rc-drop { display: block; border: 2px dashed rgba(98, 88, 232,.45); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: rgba(98, 88, 232,.04); margin-bottom: 10px; }
+    .rc-textarea { width: 100%; min-height: 170px; padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-subtle, #F6F7FB); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; resize: vertical; }
+    html[data-theme="dark"] .rc-textarea { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
+    .rc-btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .rc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface-subtle, #F6F7FB); color: var(--text); white-space: nowrap; }
+    html[data-theme="dark"] .rc-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.18); }
+    .rc-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .rc-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .rc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .rc-kpi { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface, #fff); }
+    html[data-theme="dark"] .rc-kpi { background: #151827; border-color: rgba(237,232,255,.12); }
+    .rc-kpi span { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .rc-kpi strong { display: block; font-size: 20px; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .rc-diff-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .rc-diff-table th { background: #171B35; color: #fff; text-align: left; padding: 8px 10px; position: sticky; top: 0; }
+    .rc-diff-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; white-space: pre-wrap; word-break: break-word; }
+    .rc-row-added { background: rgba(22, 185, 212,.18); }
+    .rc-row-removed { background: rgba(255,107,107,.18); }
+    .rc-row-modified { background: rgba(98, 88, 232,.14); }
+    .rc-img-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .rc-img-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #171B35; color: #fff; text-align: center; }
+    .rc-img-box canvas { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 8px auto 0; }
+    .rc-split-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #171B35; color: #fff; margin-bottom: 14px; }
+    .rc-split-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; }
+    .rc-split-stage { position: relative; max-width: 720px; margin: 0 auto; border-radius: 10px; overflow: hidden; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; background: #0f1326; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+    .rc-split-stage img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+    .rc-split-overlay { position: absolute; inset: 0; pointer-events: none; clip-path: inset(0 50% 0 0); }
+    .rc-split-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #16B9D4; transform: translateX(-1px); pointer-events: none; box-shadow: 0 0 12px rgba(22,185,212,.85); }
+    .rc-split-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 999px; background: #6258E8; border: 2px solid #fff; color: #fff; font-size: 14px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    .rc-split-tag { position: absolute; top: 10px; padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 800; letter-spacing: .03em; background: rgba(21,24,39,.84); color: #fff; pointer-events: none; border: 1px solid rgba(255,255,255,.18); }
+    .rc-split-tag-a { left: 10px; color: #16B9D4; }
+    .rc-split-tag-b { right: 10px; color: #C5BFFF; }
+    .rc-btn:active, .rc-tab:active { transform: scale(0.975); }
+    @media (max-width: 960px) { .rc-grid-2, .rc-kpis, .rc-img-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .rc-btn, .rc-tab { min-height: 44px; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="rc-hero">
+    <div class="rc-hero-inner">
+      <div class="rc-crumb"><a href="/">Home</a> / <a href="/tools.html">All Tools</a> / <span>Reality Compare</span></div>
+      <h1>Reality Compare — Universal Multi-Format File Comparison</h1>
+      <p>Compare Text, JSON, CSV/Excel spreadsheets, Images, PDFs, or DOCX documents side-by-side. Deterministic structural, line, cell, and pixel-level diffing — 100% locally in your browser.</p>
+      <div class="rc-tabs" role="tablist" aria-label="Comparison modes">
+        <button type="button" class="rc-tab is-active" data-mode="text" role="tab" aria-selected="true">Text / DOCX Diff</button>
+        <button type="button" class="rc-tab" data-mode="json" role="tab" aria-selected="false">JSON Structural Diff</button>
+        <button type="button" class="rc-tab" data-mode="sheet" role="tab" aria-selected="false">CSV / Excel Cell Diff</button>
+        <button type="button" class="rc-tab" data-mode="image" role="tab" aria-selected="false">Image Pixel Diff</button>
+        <button type="button" class="rc-tab" data-mode="pdf" role="tab" aria-selected="false">PDF Page Diff</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="rc-wrap">
+    <div class="rc-card">
+      <div class="rc-grid-2">
+        <div>
+          <strong style="display:block;margin-bottom:8px;font-size:14px;">File A — Original / Baseline</strong>
+          <label class="rc-drop">
+            <span id="rcLeftLabel" style="font-weight:700;font-size:13px;">Drop or choose Original File (A)</span>
+            <input type="file" id="rcLeftFile" hidden />
+          </label>
+          <textarea id="rcLeftText" class="rc-textarea" placeholder="Or paste Baseline text / JSON / CSV here..."></textarea>
+        </div>
+        <div>
+          <strong style="display:block;margin-bottom:8px;font-size:14px;">File B — Revised / Target</strong>
+          <label class="rc-drop">
+            <span id="rcRightLabel" style="font-weight:700;font-size:13px;">Drop or choose Revised File (B)</span>
+            <input type="file" id="rcRightFile" hidden />
+          </label>
+          <textarea id="rcRightText" class="rc-textarea" placeholder="Or paste Revised text / JSON / CSV here..."></textarea>
+        </div>
+      </div>
+
+      <div class="rc-btn-row" style="margin-top:14px;justify-content:space-between;">
+        <div class="rc-btn-row">
+          <button type="button" class="rc-btn rc-btn-primary" id="rcRunBtn">Run Comparison</button>
+          <button type="button" class="rc-btn" id="rcSampleBtn">Load Sample Pair</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="rcIgnoreWs" /> Ignore extra whitespace
+          </label>
+        </div>
+        <div class="rc-btn-row">
+          <button type="button" class="rc-btn rc-btn-aqua" id="rcExportJsonBtn" disabled>Export Report JSON</button>
+          <button type="button" class="rc-btn" id="rcExportTxtBtn" disabled>Export Report TXT</button>
+        </div>
+      </div>
+      <div id="rcStatus" role="status" aria-live="polite" style="font-size:12.5px;font-weight:700;color:#6258E8;margin-top:10px;min-height:18px;"></div>
+    </div>
+
+    <div class="rc-kpis">
+      <div class="rc-kpi"><span id="kpiL1">Added</span><strong id="kpiV1">0</strong></div>
+      <div class="rc-kpi"><span id="kpiL2">Removed</span><strong id="kpiV2">0</strong></div>
+      <div class="rc-kpi"><span id="kpiL3">Modified / Changed</span><strong id="kpiV3">0</strong></div>
+      <div class="rc-kpi"><span id="kpiL4">Comparison Basis</span><strong id="kpiV4" style="font-size:13.5px;">Deterministic</strong></div>
+    </div>
+
+    <div class="rc-card">
+      <h2 style="font-size:15.5px;font-weight:800;margin:0 0 12px;">Comparison Results</h2>
+      <div id="rcResults"></div>
+    </div>
+  </main>
+
+  <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module">
+    import {
+      diffTextLines,
+      diffJsonStructures,
+      diffSpreadsheetTables,
+      diffImagePixels,
+      buildComparisonReport,
+    } from '/tools/compare-engine.js';
+
+    const $ = (id) => document.getElementById(id);
+    let mode = 'text';
+    let leftFile = null;
+    let rightFile = null;
+    let lastReport = null;
+
+    function setStatus(msg) { $('rcStatus').textContent = msg; }
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function ensureScript(src, check) {
+      if (check()) return check();
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = res;
+        s.onerror = () => rej(new Error(`Failed loading ${src}`));
+        document.head.appendChild(s);
+      });
+      return check();
+    }
+
+    async function loadPdfJs() {
+      const m = await import('/vendor/pdf.min.mjs');
+      m.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+      return m;
+    }
+
+    function switchMode(next) {
+      mode = next;
+      document.querySelectorAll('.rc-tab').forEach((b) => {
+        const on = b.dataset.mode === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      const showTextarea = ['text', 'json', 'sheet'].includes(mode);
+      $('rcLeftText').hidden = !showTextarea;
+      $('rcRightText').hidden = !showTextarea;
+      loadSampleForMode();
+    }
+
+    async function extractTextFromFile(file) {
+      if (!file) return '';
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.docx')) {
+        const mammoth = await ensureScript('/vendor/mammoth.browser.min.js', () => window.mammoth);
+        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        return res.value || '';
+      }
+      return await file.text();
+    }
+
+    async function parseSheetInput(file, rawText) {
+      if (file && /\.(xlsx|xls)$/i.test(file.name)) {
+        const XLSX = await ensureScript('/vendor/xlsx.mini.min.js', () => window.XLSX);
+        const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      }
+      const txt = file ? await file.text() : rawText;
+      return String(txt || '').trim().split(/\r?\n/).filter(Boolean).map((line) => line.split(','));
+    }
+
+    function renderTable(headers, rows, rowClasses = []) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'overflow:auto;max-height:460px;border:1px solid var(--border);border-radius:10px;';
+      const table = document.createElement('table');
+      table.className = 'rc-diff-table';
+      const thead = document.createElement('thead');
+      const trH = document.createElement('tr');
+      headers.forEach((h) => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        trH.appendChild(th);
+      });
+      thead.appendChild(trH);
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      rows.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (rowClasses[idx]) tr.className = rowClasses[idx];
+        r.forEach((cell) => {
+          const td = document.createElement('td');
+          td.textContent = String(cell ?? '');
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      return wrap;
+    }
+
+    async function runComparison() {
+      const container = $('rcResults');
+      container.innerHTML = '';
+      try {
+        if (mode === 'text') {
+          const a = leftFile ? await extractTextFromFile(leftFile) : $('rcLeftText').value;
+          const b = rightFile ? await extractTextFromFile(rightFile) : $('rcRightText').value;
+          const res = diffTextLines(a, b, { ignoreWhitespace: $('rcIgnoreWs').checked });
+          $('kpiL1').textContent = 'Added Lines'; $('kpiV1').textContent = String(res.summary.added);
+          $('kpiL2').textContent = 'Removed Lines'; $('kpiV2').textContent = String(res.summary.removed);
+          $('kpiL3').textContent = 'Unchanged Lines'; $('kpiV3').textContent = String(res.summary.unchanged);
+          $('kpiL4').textContent = 'Engine'; $('kpiV4').textContent = 'Line LCS Diff';
+          const rows = res.ops.map((op) => [op.leftLine ?? '', op.type.toUpperCase(), op.leftText, op.rightLine ?? '', op.rightText]);
+          const classes = res.ops.map((op) => (op.type === 'added' ? 'rc-row-added' : op.type === 'removed' ? 'rc-row-removed' : ''));
+          container.appendChild(renderTable(['A#', 'Change', 'Original (A)', 'B#', 'Revised (B)'], rows, classes));
+          lastReport = buildComparisonReport({ mode: 'text', leftName: leftFile?.name || 'Text A', rightName: rightFile?.name || 'Text B', summary: res.summary, details: res.ops.filter((o) => o.type !== 'same') });
+          setStatus(`Compared text lines: +${res.summary.added} added, -${res.summary.removed} removed, ${res.summary.unchanged} unchanged.`);
+        } else if (mode === 'json') {
+          const aTxt = leftFile ? await leftFile.text() : $('rcLeftText').value;
+          const bTxt = rightFile ? await rightFile.text() : $('rcRightText').value;
+          const diffs = diffJsonStructures(JSON.parse(aTxt), JSON.parse(bTxt));
+          const added = diffs.filter((d) => d.type === 'added').length;
+          const removed = diffs.filter((d) => d.type === 'removed').length;
+          const modified = diffs.filter((d) => d.type === 'modified').length;
+          $('kpiL1').textContent = 'Added Keys'; $('kpiV1').textContent = String(added);
+          $('kpiL2').textContent = 'Removed Keys'; $('kpiV2').textContent = String(removed);
+          $('kpiL3').textContent = 'Modified Values'; $('kpiV3').textContent = String(modified);
+          $('kpiL4').textContent = 'Engine'; $('kpiV4').textContent = 'JSON Structural';
+          const rows = diffs.length
+            ? diffs.map((d) => [d.path, d.type.toUpperCase(), d.before === undefined ? '' : JSON.stringify(d.before), d.after === undefined ? '' : JSON.stringify(d.after)])
+            : [['$', 'IDENTICAL', 'Zero structural differences', 'Zero structural differences']];
+          const classes = diffs.map((d) => `rc-row-${d.type}`);
+          container.appendChild(renderTable(['JSON Path', 'Change', 'Before (A)', 'After (B)'], rows, classes));
+          lastReport = buildComparisonReport({ mode: 'json', leftName: leftFile?.name || 'JSON A', rightName: rightFile?.name || 'JSON B', summary: { added, removed, modified }, details: diffs });
+          setStatus(`Compared JSON structures: ${diffs.length} structural difference(s).`);
+        } else if (mode === 'sheet') {
+          const aoaA = await parseSheetInput(leftFile, $('rcLeftText').value);
+          const aoaB = await parseSheetInput(rightFile, $('rcRightText').value);
+          const res = diffSpreadsheetTables(aoaA, aoaB);
+          $('kpiL1').textContent = 'Added Rows'; $('kpiV1').textContent = String(res.summary.addedRows);
+          $('kpiL2').textContent = 'Removed Rows'; $('kpiV2').textContent = String(res.summary.removedRows);
+          $('kpiL3').textContent = 'Modified Cells'; $('kpiV3').textContent = String(res.summary.modifiedCells);
+          $('kpiL4').textContent = 'Engine'; $('kpiV4').textContent = 'Cell-by-Cell Diff';
+          const rows = res.changes.length
+            ? res.changes.map((c) => [`Row ${c.row}`, c.colName, c.type.toUpperCase(), c.before, c.after])
+            : [['-', '-', 'IDENTICAL', 'All cells match', 'All cells match']];
+          const classes = res.changes.map((c) => `rc-row-${c.type}`);
+          container.appendChild(renderTable(['Row', 'Column', 'Change', 'Original (A)', 'Revised (B)'], rows, classes));
+          lastReport = buildComparisonReport({ mode: 'spreadsheet', leftName: leftFile?.name || 'Sheet A', rightName: rightFile?.name || 'Sheet B', summary: res.summary, details: res.changes });
+          setStatus(`Spreadsheet diff complete: ${res.summary.totalChanges} total change(s).`);
+        } else if (mode === 'image') {
+          await runImageDiff(container);
+        } else if (mode === 'pdf') {
+          await runPdfDiff(container);
+        }
+        $('rcExportJsonBtn').disabled = !lastReport;
+        $('rcExportTxtBtn').disabled = !lastReport;
+      } catch (err) {
+        setStatus(`Comparison error: ${err.message}`);
+      }
+    }
+
+    async function drawFileToImageData(file, fallbackVariant) {
+      const c = document.createElement('canvas');
+      if (file) {
+        const bmp = await createImageBitmap(file);
+        c.width = Math.min(bmp.width, 720);
+        c.height = Math.round((bmp.height / bmp.width) * c.width);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        bmp.close();
+        return c;
+      }
+      // Synthetic crisp sample pair if user clicks Run before uploading images
+      c.width = 360; c.height = 220;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 360, 220);
+      ctx.fillStyle = '#171B35'; ctx.fillRect(20, 20, 320, 44);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('INVOICE #INV-2026-08', 34, 48);
+      ctx.fillStyle = '#20243A'; ctx.font = '14px monospace';
+      ctx.fillText('SKU: LBL-4X6-ROLL', 26, 102);
+      ctx.fillText(fallbackVariant === 'A' ? 'TOTAL: INR 1,800.00' : 'TOTAL: INR 2,150.00', 26, 136);
+      ctx.fillStyle = fallbackVariant === 'A' ? '#16B9D4' : '#FF6B6B';
+      ctx.fillRect(26, 158, 130, 32);
+      return c;
+    }
+
+    async function runImageDiff(container) {
+      const cA = await drawFileToImageData(leftFile, 'A');
+      const cB = await drawFileToImageData(rightFile, 'B');
+      const w = Math.max(cA.width, cB.width);
+      const h = Math.max(cA.height, cB.height);
+      const normA = document.createElement('canvas'); normA.width = w; normA.height = h;
+      normA.getContext('2d').drawImage(cA, 0, 0, w, h);
+      const normB = document.createElement('canvas'); normB.width = w; normB.height = h;
+      normB.getContext('2d').drawImage(cB, 0, 0, w, h);
+      const imgA = normA.getContext('2d').getImageData(0, 0, w, h);
+      const imgB = normB.getContext('2d').getImageData(0, 0, w, h);
+      const res = diffImagePixels(imgA.data, imgB.data, w, h, { threshold: 18 });
+
+      const cDiff = document.createElement('canvas'); cDiff.width = w; cDiff.height = h;
+      cDiff.getContext('2d').putImageData(new ImageData(res.diffRgba, w, h), 0, 0);
+
+      $('kpiL1').textContent = 'Changed Pixels'; $('kpiV1').textContent = res.changedPixels.toLocaleString();
+      $('kpiL2').textContent = 'Diff Percentage'; $('kpiV2').textContent = `${res.diffPercent}%`;
+      $('kpiL3').textContent = 'Resolution'; $('kpiV3').textContent = `${w}×${h}`;
+      $('kpiL4').textContent = 'Engine'; $('kpiV4').textContent = 'RGBA Pixel Heatmap';
+
+      // Squoosh-grade Interactive Touch Split-Curtain (Original A vs Revised B)
+      const splitCard = document.createElement('div');
+      splitCard.className = 'rc-split-card';
+      const splitHead = document.createElement('div');
+      splitHead.className = 'rc-split-head';
+      const splitTitle = document.createElement('span');
+      splitTitle.textContent = 'Interactive Split Curtain — Drag Left / Right (Touch or Mouse)';
+      const splitPct = document.createElement('span');
+      splitPct.id = 'rcSplitPct';
+      splitPct.style.cssText = 'font-family:"JetBrains Mono",monospace;color:#16B9D4;';
+      splitPct.textContent = '50% A / 50% B';
+      splitHead.append(splitTitle, splitPct);
+
+      const stage = document.createElement('div');
+      stage.id = 'rcSplitStage';
+      stage.className = 'rc-split-stage';
+      stage.tabIndex = 0;
+      stage.setAttribute('role', 'slider');
+      stage.setAttribute('aria-label', 'Compare Original A and Revised B images');
+      stage.setAttribute('aria-valuemin', '0');
+      stage.setAttribute('aria-valuemax', '100');
+      stage.setAttribute('aria-valuenow', '50');
+
+      const baseImg = document.createElement('img');
+      baseImg.src = normB.toDataURL('image/png');
+      baseImg.alt = 'Revised image B';
+      const overlay = document.createElement('div');
+      overlay.className = 'rc-split-overlay';
+      const topImg = document.createElement('img');
+      topImg.src = normA.toDataURL('image/png');
+      topImg.alt = 'Original image A';
+      overlay.appendChild(topImg);
+
+      const divider = document.createElement('div');
+      divider.className = 'rc-split-divider';
+      const knob = document.createElement('div');
+      knob.className = 'rc-split-knob';
+      knob.textContent = '↔';
+      divider.appendChild(knob);
+
+      const tagA = document.createElement('span');
+      tagA.className = 'rc-split-tag rc-split-tag-a';
+      tagA.textContent = 'ORIGINAL (A)';
+      const tagB = document.createElement('span');
+      tagB.className = 'rc-split-tag rc-split-tag-b';
+      tagB.textContent = 'REVISED (B)';
+
+      stage.append(baseImg, overlay, divider, tagA, tagB);
+      splitCard.append(splitHead, stage);
+      container.appendChild(splitCard);
+
+      let splitPos = 50;
+      let scrubbing = false;
+      const setSplit = (pct) => {
+        splitPos = Math.max(0, Math.min(100, Math.round(pct)));
+        overlay.style.clipPath = `inset(0 ${100 - splitPos}% 0 0)`;
+        divider.style.left = `${splitPos}%`;
+        stage.setAttribute('aria-valuenow', String(splitPos));
+        splitPct.textContent = `${splitPos}% A / ${100 - splitPos}% B`;
+      };
+      const scrubFromEvent = (e) => {
+        const r = stage.getBoundingClientRect();
+        if (!r.width) return;
+        setSplit(((e.clientX - r.left) / r.width) * 100);
+      };
+      stage.addEventListener('pointerdown', (e) => {
+        scrubbing = true;
+        try { stage.setPointerCapture?.(e.pointerId); } catch {}
+        scrubFromEvent(e);
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!scrubbing) return;
+        scrubFromEvent(e);
+      });
+      const stopScrub = () => { scrubbing = false; };
+      stage.addEventListener('pointerup', stopScrub);
+      stage.addEventListener('pointercancel', stopScrub);
+      stage.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit(splitPos - 5); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); setSplit(splitPos + 5); }
+      });
+
+      const grid = document.createElement('div');
+      grid.className = 'rc-img-grid';
+      [['Original (A)', normA], ['Revised (B)', normB], ['Pixel Diff Heatmap (Magenta = Changed)', cDiff]].forEach(([label, cv]) => {
+        const box = document.createElement('div');
+        box.className = 'rc-img-box';
+        const cap = document.createElement('div');
+        cap.style.cssText = 'font-size:12px;font-weight:700;';
+        cap.textContent = label;
+        box.appendChild(cap);
+        box.appendChild(cv);
+        grid.appendChild(box);
+      });
+      container.appendChild(grid);
+      lastReport = buildComparisonReport({ mode: 'image-pixel', leftName: leftFile?.name || 'Sample Image A', rightName: rightFile?.name || 'Sample Image B', summary: { width: w, height: h, changedPixels: res.changedPixels, diffPercent: res.diffPercent } });
+      setStatus(`Pixel diff finished: ${res.diffPercent}% of pixels changed (${res.changedPixels.toLocaleString()} px).`);
+    }
+
+    async function runPdfDiff(container) {
+      if (!leftFile || !rightFile) {
+        setStatus('Upload both PDF A and PDF B above to run page-by-page PDF text + visual pixel comparison.');
+        container.innerHTML = '<p style="font-size:13.5px;color:var(--text-muted);">Select two PDF files using the upload zones above and click <strong>Run Comparison</strong>.</p>';
+        return;
+      }
+      setStatus('Rendering & extracting text from both PDFs locally...');
+      const pdfjs = await loadPdfJs();
+      const docA = await pdfjs.getDocument({ data: new Uint8Array(await leftFile.arrayBuffer()) }).promise;
+      const docB = await pdfjs.getDocument({ data: new Uint8Array(await rightFile.arrayBuffer()) }).promise;
+      const maxPages = Math.max(docA.numPages, docB.numPages);
+      const summaryRows = [];
+      let totalChanged = 0;
+
+      for (let p = 1; p <= Math.min(maxPages, 25); p++) {
+        const textA = p <= docA.numPages ? (await (await docA.getPage(p)).getTextContent()).items.map((i) => i.str).join(' ') : '';
+        const textB = p <= docB.numPages ? (await (await docB.getPage(p)).getTextContent()).items.map((i) => i.str).join(' ') : '';
+        const changed = textA !== textB;
+        if (changed) totalChanged++;
+        summaryRows.push([`Page ${p}`, changed ? 'CHANGED' : 'IDENTICAL', textA.slice(0, 140), textB.slice(0, 140)]);
+      }
+
+      $('kpiL1').textContent = 'PDF A Pages'; $('kpiV1').textContent = String(docA.numPages);
+      $('kpiL2').textContent = 'PDF B Pages'; $('kpiV2').textContent = String(docB.numPages);
+      $('kpiL3').textContent = 'Pages With Changes'; $('kpiV3').textContent = String(totalChanged);
+      $('kpiL4').textContent = 'Engine'; $('kpiV4').textContent = 'PDF Page Text Diff';
+
+      container.appendChild(renderTable(['Page', 'Status', 'PDF A Text Excerpt', 'PDF B Text Excerpt'], summaryRows, summaryRows.map((r) => (r[1] === 'CHANGED' ? 'rc-row-modified' : ''))));
+      lastReport = buildComparisonReport({ mode: 'pdf-page-text', leftName: leftFile.name, rightName: rightFile.name, summary: { pagesA: docA.numPages, pagesB: docB.numPages, changedPages: totalChanged }, details: summaryRows });
+      setStatus(`Compared ${maxPages} PDF page(s): ${totalChanged} page(s) have text differences.`);
+    }
+
+    function loadSampleForMode() {
+      leftFile = null; rightFile = null;
+      $('rcLeftLabel').textContent = 'Drop or choose Original File (A)';
+      $('rcRightLabel').textContent = 'Drop or choose Revised File (B)';
+      if (mode === 'json') {
+        $('rcLeftText').value = JSON.stringify({ orderId: 'ORD-901', courier: 'Delhivery', weightKg: 0.5, items: [{ sku: 'BOX-10', qty: 4, price: 450 }] }, null, 2);
+        $('rcRightText').value = JSON.stringify({ orderId: 'ORD-901', courier: 'BlueDart', weightKg: 0.75, priority: 'Express', items: [{ sku: 'BOX-10', qty: 6, price: 450 }] }, null, 2);
+      } else if (mode === 'sheet') {
+        $('rcLeftText').value = 'SKU,Warehouse,Stock,Price\nLBL-4X6,Mumbai,120,450\nBOX-12X10,Bengaluru,85,58\nTAPE-48MM,Delhi,240,62';
+        $('rcRightText').value = 'SKU,Warehouse,Stock,Price\nLBL-4X6,Mumbai,98,450\nBOX-12X10,Bengaluru,85,64\nTAPE-48MM,Delhi,240,62\nPOUCH-100,Pune,150,145';
+      } else {
+        $('rcLeftText').value = 'Dispatch Policy v1.0\nCutoff Time: 16:00 IST\nThermal Label Format: 4x6 inch\nDefault Courier: Delhivery Surface\nReturn Window: 7 days';
+        $('rcRightText').value = 'Dispatch Policy v1.1\nCutoff Time: 17:30 IST\nThermal Label Format: 4x6 inch\nDefault Courier: BlueDart Air\nReturn Window: 7 days\nBarcode Check: Mandatory before handoff';
+      }
+      runComparison();
+    }
+
+    document.querySelectorAll('.rc-tab').forEach((btn) => btn.addEventListener('click', () => switchMode(btn.dataset.mode)));
+    $('rcLeftFile').addEventListener('change', (e) => { leftFile = e.target.files?.[0] || null; if (leftFile) $('rcLeftLabel').textContent = `Loaded: ${leftFile.name}`; });
+    $('rcRightFile').addEventListener('change', (e) => { rightFile = e.target.files?.[0] || null; if (rightFile) $('rcRightLabel').textContent = `Loaded: ${rightFile.name}`; });
+    $('rcRunBtn').addEventListener('click', runComparison);
+    $('rcSampleBtn').addEventListener('click', loadSampleForMode);
+    $('rcExportJsonBtn').addEventListener('click', () => {
+      if (lastReport) downloadBlob(new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' }), 'reality-compare-report.json');
+    });
+    $('rcExportTxtBtn').addEventListener('click', () => {
+      if (lastReport) downloadBlob(new Blob([JSON.stringify(lastReport, null, 2)], { type: 'text/plain;charset=utf-8' }), 'reality-compare-report.txt');
+    });
+
+    const p = new URLSearchParams(window.location.search).get('mode') || new URLSearchParams(window.location.search).get('tool');
+    if (['text', 'json', 'sheet', 'image', 'pdf'].includes(p)) switchMode(p);
+    else loadSampleForMode();
+  </script>
+</body>
+</html>

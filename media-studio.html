@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Passport Photo Maker, Screen &amp; Voice Recorder — Ops Workspace</title>
+  <meta name="description" content="Free browser-local Passport & ID photo maker (35x45mm, 2x2 in, PAN, SSC/UPSC) with background replacement, 300-DPI printable sheets, exact KB export, plus Screen & Voice Recorders." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OpsWorkspace" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/media-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Passport Photo Maker, Screen &amp; Voice Recorder — Ops Workspace" />
+  <meta property="og:description" content="Create official passport/exam ID photos with clean white or blue backgrounds, 4x6 & A4 print sheets, or record screen and audio locally." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/media-studio.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Ops Workspace Passport Photo & Media Studio",
+    "url": "https://recall-segrigate-new.ai.studio/media-studio.html",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "All",
+    "description": "Free client-side Passport/ID photo maker with background cleanup, printable A4/4x6 sheets, and browser Screen & Voice Recorders.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    .ms-hero { background: linear-gradient(135deg, #171B35 0%, #191F43 62%, #232150 100%); color: #fff; padding: 28px 0 24px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .ms-hero-inner { max-width: 1220px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+    .ms-hero h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.025em; }
+    .ms-hero p { margin: 4px 0 0; color: #D4D0EC; font-size: 14.5px; max-width: 68ch; }
+    .ms-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ms-tab { padding: 9px 16px; border-radius: 10px; border: 1px solid rgba(237,232,255,.22); background: rgba(255,255,255,.08); color: #EEF0FF; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .ms-tab[aria-selected="true"] { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ms-shell { max-width: 1220px; margin: 0 auto; padding: 24px 20px 56px; }
+    .ms-panel[hidden] { display: none !important; }
+    .ms-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .ms-card { background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px -16px rgba(21, 24, 39,.14); }
+    html[data-theme="dark"] .ms-card { background: #151827; border-color: rgba(237,232,255,.12); }
+    .ms-card h2 { font-size: 16px; font-weight: 800; margin: 0 0 14px; color: var(--text); }
+    .ms-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .ms-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .ms-field input, .ms-field select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; }
+    html[data-theme="dark"] .ms-field input, html[data-theme="dark"] .ms-field select { background: #171B35; border-color: rgba(237,232,255,.16); color: #fff; }
+    .ms-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ms-swatch { width: 32px; height: 32px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; }
+    .ms-swatch.is-active { border-color: #6258E8; box-shadow: 0 0 0 2px rgba(98, 88, 232,.35); }
+    .ms-stage {
+      background: #171B35; border-radius: 14px; padding: 20px; min-height: 360px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #EEF0FF;
+    }
+    .ms-stage canvas, .ms-stage video { max-width: 100%; max-height: 460px; border-radius: 10px; box-shadow: 0 14px 36px -12px rgba(0,0,0,.55); background: #0B0E1D; }
+    .ms-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .ms-btn-primary { background: #6258E8; color: #fff; }
+    .ms-btn-aqua { background: #16B9D4; color: #171B35; }
+    .ms-btn-coral { background: #FF6B6B; color: #fff; }
+    .ms-btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .ms-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ms-timer { font-family: var(--font-mono, monospace); font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; color: #16B9D4; }
+    .ms-status { font-size: 13px; color: #12857A; font-weight: 600; min-height: 20px; margin-top: 8px; }
+    html[data-theme="dark"] .ms-status { color: #16B9D4; }
+    @media (max-width: 900px) { .ms-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a><a href="/tools.html">All Tools</a><a href="/operations-hub.html">Operations Hub</a><a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <section class="ms-hero">
+    <div class="ms-hero-inner">
+      <div>
+        <h1>Passport Photo &amp; Media Recorder Studio</h1>
+        <p>Create exact-size passport &amp; exam photos with background cleanup and 300-DPI printable sheets, or record your screen and voice locally with zero uploads.</p>
+      </div>
+      <div class="ms-tabs" role="tablist">
+        <button type="button" class="ms-tab" role="tab" data-tab="passport" aria-selected="true">Passport &amp; ID Photo Maker</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="screen" aria-selected="false">Screen &amp; Tab Recorder</button>
+        <button type="button" class="ms-tab" role="tab" data-tab="audio" aria-selected="false">Voice &amp; Audio Recorder</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="ms-shell">
+    <!-- TAB 1: PASSPORT & ID PHOTO MAKER -->
+    <section class="ms-panel" id="panel-passport">
+      <div class="ms-grid">
+        <div class="ms-card">
+          <h2>Photo Setup &amp; Background</h2>
+          <div class="ms-field">
+            <label for="ppFile">Upload Portrait Photo (JPG / PNG / WebP)</label>
+            <input id="ppFile" type="file" accept="image/*" />
+          </div>
+          <div style="margin-bottom:12px;">
+            <button type="button" class="ms-btn ms-btn-ghost" id="ppSampleBtn" style="width:100%;font-size:12.5px;">Load Sample Studio Portrait</button>
+          </div>
+          <div class="ms-field">
+            <label for="ppPreset">Official Document Size</label>
+            <select id="ppPreset"></select>
+          </div>
+          <div class="ms-field">
+            <label><span>Replace Background</span><input id="ppCleanBg" type="checkbox" checked style="width:auto;" /></label>
+            <div class="ms-swatches" id="ppSwatches">
+              <button type="button" class="ms-swatch is-active" data-color="#FFFFFF" style="background:#FFFFFF;" title="Pure White"></button>
+              <button type="button" class="ms-swatch" data-color="#E6F2FF" style="background:#E6F2FF;" title="Passport Light Blue"></button>
+              <button type="button" class="ms-swatch" data-color="#DCE8F8" style="background:#DCE8F8;" title="Official Blue"></button>
+              <button type="button" class="ms-swatch" data-color="#F3F4F6" style="background:#F3F4F6;" title="Soft Light Gray"></button>
+            </div>
+          </div>
+          <div class="ms-field">
+            <label for="ppTol"><span>Background Tolerance</span><span id="ppTolVal">42</span></label>
+            <input id="ppTol" type="range" min="10" max="110" value="42" />
+          </div>
+          <div class="ms-field">
+            <label for="ppZoom"><span>Zoom / Framing</span><span id="ppZoomVal">100%</span></label>
+            <input id="ppZoom" type="range" min="80" max="220" value="100" />
+          </div>
+          <div class="ms-field">
+            <label for="ppOffsetY"><span>Vertical Head Position</span><span id="ppOffYVal">0%</span></label>
+            <input id="ppOffsetY" type="range" min="-40" max="40" value="0" />
+          </div>
+          <div class="ms-field">
+            <label for="ppTargetKb">Target File Size for Single Download (KB)</label>
+            <input id="ppTargetKb" type="number" min="10" max="2000" value="50" />
+          </div>
+          <div class="ms-field">
+            <label for="ppSheet">Printable Photo Sheet Layout (300 DPI)</label>
+            <select id="ppSheet">
+              <option value="4x6">4 × 6 inch Photo Paper</option>
+              <option value="a4">A4 Sheet (210 × 297 mm)</option>
+              <option value="letter">US Letter (8.5 × 11 in)</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="ms-btn ms-btn-primary" id="ppDownloadSingle">Download Single Photo (Target KB)</button>
+            <button type="button" class="ms-btn ms-btn-aqua" id="ppDownloadSheet">Download 300-DPI Print Sheet</button>
+          </div>
+          <div class="ms-status" id="ppStatus" aria-live="polite"></div>
+        </div>
+
+        <div class="ms-card">
+          <h2 style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span>Live Passport Preview</span>
+            <label style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="ppShowGuide" checked /> Head Guide
+            </label>
+          </h2>
+          <div class="ms-stage">
+            <canvas id="ppCanvas" width="413" height="531"></canvas>
+            <div id="ppMeta" style="font-size:12.5px;color:#C7C2E4;font-family:var(--font-mono);">35 × 45 mm · 413 × 531 px @ 300 DPI</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SCREEN & TAB RECORDER -->
+    <section class="ms-panel" id="panel-screen" hidden>
+      <div class="ms-grid">
+        <div class="ms-card">
+          <h2>Screen Capture Controls</h2>
+          <p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">Record your screen, application window, or browser tab directly into a local WebM video file.</p>
+          <div class="ms-field">
+            <label><span>Include Microphone Audio</span><input id="scrMic" type="checkbox" style="width:auto;" /></label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="ms-btn ms-btn-primary" id="scrStartBtn">Start Screen Recording</button>
+            <button type="button" class="ms-btn ms-btn-coral" id="scrStopBtn" disabled>Stop</button>
+            <button type="button" class="ms-btn ms-btn-aqua" id="scrDownloadBtn" disabled>Download WebM</button>
+          </div>
+          <div class="ms-status" id="scrStatus" aria-live="polite"></div>
+        </div>
+        <div class="ms-card">
+          <h2>Recording Preview</h2>
+          <div class="ms-stage">
+            <div class="ms-timer" id="scrTimer">00:00</div>
+            <video id="scrPreview" controls playsinline muted style="width:100%;max-height:360px;"></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VOICE & AUDIO RECORDER -->
+    <section class="ms-panel" id="panel-audio" hidden>
+      <div class="ms-grid">
+        <div class="ms-card">
+          <h2>Microphone Recorder</h2>
+          <p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">Record crisp voice memos or narration locally with live waveform visualization and instant download.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="ms-btn ms-btn-primary" id="audStartBtn">Start Voice Recording</button>
+            <button type="button" class="ms-btn ms-btn-coral" id="audStopBtn" disabled>Stop</button>
+            <button type="button" class="ms-btn ms-btn-aqua" id="audDownloadBtn" disabled>Download Audio</button>
+          </div>
+          <div class="ms-status" id="audStatus" aria-live="polite"></div>
+        </div>
+        <div class="ms-card">
+          <h2>Live Waveform &amp; Playback</h2>
+          <div class="ms-stage">
+            <div class="ms-timer" id="audTimer">00:00</div>
+            <canvas id="audWaveCanvas" width="640" height="160" style="width:100%;height:160px;"></canvas>
+            <audio id="audPlayback" controls style="width:100%;max-width:520px;"></audio>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) btn.addEventListener('click', function(){ var o = nav.classList.toggle('open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    })();
+  </script>
+  <script type="module">
+    import {
+      PASSPORT_PRESETS,
+      getPresetById,
+      mmToPx,
+      computeSheetGridLayout,
+      replaceConnectedBackgroundRgba,
+    } from '/tools/passport-logic.js';
+    import { optimizeToTargetSize, formatBytes } from '/tools/image-studio-engine.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // Tab switching
+    const tabs = [...document.querySelectorAll('.ms-tab')];
+    const panels = { passport: $('panel-passport'), screen: $('panel-screen'), audio: $('panel-audio') };
+    function setTab(k) {
+      const key = panels[k] ? k : 'passport';
+      tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === key ? 'true' : 'false'));
+      Object.entries(panels).forEach(([pk, el]) => { if (el) el.hidden = pk !== key; });
+    }
+    tabs.forEach((b) => b.addEventListener('click', () => {
+      setTab(b.dataset.tab);
+      try { window.history.replaceState(null, '', `?tool=${b.dataset.tab}`); } catch { /* noop */ }
+    }));
+    setTab(new URLSearchParams(window.location.search).get('tool') || 'passport');
+
+    // =========================================================================
+    // 1. PASSPORT PHOTO MAKER
+    // =========================================================================
+    const presetSel = $('ppPreset');
+    if (presetSel) {
+      presetSel.innerHTML = PASSPORT_PRESETS.map((p) => `<option value="${p.id}">${p.name} (${p.note})</option>`).join('');
+    }
+    let sourceImg = null;
+    let bgColor = '#FFFFFF';
+
+    function createDemoPortrait() {
+      const c = document.createElement('canvas');
+      c.width = 500; c.height = 640;
+      const ctx = c.getContext('2d');
+      // Soft studio gray-blue backdrop
+      const grad = ctx.createLinearGradient(0, 0, 0, 640);
+      grad.addColorStop(0, '#CBD5E1'); grad.addColorStop(1, '#B8C4D4');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 500, 640);
+      // Shoulders (Midnight Navy blazer)
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath(); ctx.ellipse(250, 620, 195, 160, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.moveTo(210, 480); ctx.lineTo(250, 550); ctx.lineTo(290, 480); ctx.closePath(); ctx.fill();
+      // Neck & Head
+      ctx.fillStyle = '#E6B999'; ctx.fillRect(218, 395, 64, 92);
+      ctx.beginPath(); ctx.ellipse(250, 290, 96, 125, 0, 0, Math.PI * 2); ctx.fill();
+      // Hair
+      ctx.fillStyle = '#1C1917';
+      ctx.beginPath(); ctx.ellipse(250, 232, 102, 85, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+      // Subtle facial features
+      ctx.fillStyle = '#292524';
+      ctx.beginPath(); ctx.arc(216, 286, 6, 0, Math.PI * 2); ctx.arc(284, 286, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9A6345'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(250, 342, 24, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      const img = new Image();
+      img.onload = () => { sourceImg = img; renderPassport(false); };
+      img.src = c.toDataURL('image/png');
+    }
+
+    function renderPassport(forExport = false) {
+      const preset = getPresetById(presetSel?.value);
+      const pw = mmToPx(preset.widthMm, 300);
+      const ph = mmToPx(preset.heightMm, 300);
+      const canvas = forExport ? document.createElement('canvas') : $('ppCanvas');
+      canvas.width = pw;
+      canvas.height = ph;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, pw, ph);
+
+      if (sourceImg) {
+        const zoom = (Number($('ppZoom')?.value) || 100) / 100;
+        const offY = ((Number($('ppOffsetY')?.value) || 0) / 100) * ph;
+        const baseScale = Math.max(pw / sourceImg.width, ph / sourceImg.height) * zoom;
+        const dw = sourceImg.width * baseScale;
+        const dh = sourceImg.height * baseScale;
+        const dx = (pw - dw) / 2;
+        const dy = (ph - dh) / 2 + offY;
+        ctx.drawImage(sourceImg, dx, dy, dw, dh);
+
+        if ($('ppCleanBg')?.checked) {
+          const imgData = ctx.getImageData(0, 0, pw, ph);
+          const cleaned = replaceConnectedBackgroundRgba(imgData.data, pw, ph, {
+            bgHex: bgColor,
+            tolerance: Number($('ppTol')?.value) || 42,
+            feather: 14,
+          });
+          ctx.putImageData(new ImageData(cleaned, pw, ph), 0, 0);
+        }
+      }
+
+      if (!forExport && $('ppShowGuide')?.checked) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(98, 88, 232, 0.65)';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(pw / 2, ph * 0.44, pw * 0.27, ph * 0.29, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const layout = computeSheetGridLayout($('ppSheet')?.value, preset.id, 300);
+      if (!forExport && $('ppMeta')) {
+        $('ppMeta').textContent = `${preset.widthMm} × ${preset.heightMm} mm · ${pw} × ${ph} px @ 300 DPI · ${layout.count} photos per ${layout.sheet.name}`;
+      }
+      return canvas;
+    }
+
+    $('ppFile')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        sourceImg = img;
+        URL.revokeObjectURL(url);
+        renderPassport(false);
+        if ($('ppStatus')) $('ppStatus').textContent = `Loaded ${f.name} (${img.width}×${img.height})`;
+      };
+      img.src = url;
+    });
+    $('ppSampleBtn')?.addEventListener('click', () => {
+      createDemoPortrait();
+      if ($('ppStatus')) $('ppStatus').textContent = 'Loaded sample portrait. Try toggling Replace Background or downloading a 300-DPI sheet!';
+    });
+    $('ppSwatches')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ms-swatch');
+      if (!btn) return;
+      bgColor = btn.dataset.color;
+      document.querySelectorAll('.ms-swatch').forEach((s) => s.classList.toggle('is-active', s === btn));
+      renderPassport(false);
+    });
+    ['ppPreset','ppCleanBg','ppTol','ppZoom','ppOffsetY','ppSheet','ppShowGuide'].forEach((id) => {
+      $(id)?.addEventListener('input', () => {
+        if (id === 'ppPreset') {
+          const p = getPresetById(presetSel.value);
+          if ($('ppTargetKb')) $('ppTargetKb').value = String(p.defaultTargetKb);
+        }
+        if ($('ppTolVal')) $('ppTolVal').textContent = $('ppTol').value;
+        if ($('ppZoomVal')) $('ppZoomVal').textContent = `${$('ppZoom').value}%`;
+        if ($('ppOffYVal')) $('ppOffYVal').textContent = `${$('ppOffsetY').value}%`;
+        renderPassport(false);
+      });
+    });
+
+    $('ppDownloadSingle')?.addEventListener('click', async () => {
+      const status = $('ppStatus');
+      const exportCanvas = renderPassport(true);
+      const targetKb = Math.max(10, Number($('ppTargetKb')?.value) || 50);
+      const targetBytes = targetKb * 1024;
+      if (status) status.textContent = `Optimizing single photo to ≤ ${targetKb} KB...`;
+      const encodeFn = async ({ quality, scale }) => {
+        const w = Math.max(80, Math.round(exportCanvas.width * scale));
+        const h = Math.max(80, Math.round(exportCanvas.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(exportCanvas, 0, 0, w, h);
+        const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+        return { blob, bytes: blob.size, width: w, height: h };
+      };
+      const opt = await optimizeToTargetSize(encodeFn, targetBytes, {
+        mimeType: 'image/jpeg',
+        mode: 'balanced',
+        origWidth: exportCanvas.width,
+        origHeight: exportCanvas.height,
+        allowDownscale: true,
+      });
+      const url = URL.createObjectURL(opt.result.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `passport_${presetSel.value}_${targetKb}kb.jpg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (status) status.textContent = `Downloaded ${a.download} (${formatBytes(opt.result.bytes)})`;
+    });
+
+    $('ppDownloadSheet')?.addEventListener('click', async () => {
+      const status = $('ppStatus');
+      const single = renderPassport(true);
+      const layout = computeSheetGridLayout($('ppSheet')?.value, presetSel?.value, 300);
+      const sheetCanvas = document.createElement('canvas');
+      sheetCanvas.width = layout.sheetW;
+      sheetCanvas.height = layout.sheetH;
+      const ctx = sheetCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, layout.sheetW, layout.sheetH);
+      for (const cell of layout.cells) {
+        ctx.drawImage(single, cell.x, cell.y, cell.w, cell.h);
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cell.x, cell.y, cell.w, cell.h);
+      }
+      const blob = await new Promise((res) => sheetCanvas.toBlob(res, 'image/jpeg', 0.95));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `passport_sheet_${layout.sheet.id}_${layout.count}pcs_300dpi.jpg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (status) status.textContent = `Downloaded ${layout.count}-photo 300-DPI sheet (${formatBytes(blob.size)})`;
+    });
+
+    createDemoPortrait();
+
+    // =========================================================================
+    // 2. SCREEN & TAB RECORDER
+    // =========================================================================
+    let scrRecorder = null, scrStream = null, scrChunks = [], scrBlob = null, scrTimerInt = 0, scrSec = 0;
+    const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+    $('scrStartBtn')?.addEventListener('click', async () => {
+      const status = $('scrStatus');
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        if (status) status.textContent = 'Screen recording is not supported in this browser or iframe permission context.';
+        return;
+      }
+      try {
+        scrStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        if ($('scrMic')?.checked) {
+          try {
+            const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mic.getAudioTracks().forEach((t) => scrStream.addTrack(t));
+          } catch { /* proceed without mic */ }
+        }
+        scrChunks = []; scrBlob = null; scrSec = 0;
+        $('scrPreview').srcObject = scrStream;
+        $('scrPreview').play().catch(() => {});
+        scrRecorder = new MediaRecorder(scrStream);
+        scrRecorder.ondataavailable = (e) => { if (e.data.size > 0) scrChunks.push(e.data); };
+        scrRecorder.onstop = () => {
+          clearInterval(scrTimerInt);
+          scrBlob = new Blob(scrChunks, { type: scrRecorder.mimeType || 'video/webm' });
+          $('scrPreview').srcObject = null;
+          $('scrPreview').src = URL.createObjectURL(scrBlob);
+          $('scrPreview').muted = false;
+          $('scrStartBtn').disabled = false;
+          $('scrStopBtn').disabled = true;
+          $('scrDownloadBtn').disabled = false;
+          if (status) status.textContent = `Recording ready (${formatBytes(scrBlob.size)}) — click Download WebM.`;
+        };
+        scrRecorder.start(250);
+        $('scrStartBtn').disabled = true;
+        $('scrStopBtn').disabled = false;
+        $('scrDownloadBtn').disabled = true;
+        scrTimerInt = setInterval(() => { scrSec++; $('scrTimer').textContent = fmtTime(scrSec); }, 1000);
+        if (status) status.textContent = 'Recording screen locally...';
+      } catch (err) {
+        if (status) status.textContent = `Capture canceled or unavailable: ${err.message}`;
+      }
+    });
+    $('scrStopBtn')?.addEventListener('click', () => {
+      if (scrRecorder && scrRecorder.state !== 'inactive') scrRecorder.stop();
+      scrStream?.getTracks().forEach((t) => t.stop());
+    });
+    $('scrDownloadBtn')?.addEventListener('click', () => {
+      if (!scrBlob) return;
+      const url = URL.createObjectURL(scrBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `screen_recording_${Date.now()}.webm`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    // =========================================================================
+    // 3. VOICE & AUDIO RECORDER WITH WAVEFORM
+    // =========================================================================
+    let audRecorder = null, audStream = null, audChunks = [], audBlob = null, audTimerInt = 0, audSec = 0, audRaf = 0, audCtx = null;
+    function drawIdleWave() {
+      const c = $('audWaveCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0B0E1D'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = 'rgba(22, 185, 212, 0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke();
+    }
+    drawIdleWave();
+
+    $('audStartBtn')?.addEventListener('click', async () => {
+      const status = $('audStatus');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (status) status.textContent = 'Microphone access is not available in this browser.';
+        return;
+      }
+      try {
+        audStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audChunks = []; audBlob = null; audSec = 0;
+        audRecorder = new MediaRecorder(audStream);
+        audRecorder.ondataavailable = (e) => { if (e.data.size > 0) audChunks.push(e.data); };
+        audRecorder.onstop = () => {
+          clearInterval(audTimerInt); cancelAnimationFrame(audRaf);
+          audCtx?.close().catch(() => {});
+          audBlob = new Blob(audChunks, { type: audRecorder.mimeType || 'audio/webm' });
+          $('audPlayback').src = URL.createObjectURL(audBlob);
+          $('audStartBtn').disabled = false;
+          $('audStopBtn').disabled = true;
+          $('audDownloadBtn').disabled = false;
+          drawIdleWave();
+          if (status) status.textContent = `Voice recording ready (${formatBytes(audBlob.size)}).`;
+        };
+        audRecorder.start(200);
+        $('audStartBtn').disabled = true;
+        $('audStopBtn').disabled = false;
+        $('audDownloadBtn').disabled = true;
+        audTimerInt = setInterval(() => { audSec++; $('audTimer').textContent = fmtTime(audSec); }, 1000);
+
+        // Live waveform visualizer
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          audCtx = new AudioCtx();
+          const analyser = audCtx.createAnalyser();
+          analyser.fftSize = 512;
+          audCtx.createMediaStreamSource(audStream).connect(analyser);
+          const data = new Uint8Array(analyser.fftSize);
+          const c = $('audWaveCanvas');
+          const ctx = c.getContext('2d');
+          const renderWave = () => {
+            audRaf = requestAnimationFrame(renderWave);
+            analyser.getByteTimeDomainData(data);
+            ctx.fillStyle = '#0B0E1D'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.strokeStyle = '#16B9D4'; ctx.lineWidth = 2.5; ctx.beginPath();
+            const slice = c.width / data.length;
+            for (let i = 0; i < data.length; i++) {
+              const v = data[i] / 128.0;
+              const y = (v * c.height) / 2;
+              if (i === 0) ctx.moveTo(0, y); else ctx.lineTo(i * slice, y);
+            }
+            ctx.stroke();
+          };
+          renderWave();
+        }
+        if (status) status.textContent = 'Recording microphone locally...';
+      } catch (err) {
+        if (status) status.textContent = `Microphone error: ${err.message}`;
+      }
+    });
+    $('audStopBtn')?.addEventListener('click', () => {
+      if (audRecorder && audRecorder.state !== 'inactive') audRecorder.stop();
+      audStream?.getTracks().forEach((t) => t.stop());
+    });
+    $('audDownloadBtn')?.addEventListener('click', () => {
+      if (!audBlob) return;
+      const url = URL.createObjectURL(audBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `voice_note_${Date.now()}.webm`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

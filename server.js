@@ -50,9 +50,10 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
-const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.wasm']);
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.webmanifest', '.svg', '.txt', '.xml', '.wasm']);
 
 // Lightweight per-IP rate limiting for HTML/document routes with periodic cleanup
 const rateWindowMs = 60_000;
@@ -102,7 +103,7 @@ app.get('/health', (_req, res) => {
 const responseCache = new Map();
 
 function getCacheControl(relPath, ext) {
-  if (ext === '.html' || relPath === 'ads.txt' || relPath === 'robots.txt' || relPath === 'sitemap.xml') {
+  if (ext === '.html' || relPath === 'ads.txt' || relPath === 'robots.txt' || relPath === 'sitemap.xml' || relPath === 'sw.js' || relPath === 'manifest.webmanifest') {
     return 'no-cache';
   }
   if (/\.[a-f0-9]{8}\.(css|js|mjs)$/i.test(relPath) || relPath.startsWith('vendor/')) {

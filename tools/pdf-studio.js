@@ -4,6 +4,7 @@
 // Inline Drawn Visual Signatures, Image Insertion, Permanent Verified Redaction, and Contextual Right Properties.
 
 import { escHtml, formatBytes, stripExt, downloadBlob, showStatusBanner, yieldToBrowser, validateFileSize } from './tool-common.js';
+import { enableTouchSortable } from './touch-drag.js';
 import { inspectFileMagicBytes } from '../ops-utils.js';
 import {
   validatePdfHeader,
@@ -3592,6 +3593,19 @@ export function createPdfStudio(deps) {
       order.splice(toPage - 1, 0, moved);
       await mutatePagesInPlace(order, toPage, `Move Page ${fromPage} to ${toPage}`);
     });
+    if (thumbList) {
+      enableTouchSortable(thumbList, {
+        itemSelector: '.studio-thumb-item[data-tpage]',
+        getIndex: (el) => Number(el.dataset.tpage) - 1,
+        onReorder: async (fromIdx, toIdx) => {
+          if (fromIdx === toIdx || !state.total) return;
+          const order = Array.from({ length: state.total }, (_, i) => ({ srcIndex: i, rotation: 0, blank: false }));
+          const [moved] = order.splice(fromIdx, 1);
+          order.splice(toIdx, 0, moved);
+          await mutatePagesInPlace(order, toIdx + 1, `Move Page ${fromIdx + 1} to ${toIdx + 1}`);
+        },
+      });
+    }
 
     $('stOutlineList')?.addEventListener('click', async (e) => {
       if (e.target.closest('#stAddBookmarkBtn')) {

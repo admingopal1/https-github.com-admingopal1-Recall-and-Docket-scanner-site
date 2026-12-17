@@ -216,6 +216,9 @@ export async function downloadFilesAsZip(files, zipFilename, onProgress) {
   return blob;
 }
 
+let handoffAutoPromise = null;
+let handoffAutoDelivered = false;
+
 export function wireDropzone(zoneEl, inputEl, onFiles) {
   if (!zoneEl || !inputEl) return;
   inputEl.dataset.dropzoneWired = '1';
@@ -249,6 +252,29 @@ export function wireDropzone(zoneEl, inputEl, onFiles) {
     delete inputEl.__pendingFiles;
     onFiles(pending);
   }
+
+  // Automatic cross-tool zero-reupload handoff (?handoff=1) for converter/utility dropzones
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const isPdfTools = (window.location.pathname || '').endsWith('/pdf-tools.html');
+    if (params.get('handoff') === '1' && !isPdfTools && !handoffAutoDelivered) {
+      if (!handoffAutoPromise) {
+        handoffAutoPromise = import('./file-handoff.js').then(async (mod) => {
+          const item = await mod.consumeHandoffFile();
+          return { mod, item };
+        }).catch(() => ({ mod: null, item: null }));
+      }
+      handoffAutoPromise.then(({ mod, item }) => {
+        if (!item?.file || handoffAutoDelivered) return;
+        const accept = inputEl.getAttribute('accept') || '';
+        const isVisible = zoneEl.offsetParent !== null;
+        if (!isVisible && accept && !mod.matchesAcceptFilter(item.file, accept)) return;
+        if (accept && !mod.matchesAcceptFilter(item.file, accept)) return;
+        handoffAutoDelivered = true;
+        onFiles([item.file]);
+      });
+    }
+  } catch { /* ignore */ }
 }
 
 export function showStatusBanner(el, message, type = 'info', title = '') {

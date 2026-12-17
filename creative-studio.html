@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creative Asset Factory & Smart Print Factory — Ops Workspace</title>
+  <meta name="description" content="Design business cards, employee ID cards, certificates, QR posters, barcode tags, and print multi-up A4/A3/Letter bulk label sheets with crop marks 100% locally." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/creative-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Creative Asset Factory & Smart Print Factory — Ops Workspace" />
+  <meta property="og:description" content="Interactive drag-and-drop canvas designer with 9 templates + precision multi-page bulk barcode/QR print sheet factory." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/creative-studio.html" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .cf-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 22px 0 18px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .cf-hero-inner { max-width: 1380px; margin: 0 auto; padding: 0 20px; }
+    .cf-crumb { font-size: 12.5px; color: #B9B4D8; margin-bottom: 6px; }
+    .cf-crumb a { color: #16B9D4; text-decoration: none; }
+    .cf-hero h1 { font-size: clamp(22px, 2.5vw, 31px); font-weight: 800; margin: 0; color: #fff; }
+    .cf-hero p { margin: 5px 0 0; color: #D4D0EC; font-size: 14px; max-width: 72ch; }
+    .cf-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .cf-tab { padding: 8px 16px; border-radius: 9px; border: 1px solid rgba(237,232,255,.22); background: rgba(255,255,255,.06); color: #EEF0FF; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .cf-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .cf-shell { max-width: 1380px; margin: 0 auto; padding: 18px 20px 56px; }
+    .cf-workspace { display: grid; grid-template-columns: 280px minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+    .cf-print-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .cf-panel { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    html[data-theme="dark"] .cf-panel { background: #151827; border-color: rgba(237,232,255,.12); }
+    .cf-panel h2 { font-size: 14.5px; font-weight: 800; margin: 0 0 10px; color: var(--text); }
+    .cf-btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .cf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface-subtle, #F6F7FB); color: var(--text); white-space: nowrap; }
+    html[data-theme="dark"] .cf-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.18); }
+    .cf-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .cf-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .cf-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .cf-input, .cf-select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-subtle, #F6F7FB); color: var(--text); font-size: 12.5px; width: 100%; }
+    html[data-theme="dark"] .cf-input, html[data-theme="dark"] .cf-select { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.18); }
+    .cf-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+    .cf-field label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .cf-canvas-stage { background: #171B35; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 480px; }
+    .cf-canvas-stage canvas { max-width: 100%; max-height: 560px; height: auto; border-radius: 6px; box-shadow: 0 12px 36px rgba(0,0,0,.45); cursor: grab; background: #fff; touch-action: none; }
+    .cf-canvas-stage canvas:active { cursor: grabbing; }
+    .cf-layer-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-height: 280px; overflow: auto; }
+    .cf-layer-item { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; transition: border-color 140ms ease, background-color 140ms ease; }
+    .cf-layer-item.is-selected { background: rgba(98, 88, 232,.12); border-color: #6258E8; }
+    .cf-layer-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cf-btn:active:not(:disabled), .cf-tab:active { transform: scale(0.975); }
+    .cf-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 1120px) { .cf-workspace, .cf-print-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .cf-btn, .cf-tab { min-height: 44px; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/qr-barcode-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="cf-hero">
+    <div class="cf-hero-inner">
+      <div class="cf-crumb"><a href="/">Home</a> / <a href="/tools.html">All Tools</a> / <span>Creative &amp; Print Factory</span></div>
+      <h1>Creative Asset Factory &amp; Smart Print Factory</h1>
+      <p>Drag-and-drop visual designer with 9 ready-made business templates (PNG, JPG, SVG &amp; PDF export) + precision multi-up Smart Print Factory for bulk barcode/QR sheets with exact mm scaling &amp; crop marks.</p>
+      <div class="cf-tabs" role="tablist" aria-label="Studio modes">
+        <button type="button" class="cf-tab is-active" data-mode="creative" role="tab" aria-selected="true">Creative Asset Designer</button>
+        <button type="button" class="cf-tab" data-mode="print" role="tab" aria-selected="false">Smart Print Factory (Bulk Sheets)</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="cf-shell">
+    <div id="cfStatus" role="status" aria-live="polite" style="font-size:12.5px;font-weight:700;color:#6258E8;margin-bottom:10px;min-height:18px;"></div>
+
+    <!-- MODE 1: CREATIVE ASSET FACTORY -->
+    <section id="mode-creative" class="cf-workspace">
+      <aside class="cf-panel">
+        <h2>Templates &amp; Layers</h2>
+        <div class="cf-field">
+          <label for="cfTemplateSelect">Ready-Made Template</label>
+          <select id="cfTemplateSelect" class="cf-select"></select>
+        </div>
+        <div class="cf-btn-row" style="margin-bottom:10px;">
+          <button type="button" class="cf-btn" id="cfAddText">+ Text</button>
+          <button type="button" class="cf-btn" id="cfAddRect">+ Box</button>
+          <button type="button" class="cf-btn" id="cfAddCircle">+ Circle</button>
+          <button type="button" class="cf-btn" id="cfAddQr">+ QR</button>
+          <button type="button" class="cf-btn" id="cfAddBarcode">+ Barcode</button>
+          <label class="cf-btn" style="cursor:pointer;">+ Image<input type="file" id="cfAddImage" accept="image/*" hidden /></label>
+        </div>
+        <div class="cf-field">
+          <label for="cfBgColor">Canvas Background</label>
+          <input type="color" id="cfBgColor" value="#171B35" style="width:100%;height:34px;border-radius:8px;border:1px solid var(--border-strong);" />
+        </div>
+        <div style="font-size:12px;font-weight:800;margin-top:10px;">Layers (Drag ⋮⋮ to reorder z-order)</div>
+        <ul class="cf-layer-list" id="cfLayerList"></ul>
+      </aside>
+
+      <div class="cf-panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div class="cf-btn-row">
+            <button type="button" class="cf-btn" id="cfUndoBtn" disabled>Undo</button>
+            <button type="button" class="cf-btn" id="cfRedoBtn" disabled>Redo</button>
+            <button type="button" class="cf-btn" id="cfDuplicateBtn">Duplicate</button>
+            <button type="button" class="cf-btn" id="cfBringFrontBtn">Up</button>
+            <button type="button" class="cf-btn" id="cfSendBackBtn">Down</button>
+            <button type="button" class="cf-btn" id="cfDeleteBtn">Delete</button>
+          </div>
+          <div class="cf-btn-row">
+            <button type="button" class="cf-btn cf-btn-primary" id="cfExportPng">PNG</button>
+            <button type="button" class="cf-btn" id="cfExportJpg">JPG</button>
+            <button type="button" class="cf-btn cf-btn-aqua" id="cfExportSvg">SVG</button>
+            <button type="button" class="cf-btn" id="cfExportPdf">PDF</button>
+          </div>
+        </div>
+        <div class="cf-canvas-stage">
+          <canvas id="cfCanvas" width="1050" height="600" aria-label="Interactive creative design canvas"></canvas>
+          <div style="font-size:11.5px;color:#B9B4D8;margin-top:8px;">Drag any layer directly on the canvas · Edit text, size, rotation &amp; color on the right</div>
+        </div>
+      </div>
+
+      <aside class="cf-panel">
+        <h2>Layer Properties</h2>
+        <div id="cfPropEmpty" style="font-size:12.5px;color:var(--text-muted);">Select a layer to edit its properties.</div>
+        <div id="cfPropForm" hidden>
+          <div class="cf-field" id="propTextWrap"><label for="propText">Text / QR / Barcode Value</label><input type="text" id="propText" class="cf-input" /></div>
+          <div class="cf-2col">
+            <div class="cf-field"><label for="propX">X (px)</label><input type="number" id="propX" class="cf-input" /></div>
+            <div class="cf-field"><label for="propY">Y (px)</label><input type="number" id="propY" class="cf-input" /></div>
+            <div class="cf-field"><label for="propW">Width / Font Size</label><input type="number" id="propW" class="cf-input" /></div>
+            <div class="cf-field"><label for="propH">Height</label><input type="number" id="propH" class="cf-input" /></div>
+            <div class="cf-field"><label for="propColor">Primary Color</label><input type="color" id="propColor" style="width:100%;height:34px;border-radius:8px;" /></div>
+            <div class="cf-field"><label for="propRot">Rotate (deg)</label><input type="number" id="propRot" class="cf-input" min="-180" max="180" /></div>
+          </div>
+          <div class="cf-field">
+            <label for="propOpacity">Opacity (<span id="propOpVal">100%</span>)</label>
+            <input type="range" id="propOpacity" min="0.1" max="1" step="0.05" value="1" />
+          </div>
+          <div class="cf-field" id="propFontWrap">
+            <label for="propFont">Font Family</label>
+            <select id="propFont" class="cf-select">
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+              <option value="JetBrains Mono">JetBrains Mono</option>
+              <option value="Georgia">Georgia (Editorial Serif)</option>
+              <option value="Arial">Arial</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- MODE 2: SMART PRINT FACTORY -->
+    <section id="mode-print" class="cf-print-grid" hidden>
+      <div class="cf-panel">
+        <h2>1. Sheet Geometry &amp; Bulk Records</h2>
+        <div class="cf-2col">
+          <div class="cf-field">
+            <label for="pfPageSize">Page Size</label>
+            <select id="pfPageSize" class="cf-select">
+              <option value="A4">A4 (210 × 297 mm)</option>
+              <option value="A3">A3 (297 × 420 mm)</option>
+              <option value="LETTER">US Letter</option>
+              <option value="LEGAL">US Legal</option>
+              <option value="THERMAL_4X6">Thermal 4×6 in</option>
+              <option value="CUSTOM">Custom (mm)</option>
+            </select>
+          </div>
+          <div class="cf-field">
+            <label for="pfOrient">Orientation</label>
+            <select id="pfOrient" class="cf-select">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+          <div class="cf-field"><label for="pfLabelW">Label Width (mm)</label><input type="number" id="pfLabelW" class="cf-input" value="63.5" min="15" max="280" step="0.5" /></div>
+          <div class="cf-field"><label for="pfLabelH">Label Height (mm)</label><input type="number" id="pfLabelH" class="cf-input" value="38.1" min="12" max="280" step="0.5" /></div>
+          <div class="cf-field"><label for="pfMargin">Margin (mm)</label><input type="number" id="pfMargin" class="cf-input" value="8" min="0" max="40" /></div>
+          <div class="cf-field"><label for="pfGap">Gap (mm)</label><input type="number" id="pfGap" class="cf-input" value="3" min="0" max="20" /></div>
+        </div>
+
+        <div class="cf-field">
+          <label for="pfCodeType">Embedded Code Type</label>
+          <select id="pfCodeType" class="cf-select">
+            <option value="barcode">Code 128 Barcode</option>
+            <option value="qr">QR Code</option>
+            <option value="none">Text Only (No Code)</option>
+          </select>
+        </div>
+
+        <div class="cf-btn-row" style="margin:8px 0 12px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;"><input type="checkbox" id="pfBorder" checked /> Borders</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;"><input type="checkbox" id="pfCrops" checked /> Crop Marks</label>
+        </div>
+
+        <h2 style="margin-top:12px;">2. Sequential or CSV/XLSX Data</h2>
+        <div class="cf-2col">
+          <div class="cf-field"><label for="pfPrefix">Serial Prefix</label><input type="text" id="pfPrefix" class="cf-input" value="AST-" /></div>
+          <div class="cf-field"><label for="pfCount">Label Count</label><input type="number" id="pfCount" class="cf-input" value="21" min="1" max="300" /></div>
+          <div class="cf-field"><label for="pfTitle">Label Title</label><input type="text" id="pfTitle" class="cf-input" value="Warehouse Asset" /></div>
+          <div class="cf-field"><label for="pfSub">Subtitle</label><input type="text" id="pfSub" class="cf-input" value="Ops Workspace · Zone A" /></div>
+        </div>
+        <div class="cf-btn-row" style="margin-bottom:10px;">
+          <button type="button" class="cf-btn" id="pfGenSeqBtn">Generate Sequential</button>
+          <label class="cf-btn" style="cursor:pointer;">Import CSV / XLSX<input type="file" id="pfCsvInput" accept=".csv,.xlsx,.xls" hidden /></label>
+          <button type="button" class="cf-btn" id="pfSaveTplBtn">Save Layout</button>
+        </div>
+        <div class="cf-btn-row">
+          <button type="button" class="cf-btn cf-btn-primary" id="pfExportPdfBtn">Export Multi-Page PDF</button>
+          <button type="button" class="cf-btn cf-btn-aqua" id="pfBrowserPrintBtn">Print Sheet</button>
+        </div>
+      </div>
+
+      <div class="cf-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Live Precision Print Preview</h2>
+          <span id="pfGridSummary" style="font-size:12.5px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#6258E8;"></span>
+        </div>
+        <div class="cf-canvas-stage" style="min-height:540px;">
+          <canvas id="pfPreviewCanvas" width="700" height="990" aria-label="Smart Print Factory sheet preview"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module">
+    import {
+      CREATIVE_TEMPLATES,
+      exportLayersToSvg,
+      computePrintGridLayout,
+      generateSequentialPrintRecords,
+      generatePrintSheetPdfBytes,
+    } from '/tools/creative-studio-engine.js';
+    import { enableTouchSortable, reorderArray } from '/tools/touch-drag.js';
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (m) => { $('cfStatus').textContent = m; };
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+
+    let docState = { width: 1050, height: 600, background: '#171B35', layers: [] };
+    let selectedLayerId = null;
+    let undoStack = [];
+    let redoStack = [];
+    let dragging = null;
+    let snapGuides = { x: null, y: null };
+    const imgCache = new Map();
+
+    let qrModPromise = null;
+    async function loadQr() { if (!qrModPromise) qrModPromise = import('/vendor/qrcode.esm.js'); return qrModPromise; }
+    async function ensureScript(src, check) {
+      if (check()) return check();
+      await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      return check();
+    }
+
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function pushUndo() {
+      undoStack.push(clone(docState));
+      if (undoStack.length > 25) undoStack.shift();
+      redoStack = [];
+      syncHistoryButtons();
+    }
+    function syncHistoryButtons() {
+      $('cfUndoBtn').disabled = !undoStack.length;
+      $('cfRedoBtn').disabled = !redoStack.length;
+    }
+
+    async function renderCodeToDataUrl(type, value, color = '#171B35', bg = '#FFFFFF') {
+      const key = `${type}|${value}|${color}|${bg}`;
+      if (imgCache.has(key)) return imgCache.get(key);
+      let dataUrl = '';
+      if (type === 'qr') {
+        const QRCode = await loadQr();
+        const api = QRCode.default || QRCode;
+        dataUrl = await api.toDataURL(String(value || 'OPS'), { width: 320, margin: 1, color: { dark: color, light: bg } });
+      } else {
+        const JsBarcode = await ensureScript('/vendor/jsbarcode.min.js', () => window.JsBarcode);
+        const c = document.createElement('canvas');
+        JsBarcode(c, String(value || 'OPS-001'), { format: 'CODE128', lineColor: color, background: bg, width: 2, height: 80, displayValue: true, fontSize: 16, margin: 8 });
+        dataUrl = c.toDataURL('image/png');
+      }
+      const img = new Image();
+      await new Promise((res) => { img.onload = res; img.onerror = res; img.src = dataUrl; });
+      const entry = { img, dataUrl };
+      imgCache.set(key, entry);
+      return entry;
+    }
+
+    async function renderCanvas(showSelection = true) {
+      const canvas = $('cfCanvas');
+      canvas.width = docState.width;
+      canvas.height = docState.height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = docState.background || '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const l of docState.layers) {
+        ctx.save();
+        ctx.globalAlpha = l.opacity ?? 1;
+        const cx = (l.x || 0) + (l.w || 0) / 2;
+        const cy = (l.y || 0) + (l.h || 0) / 2;
+        if (l.rotation) {
+          ctx.translate(cx, cy);
+          ctx.rotate((l.rotation * Math.PI) / 180);
+          ctx.translate(-cx, -cy);
+        }
+        if (l.type === 'rect') {
+          if (l.fill && l.fill !== 'transparent') {
+            ctx.fillStyle = l.fill;
+            ctx.beginPath();
+            ctx.roundRect(l.x, l.y, l.w, l.h, l.radius || 0);
+            ctx.fill();
+          }
+          if (l.stroke) {
+            ctx.strokeStyle = l.stroke;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(l.x, l.y, l.w, l.h, l.radius || 0);
+            ctx.stroke();
+          }
+        } else if (l.type === 'circle') {
+          ctx.beginPath();
+          ctx.ellipse(l.x + l.w / 2, l.y + l.h / 2, l.w / 2, l.h / 2, 0, 0, Math.PI * 2);
+          if (l.fill && l.fill !== 'transparent') { ctx.fillStyle = l.fill; ctx.fill(); }
+          if (l.stroke) { ctx.strokeStyle = l.stroke; ctx.lineWidth = 3; ctx.stroke(); }
+        } else if (l.type === 'text') {
+          ctx.fillStyle = l.color || '#171B35';
+          ctx.font = `${l.fontWeight || '700'} ${l.fontSize || 28}px "${l.fontFamily || 'Plus Jakarta Sans'}", sans-serif`;
+          ctx.fillText(l.text || '', l.x, l.y);
+        } else if (l.type === 'qr' || l.type === 'barcode') {
+          try {
+            const { img, dataUrl } = await renderCodeToDataUrl(l.type, l.value, l.color, l.bg);
+            l.renderedDataUrl = dataUrl;
+            ctx.drawImage(img, l.x, l.y, l.w, l.h);
+          } catch { /* ignore invalid code */ }
+        } else if (l.type === 'image' && l.dataUrl) {
+          let entry = imgCache.get(l.dataUrl);
+          if (!entry) {
+            const img = new Image();
+            await new Promise((res) => { img.onload = res; img.onerror = res; img.src = l.dataUrl; });
+            entry = { img, dataUrl: l.dataUrl };
+            imgCache.set(l.dataUrl, entry);
+          }
+          ctx.drawImage(entry.img, l.x, l.y, l.w, l.h);
+        }
+
+        if (showSelection && l.id === selectedLayerId) {
+          ctx.strokeStyle = '#16B9D4';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          const bx = l.x - 4;
+          const by = l.type === 'text' ? l.y - (l.fontSize || 28) - 4 : l.y - 4;
+          const bw = l.type === 'text' ? Math.max(120, (l.text || '').length * (l.fontSize || 28) * 0.56) : (l.w || 100) + 8;
+          const bh = l.type === 'text' ? (l.fontSize || 28) * 1.35 : (l.h || 60) + 8;
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+        ctx.restore();
+      }
+
+      // Magnetic center alignment snap guides (Figma / Canva feel)
+      if (showSelection && dragging && (snapGuides.x !== null || snapGuides.y !== null)) {
+        ctx.save();
+        ctx.strokeStyle = '#16B9D4';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        if (snapGuides.x !== null) {
+          ctx.beginPath();
+          ctx.moveTo(snapGuides.x, 0);
+          ctx.lineTo(snapGuides.x, canvas.height);
+          ctx.stroke();
+        }
+        if (snapGuides.y !== null) {
+          ctx.beginPath();
+          ctx.moveTo(0, snapGuides.y);
+          ctx.lineTo(canvas.width, snapGuides.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function renderLayerList() {
+      const ul = $('cfLayerList');
+      ul.innerHTML = '';
+      [...docState.layers].reverse().forEach((l, uiIdx) => {
+        const li = document.createElement('li');
+        li.className = `cf-layer-item${l.id === selectedLayerId ? ' is-selected' : ''}`;
+        li.dataset.uiIdx = String(uiIdx);
+        li.tabIndex = 0;
+
+        const handle = document.createElement('span');
+        handle.className = 'ow-drag-handle';
+        handle.setAttribute('aria-label', 'Drag to reorder layer');
+        handle.title = 'Drag to reorder z-order';
+        handle.textContent = '⋮⋮';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'cf-layer-label';
+        lbl.textContent = l.type === 'text' ? `T: ${String(l.text || '').slice(0, 20)}` : `${l.type.toUpperCase()} (${l.id.slice(0, 10)})`;
+
+        li.appendChild(handle);
+        li.appendChild(lbl);
+        li.addEventListener('click', () => { selectedLayerId = l.id; syncPropPanel(); renderLayerList(); renderCanvas(); });
+        ul.appendChild(li);
+      });
+    }
+
+    enableTouchSortable($('cfLayerList'), {
+      itemSelector: '.cf-layer-item',
+      handleSelector: '.ow-drag-handle',
+      getIndex: (el) => Number(el.dataset.uiIdx),
+      onReorder: (fromUi, toUi) => {
+        const len = docState.layers.length;
+        const fromIdx = len - 1 - fromUi;
+        const toIdx = len - 1 - toUi;
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= len || toIdx >= len || fromIdx === toIdx) return;
+        pushUndo();
+        docState.layers = reorderArray(docState.layers, fromIdx, toIdx);
+        renderLayerList();
+        renderCanvas();
+        setStatus('Reordered layer stack.');
+      },
+    });
+
+    function getSelectedLayer() { return docState.layers.find((l) => l.id === selectedLayerId) || null; }
+
+    function syncPropPanel() {
+      const l = getSelectedLayer();
+      $('cfPropEmpty').hidden = Boolean(l);
+      $('cfPropForm').hidden = !l;
+      if (!l) return;
+      $('propTextWrap').hidden = !['text', 'qr', 'barcode'].includes(l.type);
+      $('propFontWrap').hidden = l.type !== 'text';
+      $('propText').value = l.type === 'text' ? (l.text || '') : (l.value || '');
+      $('propX').value = Math.round(l.x || 0);
+      $('propY').value = Math.round(l.y || 0);
+      $('propW').value = Math.round(l.type === 'text' ? (l.fontSize || 28) : (l.w || 120));
+      $('propH').value = Math.round(l.h || 80);
+      $('propColor').value = (l.type === 'text' ? l.color : l.fill || l.color) || '#6258E8';
+      $('propRot').value = l.rotation || 0;
+      $('propOpacity').value = l.opacity ?? 1;
+      $('propOpVal').textContent = `${Math.round((l.opacity ?? 1) * 100)}%`;
+      if (l.fontFamily) $('propFont').value = l.fontFamily;
+    }
+
+    function loadTemplate(key) {
+      const tpl = CREATIVE_TEMPLATES[key] || CREATIVE_TEMPLATES['business-card'];
+      docState = clone({ width: tpl.width, height: tpl.height, background: tpl.background, layers: tpl.layers });
+      selectedLayerId = docState.layers[docState.layers.length - 1]?.id || null;
+      $('cfBgColor').value = docState.background;
+      undoStack = []; redoStack = []; syncHistoryButtons();
+      renderLayerList(); syncPropPanel(); renderCanvas();
+      setStatus(`Loaded template: ${tpl.name}`);
+    }
+
+    // Populate template selector
+    const tplSel = $('cfTemplateSelect');
+    Object.entries(CREATIVE_TEMPLATES).forEach(([k, v]) => {
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = v.name;
+      tplSel.appendChild(opt);
+    });
+    tplSel.addEventListener('change', () => loadTemplate(tplSel.value));
+
+    // Canvas drag interaction
+    const canvas = $('cfCanvas');
+    function canvasPoint(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = canvasPoint(e);
+      for (let i = docState.layers.length - 1; i >= 0; i--) {
+        const l = docState.layers[i];
+        const bx = l.x;
+        const by = l.type === 'text' ? l.y - (l.fontSize || 28) : l.y;
+        const bw = l.type === 'text' ? Math.max(120, (l.text || '').length * (l.fontSize || 28) * 0.56) : (l.w || 100);
+        const bh = l.type === 'text' ? (l.fontSize || 28) * 1.3 : (l.h || 60);
+        if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) {
+          selectedLayerId = l.id;
+          pushUndo();
+          dragging = { layer: l, dx: pt.x - l.x, dy: pt.y - l.y, bw, bh };
+          snapGuides = { x: null, y: null };
+          try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+          renderLayerList(); syncPropPanel(); renderCanvas();
+          return;
+        }
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const pt = canvasPoint(e);
+      let nx = Math.round(pt.x - dragging.dx);
+      let ny = Math.round(pt.y - dragging.dy);
+      const l = dragging.layer;
+      const midX = docState.width / 2;
+      const midY = docState.height / 2;
+      const layerCx = nx + dragging.bw / 2;
+      const layerCy = l.type === 'text' ? ny - (l.fontSize || 28) * 0.35 : ny + dragging.bh / 2;
+      snapGuides = { x: null, y: null };
+      if (Math.abs(layerCx - midX) <= 8) {
+        nx = Math.round(midX - dragging.bw / 2);
+        snapGuides.x = midX;
+      }
+      if (Math.abs(layerCy - midY) <= 8) {
+        ny = l.type === 'text' ? Math.round(midY + (l.fontSize || 28) * 0.35) : Math.round(midY - dragging.bh / 2);
+        snapGuides.y = midY;
+      }
+      l.x = nx;
+      l.y = ny;
+      syncPropPanel();
+      renderCanvas();
+    });
+    const endCanvasDrag = () => {
+      if (!dragging) return;
+      dragging = null;
+      snapGuides = { x: null, y: null };
+      renderCanvas();
+    };
+    canvas.addEventListener('pointerup', endCanvasDrag);
+    canvas.addEventListener('pointercancel', endCanvasDrag);
+
+    // Layer property updates
+    ['propText', 'propX', 'propY', 'propW', 'propH', 'propColor', 'propRot', 'propOpacity', 'propFont'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        const l = getSelectedLayer();
+        if (!l) return;
+        if (id === 'propText') { if (l.type === 'text') l.text = $(id).value; else l.value = $(id).value; }
+        else if (id === 'propX') l.x = Number($(id).value) || 0;
+        else if (id === 'propY') l.y = Number($(id).value) || 0;
+        else if (id === 'propW') { if (l.type === 'text') l.fontSize = Math.max(8, Number($(id).value) || 24); else l.w = Math.max(10, Number($(id).value) || 100); }
+        else if (id === 'propH') l.h = Math.max(10, Number($(id).value) || 80);
+        else if (id === 'propColor') { if (l.type === 'text' || l.type === 'qr' || l.type === 'barcode') l.color = $(id).value; else l.fill = $(id).value; }
+        else if (id === 'propRot') l.rotation = Number($(id).value) || 0;
+        else if (id === 'propOpacity') { l.opacity = Number($(id).value) || 1; $('propOpVal').textContent = `${Math.round(l.opacity * 100)}%`; }
+        else if (id === 'propFont') l.fontFamily = $(id).value;
+        renderLayerList(); renderCanvas();
+      });
+    });
+
+    $('cfBgColor').addEventListener('input', () => { docState.background = $('cfBgColor').value; renderCanvas(); });
+    const addLayer = (layer) => { pushUndo(); docState.layers.push(layer); selectedLayerId = layer.id; renderLayerList(); syncPropPanel(); renderCanvas(); };
+    $('cfAddText').addEventListener('click', () => addLayer({ id: `txt_${Date.now()}`, type: 'text', x: 100, y: 140, text: 'New Heading', fontSize: 36, fontWeight: '800', fontFamily: 'Plus Jakarta Sans', color: '#16B9D4', opacity: 1, rotation: 0 }));
+    $('cfAddRect').addEventListener('click', () => addLayer({ id: `box_${Date.now()}`, type: 'rect', x: 120, y: 120, w: 220, h: 120, fill: '#6258E8', radius: 12, opacity: 0.9, rotation: 0 }));
+    $('cfAddCircle').addEventListener('click', () => addLayer({ id: `cir_${Date.now()}`, type: 'circle', x: 160, y: 160, w: 140, h: 140, fill: '#FF6B6B', opacity: 0.85, rotation: 0 }));
+    $('cfAddQr').addEventListener('click', () => addLayer({ id: `qr_${Date.now()}`, type: 'qr', x: 100, y: 100, w: 180, h: 180, value: 'https://recall-segrigate-new.ai.studio/', color: '#171B35', bg: '#FFFFFF', opacity: 1, rotation: 0 }));
+    $('cfAddBarcode').addEventListener('click', () => addLayer({ id: `bc_${Date.now()}`, type: 'barcode', x: 100, y: 200, w: 340, h: 110, value: 'OPS-2026-001', color: '#171B35', bg: '#FFFFFF', opacity: 1, rotation: 0 }));
+    $('cfAddImage').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => addLayer({ id: `img_${Date.now()}`, type: 'image', x: 80, y: 80, w: 240, h: 180, dataUrl: reader.result, opacity: 1, rotation: 0 });
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    $('cfUndoBtn').addEventListener('click', () => { if (!undoStack.length) return; redoStack.push(clone(docState)); docState = undoStack.pop(); syncHistoryButtons(); renderLayerList(); syncPropPanel(); renderCanvas(); });
+    $('cfRedoBtn').addEventListener('click', () => { if (!redoStack.length) return; undoStack.push(clone(docState)); docState = redoStack.pop(); syncHistoryButtons(); renderLayerList(); syncPropPanel(); renderCanvas(); });
+    $('cfDuplicateBtn').addEventListener('click', () => { const l = getSelectedLayer(); if (!l) return; const copy = clone(l); copy.id = `${l.type}_${Date.now()}`; copy.x += 24; copy.y += 24; addLayer(copy); });
+    $('cfDeleteBtn').addEventListener('click', () => { const i = docState.layers.findIndex((l) => l.id === selectedLayerId); if (i < 0) return; pushUndo(); docState.layers.splice(i, 1); selectedLayerId = docState.layers[docState.layers.length - 1]?.id || null; renderLayerList(); syncPropPanel(); renderCanvas(); });
+    $('cfBringFrontBtn').addEventListener('click', () => { const i = docState.layers.findIndex((l) => l.id === selectedLayerId); if (i >= 0 && i < docState.layers.length - 1) { pushUndo(); [docState.layers[i], docState.layers[i + 1]] = [docState.layers[i + 1], docState.layers[i]]; renderLayerList(); renderCanvas(); } });
+    $('cfSendBackBtn').addEventListener('click', () => { const i = docState.layers.findIndex((l) => l.id === selectedLayerId); if (i > 0) { pushUndo(); [docState.layers[i], docState.layers[i - 1]] = [docState.layers[i - 1], docState.layers[i]]; renderLayerList(); renderCanvas(); } });
+
+    $('cfExportPng').addEventListener('click', async () => { await renderCanvas(false); canvas.toBlob((b) => { if (b) downloadBlob(b, 'ops-workspace-design.png'); renderCanvas(true); }, 'image/png'); });
+    $('cfExportJpg').addEventListener('click', async () => { await renderCanvas(false); canvas.toBlob((b) => { if (b) downloadBlob(b, 'ops-workspace-design.jpg'); renderCanvas(true); }, 'image/jpeg', 0.94); });
+    $('cfExportSvg').addEventListener('click', async () => { await renderCanvas(false); const svg = exportLayersToSvg(docState); downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'ops-workspace-design.svg'); renderCanvas(true); });
+    $('cfExportPdf').addEventListener('click', async () => {
+      await renderCanvas(false);
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const pngBytes = new Uint8Array(await blob.arrayBuffer());
+      const pdfLib = await import('/vendor/pdf-lib.esm.min.js');
+      const pdf = await pdfLib.PDFDocument.create();
+      const page = pdf.addPage([docState.width * 0.5, docState.height * 0.5]);
+      const img = await pdf.embedPng(pngBytes);
+      page.drawImage(img, { x: 0, y: 0, width: docState.width * 0.5, height: docState.height * 0.5 });
+      downloadBlob(new Blob([await pdf.save()], { type: 'application/pdf' }), 'ops-workspace-design.pdf');
+      renderCanvas(true);
+    });
+
+    // MODE 2: SMART PRINT FACTORY
+    let printRecords = generateSequentialPrintRecords({ prefix: 'AST-', count: 21, title: 'Warehouse Asset', subtitle: 'Ops Workspace · Zone A' });
+
+    function getCurrentLayout() {
+      return computePrintGridLayout({
+        pageSize: $('pfPageSize').value,
+        orientation: $('pfOrient').value,
+        marginMm: Number($('pfMargin').value),
+        labelWidthMm: Number($('pfLabelW').value),
+        labelHeightMm: Number($('pfLabelH').value),
+        gapXMm: Number($('pfGap').value),
+        gapYMm: Number($('pfGap').value),
+      });
+    }
+
+    function renderPrintPreview() {
+      const layout = getCurrentLayout();
+      const pages = Math.max(1, Math.ceil(printRecords.length / layout.perPage));
+      $('pfGridSummary').textContent = `${layout.cols} × ${layout.rows} = ${layout.perPage} labels/page · ${printRecords.length} total (${pages} page${pages > 1 ? 's' : ''})`;
+      const cv = $('pfPreviewCanvas');
+      const scale = 2.6;
+      cv.width = Math.round(layout.pageWidthMm * scale);
+      cv.height = Math.round(layout.pageHeightMm * scale);
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+
+      const showBorder = $('pfBorder').checked;
+      const showCrops = $('pfCrops').checked;
+      const pageRecs = printRecords.slice(0, layout.perPage);
+
+      layout.cells.forEach((cell, i) => {
+        const rec = pageRecs[i];
+        const x = cell.xMm * scale;
+        const y = cell.yMm * scale;
+        const w = cell.widthMm * scale;
+        const h = cell.heightMm * scale;
+        if (showBorder) {
+          ctx.strokeStyle = '#C7CCE0';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, w, h);
+        }
+        if (showCrops) {
+          ctx.strokeStyle = '#171B35';
+          ctx.lineWidth = 0.8;
+          const m = 6;
+          [[x, y, -m, 0, 0, -m], [x + w, y, m, 0, 0, -m], [x, y + h, -m, 0, 0, m], [x + w, y + h, m, 0, 0, m]].forEach(([cx, cy, dx1, dy1, dx2, dy2]) => {
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx1, cy + dy1); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx2, cy + dy2); ctx.stroke();
+          });
+        }
+        if (rec) {
+          ctx.fillStyle = '#171B35';
+          ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(String(rec.title).slice(0, 22), x + 8, y + 18);
+          // Schematic bars preview (real vector barcodes embedded on PDF export)
+          if ($('pfCodeType').value !== 'none') {
+            ctx.fillStyle = '#171B35';
+            const bx = x + 10; const by = y + 26; const bw = w - 20; const bh = Math.max(18, h - 54);
+            for (let k = 0; k < bw; k += 5) {
+              if ((k * 7 + i) % 3 !== 0) ctx.fillRect(bx + k, by, 2.5, bh);
+            }
+          }
+          ctx.fillStyle = '#171B35';
+          ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(String(rec.code).slice(0, 22), x + 8, y + h - 16);
+          ctx.fillStyle = '#525775';
+          ctx.font = '9px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(String(rec.subtitle || '').slice(0, 26), x + 8, y + h - 5);
+        }
+      });
+    }
+
+    ['pfPageSize', 'pfOrient', 'pfLabelW', 'pfLabelH', 'pfMargin', 'pfGap', 'pfCodeType', 'pfBorder', 'pfCrops'].forEach((id) => {
+      $(id).addEventListener('change', renderPrintPreview);
+      $(id).addEventListener('input', renderPrintPreview);
+    });
+
+    $('pfGenSeqBtn').addEventListener('click', () => {
+      printRecords = generateSequentialPrintRecords({
+        prefix: $('pfPrefix').value,
+        count: Number($('pfCount').value) || 21,
+        title: $('pfTitle').value,
+        subtitle: $('pfSub').value,
+      });
+      renderPrintPreview();
+      setStatus(`Generated ${printRecords.length} sequential label records.`);
+    });
+
+    $('pfCsvInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        let aoa;
+        if (/\.(xlsx|xls)$/i.test(file.name)) {
+          const XLSX = await ensureScript('/vendor/xlsx.mini.min.js', () => window.XLSX);
+          const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+          aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        } else {
+          aoa = (await file.text()).trim().split(/\r?\n/).filter(Boolean).map((l) => l.split(','));
+        }
+        printRecords = aoa.slice(1).filter((r) => r.some(Boolean)).map((r, i) => ({
+          title: String(r[0] || `Item ${i + 1}`),
+          code: String(r[1] || r[0] || `CODE-${i + 1}`),
+          subtitle: String(r[2] || ''),
+        }));
+        renderPrintPreview();
+        setStatus(`Imported ${printRecords.length} label rows from ${file.name}.`);
+      } catch (err) {
+        setStatus(`Import error: ${err.message}`);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('pfSaveTplBtn').addEventListener('click', () => {
+      const cfg = { pageSize: $('pfPageSize').value, orient: $('pfOrient').value, w: $('pfLabelW').value, h: $('pfLabelH').value, m: $('pfMargin').value, g: $('pfGap').value };
+      try { localStorage.setItem('ops_ws_print_factory_tpl_v1', JSON.stringify(cfg)); setStatus('Saved Smart Print Factory layout template locally.'); } catch { /* noop */ }
+    });
+
+    $('pfExportPdfBtn').addEventListener('click', async () => {
+      try {
+        setStatus('Generating precision multi-page print sheet PDF with embedded codes...');
+        const layout = getCurrentLayout();
+        const codeType = $('pfCodeType').value;
+        let codeImages = null;
+        if (codeType !== 'none') {
+          codeImages = [];
+          for (const rec of printRecords) {
+            const { dataUrl } = await renderCodeToDataUrl(codeType, rec.code, '#171B35', '#FFFFFF');
+            const bin = atob(dataUrl.split(',')[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            codeImages.push(arr);
+          }
+        }
+        const pdfLib = await import('/vendor/pdf-lib.esm.min.js');
+        const bytes = await generatePrintSheetPdfBytes(pdfLib, {
+          layout,
+          records: printRecords,
+          showBorder: $('pfBorder').checked,
+          showCropMarks: $('pfCrops').checked,
+          codeImages,
+        });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `ops-print-sheet-${layout.cols}x${layout.rows}.pdf`);
+        setStatus(`Exported ${printRecords.length} labels across ${Math.ceil(printRecords.length / layout.perPage)} page(s) at exact mm scale.`);
+      } catch (err) {
+        setStatus(`PDF export error: ${err.message}`);
+      }
+    });
+
+    $('pfBrowserPrintBtn').addEventListener('click', () => window.print());
+
+    // Tab switching
+    document.querySelectorAll('.cf-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        document.querySelectorAll('.cf-tab').forEach((b) => { b.classList.toggle('is-active', b.dataset.mode === m); b.setAttribute('aria-selected', String(b.dataset.mode === m)); });
+        $('mode-creative').hidden = m !== 'creative';
+        $('mode-print').hidden = m !== 'print';
+        if (m === 'print') renderPrintPreview();
+      });
+    });
+
+    // Init
+    loadTemplate('business-card');
+    const urlMode = new URLSearchParams(window.location.search).get('tool') || new URLSearchParams(window.location.search).get('mode');
+    if (urlMode === 'print') document.querySelector('[data-mode="print"]')?.click();
+    else if (urlMode && CREATIVE_TEMPLATES[urlMode]) { tplSel.value = urlMode; loadTemplate(urlMode); }
+  </script>
+</body>
+</html>

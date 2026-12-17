@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local SQL Database, Query Builder &amp; Data Fusion Studio — Ops Workspace</title>
+  <meta name="description" content="Browser-local relational database backed by IndexedDB with SQL query execution (SELECT, JOIN, WHERE, GROUP BY, INSERT, DELETE), Visual Query Builder, Data Fusion table merger, and statistical quality reports." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .db-hero { background: linear-gradient(135deg, #171B35 0%, #151827 100%); color: #fff; padding: 34px 20px 26px; }
+    .db-hero-inner { max-width: 1260px; margin: 0 auto; }
+    .db-hero h1 { margin: 6px 0 8px; font-size: clamp(1.55rem, 2.8vw, 2.15rem); font-weight: 800; letter-spacing: -0.02em; }
+    .db-hero p { margin: 0 0 18px; color: rgba(255,255,255,0.82); max-width: 780px; font-size: 14.5px; line-height: 1.55; }
+    .db-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .db-tab { padding: 9px 15px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .db-tab.is-active { background: #6258E8; border-color: #6258E8; }
+    .db-shell { max-width: 1260px; margin: 22px auto 48px; padding: 0 20px; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .db-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .db-card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .db-tbl-btn { width: 100%; text-align: left; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt, var(--bg)); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .db-tbl-btn.is-active { border-color: #6258E8; background: rgba(98, 88, 232,0.1); }
+    .db-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .db-textarea { box-sizing: border-box; width: 100%; min-height: 112px; padding: 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.5; resize: vertical; }
+    .db-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .db-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .db-btn:hover { border-color: #6258E8; }
+    .db-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .db-btn-cyan { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .db-input, .db-select { box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; }
+    .db-grid-wrap { overflow: auto; max-height: 410px; border: 1px solid var(--border); border-radius: 10px; margin-top: 12px; }
+    .db-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .db-table th { background: #171B35; color: #fff; text-align: left; padding: 9px 11px; position: sticky; top: 0; z-index: 2; white-space: nowrap; box-shadow: 0 2px 6px rgba(14,17,30,0.16); }
+    .db-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); white-space: nowrap; transition: background-color 120ms ease; }
+    .db-table tbody tr:hover td { background: rgba(98, 88, 232, 0.07); }
+    .db-btn { transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+    .db-btn:active { transform: scale(0.975); }
+    .db-textarea:focus, .db-input:focus, .db-select:focus { outline: none; border-color: #6258E8; box-shadow: 0 0 0 3px rgba(98, 88, 232, 0.18); }
+    .db-status { margin-top: 10px; font-size: 13px; font-weight: 600; color: #6258E8; }
+    .db-status.is-err { color: #FF6B6B; }
+    .db-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .db-field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .db-field input, .db-field select { width: 100%; }
+    [hidden] { display: none !important; }
+    @media (max-width: 960px) { .db-shell { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .db-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; } .db-tab { flex: 0 0 auto; min-height: 42px; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/workstation.html">Workstation OS</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="db-hero">
+    <div class="db-hero-inner">
+      <div style="font-size:12.5px;color:#16B9D4;font-weight:600;">
+        <a href="/" style="color:#16B9D4;text-decoration:none;">Home</a> / <a href="/tools.html" style="color:#16B9D4;text-decoration:none;">All Tools</a> / Local SQL Database &amp; Data Fusion
+      </div>
+      <h1>Database Studio, SQL Query Builder &amp; Data Fusion</h1>
+      <p>Run local SQL queries (SELECT, INNER/LEFT JOIN, WHERE, GROUP BY, ORDER BY, INSERT, DELETE) over CSV, Excel (.xlsx), or JSON tables persisted in IndexedDB — plus visual Data Fusion merging and statistical quality profiling.</p>
+      <div class="db-tabs" role="tablist" aria-label="Database studio modes">
+        <button type="button" class="db-tab is-active" data-view="sql" role="tab" aria-selected="true">SQL Console &amp; Query Builder</button>
+        <button type="button" class="db-tab" data-view="fusion" role="tab" aria-selected="false">Data Fusion &amp; Table Merger</button>
+        <button type="button" class="db-tab" data-view="stats" role="tab" aria-selected="false">Statistical &amp; Quality Report</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="db-shell">
+    <aside class="db-card" aria-label="Local database tables">
+      <h2>
+        <span>Tables (<span id="dbTableCount">0</span>)</span>
+        <label class="db-btn" style="padding:5px 9px;font-size:12px;cursor:pointer;">
+          + Import
+          <input type="file" id="dbImportFile" accept=".csv,.tsv,.json,.xlsx,.xls" hidden />
+        </label>
+      </h2>
+      <div id="dbTableList"></div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Active Schema Columns</div>
+        <div id="dbSchemaCols" class="db-mono" style="font-size:12px;line-height:1.6;color:var(--text-secondary);"></div>
+      </div>
+      <div class="db-row" style="margin-top:12px;">
+        <button type="button" class="db-btn" id="dbSaveIdbBtn">Save to IndexedDB</button>
+        <button type="button" class="db-btn" id="dbResetSampleBtn">Reset Sample DB</button>
+      </div>
+    </aside>
+
+    <section style="display:flex;flex-direction:column;gap:16px;">
+      <!-- VIEW 1: SQL CONSOLE & VISUAL QUERY BUILDER -->
+      <div id="viewSql" class="db-card">
+        <h2>
+          <span>SQL Query Editor &amp; Visual Builder</span>
+          <span style="font-size:12px;color:var(--text-muted);font-weight:500;">IndexedDB local workspace</span>
+        </h2>
+
+        <div class="db-form-grid" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div class="db-field">
+            <label for="qbTable">From Table</label>
+            <select id="qbTable" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="qbWhereCol">Filter Column</label>
+            <select id="qbWhereCol" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="qbWhereOp">Operator</label>
+            <select id="qbWhereOp" class="db-select">
+              <option value="=">=</option>
+              <option value="!=">!=</option>
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+              <option value="LIKE">LIKE</option>
+            </select>
+          </div>
+          <div class="db-field">
+            <label for="qbWhereVal">Filter Value (optional)</label>
+            <input type="text" id="qbWhereVal" class="db-input" placeholder="e.g. Delivered or 1000" />
+          </div>
+          <div class="db-field">
+            <label for="qbGroupCol">Group By (optional)</label>
+            <select id="qbGroupCol" class="db-select"><option value="">No grouping</option></select>
+          </div>
+          <div class="db-field" style="display:flex;align-items:flex-end;">
+            <button type="button" class="db-btn" id="qbBuildBtn" style="width:100%;">Generate SQL</button>
+          </div>
+        </div>
+
+        <label for="sqlEditor" style="display:block;font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">SQL Query</label>
+        <textarea id="sqlEditor" class="db-textarea">SELECT orders.order_id, orders.sku, inventory_skus.product_name, orders.courier, orders.qty, orders.amount, orders.status
+FROM orders
+INNER JOIN inventory_skus ON orders.sku = inventory_skus.sku
+ORDER BY orders.amount DESC</textarea>
+
+        <div class="db-row">
+          <button type="button" class="db-btn db-btn-primary" id="runSqlBtn">Run SQL Query <span style="opacity:.78;font-size:11px;font-family:'JetBrains Mono',monospace;">(Ctrl+↵)</span></button>
+          <button type="button" class="db-btn" id="presetJoinBtn">Preset: Orders JOIN Inventory</button>
+          <button type="button" class="db-btn" id="presetGroupBtn">Preset: Revenue by Courier</button>
+          <button type="button" class="db-btn db-btn-cyan" id="exportResCsvBtn">Export Result CSV</button>
+          <button type="button" class="db-btn" id="exportResJsonBtn">Export JSON</button>
+        </div>
+
+        <div class="db-status" id="sqlStatus" role="status">Ready — sample database loaded with orders &amp; inventory_skus.</div>
+
+        <div class="db-grid-wrap">
+          <table class="db-table">
+            <thead id="sqlResHead"></thead>
+            <tbody id="sqlResBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 2: DATA FUSION & TABLE MERGER -->
+      <div id="viewFusion" class="db-card" hidden>
+        <h2><span>Data Fusion — Multi-Table Join &amp; Union Merger</span></h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--text-muted);">Combine any two loaded CSV/XLSX/JSON tables via Inner Join, Left Join, Full Outer Join, or Vertical Union, then save the fused result as a new queryable table.</p>
+
+        <div class="db-form-grid">
+          <div class="db-field">
+            <label for="fusLeftTbl">Left Table</label>
+            <select id="fusLeftTbl" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="fusLeftKey">Left Join Key</label>
+            <select id="fusLeftKey" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="fusMode">Fusion Mode</label>
+            <select id="fusMode" class="db-select">
+              <option value="left">Left Join (Keep all Left rows)</option>
+              <option value="inner">Inner Join (Matched only)</option>
+              <option value="full">Full Outer Join (All rows)</option>
+              <option value="union">Vertical Union (Append rows)</option>
+            </select>
+          </div>
+          <div class="db-field">
+            <label for="fusRightTbl">Right Table</label>
+            <select id="fusRightTbl" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="fusRightKey">Right Join Key</label>
+            <select id="fusRightKey" class="db-select"></select>
+          </div>
+          <div class="db-field">
+            <label for="fusOutName">Output Table Name</label>
+            <input type="text" id="fusOutName" class="db-input" value="fused_orders_inventory" />
+          </div>
+        </div>
+
+        <div class="db-row">
+          <button type="button" class="db-btn db-btn-primary" id="runFusionBtn">Run Data Fusion</button>
+          <button type="button" class="db-btn db-btn-cyan" id="saveFusionTblBtn" disabled>Save As New DB Table</button>
+          <button type="button" class="db-btn" id="exportFusionCsvBtn" disabled>Download Fused CSV</button>
+        </div>
+
+        <div class="db-status" id="fusionStatus" role="status">Choose tables and join keys, then run Data Fusion.</div>
+
+        <div class="db-grid-wrap">
+          <table class="db-table">
+            <thead id="fusHead"></thead>
+            <tbody id="fusBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 3: STATISTICAL & DATA QUALITY REPORT -->
+      <div id="viewStats" class="db-card" hidden>
+        <h2>
+          <span>Statistical Analysis &amp; Data Quality Report</span>
+          <button type="button" class="db-btn db-btn-cyan" id="exportQualityJsonBtn">Export Quality Report JSON</button>
+        </h2>
+        <div id="statsSummaryLine" class="db-mono" style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;"></div>
+        <div class="db-grid-wrap">
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th>Column</th><th>Type</th><th>Completeness</th><th>Nulls</th><th>Unique</th><th>Min</th><th>Max</th><th>Mean</th><th>Median</th><th>Std Dev</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      getSampleDatabaseTables,
+      executeSqlQuery,
+      fuseDatasets,
+      computeTableStatistics,
+      saveAllTablesToIndexedDb,
+      loadAllTablesFromIndexedDb,
+    } from '/tools/database-engine.js';
+    import { parseCsvTsvText, serializeToCsv } from '/tools/data-studio-engine.js';
+    import { triggerSafeDownload, recordHistoryEvent } from '/tools/platform-engine.js';
+
+    const $ = (id) => document.getElementById(id);
+    let tables = getSampleDatabaseTables();
+    let selectedTableName = 'orders';
+    let lastSqlResult = { columns: [], rows: [] };
+    let lastFusionResult = null;
+    let lastStatsReport = null;
+
+    function ensureScript(src, getter) {
+      if (getter()) return Promise.resolve(getter());
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => res(getter());
+        s.onerror = () => rej(new Error(`Failed to load ${src}`));
+        document.head.appendChild(s);
+      });
+    }
+
+    function renderGrid(headEl, bodyEl, columns, rows) {
+      headEl.innerHTML = '';
+      bodyEl.innerHTML = '';
+      const trH = document.createElement('tr');
+      columns.forEach((c) => {
+        const th = document.createElement('th');
+        th.textContent = String(c);
+        trH.appendChild(th);
+      });
+      headEl.appendChild(trH);
+
+      rows.slice(0, 300).forEach((r) => {
+        const tr = document.createElement('tr');
+        r.forEach((cell) => {
+          const td = document.createElement('td');
+          td.textContent = cell === null || cell === undefined ? '' : String(cell);
+          tr.appendChild(td);
+        });
+        bodyEl.appendChild(tr);
+      });
+    }
+
+    function refreshTableUi() {
+      const names = Object.keys(tables);
+      if (!tables[selectedTableName] && names.length) selectedTableName = names[0];
+      $('dbTableCount').textContent = String(names.length);
+
+      const list = $('dbTableList');
+      list.innerHTML = '';
+      names.forEach((name) => {
+        const t = tables[name];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `db-tbl-btn ${name === selectedTableName ? 'is-active' : ''}`;
+        const nSpan = document.createElement('span'); nSpan.textContent = name;
+        const cSpan = document.createElement('span'); cSpan.className = 'db-mono'; cSpan.style.fontSize = '11.5px'; cSpan.textContent = `${t.rows.length} rows`;
+        btn.append(nSpan, cSpan);
+        btn.addEventListener('click', () => {
+          selectedTableName = name;
+          refreshTableUi();
+          renderStatsView();
+        });
+        list.appendChild(btn);
+      });
+
+      const active = tables[selectedTableName];
+      $('dbSchemaCols').textContent = active ? active.columns.join(' · ') : 'No table selected';
+
+      const fillSel = (sel, opts) => {
+        const prev = sel.value;
+        sel.innerHTML = '';
+        opts.forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = o.value; opt.textContent = o.label;
+          sel.appendChild(opt);
+        });
+        if (opts.some((o) => o.value === prev)) sel.value = prev;
+      };
+
+      const tblOpts = names.map((n) => ({ value: n, label: `${n} (${tables[n].rows.length})` }));
+      fillSel($('qbTable'), tblOpts);
+      fillSel($('fusLeftTbl'), tblOpts);
+      fillSel($('fusRightTbl'), tblOpts);
+      if (names.length > 1 && $('fusLeftTbl').value === $('fusRightTbl').value) {
+        $('fusRightTbl').value = names[1];
+      }
+      syncQbColumns();
+      syncFusionKeys();
+      renderStatsView();
+    }
+
+    function populateOptions(sel, items, includeEmptyLabel = null) {
+      sel.innerHTML = '';
+      if (includeEmptyLabel !== null) {
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = includeEmptyLabel;
+        sel.appendChild(emptyOpt);
+      }
+      items.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+    }
+
+    function syncQbColumns() {
+      const t = tables[$('qbTable').value];
+      const cols = t ? t.columns : [];
+      populateOptions($('qbWhereCol'), cols);
+      populateOptions($('qbGroupCol'), cols, 'No grouping');
+    }
+
+    function syncFusionKeys() {
+      const lt = tables[$('fusLeftTbl').value];
+      const rt = tables[$('fusRightTbl').value];
+      populateOptions($('fusLeftKey'), lt?.columns || []);
+      populateOptions($('fusRightKey'), rt?.columns || []);
+      if (lt && rt) {
+        const common = lt.columns.find((c) => rt.columns.includes(c));
+        if (common) {
+          $('fusLeftKey').value = common;
+          $('fusRightKey').value = common;
+        }
+      }
+    }
+
+    function runSql() {
+      const status = $('sqlStatus');
+      status.classList.remove('is-err');
+      try {
+        const res = executeSqlQuery(tables, $('sqlEditor').value);
+        lastSqlResult = { columns: res.columns, rows: res.rows };
+        renderGrid($('sqlResHead'), $('sqlResBody'), res.columns, res.rows);
+        status.textContent = `${res.type}: ${res.message}`;
+        if (res.type === 'DDL' || res.type === 'DML') refreshTableUi();
+        recordHistoryEvent({ studio: 'Database Studio', action: `SQL ${res.type}`, detail: res.message });
+      } catch (err) {
+        status.classList.add('is-err');
+        status.textContent = `SQL Error: ${err.message}`;
+      }
+    }
+
+    function renderStatsView() {
+      const active = tables[selectedTableName];
+      if (!active) return;
+      const rep = computeTableStatistics(active.columns, active.rows);
+      lastStatsReport = { table: active.name, generatedAt: new Date().toISOString(), ...rep };
+      $('statsSummaryLine').textContent = `Table: ${active.name} · ${rep.rowCount} rows × ${rep.columnCount} columns · Average Completeness: ${rep.avgCompleteness}%`;
+      const tbody = $('statsBody');
+      tbody.innerHTML = '';
+      rep.columns.forEach((c) => {
+        const tr = document.createElement('tr');
+        const vals = [
+          c.column, c.type, `${c.completenessPct}%`, c.nullCount, c.uniqueCount,
+          c.min ?? '—', c.max ?? '—', c.mean ?? '—', c.median ?? '—', c.stdDev ?? '—',
+        ];
+        vals.forEach((v) => {
+          const td = document.createElement('td');
+          td.textContent = String(v);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('.db-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('.db-tab').forEach((b) => {
+          const act = b.dataset.view === view;
+          b.classList.toggle('is-active', act);
+          b.setAttribute('aria-selected', String(act));
+        });
+        $('viewSql').hidden = view !== 'sql';
+        $('viewFusion').hidden = view !== 'fusion';
+        $('viewStats').hidden = view !== 'stats';
+      });
+    });
+
+    $('qbTable').addEventListener('change', syncQbColumns);
+    $('fusLeftTbl').addEventListener('change', syncFusionKeys);
+    $('fusRightTbl').addEventListener('change', syncFusionKeys);
+
+    $('qbBuildBtn').addEventListener('click', () => {
+      const tbl = $('qbTable').value;
+      const wCol = $('qbWhereCol').value;
+      const wOp = $('qbWhereOp').value;
+      const wVal = $('qbWhereVal').value.trim();
+      const gCol = $('qbGroupCol').value;
+      let sql = gCol ? `SELECT ${gCol}, COUNT(*) AS row_count FROM ${tbl}` : `SELECT * FROM ${tbl}`;
+      if (wVal) {
+        const isNum = /^-?\d+(\.\d+)?$/.test(wVal);
+        sql += ` WHERE ${wCol} ${wOp} ${isNum ? wVal : `'${wVal.replace(/'/g, '')}'`}`;
+      }
+      if (gCol) sql += ` GROUP BY ${gCol} ORDER BY row_count DESC`;
+      $('sqlEditor').value = sql;
+      runSql();
+    });
+
+    $('runSqlBtn').addEventListener('click', runSql);
+    $('sqlEditor').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runSql();
+      }
+    });
+    $('presetJoinBtn').addEventListener('click', () => {
+      $('sqlEditor').value = `SELECT orders.order_id, orders.sku, inventory_skus.product_name, orders.courier, orders.qty, orders.amount, orders.status\nFROM orders\nINNER JOIN inventory_skus ON orders.sku = inventory_skus.sku\nORDER BY orders.amount DESC`;
+      runSql();
+    });
+    $('presetGroupBtn').addEventListener('click', () => {
+      $('sqlEditor').value = `SELECT courier, COUNT(*) AS order_count, SUM(amount) AS total_revenue, AVG(amount) AS avg_order\nFROM orders\nGROUP BY courier\nORDER BY total_revenue DESC`;
+      runSql();
+    });
+
+    $('exportResCsvBtn').addEventListener('click', () => {
+      if (!lastSqlResult.columns.length) return;
+      triggerSafeDownload(serializeToCsv(lastSqlResult.columns, lastSqlResult.rows), 'sql_query_result.csv', 'text/csv;charset=utf-8');
+    });
+    $('exportResJsonBtn').addEventListener('click', () => {
+      if (!lastSqlResult.columns.length) return;
+      const objs = lastSqlResult.rows.map((r) => Object.fromEntries(lastSqlResult.columns.map((c, i) => [c, r[i]])));
+      triggerSafeDownload(JSON.stringify(objs, null, 2), 'sql_query_result.json', 'application/json');
+    });
+
+    $('runFusionBtn').addEventListener('click', () => {
+      const status = $('fusionStatus');
+      status.classList.remove('is-err');
+      try {
+        const lt = tables[$('fusLeftTbl').value];
+        const rt = tables[$('fusRightTbl').value];
+        const res = fuseDatasets(lt, rt, {
+          mode: $('fusMode').value,
+          leftKey: $('fusLeftKey').value,
+          rightKey: $('fusRightKey').value,
+        });
+        lastFusionResult = res;
+        renderGrid($('fusHead'), $('fusBody'), res.columns, res.rows);
+        $('saveFusionTblBtn').disabled = false;
+        $('exportFusionCsvBtn').disabled = false;
+        status.textContent = `Fused ${res.totalRows} row(s) × ${res.columns.length} column(s) (${res.matchedCount} key matches).`;
+      } catch (err) {
+        status.classList.add('is-err');
+        status.textContent = `Fusion Error: ${err.message}`;
+      }
+    });
+
+    $('saveFusionTblBtn').addEventListener('click', () => {
+      if (!lastFusionResult) return;
+      const cleanName = ($('fusOutName').value.trim() || 'fused_table').replace(/[^a-zA-Z0-9_]/g, '_');
+      tables[cleanName] = { name: cleanName, columns: lastFusionResult.columns, rows: lastFusionResult.rows };
+      selectedTableName = cleanName;
+      refreshTableUi();
+      $('fusionStatus').textContent = `Saved fused table "${cleanName}" into local SQL workspace.`;
+    });
+
+    $('exportFusionCsvBtn').addEventListener('click', () => {
+      if (!lastFusionResult) return;
+      triggerSafeDownload(serializeToCsv(lastFusionResult.columns, lastFusionResult.rows), `${$('fusOutName').value.trim() || 'fused'}.csv`, 'text/csv;charset=utf-8');
+    });
+
+    $('exportQualityJsonBtn').addEventListener('click', () => {
+      if (!lastStatsReport) return;
+      triggerSafeDownload(JSON.stringify(lastStatsReport, null, 2), `${lastStatsReport.table}_quality_report.json`, 'application/json');
+    });
+
+    $('dbImportFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const baseName = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase() || 'imported_table';
+        const lower = file.name.toLowerCase();
+        let columns = [];
+        let rows = [];
+        if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          const XLSX = await ensureScript('/vendor/xlsx.mini.min.js', () => window.XLSX);
+          const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+          const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+          columns = (aoa[0] || []).map((c, i) => String(c || `col_${i + 1}`).replace(/\s+/g, '_'));
+          rows = aoa.slice(1);
+        } else if (lower.endsWith('.json')) {
+          const parsed = JSON.parse(await file.text());
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          columns = Array.from(new Set(arr.flatMap((o) => Object.keys(o || {}))));
+          rows = arr.map((o) => columns.map((c) => o?.[c] ?? ''));
+        } else {
+          const parsed = parseCsvTsvText(await file.text());
+          columns = parsed.headers.map((c, i) => String(c || `col_${i + 1}`).replace(/\s+/g, '_'));
+          rows = parsed.rows;
+        }
+        tables[baseName] = { name: baseName, columns, rows };
+        selectedTableName = baseName;
+        refreshTableUi();
+        $('sqlEditor').value = `SELECT * FROM ${baseName} LIMIT 50`;
+        runSql();
+      } catch (err) {
+        $('sqlStatus').classList.add('is-err');
+        $('sqlStatus').textContent = `Import failed: ${err.message}`;
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('dbSaveIdbBtn').addEventListener('click', async () => {
+      try {
+        await saveAllTablesToIndexedDb(tables);
+        $('sqlStatus').textContent = `Persisted ${Object.keys(tables).length} table(s) to local IndexedDB.`;
+      } catch (err) {
+        $('sqlStatus').classList.add('is-err');
+        $('sqlStatus').textContent = `IndexedDB save failed: ${err.message}`;
+      }
+    });
+
+    $('dbResetSampleBtn').addEventListener('click', () => {
+      tables = getSampleDatabaseTables();
+      selectedTableName = 'orders';
+      refreshTableUi();
+      runSql();
+    });
+
+    (async () => {
+      try {
+        const stored = await loadAllTablesFromIndexedDb();
+        if (stored && Object.keys(stored).length > 0) tables = stored;
+      } catch { /* fallback to sample */ }
+      refreshTableUi();
+      runSql();
+      const view = new URLSearchParams(window.location.search).get('tool') || new URLSearchParams(window.location.search).get('view');
+      if (['sql', 'fusion', 'stats'].includes(view)) {
+        document.querySelector(`.db-tab[data-view="${view}"]`)?.click();
+      }
+    })();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

@@ -163,6 +163,7 @@
         <button type="button" class="pdf-quick-card" data-launch-tool="intelligence"><strong>Doc Intelligence</strong><span>Outline, tables, Q&amp;A &amp; index</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="composer"><strong>Page Composer</strong><span>Copy pages across open PDFs</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="batch"><strong>Batch Center</strong><span>Queue, pause, retry &amp; ZIP</span></button>
+        <a class="pdf-quick-card" href="/bulk-pdf-fixer.html" style="text-decoration:none;color:inherit;"><strong>Bulk PDF Fixer</strong><span>Recover missing .pdf &amp; verify ZIP</span></a>
         <button type="button" class="pdf-quick-card" data-launch-tool="workflow"><strong>Workflow Builder</strong><span>Multi-step PDF pipelines</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="forms"><strong>Visual Forms</strong><span>Click-place AcroForms &amp; validate</span></button>
         <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Sync scroll, heatmap &amp; report</span></button>
@@ -1472,6 +1473,8 @@
           <select id="splitMode" class="select">
             <option value="ranges" selected>Custom Page Ranges (e.g. 1-3, 4-6)</option>
             <option value="everyN">Split Every N Pages</option>
+            <option value="evenOdd">Split Even &amp; Odd Pages (2 PDFs)</option>
+            <option value="halve">Split in Half (Bisect at Middle)</option>
             <option value="all">Extract Every Page as Separate PDF (ZIP)</option>
           </select>
         </div>
@@ -2446,6 +2449,7 @@
           <p class="panel-sub">Process multiple PDFs sequentially (1 file at a time for browser memory safety) using any operation or saved Workflow Preset — with Pause, Resume, Cancel, Retry Failed, and ZIP export.</p>
         </div>
         <div class="action-row">
+          <a href="/bulk-pdf-fixer.html" class="btn btn-sm">Open Bulk PDF Fixer &amp; Extension Repair</a>
           <button id="batchAddOpenBtn" type="button" class="btn btn-sm">Add Open Studio Tabs</button>
           <button id="batchRunBtn" type="button" class="btn btn-primary btn-sm" disabled>Start Batch</button>
           <button id="batchPauseBtn" type="button" class="btn btn-sm hidden">Pause</button>
@@ -2619,6 +2623,241 @@
         </div>
       </div>
     </section>
+
+    <!-- ================================================================
+         19. PDF LAYOUT, COLOR & PREPRESS LAB (OVERLAY, INTERLEAVE, GRAYSCALE/INVERT, FLATTEN, PAGE SIZE & CUT 2-UP)
+         ================================================================ -->
+    <section id="panel-pdf24pro" class="panel pdf-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">PDF Layout, Color &amp; Prepress Lab</h2>
+          <p class="panel-sub">Vector letterhead overlay, alternate/interleave duplex merge, ink-saving Grayscale / B&amp;W / Dark Invert PDF, 2-mode Flatten &amp; blank page removal, custom page sizing, and 2-up book-scan splitting — 100% browser-local.</p>
+        </div>
+        <div class="segmented" id="p24ModeSeg" role="tablist" aria-label="PDF Layout and Prepress tools">
+          <button type="button" class="seg-btn active" data-p24="overlay">Overlay / Letterhead</button>
+          <button type="button" class="seg-btn" data-p24="interleave">Alternate &amp; Mix</button>
+          <button type="button" class="seg-btn" data-p24="color">Grayscale &amp; Invert</button>
+          <button type="button" class="seg-btn" data-p24="flatten">Flatten &amp; Blanks</button>
+          <button type="button" class="seg-btn" data-p24="resize">Page Size &amp; Cut 2-Up</button>
+        </div>
+      </div>
+
+      <!-- 19A. Overlay / Letterhead PDF -->
+      <div id="p24View-overlay">
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="field">
+            <label class="field-label" for="p24OvBaseInput">1. Foreground / Main Document PDF</label>
+            <input id="p24OvBaseInput" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+            <span id="p24OvBaseMeta" class="field-hint">Your main report, invoice, or letter PDF.</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24OvLayerInput">2. Background Letterhead / Overlay PDF</label>
+            <input id="p24OvLayerInput" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+            <span id="p24OvLayerMeta" class="field-hint">Vector stationery, template, or stamp PDF.</span>
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:14px;">
+          <div class="field">
+            <label class="field-label" for="p24OvPos">Layer Position</label>
+            <select id="p24OvPos" class="select">
+              <option value="underlay" selected>Underlay (Behind Main PDF — Letterhead)</option>
+              <option value="overlay">Overlay (On Top of Main PDF — Stamp)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24OvRepeat">Page Matching</label>
+            <select id="p24OvRepeat" class="select">
+              <option value="repeat" selected>Repeat Page 1 on Every Page</option>
+              <option value="cycle">Cycle Through Overlay Pages</option>
+              <option value="match">1-to-1 Page Match Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24OvOpacity">Layer Opacity <span id="p24OvOpacityVal" class="mono">100%</span></label>
+            <input id="p24OvOpacity" type="range" min="10" max="100" step="5" value="100">
+          </div>
+        </div>
+        <div class="action-row" style="gap:8px;flex-wrap:wrap;">
+          <button id="p24OvRunBtn" type="button" class="btn btn-primary" disabled>Apply Vector Overlay &amp; Download</button>
+          <button id="p24OvStudioBtn" type="button" class="btn hidden">Open Result in Studio</button>
+        </div>
+      </div>
+
+      <!-- 19B. Alternate & Mix PDFs (Interleave) -->
+      <div id="p24View-interleave" class="hidden">
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="field">
+            <label class="field-label" for="p24MixAInput">1. Front / Odd Pages PDF (Pages 1, 3, 5...)</label>
+            <input id="p24MixAInput" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+            <span id="p24MixAMeta" class="field-hint">Select the first PDF stack.</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24MixBInput">2. Back / Even Pages PDF (Pages 2, 4, 6...)</label>
+            <input id="p24MixBInput" type="file" accept="application/pdf,.pdf" class="input" style="padding-top:6px;">
+            <span id="p24MixBMeta" class="field-hint">Select the second PDF stack.</span>
+          </div>
+        </div>
+        <div class="action-row-spread" style="margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <label class="check-inline">
+            <input id="p24MixReverse" type="checkbox" checked>
+            <span>Reverse 2nd PDF order (for simplex duplex scanner stacks: 1A, N-B, 2A, N-1 B...)</span>
+          </label>
+          <span id="p24MixPreviewMeta" class="field-hint mono"></span>
+        </div>
+        <div class="action-row" style="gap:8px;flex-wrap:wrap;">
+          <button id="p24MixRunBtn" type="button" class="btn btn-primary" disabled>Alternate &amp; Mix PDFs</button>
+          <button id="p24MixStudioBtn" type="button" class="btn hidden">Open Result in Studio</button>
+        </div>
+      </div>
+
+      <!-- 19C. Grayscale, High-Contrast B&W & Invert Colors (Dark PDF) -->
+      <div id="p24View-color" class="hidden">
+        <div id="p24ColorDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a PDF for Grayscale, High-Contrast B&amp;W, Dark Invert, or Warm Sepia</div>
+          <div id="p24ColorFileMeta" class="dropzone-sub">Preview Page 1 live before exporting your print-ready or night-reading PDF locally.</div>
+          <input id="p24ColorFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="form-grid-3" style="margin-top:14px;">
+          <div class="field">
+            <label class="field-label" for="p24ColorMode">Color Transformation</label>
+            <select id="p24ColorMode" class="select">
+              <option value="grayscale" selected>Ink-Saving Grayscale (BT.601 Luminance)</option>
+              <option value="bw">Crisp High-Contrast Black &amp; White (1-Bit Look)</option>
+              <option value="invert">Invert Colors (Dark Mode / Night Reading PDF)</option>
+              <option value="sepia">Warm Sepia Paper Tint (Eye-Comfort Reading)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24ColorDpi">Render Quality (DPI)</label>
+            <select id="p24ColorDpi" class="select">
+              <option value="1.5">108 DPI (Compact &amp; Fast)</option>
+              <option value="2" selected>144 DPI (Balanced Print)</option>
+              <option value="3">216 DPI (High-Res Sharp)</option>
+            </select>
+          </div>
+          <div class="field" id="p24ColorThreshWrap">
+            <label class="field-label" for="p24ColorThresh">B&amp;W Cutoff Threshold <span id="p24ColorThreshVal" class="mono">172</span></label>
+            <input id="p24ColorThresh" type="range" min="60" max="230" value="172">
+          </div>
+        </div>
+        <div class="action-row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
+          <button id="p24ColorRunBtn" type="button" class="btn btn-primary" disabled>Convert &amp; Download PDF</button>
+          <button id="p24ColorStudioBtn" type="button" class="btn hidden">Open Result in Studio</button>
+        </div>
+        <div id="p24ColorPreviewWrap" class="pdf24-preview-grid hidden">
+          <div class="pdf24-preview-pane">
+            <span class="field-label">Original (Page 1)</span>
+            <canvas id="p24ColorOrigCanvas"></canvas>
+          </div>
+          <div class="pdf24-preview-pane">
+            <span class="field-label" id="p24ColorOutLabel">Live Preview — Grayscale</span>
+            <canvas id="p24ColorOutCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 19D. Flatten PDF (2-Mode) & Auto-Remove Blank Pages -->
+      <div id="p24View-flatten" class="hidden">
+        <div id="p24FlatDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a PDF to Flatten Forms/Annotations or Auto-Remove Blank Pages</div>
+          <div id="p24FlatFileMeta" class="dropzone-sub">Choose structural form flattening (preserves vector text) or full print-ready raster flattening.</div>
+          <input id="p24FlatFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="form-grid" style="margin-top:14px;">
+          <div class="field">
+            <label class="field-label" for="p24FlatMode">Flatten Mode</label>
+            <select id="p24FlatMode" class="select">
+              <option value="structural" selected>Structural Flatten (Locks Forms &amp; Annotations · Keeps Selectable Vector Text)</option>
+              <option value="raster_144">Full Visual Flatten — 144 DPI (Non-Editable Static Pages)</option>
+              <option value="raster_216">Full Print Flatten — 216 DPI (High-Res Non-Editable Pages)</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <div class="action-row" style="gap:8px;flex-wrap:wrap;">
+              <button id="p24FlatRunBtn" type="button" class="btn btn-primary" disabled>Flatten &amp; Download PDF</button>
+              <button id="p24BlankRunBtn" type="button" class="btn" disabled>Auto-Remove Blank Pages</button>
+            </div>
+          </div>
+        </div>
+        <div id="p24FlatResultNote" class="notice hidden" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- 19E. Change Page Size, Margins & Cut 2-Up Book Scans -->
+      <div id="p24View-resize" class="hidden">
+        <div id="p24SizeDropzone" class="dropzone">
+          <div class="dropzone-title">Drop a PDF to Change Page Size, Add Margins, or Cut 2-Up Scans in Half</div>
+          <div id="p24SizeFileMeta" class="dropzone-sub">Pure vector scaling and clipping — zero text rasterization or quality loss.</div>
+          <input id="p24SizeFileInput" type="file" accept="application/pdf,.pdf">
+        </div>
+        <div class="form-grid-3" style="margin-top:14px;">
+          <div class="field">
+            <label class="field-label" for="p24SizePreset">Target Paper Size</label>
+            <select id="p24SizePreset" class="select">
+              <option value="A4" selected>A4 (210 × 297 mm)</option>
+              <option value="A3">A3 (297 × 420 mm)</option>
+              <option value="A5">A5 (148 × 210 mm)</option>
+              <option value="A6">A6 (105 × 148 mm)</option>
+              <option value="B5">B5 (176 × 250 mm)</option>
+              <option value="Letter">US Letter (8.5 × 11 in)</option>
+              <option value="Legal">US Legal (8.5 × 14 in)</option>
+              <option value="Tabloid">Tabloid (11 × 17 in)</option>
+              <option value="custom">Custom Dimensions (mm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24SizeOrient">Orientation</label>
+            <select id="p24SizeOrient" class="select">
+              <option value="auto" selected>Auto (Preserve Each Page)</option>
+              <option value="portrait">Force Portrait</option>
+              <option value="landscape">Force Landscape</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24SizeMargin">Outer Margin (pt)</label>
+            <input id="p24SizeMargin" type="number" min="0" max="144" value="12" class="input mono">
+          </div>
+        </div>
+        <div id="p24CustomDimRow" class="form-grid hidden" style="margin-top:10px;">
+          <div class="field">
+            <label class="field-label" for="p24CustomW">Custom Width (mm)</label>
+            <input id="p24CustomW" type="number" min="40" max="1500" value="210" class="input mono">
+          </div>
+          <div class="field">
+            <label class="field-label" for="p24CustomH">Custom Height (mm)</label>
+            <input id="p24CustomH" type="number" min="40" max="1500" value="297" class="input mono">
+          </div>
+        </div>
+        <div class="action-row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
+          <button id="p24SizeRunBtn" type="button" class="btn btn-primary" disabled>Resize Pages &amp; Download</button>
+        </div>
+
+        <div class="panel panel-tight" style="margin-top:16px;">
+          <div class="action-row-spread" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h3 class="panel-title">Cut 2-Up / Double-Page Book Scans into Single Pages</h3>
+              <p class="field-hint">Splits wide side-by-side spreads vertically or stacked pages horizontally using pure vector clipping.</p>
+            </div>
+            <button id="p24CutRunBtn" type="button" class="btn btn-primary btn-sm" disabled>Cut Every Page in Half</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="p24CutDir">Cut Line Direction</label>
+              <select id="p24CutDir" class="select select-sm">
+                <option value="vertical" selected>Vertical Center Cut (Left &amp; Right Halves)</option>
+                <option value="horizontal">Horizontal Center Cut (Top &amp; Bottom Halves)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="p24CutOrder">Reading Order</label>
+              <select id="p24CutOrder" class="select select-sm">
+                <option value="ltr" selected>Left → Right (or Top → Bottom)</option>
+                <option value="rtl">Right → Left (or Bottom → Top · Manga/RTL)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
     </div>
   </main>
 
@@ -2641,6 +2880,8 @@
       safeImport,
     } from '/tools/tool-common.js';
     import { inspectFileMagicBytes } from '/ops-utils.js';
+    import { enableTouchSortable, reorderArray } from '/tools/touch-drag.js';
+    import { consumeHandoffFile } from '/tools/file-handoff.js';
 
     initEmbeddedMode();
     const $ = (id) => document.getElementById(id);
@@ -2659,7 +2900,13 @@
       buildOrganizedPdf,
       reversePdfPages,
       resizePdfPages,
+      interleavePdfBuffers,
+      overlayPdfBuffers,
+      cutPdfPagesInHalf,
       createBookletPdf,
+      flattenEntirePdf,
+      removeBlankPdfPages,
+      transformRgbaColorMode,
       imagesToPdfBytes,
       addWatermarkToPdf,
       addPageNumbersToPdf,
@@ -2720,7 +2967,13 @@
             buildOrganizedPdf,
             reversePdfPages,
             resizePdfPages,
+            interleavePdfBuffers,
+            overlayPdfBuffers,
+            cutPdfPagesInHalf,
             createBookletPdf,
+            flattenEntirePdf,
+            removeBlankPdfPages,
+            transformRgbaColorMode,
             imagesToPdfBytes,
             addWatermarkToPdf,
             addPageNumbersToPdf,
@@ -2879,6 +3132,7 @@
       { id: 'intelligence', panel: 'intelligence', cat: 'automation', name: 'Document Intelligence Studio', desc: 'Auto-outline, metadata, table & pattern extraction with evidence links, cross-doc search, JSON/CSV export & local Q&A.' },
       { id: 'composer', panel: 'composer', cat: 'automation', name: 'Multi-Document Page Composer', desc: 'Browse page decks side-by-side and copy/rotate pages across multiple open PDFs without mutating originals.' },
       { id: 'batch', panel: 'batch', cat: 'automation', name: 'Batch Processing Center', desc: 'Sequential 1-at-a-time multi-file queue with Pause, Resume, Cancel, Retry Failed, workflow presets & ZIP export.' },
+      { id: 'bulk_pdf_fixer', externalHref: '/bulk-pdf-fixer.html', cat: 'automation', name: 'Bulk PDF Fixer & Extension Repair', desc: 'Detect real %PDF- headers in large batches, fix missing or wrong .pdf extensions, filter fake files, and download STORE ZIPs.' },
       { id: 'workflow', panel: 'workflow', cat: 'automation', name: 'Visual PDF Workflow Builder', desc: 'Chain 12 real PDF operations into validated reusable pipelines, save local presets, and run on single or multiple PDFs.' },
       // 1. Read & Navigate
       { id: 'reader', panel: 'reader', cat: 'read', studioTool: 'select', studioRibbon: 'home', name: 'Full-Screen PDF Reader', desc: 'Crisp multi-tab PDF workspace with Split-Screen Sync Scroll, Fit Width/Page, Single, Scroll & 2-Up spreads, bookmarks & search.' },
@@ -2895,11 +3149,18 @@
       // 4. Organize Pages
       { id: 'organize', panel: 'organize', cat: 'organize', name: 'Organize Pages & Booklet', desc: 'Visual thumbnails, drag-reorder, rotate, reverse, normalize A4/Letter/Legal, saddle-stitch 2-up booklet & crop.' },
       { id: 'merge', panel: 'merge', cat: 'organize', name: 'Merge PDFs', desc: 'Combine multiple PDF documents in custom drag-and-drop order.' },
-      { id: 'split', panel: 'split', cat: 'organize', name: 'Split & Extract Pages', desc: 'Split by custom page ranges, every N pages, or extract individual pages as ZIP.' },
+      { id: 'split', panel: 'split', cat: 'organize', name: 'Split & Extract Pages', desc: 'Split by custom page ranges, every N pages, Even/Odd pages, bisect in half, or extract all pages as ZIP.' },
+      { id: 'pdf24_overlay', panel: 'pdf24pro', cat: 'organize', name: 'Overlay PDF & Letterhead', desc: 'Stamp a vector letterhead behind or an overlay PDF on top of every page with opacity & page-matching controls.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'overlay' },
+      { id: 'pdf24_interleave', panel: 'pdf24pro', cat: 'organize', name: 'Alternate & Mix PDFs', desc: 'Interleave odd/front and even/back scanned PDF stacks cleanly with optional reverse 2nd-stack ordering.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'interleave' },
+      { id: 'pdf24_pagesize', panel: 'pdf24pro', cat: 'organize', name: 'Change PDF Page Size', desc: 'Resize pages to A3, A4, A5, A6, B5, Letter, Legal, Tabloid, or custom mm with margins & orientation lock.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'resize' },
+      { id: 'pdf24_cut2up', panel: 'pdf24pro', cat: 'organize', name: 'Cut 2-Up / Book Scans', desc: 'Slice double-page book spreads vertically or horizontally into single pages via pure vector clipping.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'resize' },
+      { id: 'pdf24_remove_blank', panel: 'pdf24pro', cat: 'organize', name: 'Remove Blank Pages', desc: 'Automatically detect and remove empty blank pages from scanned or exported PDF documents.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'flatten' },
       // 5. Convert PDF
       { id: 'office', panel: 'office', cat: 'convert', name: 'Office ↔ PDF Studio', desc: 'Convert PDF to DOCX, PPTX, XLSX, HTML, or TXT — or DOCX, XLSX, PPTX, HTML & TXT to PDF locally.' },
       { id: 'pdf2img', panel: 'pdf2img', cat: 'convert', name: 'PDF to Images', desc: 'Export PDF pages to high-resolution JPG, PNG, or WebP images.' },
       { id: 'img2pdf', panel: 'img2pdf', cat: 'convert', name: 'Images to PDF', desc: 'Combine JPG, PNG, and WebP images into a clean A4, Letter, or exact-fit PDF.' },
+      { id: 'pdf24_grayscale', panel: 'pdf24pro', cat: 'convert', name: 'PDF to Grayscale / B&W', desc: 'Convert color PDFs to ink-saving grayscale, crisp 1-bit high-contrast B&W, or warm sepia with live preview.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'color' },
+      { id: 'pdf24_invert', panel: 'pdf24pro', cat: 'convert', name: 'Invert PDF Colors (Dark)', desc: 'Create eye-friendly dark-mode / inverted-color PDFs for night reading with instant before/after preview.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'color' },
       // 6. Scan Enhancement, OCR & Extract
       { id: 'ocr', panel: 'ocr', cat: 'ocr', name: 'Scan Enhancement & OCR Studio', desc: 'Before/After auto-deskew, shadow cleanup, 3×3 denoise, adaptive threshold, local OCR & verified searchable PDFs.' },
       { id: 'inspect', panel: 'inspect', cat: 'ocr', name: 'Extract Text & Images', desc: 'Extract selectable text layers and embedded raster images from any PDF.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'text' },
@@ -2907,6 +3168,7 @@
       // 7. Protect & Secure
       { id: 'security', panel: 'security', cat: 'security', name: 'Protect with Password', desc: 'Encrypt PDF files with open/owner passwords and granular print, copy, modify, annotate, and form permissions.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'protect' },
       { id: 'sec_unlock', panel: 'security', cat: 'security', name: 'Unlock PDF', desc: 'Remove password protection from PDFs you own using the valid password.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'unlock' },
+      { id: 'pdf24_flatten', panel: 'pdf24pro', cat: 'security', name: 'Flatten PDF (2-Mode)', desc: 'Lock AcroForm fields & annotations while keeping vector text, or flatten entire pages into print-safe static PDFs.', subSeg: 'p24ModeSeg', subAttr: 'data-p24', subVal: 'flatten' },
       { id: 'sec_redact', panel: 'security', cat: 'security', name: 'Smart & Permanent Redaction', desc: 'Scan for emails/phones/dates/IDs/accounts with manual review checklist, burn at 216 DPI & verify 0 residual text.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'redact' },
       { id: 'sec_audit', panel: 'security', cat: 'security', name: 'Security Audit & Sanitize', desc: 'Inspect JavaScript, unsafe actions, links, attachments & signature fields, and deep-sanitize PDFs.', subSeg: 'secModeSeg', subAttr: 'data-sec', subVal: 'audit' },
       { id: 'sec_meta', panel: 'inspect', cat: 'security', name: 'Metadata & Privacy Scrub', desc: 'Inspect, edit, or completely scrub PDF title, author, subject, and XMP metadata.', subSeg: 'inspectSubSeg', subAttr: 'data-ins', subVal: 'meta' },
@@ -3068,7 +3330,7 @@
       const hasDoc = Boolean(studio.state.bytes);
       $('toolBackDocBtn')?.classList.toggle('hidden', !hasDoc);
       const t = TOOLS.find((x) => x.id === activeTool);
-      const singlePdfPanels = new Set(['organize', 'split', 'pdf2img', 'office', 'edit', 'ocr', 'compress', 'security', 'stamp', 'inspect', 'enterprise', 'intelligence', 'composer', 'batch', 'workflow', 'forms']);
+      const singlePdfPanels = new Set(['organize', 'split', 'pdf2img', 'office', 'edit', 'ocr', 'compress', 'security', 'stamp', 'inspect', 'enterprise', 'intelligence', 'composer', 'batch', 'workflow', 'forms', 'pdf24pro']);
       const canHandoff = hasDoc && t && singlePdfPanels.has(t.panel);
       $('toolUseOpenPdfBtn')?.classList.toggle('hidden', !canHandoff);
       if (canHandoff && $('toolUseOpenPdfBtn')) {
@@ -3091,12 +3353,28 @@
       ).join('');
     }
 
+    const PDF_CAT_ICONS = {
+      automation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 6h7M6 8.5v4a3.5 3.5 0 0 0 3.5 3.5h6"/></svg>',
+      read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5z"/></svg>',
+      edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+      annotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
+      organize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+      convert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+      ocr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/><path d="M9 8h6"/><path d="M9 16h4"/></svg>',
+      security: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+      optimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m8 7 4-4 4 4"/><path d="m8 17 4 4 4-4"/><path d="M3 12h18"/></svg>',
+    };
+
     function renderCardHtml(t, favs, showCatLabel = false) {
       const catObj = PDF_CATEGORIES.find((c) => c.id === t.cat);
+      const iconSvg = PDF_CAT_ICONS[t.cat] || PDF_CAT_ICONS.organize;
       return (
         `<div class="pdf-catalog-card" role="button" tabindex="0" data-tool="${t.id}">` +
           `<div class="pdf-catalog-card-top">` +
-            `<div class="pdf-catalog-name">${escHtml(t.name)}</div>` +
+            `<div class="pdf-catalog-title-row">` +
+              `<span class="pdf-catalog-icon" data-cat-tone="${escHtml(t.cat)}" aria-hidden="true">${iconSvg}</span>` +
+              `<div class="pdf-catalog-name">${escHtml(t.name)}</div>` +
+            `</div>` +
             `<button type="button" class="tool-card-star${favs.has(t.id) ? ' fav' : ''}" data-fav="${t.id}" title="Toggle favorite" aria-label="Toggle favorite ${escHtml(t.name)}">${favs.has(t.id) ? '★' : '☆'}</button>` +
           `</div>` +
           (showCatLabel ? `<div class="pdf-catalog-cat">${escHtml(catObj?.label || 'PDF')}</div>` : '') +
@@ -3158,6 +3436,11 @@
       activeTool = t.id;
       prefs.recordRecent(t.id);
 
+      if (t.externalHref) {
+        window.location.href = t.externalHref;
+        return;
+      }
+
       // Reader, Visual Editor, Visual Sign & Permanent Redaction launch directly inside the Full-Viewport PDF Studio!
       if (t.studioTool && !opts.forcePanel) {
         ensureStudio().catch(() => {});
@@ -3185,6 +3468,13 @@
       if (t.subSeg && t.subAttr && t.subVal) {
         const segBtn = document.querySelector(`#${t.subSeg} [${t.subAttr}="${t.subVal}"]`);
         if (segBtn) segBtn.click();
+      }
+      if (t.id === 'pdf24_invert' && $('p24ColorMode')) {
+        $('p24ColorMode').value = 'invert';
+        $('p24ColorMode').dispatchEvent(new Event('change'));
+      } else if (t.id === 'pdf24_grayscale' && $('p24ColorMode')) {
+        $('p24ColorMode').value = 'grayscale';
+        $('p24ColorMode').dispatchEvent(new Event('change'));
       }
 
       renderToolCards();
@@ -3288,6 +3578,39 @@
       }
     })();
 
+    // Auto-load zero-reupload file handoff from Homepage Smart Dropzone or Image/Markup Studios
+    (async () => {
+      const handoff = await consumeHandoffFile({ accept: '.pdf,image/*' });
+      if (!handoff?.file) return;
+      const f = handoff.file;
+      await ensurePdfEngines();
+      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+      if (isPdf) {
+        if (activeTool === 'organize') {
+          await loadOrganizePdf(f);
+        } else if (activeTool === 'merge') {
+          await addMergeFiles([f]);
+        } else if (activeTool === 'compress' && $('compressFileInput')) {
+          $('compressFileInput').__pendingFiles = [f];
+          selectTool('compress');
+        } else if (activeTool === 'split' && $('splitFileInput')) {
+          $('splitFileInput').__pendingFiles = [f];
+          selectTool('split');
+        } else {
+          await ensureStudio();
+          await studio.openFile(f);
+        }
+        notify(`Loaded "${f.name}" from ${handoff.sourceLabel}.`, 'success');
+      } else if (f.type.startsWith('image/') && $('img2pdfFileInput')) {
+        selectTool('img2pdf');
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        $('img2pdfFileInput').files = dt.files;
+        $('img2pdfFileInput').dispatchEvent(new Event('change'));
+        notify(`Loaded "${f.name}" from ${handoff.sourceLabel}.`, 'success');
+      }
+    })();
+
     // Seamless 1-click handoff of the currently open Studio PDF into any single-PDF specialized tool!
     $('toolUseOpenPdfBtn')?.addEventListener('click', () => {
       if (!studio.state.bytes) return;
@@ -3310,8 +3633,17 @@
         batch: 'batchFileInput',
         workflow: 'wfFileInput',
         forms: 'vformFileInput',
+        pdf24pro: 'p24ColorFileInput',
       };
       let targetInputId = panelInputMap[t.panel];
+      if (t.panel === 'pdf24pro') {
+        const activeP24 = document.querySelector('#p24ModeSeg .seg-btn.active')?.dataset?.p24 || 'overlay';
+        if (activeP24 === 'overlay') targetInputId = 'p24OvBaseInput';
+        else if (activeP24 === 'interleave') targetInputId = 'p24MixAInput';
+        else if (activeP24 === 'flatten') targetInputId = 'p24FlatFileInput';
+        else if (activeP24 === 'resize') targetInputId = 'p24SizeFileInput';
+        else targetInputId = 'p24ColorFileInput';
+      }
       if (t.panel === 'enterprise') {
         targetInputId = t.id === 'ent_bates' ? 'batesFileInput' : t.id === 'ent_contact' ? 'csFileInput' : t.id === 'ent_repair' ? 'repairFileInput' : 'cmpFileA';
       }
@@ -3457,6 +3789,16 @@
       orgDragIdx = null;
     });
     $('orgThumbGrid').addEventListener('dragend', () => { orgDragIdx = null; $('orgThumbGrid').querySelectorAll('.dragging,.drag-over').forEach((el) => el.classList.remove('dragging', 'drag-over')); });
+    enableTouchSortable($('orgThumbGrid'), {
+      itemSelector: '.pdf-thumb[data-pidx]',
+      getIndex: (el) => Number(el.dataset.pidx),
+      onReorder: (fromIdx, toIdx) => {
+        orgState.pages = reorderArray(orgState.pages, fromIdx, toIdx);
+        orgState.activeIdx = toIdx;
+        renderOrgThumbs();
+        renderViewerPage();
+      },
+    });
 
     wireDropzone($('orgDropzone'), $('orgDropInput'), (files) => loadOrganizePdf(files[0]));
     $('orgFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) loadOrganizePdf(e.target.files[0]); e.target.value = ''; });
@@ -3577,6 +3919,14 @@
     $('mergeFileList').addEventListener('dragstart', (e) => { const r = e.target.closest('[data-midx]'); if (r) { mergeDragIdx = Number(r.dataset.midx); r.classList.add('dragging'); } });
     $('mergeFileList').addEventListener('dragover', (e) => { if (e.target.closest('[data-midx]')) e.preventDefault(); });
     $('mergeFileList').addEventListener('drop', (e) => { const r = e.target.closest('[data-midx]'); if (!r || mergeDragIdx === null) return; e.preventDefault(); const t = Number(r.dataset.midx); if (t !== mergeDragIdx) { const [m] = mergeFiles.splice(mergeDragIdx, 1); mergeFiles.splice(t, 0, m); renderMergeList(); } mergeDragIdx = null; });
+    enableTouchSortable($('mergeFileList'), {
+      itemSelector: '.file-row[data-midx]',
+      getIndex: (el) => Number(el.dataset.midx),
+      onReorder: (fromIdx, toIdx) => {
+        mergeFiles = reorderArray(mergeFiles, fromIdx, toIdx);
+        renderMergeList();
+      },
+    });
     $('mergeRunBtn').addEventListener('click', async () => {
       try {
         setProgress(10, 'Merging PDFs...');
@@ -3608,7 +3958,7 @@
     });
     $('splitMode').addEventListener('change', () => {
       const m = $('splitMode').value;
-      $('splitSpecWrap').classList.toggle('hidden', m === 'all');
+      $('splitSpecWrap').classList.toggle('hidden', m === 'all' || m === 'evenOdd' || m === 'halve');
       $('splitSpecLabel').textContent = m === 'everyN' ? 'Pages per Split File' : 'Page Ranges';
       if (m === 'everyN') $('splitSpec').value = '2';
     });
@@ -3685,7 +4035,7 @@
       if (!i2pFiles.length) { list.classList.add('hidden'); return; }
       list.classList.remove('hidden');
       list.innerHTML = i2pFiles.map((f, i) =>
-        `<div class="file-row"><div class="file-row-info"><div class="file-row-thumb"><img src="${f.url}" alt=""></div><div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${formatBytes(f.size)}</div></div></div>` +
+        `<div class="file-row" data-i2p-idx="${i}" tabindex="0"><div class="file-row-info"><span class="ow-drag-handle" aria-label="Drag to reorder image" title="Drag to reorder">⋮⋮</span><div class="file-row-thumb"><img src="${f.url}" alt=""></div><div class="file-row-text"><div class="file-row-name truncate">${i + 1}. ${escHtml(f.name)}</div><div class="file-row-meta mono">${formatBytes(f.size)}</div></div></div>` +
         `<div class="file-row-actions"><button type="button" class="btn btn-sm" data-iup="${i}" ${i === 0 ? 'disabled' : ''}>Up</button><button type="button" class="btn btn-sm" data-idn="${i}" ${i === i2pFiles.length - 1 ? 'disabled' : ''}>Down</button><button type="button" class="btn btn-sm btn-danger" data-idel="${i}">Remove</button></div></div>`
       ).join('');
     }
@@ -3701,6 +4051,15 @@
       if (up) { const i = Number(up.dataset.iup); [i2pFiles[i - 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i - 1]]; renderImg2PdfList(); }
       if (dn) { const i = Number(dn.dataset.idn); [i2pFiles[i + 1], i2pFiles[i]] = [i2pFiles[i], i2pFiles[i + 1]]; renderImg2PdfList(); }
       if (dl) { const i = Number(dl.dataset.idel); URL.revokeObjectURL(i2pFiles[i].url); i2pFiles.splice(i, 1); renderImg2PdfList(); }
+    });
+    enableTouchSortable($('img2pdfList'), {
+      itemSelector: '.file-row',
+      handleSelector: '.ow-drag-handle',
+      getIndex: (el) => Number(el.dataset.i2pIdx),
+      onReorder: (fromIdx, toIdx) => {
+        i2pFiles = reorderArray(i2pFiles, fromIdx, toIdx);
+        renderImg2PdfList();
+      },
     });
     $('img2pdfRunBtn').addEventListener('click', async () => {
       try {
@@ -5413,10 +5772,366 @@
       secState = null; redState = { pdfJsDoc: null, pageIdx: 0, total: 0, boxes: [] }; $('secRunBtn').disabled = true; $('redactWorkspace').classList.add('hidden'); $('redConfirmBox').classList.add('hidden'); $('secAuditEmpty').classList.remove('hidden'); $('secAuditResults').classList.add('hidden'); showStatusBanner($('redVerifyBanner'), ''); showStatusBanner($('secSanitizeBanner'), '');
       stampState = null; $('stampRunBtn').disabled = true;
       inspectState = null; extractedImgs = []; updateInspectSubView();
+      p24ClearState();
       phoenix?.clearAll();
       document.body.dataset.pdfState = 'home';
       syncToolContextBar();
       setProgress(null); notify('Workspace cleared and resources released.', 'info');
+    });
+
+    // =========================================================================
+    // 19. PDF24-PARITY LAYOUT, COLOR & PREPRESS LAB
+    // (Overlay/Letterhead, Alternate & Mix, Grayscale/B&W/Invert, Flatten/Blanks, Page Size & Cut 2-Up)
+    // =========================================================================
+    let p24OvBase = null, p24OvLayer = null, p24OvOut = null;
+    let p24MixA = null, p24MixB = null, p24MixOut = null;
+    let p24ColorState = null, p24ColorOut = null;
+    let p24FlatState = null, p24SizeState = null;
+
+    function p24ClearState() {
+      p24OvBase = null; p24OvLayer = null; p24OvOut = null;
+      p24MixA = null; p24MixB = null; p24MixOut = null;
+      p24ColorState = null; p24ColorOut = null;
+      p24FlatState = null; p24SizeState = null;
+      if ($('p24OvRunBtn')) $('p24OvRunBtn').disabled = true;
+      if ($('p24OvStudioBtn')) $('p24OvStudioBtn').classList.add('hidden');
+      if ($('p24MixRunBtn')) $('p24MixRunBtn').disabled = true;
+      if ($('p24MixStudioBtn')) $('p24MixStudioBtn').classList.add('hidden');
+      if ($('p24ColorRunBtn')) $('p24ColorRunBtn').disabled = true;
+      if ($('p24ColorStudioBtn')) $('p24ColorStudioBtn').classList.add('hidden');
+      if ($('p24ColorPreviewWrap')) $('p24ColorPreviewWrap').classList.add('hidden');
+      if ($('p24FlatRunBtn')) $('p24FlatRunBtn').disabled = true;
+      if ($('p24BlankRunBtn')) $('p24BlankRunBtn').disabled = true;
+      if ($('p24SizeRunBtn')) $('p24SizeRunBtn').disabled = true;
+      if ($('p24CutRunBtn')) $('p24CutRunBtn').disabled = true;
+    }
+
+    $('p24ModeSeg')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-p24]');
+      if (!btn) return;
+      const mode = btn.dataset.p24;
+      $('p24ModeSeg').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      ['overlay', 'interleave', 'color', 'flatten', 'resize'].forEach((k) => {
+        $(`p24View-${k}`)?.classList.toggle('hidden', k !== mode);
+      });
+    });
+
+    // --- 19A. Overlay / Letterhead ---
+    const loadPdfBytesQuick = async (file) => {
+      await ensurePdfEngines();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await (await getPdfLib()).PDFDocument.load(bytes);
+      return { name: file.name, bytes, pageCount: doc.getPageCount(), size: file.size };
+    };
+    $('p24OvBaseInput')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        p24OvBase = await loadPdfBytesQuick(f);
+        $('p24OvBaseMeta').textContent = `${p24OvBase.name} · ${p24OvBase.pageCount} page(s) · ${formatBytes(p24OvBase.size)}`;
+        $('p24OvRunBtn').disabled = !(p24OvBase && p24OvLayer);
+      } catch (err) { notify(err.message || 'Could not load base PDF.', 'danger'); }
+    });
+    $('p24OvLayerInput')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        p24OvLayer = await loadPdfBytesQuick(f);
+        $('p24OvLayerMeta').textContent = `${p24OvLayer.name} · ${p24OvLayer.pageCount} page(s) · ${formatBytes(p24OvLayer.size)}`;
+        $('p24OvRunBtn').disabled = !(p24OvBase && p24OvLayer);
+      } catch (err) { notify(err.message || 'Could not load overlay PDF.', 'danger'); }
+    });
+    $('p24OvOpacity')?.addEventListener('input', () => {
+      $('p24OvOpacityVal').textContent = `${$('p24OvOpacity').value}%`;
+    });
+    $('p24OvRunBtn')?.addEventListener('click', async () => {
+      if (!p24OvBase || !p24OvLayer) return;
+      try {
+        setProgress(35, 'Applying vector PDF overlay...');
+        await ensurePdfEngines();
+        const res = await overlayPdfBuffers(await getPdfLib(), p24OvBase.bytes, p24OvLayer.bytes, {
+          position: $('p24OvPos').value,
+          repeatMode: $('p24OvRepeat').value,
+          opacity: Number($('p24OvOpacity').value) / 100,
+        });
+        p24OvOut = { bytes: res.bytes, name: `${stripExt(p24OvBase.name)}_${res.position}.pdf` };
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), p24OvOut.name);
+        $('p24OvStudioBtn').classList.remove('hidden');
+        logHistory('Overlay PDF', `${p24OvBase.name} + ${p24OvLayer.name} (${res.position})`);
+        setProgress(null);
+        notify(`Applied vector ${res.position} across ${res.pageCount} page(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Overlay failed.', 'danger'); }
+    });
+    $('p24OvStudioBtn')?.addEventListener('click', () => {
+      if (p24OvOut) studio.openBytes(p24OvOut.bytes, p24OvOut.name);
+    });
+
+    // --- 19B. Alternate & Mix (Interleave) ---
+    const syncMixSummary = () => {
+      if (!p24MixA || !p24MixB) { $('p24MixPreviewMeta').textContent = ''; return; }
+      const rev = $('p24MixReverse').checked;
+      $('p24MixPreviewMeta').textContent = `${p24MixA.pageCount} + ${p24MixB.pageCount} = ${p24MixA.pageCount + p24MixB.pageCount} pages (${rev ? '1A, Last-B, 2A...' : '1A, 1B, 2A, 2B...'})`;
+    };
+    $('p24MixAInput')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        p24MixA = await loadPdfBytesQuick(f);
+        $('p24MixAMeta').textContent = `${p24MixA.name} · ${p24MixA.pageCount} page(s)`;
+        $('p24MixRunBtn').disabled = !(p24MixA && p24MixB);
+        syncMixSummary();
+      } catch (err) { notify(err.message || 'Could not load 1st PDF.', 'danger'); }
+    });
+    $('p24MixBInput')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        p24MixB = await loadPdfBytesQuick(f);
+        $('p24MixBMeta').textContent = `${p24MixB.name} · ${p24MixB.pageCount} page(s)`;
+        $('p24MixRunBtn').disabled = !(p24MixA && p24MixB);
+        syncMixSummary();
+      } catch (err) { notify(err.message || 'Could not load 2nd PDF.', 'danger'); }
+    });
+    $('p24MixReverse')?.addEventListener('change', syncMixSummary);
+    $('p24MixRunBtn')?.addEventListener('click', async () => {
+      if (!p24MixA || !p24MixB) return;
+      try {
+        setProgress(40, 'Interleaving PDF pages...');
+        await ensurePdfEngines();
+        const res = await interleavePdfBuffers(await getPdfLib(), p24MixA.bytes, p24MixB.bytes, {
+          reverseSecond: $('p24MixReverse').checked,
+        });
+        p24MixOut = { bytes: res.bytes, name: `${stripExt(p24MixA.name)}_interleaved.pdf` };
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), p24MixOut.name);
+        $('p24MixStudioBtn').classList.remove('hidden');
+        logHistory('Alternate & Mix PDF', `${p24MixA.name} + ${p24MixB.name} → ${res.pageCount} pages`);
+        setProgress(null);
+        notify(`Interleaved ${res.pageCount} pages cleanly.`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Interleave failed.', 'danger'); }
+    });
+    $('p24MixStudioBtn')?.addEventListener('click', () => {
+      if (p24MixOut) studio.openBytes(p24MixOut.bytes, p24MixOut.name);
+    });
+
+    // --- 19C. Grayscale / High-Contrast B&W / Invert Colors / Warm Sepia ---
+    async function renderP24ColorPreview() {
+      if (!p24ColorState) return;
+      await ensurePdfEngines();
+      const mode = $('p24ColorMode').value;
+      const threshold = Number($('p24ColorThresh').value) || 172;
+      $('p24ColorThreshWrap').classList.toggle('hidden', mode !== 'bw');
+      const labels = { grayscale: 'Grayscale', bw: 'High-Contrast B&W', invert: 'Inverted Dark Mode', sepia: 'Warm Sepia' };
+      $('p24ColorOutLabel').textContent = `Live Preview — ${labels[mode] || mode}`;
+      const origC = $('p24ColorOrigCanvas');
+      const outC = $('p24ColorOutCanvas');
+      if (!origC || !outC) return;
+      const pdfJs = await getPdfJs();
+      const pdfDoc = await pdfJs.getDocument({ data: p24ColorState.bytes.slice() }).promise;
+      const page = await pdfDoc.getPage(1);
+      const vp = page.getViewport({ scale: 1.1 });
+      origC.width = Math.round(vp.width); origC.height = Math.round(vp.height);
+      outC.width = origC.width; outC.height = origC.height;
+      const oCtx = origC.getContext('2d', { willReadFrequently: true });
+      oCtx.fillStyle = '#ffffff'; oCtx.fillRect(0, 0, origC.width, origC.height);
+      await page.render({ canvasContext: oCtx, viewport: vp }).promise;
+      const imgData = oCtx.getImageData(0, 0, origC.width, origC.height);
+      transformRgbaColorMode(imgData.data, { mode, threshold });
+      outC.getContext('2d').putImageData(imgData, 0, 0);
+      $('p24ColorPreviewWrap').classList.remove('hidden');
+      if (typeof page.cleanup === 'function') page.cleanup();
+      if (typeof pdfDoc.destroy === 'function') await pdfDoc.destroy();
+    }
+
+    wireDropzone($('p24ColorDropzone'), $('p24ColorFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      try {
+        p24ColorState = await loadPdfBytesQuick(f);
+        $('p24ColorFileMeta').textContent = `${p24ColorState.name} · ${p24ColorState.pageCount} page(s) · ${formatBytes(p24ColorState.size)}`;
+        $('p24ColorRunBtn').disabled = false;
+        await renderP24ColorPreview();
+      } catch (err) { notify(err.message || 'Could not load PDF.', 'danger'); }
+    });
+    $('p24ColorMode')?.addEventListener('change', () => {
+      $('p24ColorThreshWrap').classList.toggle('hidden', $('p24ColorMode').value !== 'bw');
+      renderP24ColorPreview().catch(() => {});
+    });
+    $('p24ColorThresh')?.addEventListener('input', () => {
+      $('p24ColorThreshVal').textContent = $('p24ColorThresh').value;
+    });
+    $('p24ColorThresh')?.addEventListener('change', () => renderP24ColorPreview().catch(() => {}));
+    $('p24ColorThreshWrap')?.classList.add('hidden');
+
+    $('p24ColorRunBtn')?.addEventListener('click', async () => {
+      if (!p24ColorState) return;
+      let pdfDoc = null;
+      try {
+        await ensurePdfEngines();
+        const mode = $('p24ColorMode').value;
+        const scale = Number($('p24ColorDpi').value) || 2;
+        const threshold = Number($('p24ColorThresh').value) || 172;
+        const pdfJs = await getPdfJs();
+        const pdfLib = await getPdfLib();
+        pdfDoc = await pdfJs.getDocument({ data: p24ColorState.bytes.slice() }).promise;
+        const outDoc = await pdfLib.PDFDocument.create();
+        const c = document.createElement('canvas');
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          setProgress(Math.round(((p - 1) / pdfDoc.numPages) * 90), `Processing page ${p}/${pdfDoc.numPages} (${mode})...`);
+          const page = await pdfDoc.getPage(p);
+          const vp1 = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale });
+          c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const imgData = ctx.getImageData(0, 0, c.width, c.height);
+          transformRgbaColorMode(imgData.data, { mode, threshold });
+          ctx.putImageData(imgData, 0, 0);
+          const mime = mode === 'bw' ? 'image/png' : 'image/jpeg';
+          const blob = await new Promise((r) => c.toBlob(r, mime, 0.88));
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          const emb = mime === 'image/png' ? await outDoc.embedPng(bytes) : await outDoc.embedJpg(bytes);
+          const outPage = outDoc.addPage([vp1.width, vp1.height]);
+          outPage.drawImage(emb, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+          if (typeof page.cleanup === 'function') page.cleanup();
+        }
+        releaseCanvas(c);
+        const outBytes = await outDoc.save({ useObjectStreams: true });
+        p24ColorOut = { bytes: outBytes, name: `${stripExt(p24ColorState.name)}_${mode}.pdf` };
+        downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), p24ColorOut.name);
+        $('p24ColorStudioBtn').classList.remove('hidden');
+        logHistory(`PDF ${mode}`, `${p24ColorState.name} (${pdfDoc.numPages} pages)`);
+        setProgress(null);
+        notify(`Converted ${pdfDoc.numPages} page(s) to ${mode} (${formatBytes(outBytes.byteLength)}).`, 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Color conversion failed.', 'danger');
+      } finally {
+        if (pdfDoc && typeof pdfDoc.destroy === 'function') await pdfDoc.destroy().catch(() => {});
+      }
+    });
+    $('p24ColorStudioBtn')?.addEventListener('click', () => {
+      if (p24ColorOut) studio.openBytes(p24ColorOut.bytes, p24ColorOut.name);
+    });
+
+    // --- 19D. 2-Mode Flatten PDF & Auto-Remove Blank Pages ---
+    wireDropzone($('p24FlatDropzone'), $('p24FlatFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      try {
+        p24FlatState = await loadPdfBytesQuick(f);
+        $('p24FlatFileMeta').textContent = `${p24FlatState.name} · ${p24FlatState.pageCount} page(s) · ${formatBytes(p24FlatState.size)}`;
+        $('p24FlatRunBtn').disabled = false;
+        $('p24BlankRunBtn').disabled = false;
+        showStatusBanner($('p24FlatResultNote'), '');
+      } catch (err) { notify(err.message || 'Could not load PDF.', 'danger'); }
+    });
+    $('p24FlatRunBtn')?.addEventListener('click', async () => {
+      if (!p24FlatState) return;
+      let pdfDoc = null;
+      try {
+        await ensurePdfEngines();
+        const mode = $('p24FlatMode').value;
+        const pdfLib = await getPdfLib();
+        let outBytes;
+        if (mode === 'structural') {
+          setProgress(45, 'Flattening interactive forms & annotations...');
+          outBytes = await flattenEntirePdf(pdfLib, p24FlatState.bytes);
+        } else {
+          const scale = mode === 'raster_216' ? 3 : 2;
+          const pdfJs = await getPdfJs();
+          pdfDoc = await pdfJs.getDocument({ data: p24FlatState.bytes.slice() }).promise;
+          const outDoc = await pdfLib.PDFDocument.create();
+          const c = document.createElement('canvas');
+          for (let p = 1; p <= pdfDoc.numPages; p++) {
+            setProgress(Math.round(((p - 1) / pdfDoc.numPages) * 90), `Flattening page ${p}/${pdfDoc.numPages}...`);
+            const page = await pdfDoc.getPage(p);
+            const vp1 = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale });
+            c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+            const emb = await outDoc.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+            const outPage = outDoc.addPage([vp1.width, vp1.height]);
+            outPage.drawImage(emb, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+            if (typeof page.cleanup === 'function') page.cleanup();
+          }
+          releaseCanvas(c);
+          outBytes = await outDoc.save({ useObjectStreams: true });
+        }
+        downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${stripExt(p24FlatState.name)}_flattened.pdf`);
+        showStatusBanner($('p24FlatResultNote'), `Flattened PDF ready (${formatBytes(outBytes.byteLength)}) using ${mode === 'structural' ? 'Structural Vector Flatten' : 'Full Visual Raster Flatten'}.`, 'success');
+        logHistory('Flatten PDF', `${p24FlatState.name} (${mode})`);
+        setProgress(null);
+        notify('PDF flattened and downloaded.', 'success');
+      } catch (err) {
+        setProgress(null);
+        notify(err.message || 'Flatten failed.', 'danger');
+      } finally {
+        if (pdfDoc && typeof pdfDoc.destroy === 'function') await pdfDoc.destroy().catch(() => {});
+      }
+    });
+    $('p24BlankRunBtn')?.addEventListener('click', async () => {
+      if (!p24FlatState) return;
+      try {
+        setProgress(45, 'Scanning for empty blank pages...');
+        await ensurePdfEngines();
+        const res = await removeBlankPdfPages(await getPdfLib(), p24FlatState.bytes);
+        setProgress(null);
+        if (res.removedCount === 0) {
+          showStatusBanner($('p24FlatResultNote'), `No blank pages were found in "${p24FlatState.name}" (${res.remainingPages} content pages kept).`, 'info');
+          notify('No blank pages detected.', 'info');
+          return;
+        }
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), `${stripExt(p24FlatState.name)}_no_blanks.pdf`);
+        showStatusBanner($('p24FlatResultNote'), `Removed ${res.removedCount} blank page(s) (pages: ${res.removedPages.join(', ')}). ${res.remainingPages} page(s) kept.`, 'success');
+        logHistory('Remove Blank Pages', `${p24FlatState.name} (-${res.removedCount} blanks)`);
+        notify(`Removed ${res.removedCount} blank page(s).`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Blank page removal failed.', 'danger'); }
+    });
+
+    // --- 19E. Change Page Size, Margins & Cut 2-Up Scans ---
+    wireDropzone($('p24SizeDropzone'), $('p24SizeFileInput'), async (files) => {
+      const f = files[0]; if (!f || !f.name.toLowerCase().endsWith('.pdf')) return notify('Select a valid PDF.', 'danger');
+      try {
+        p24SizeState = await loadPdfBytesQuick(f);
+        $('p24SizeFileMeta').textContent = `${p24SizeState.name} · ${p24SizeState.pageCount} page(s) · ${formatBytes(p24SizeState.size)}`;
+        $('p24SizeRunBtn').disabled = false;
+        $('p24CutRunBtn').disabled = false;
+      } catch (err) { notify(err.message || 'Could not load PDF.', 'danger'); }
+    });
+    $('p24SizePreset')?.addEventListener('change', () => {
+      $('p24CustomDimRow').classList.toggle('hidden', $('p24SizePreset').value !== 'custom');
+    });
+    $('p24SizeRunBtn')?.addEventListener('click', async () => {
+      if (!p24SizeState) return;
+      try {
+        setProgress(40, 'Resizing PDF pages...');
+        await ensurePdfEngines();
+        const preset = $('p24SizePreset').value;
+        const mmToPt = 72 / 25.4;
+        const res = await resizePdfPages(await getPdfLib(), p24SizeState.bytes, preset, {
+          orientation: $('p24SizeOrient').value,
+          margin: Number($('p24SizeMargin').value) || 0,
+          customWidthPt: preset === 'custom' ? (Number($('p24CustomW').value) || 210) * mmToPt : null,
+          customHeightPt: preset === 'custom' ? (Number($('p24CustomH').value) || 297) * mmToPt : null,
+        });
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), `${stripExt(p24SizeState.name)}_${preset}.pdf`);
+        logHistory('Change Page Size', `${p24SizeState.name} → ${preset}`);
+        setProgress(null);
+        notify(`Resized ${res.pageCount} page(s) to ${preset}.`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Resize failed.', 'danger'); }
+    });
+    $('p24CutRunBtn')?.addEventListener('click', async () => {
+      if (!p24SizeState) return;
+      try {
+        setProgress(40, 'Cutting 2-up pages in half...');
+        await ensurePdfEngines();
+        const res = await cutPdfPagesInHalf(await getPdfLib(), p24SizeState.bytes, {
+          direction: $('p24CutDir').value,
+          order: $('p24CutOrder').value,
+        });
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), `${stripExt(p24SizeState.name)}_cut_single.pdf`);
+        logHistory('Cut 2-Up PDF', `${p24SizeState.name} (${res.sourcePages} → ${res.pageCount} pages)`);
+        setProgress(null);
+        notify(`Cut ${res.sourcePages} spread(s) into ${res.pageCount} single pages.`, 'success');
+      } catch (err) { setProgress(null); notify(err.message || 'Cut 2-up failed.', 'danger'); }
     });
 
     // Document Info, Keyboard Shortcuts & Browser Capabilities Modal
@@ -5486,6 +6201,7 @@
     </div>
   </div>
 
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/theme.js"></script>
 </body>
 </html>

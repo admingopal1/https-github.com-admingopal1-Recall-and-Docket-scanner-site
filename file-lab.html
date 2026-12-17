@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal File Lab, DNA Scanner, Visual Inspector & Time Machine — Ops Workspace</title>
+  <meta name="description" content="Inspect any file safely, verify SHA-256/SHA-512/MD5 hashes and magic-byte signatures, detect duplicates, batch rename into ZIP, and manage local IndexedDB document versions." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/file-lab.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Universal File Lab, DNA Scanner & Time Machine — Ops Workspace" />
+  <meta property="og:description" content="3-panel browser-local file laboratory with forensic magic-byte verification, archive-bomb protection, sandboxed HTML/SVG inspection, and local version checkpoints." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/file-lab.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .fl-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 22px 0 18px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .fl-hero-inner { max-width: 1380px; margin: 0 auto; padding: 0 20px; }
+    .fl-crumb { font-size: 12.5px; color: #B9B4D8; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
+    .fl-crumb a { color: #16B9D4; text-decoration: none; }
+    .fl-hero h1 { font-size: clamp(22px, 2.5vw, 31px); font-weight: 800; margin: 0; color: #fff; }
+    .fl-hero p { margin: 5px 0 0; color: #D4D0EC; font-size: 14px; max-width: 72ch; }
+    .fl-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .fl-tab {
+      padding: 8px 15px; border-radius: 9px; border: 1px solid rgba(237,232,255,.22);
+      background: rgba(255,255,255,.06); color: #EEF0FF; font-weight: 700; font-size: 13px;
+      cursor: pointer; white-space: nowrap; transition: background 140ms ease;
+    }
+    .fl-tab:hover { background: rgba(255,255,255,.14); }
+    .fl-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .fl-shell {
+      max-width: 1380px; margin: 0 auto; padding: 18px 20px 56px;
+      display: grid; grid-template-columns: 300px minmax(0, 1fr) 310px; gap: 16px; align-items: start;
+    }
+    .fl-panel {
+      background: var(--surface, #fff); border: 1px solid var(--border, rgba(21, 24, 39,.10));
+      border-radius: 14px; padding: 15px;
+    }
+    html[data-theme="dark"] .fl-panel { background: #151827; border-color: rgba(237,232,255,.12); }
+    .fl-panel h2 { font-size: 14.5px; font-weight: 800; margin: 0 0 10px; color: var(--text); }
+    .fl-drop {
+      border: 2px dashed rgba(98, 88, 232,.45); border-radius: 12px; padding: 14px 10px;
+      text-align: center; background: rgba(98, 88, 232,.04); cursor: pointer; display: block; margin-bottom: 10px;
+    }
+    .fl-drop.is-over { background: rgba(22, 185, 212,.12); border-color: #16B9D4; }
+    .fl-btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .fl-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border-strong, rgba(21, 24, 39,.18)); background: var(--surface-subtle, #F6F7FB); color: var(--text); white-space: nowrap;
+    }
+    html[data-theme="dark"] .fl-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.18); }
+    .fl-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .fl-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .fl-btn-coral { background: #FF6B6B; border-color: #FF6B6B; color: #fff; }
+    .fl-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .fl-input, .fl-select {
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong, rgba(21, 24, 39,.18));
+      background: var(--surface-subtle, #F6F7FB); color: var(--text); font-size: 12.5px; width: 100%;
+    }
+    html[data-theme="dark"] .fl-input, html[data-theme="dark"] .fl-select { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.18); }
+    .fl-file-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 440px; overflow: auto; }
+    .fl-file-item {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: flex-start; gap: 8px; transition: border-color 120ms ease, background 120ms ease;
+    }
+    .fl-file-item:hover { border-color: #6258E8; }
+    .fl-file-item.is-selected { background: rgba(98, 88, 232,.10); border-color: #6258E8; }
+    .fl-file-name { font-size: 13px; font-weight: 700; color: var(--text); word-break: break-word; display: block; }
+    .fl-file-meta { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; display: block; margin-top: 2px; }
+    .fl-preview-stage {
+      min-height: 360px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-subtle, #F6F7FB); padding: 14px; overflow: auto; max-height: 560px;
+    }
+    html[data-theme="dark"] .fl-preview-stage { background: #171B35; border-color: rgba(237,232,255,.12); }
+    .fl-pre { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+    .fl-kv { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .fl-kv-row { border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    .fl-kv-k { font-size: 11.5px; font-weight: 700; color: var(--text-muted); display: block; }
+    .fl-kv-v { font-size: 12.5px; font-weight: 600; color: var(--text); word-break: break-all; font-family: 'JetBrains Mono', monospace; }
+    .fl-alert { padding: 10px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; margin-bottom: 10px; border: 1px solid rgba(255,107,107,.45); background: rgba(255,107,107,.10); color: var(--text); }
+    .fl-ok { padding: 10px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; margin-bottom: 10px; border: 1px solid rgba(22, 185, 212,.45); background: rgba(22, 185, 212,.12); color: var(--text); }
+    .fl-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .fl-table th { background: #171B35; color: #fff; text-align: left; padding: 8px 10px; position: sticky; top: 0; }
+    .fl-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+    .fl-iframe-sandbox { width: 100%; height: 400px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .fl-panel [hidden], .fl-stage-head [hidden] { display: none !important; }
+    @media (max-width: 1120px) { .fl-shell { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/file-converter-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="fl-hero">
+    <div class="fl-hero-inner">
+      <div class="fl-crumb"><a href="/">Home</a> / <a href="/tools.html">All Tools</a> / <span>Universal File Laboratory</span></div>
+      <h1>Universal File Lab, DNA Scanner &amp; Document Time Machine</h1>
+      <p>Drop multiple files or folders to verify real magic-byte signatures, compute SHA-256/SHA-512/MD5 hashes, detect exact duplicates, inspect PDF/Image/CSV/JSON/ZIP/HTML safely, batch-rename into ZIP, and save IndexedDB version checkpoints — 100% locally in your browser.</p>
+      <div class="fl-tabs" role="tablist" aria-label="File Laboratory views">
+        <button type="button" class="fl-tab is-active" data-view="inspector" role="tab" aria-selected="true">Visual Inspector</button>
+        <button type="button" class="fl-tab" data-view="dna" role="tab" aria-selected="false">File DNA Scanner</button>
+        <button type="button" class="fl-tab" data-view="batch" role="tab" aria-selected="false">Batch Rename &amp; ZIP</button>
+        <button type="button" class="fl-tab" data-view="timemachine" role="tab" aria-selected="false">Document Time Machine</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="fl-shell">
+    <!-- LEFT PANEL: FILE LIBRARY -->
+    <aside class="fl-panel" aria-label="File library">
+      <h2>1. File Library (<span id="flCount">0</span>)</h2>
+      <label class="fl-drop" id="flDropZone">
+        <strong style="display:block;font-size:13px;">Drop files here or click to add</strong>
+        <span style="font-size:11.5px;color:var(--text-muted);">PDF, PNG, CSV, XLSX, JSON, XML, HTML, SVG, ZIP</span>
+        <input type="file" id="flFileInput" multiple hidden />
+      </label>
+      <div class="fl-btn-row" style="margin-bottom:10px;">
+        <label class="fl-btn" style="cursor:pointer;">
+          <span>+ Folder</span>
+          <input type="file" id="flFolderInput" webkitdirectory multiple hidden />
+        </label>
+        <button type="button" class="fl-btn" id="flLoadSamplesBtn">Load Samples</button>
+        <button type="button" class="fl-btn" id="flClearAllBtn">Clear</button>
+      </div>
+
+      <input type="search" id="flSearchInput" class="fl-input" placeholder="Filter files by name or hash..." aria-label="Filter files" style="margin-bottom:7px;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <select id="flCategoryFilter" class="fl-select" aria-label="Filter by category">
+          <option value="all">All Categories</option>
+          <option value="document">Documents</option>
+          <option value="image">Images</option>
+          <option value="spreadsheet">Spreadsheets</option>
+          <option value="code">Code / Web</option>
+          <option value="archive">Archives</option>
+          <option value="media">Audio / Video</option>
+        </select>
+        <select id="flSortBy" class="fl-select" aria-label="Sort files">
+          <option value="added">Recent First</option>
+          <option value="name">Name (A-Z)</option>
+          <option value="size-desc">Largest First</option>
+          <option value="size-asc">Smallest First</option>
+        </select>
+      </div>
+
+      <div id="flDupeSummary" style="margin-top:8px;font-size:12px;font-weight:700;color:#6258E8;"></div>
+      <ul class="fl-file-list" id="flFileList" aria-label="Loaded files"></ul>
+    </aside>
+
+    <!-- CENTER PANEL: WORKSPACE -->
+    <section class="fl-panel" aria-label="Workspace">
+      <div id="flStatus" role="status" aria-live="polite" style="font-size:12.5px;font-weight:700;color:#6258E8;margin-bottom:10px;min-height:18px;"></div>
+
+      <!-- VIEW 1: UNIVERSAL VISUAL INSPECTOR -->
+      <div id="view-inspector">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2 id="inspTitle" style="margin:0;">Universal Visual Inspector</h2>
+          <div class="fl-btn-row">
+            <input type="search" id="inspSearch" class="fl-input" placeholder="Search extracted text..." style="width:185px;" aria-label="Search extracted text" />
+            <button type="button" class="fl-btn" id="inspZoomOut" hidden>-</button>
+            <button type="button" class="fl-btn" id="inspZoomIn" hidden>+</button>
+            <button type="button" class="fl-btn" id="inspPrevPage" hidden>&larr;</button>
+            <span id="inspPageMeta" style="font-size:12px;font-weight:700;" hidden></span>
+            <button type="button" class="fl-btn" id="inspNextPage" hidden>&rarr;</button>
+            <button type="button" class="fl-btn" id="inspExportTextBtn" disabled>Export Text</button>
+          </div>
+        </div>
+        <div id="inspBanner"></div>
+        <div class="fl-preview-stage" id="inspStage">
+          <p style="color:var(--text-muted);font-size:13.5px;">Select or upload any file to preview it safely. Untrusted HTML and SVG files are strictly isolated inside a script-disabled sandbox iframe.</p>
+        </div>
+      </div>
+
+      <!-- VIEW 2: FILE DNA SCANNER -->
+      <div id="view-dna" hidden>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">Forensic File DNA Scanner</h2>
+          <div class="fl-btn-row">
+            <button type="button" class="fl-btn fl-btn-primary" id="dnaExportJsonBtn" disabled>Export Report JSON</button>
+            <button type="button" class="fl-btn" id="dnaExportTxtBtn" disabled>Export Report TXT</button>
+          </div>
+        </div>
+        <div id="dnaAlertBox"></div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="dnaVerifyInput" class="fl-input" placeholder="Paste expected SHA-256, SHA-512, or legacy MD5 hash to verify integrity..." aria-label="Expected hash digest" />
+          <button type="button" class="fl-btn fl-btn-aqua" id="dnaVerifyBtn">Verify Hash</button>
+        </div>
+        <div id="dnaVerifyResult" style="margin-bottom:12px;"></div>
+        <h3 style="font-size:13px;font-weight:800;margin:10px 0 6px;">Batch Hash &amp; Signature Matrix</h3>
+        <div style="overflow:auto;max-height:340px;border:1px solid var(--border);border-radius:10px;">
+          <table class="fl-table">
+            <thead><tr><th>File</th><th>Verified Signature</th><th>Size</th><th>SHA-256 (first 16 hex)</th><th>Integrity</th></tr></thead>
+            <tbody id="dnaBatchBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 3: BATCH RENAME & ZIP -->
+      <div id="view-batch" hidden>
+        <h2>Batch Rename &amp; ZIP Archive Packaging</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;">
+          <div><label style="font-size:11.5px;font-weight:700;">Prefix</label><input type="text" id="brPrefix" class="fl-input" placeholder="e.g. OPS" /></div>
+          <div><label style="font-size:11.5px;font-weight:700;">Suffix</label><input type="text" id="brSuffix" class="fl-input" placeholder="e.g. verified" /></div>
+          <div><label style="font-size:11.5px;font-weight:700;">Start Number</label><input type="number" id="brStart" class="fl-input" value="1" min="0" /></div>
+          <div><label style="font-size:11.5px;font-weight:700;">Find in Name</label><input type="text" id="brFind" class="fl-input" placeholder="text to replace" /></div>
+          <div><label style="font-size:11.5px;font-weight:700;">Replace With</label><input type="text" id="brReplace" class="fl-input" placeholder="replacement" /></div>
+          <div>
+            <label style="font-size:11.5px;font-weight:700;">Case Mode</label>
+            <select id="brCase" class="fl-select">
+              <option value="keep">Keep Original</option>
+              <option value="slug">url-safe-slug</option>
+              <option value="lower">lowercase</option>
+              <option value="upper">UPPERCASE</option>
+            </select>
+          </div>
+        </div>
+        <div class="fl-btn-row" style="margin-bottom:12px;">
+          <button type="button" class="fl-btn fl-btn-primary" id="brDownloadZipBtn" disabled>Download Renamed ZIP</button>
+          <button type="button" class="fl-btn" id="brApplyLibraryBtn" disabled>Apply Names in Library</button>
+        </div>
+        <div style="overflow:auto;max-height:320px;border:1px solid var(--border);border-radius:10px;">
+          <table class="fl-table">
+            <thead><tr><th>Original Filename</th><th>New Safe Filename</th></tr></thead>
+            <tbody id="brPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 4: DOCUMENT TIME MACHINE -->
+      <div id="view-timemachine" hidden>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">Document Time Machine (Local IndexedDB Vault)</h2>
+          <button type="button" class="fl-btn" id="tmRefreshBtn">Refresh Vault</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px;">Save named version checkpoints of your active file locally in IndexedDB. Restoring loads a checkpoint as a new library copy without silently overwriting your original file.</p>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="tmLabelInput" class="fl-input" placeholder="Checkpoint label (e.g. Before tax rate revision)" aria-label="Checkpoint label" />
+          <button type="button" class="fl-btn fl-btn-primary" id="tmSaveBtn" disabled>Save Checkpoint</button>
+        </div>
+        <div style="overflow:auto;max-height:340px;border:1px solid var(--border);border-radius:10px;">
+          <table class="fl-table">
+            <thead><tr><th>Checkpoint</th><th>File</th><th>Size</th><th>Saved At</th><th>Actions</th></tr></thead>
+            <tbody id="tmListBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: VERIFIED VS INFERRED METADATA & ACTIONS -->
+    <aside class="fl-panel" aria-label="File details and actions">
+      <h2>3. Verified Facts &amp; Actions</h2>
+      <div id="flRightEmpty" style="font-size:12.5px;color:var(--text-muted);">Select a file from the library to inspect verified binary headers, cryptographic hashes, and quick actions.</div>
+      <div id="flRightContent" hidden>
+        <div style="font-size:11.5px;font-weight:800;color:#16B9D4;margin-bottom:4px;">VERIFIED FACTS (BINARY / CRYPTO)</div>
+        <div class="fl-kv" id="flVerifiedKv"></div>
+        <div style="font-size:11.5px;font-weight:800;color:#6258E8;margin:14px 0 4px;">INFERRED ATTRIBUTES (DECLARED)</div>
+        <div class="fl-kv" id="flInferredKv"></div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:7px;">
+          <button type="button" class="fl-btn fl-btn-primary" id="actDownloadOrig">Download Original File</button>
+          <button type="button" class="fl-btn fl-btn-aqua" id="actSaveCheckpoint">Save Time Machine Checkpoint</button>
+          <button type="button" class="fl-btn" id="actCopySha">Copy SHA-256 Digest</button>
+          <button type="button" class="fl-btn" id="actRemoveFile">Remove from Lab</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module">
+    import {
+      sanitizeFilename,
+      formatBytes,
+      detectFileSignature,
+      computeFileHashes,
+      verifyHashMatch,
+      findDuplicateGroups,
+      generateBatchRenamePlan,
+      inspectZipArchiveSafe,
+      buildForensicReport,
+      saveTimeMachineCheckpoint,
+      listTimeMachineCheckpoints,
+      deleteTimeMachineCheckpoint,
+    } from '/tools/file-lab-engine.js';
+
+    const $ = (id) => document.getElementById(id);
+    const files = [];
+    let selectedId = null;
+    let activeView = 'inspector';
+    let currentExtractedText = '';
+    let pdfState = { doc: null, page: 1, scale: 1.15 };
+
+    function setStatus(msg) { $('flStatus').textContent = msg; }
+
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = sanitizeFilename(name);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function ensureScript(src, globalCheck) {
+      if (globalCheck()) return globalCheck();
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.head.appendChild(s);
+      });
+      return globalCheck();
+    }
+
+    let pdfjsPromise = null;
+    async function loadPdfJs() {
+      if (!pdfjsPromise) {
+        pdfjsPromise = import('/vendor/pdf.min.mjs').then((m) => {
+          m.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+          return m;
+        });
+      }
+      return pdfjsPromise;
+    }
+
+    function getSelected() {
+      return files.find((f) => f.id === selectedId) || null;
+    }
+
+    async function ingestRawFile(name, mimeType, bytes, lastModified = Date.now()) {
+      const uint8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const signature = detectFileSignature(uint8, name, mimeType);
+      const hashes = await computeFileHashes(uint8);
+      const item = {
+        id: `f_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: sanitizeFilename(name),
+        size: uint8.byteLength,
+        mimeType: mimeType || signature.verifiedMime,
+        lastModified,
+        bytes: uint8,
+        signature,
+        ...hashes,
+      };
+      files.unshift(item);
+      if (!selectedId) selectedId = item.id;
+      return item;
+    }
+
+    async function handleFileList(fileList) {
+      const arr = Array.from(fileList || []);
+      if (!arr.length) return;
+      setStatus(`Analyzing ${arr.length} file(s) locally (magic bytes + SHA-256/512/MD5)...`);
+      for (const f of arr) {
+        const buf = await f.arrayBuffer();
+        await ingestRawFile(f.name, f.type, new Uint8Array(buf), f.lastModified);
+      }
+      selectedId = files[0]?.id || null;
+      renderAll();
+      setStatus(`Loaded ${arr.length} file(s) into Universal File Lab.`);
+    }
+
+    function switchView(view) {
+      activeView = view;
+      document.querySelectorAll('.fl-tab').forEach((b) => {
+        const on = b.dataset.view === view;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      ['inspector', 'dna', 'batch', 'timemachine'].forEach((v) => {
+        $(`view-${v}`).hidden = v !== view;
+      });
+      if (view === 'batch') renderBatchTable();
+      if (view === 'timemachine') refreshTimeMachine();
+    }
+
+    function getFilteredFiles() {
+      const q = $('flSearchInput').value.trim().toLowerCase();
+      const cat = $('flCategoryFilter').value;
+      const sort = $('flSortBy').value;
+      let list = files.filter((f) => {
+        if (cat !== 'all' && f.signature.category !== cat) return false;
+        if (q && !(`${f.name} ${f.sha256} ${f.signature.verifiedSignature}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+      else if (sort === 'size-desc') list = [...list].sort((a, b) => b.size - a.size);
+      else if (sort === 'size-asc') list = [...list].sort((a, b) => a.size - b.size);
+      return list;
+    }
+
+    function renderLibrary() {
+      const list = getFilteredFiles();
+      const dupes = findDuplicateGroups(files);
+      const dupeHashes = new Set(dupes.map((d) => d.sha256));
+      $('flCount').textContent = String(files.length);
+      $('flDupeSummary').textContent = dupes.length
+        ? `${dupes.length} duplicate group(s) detected (${formatBytes(dupes.reduce((s, d) => s + d.wastedBytes, 0))} redundant)`
+        : (files.length ? 'Zero byte-identical duplicates in library' : '');
+
+      const ul = $('flFileList');
+      ul.innerHTML = '';
+      if (!list.length) {
+        const li = document.createElement('li');
+        li.style.cssText = 'font-size:12.5px;color:var(--text-muted);padding:12px 4px;';
+        li.textContent = files.length ? 'No files match the current filter.' : 'No files loaded yet. Drop files or click "Load Samples".';
+        ul.appendChild(li);
+        return;
+      }
+
+      for (const f of list) {
+        const li = document.createElement('li');
+        li.className = `fl-file-item${f.id === selectedId ? ' is-selected' : ''}`;
+        const wrap = document.createElement('div');
+        wrap.style.flex = '1';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'fl-file-name';
+        nameEl.textContent = f.name;
+        const metaEl = document.createElement('span');
+        metaEl.className = 'fl-file-meta';
+        const flags = [];
+        if (dupeHashes.has(f.sha256)) flags.push('DUPLICATE');
+        if (f.signature.extensionMismatch) flags.push('EXT MISMATCH');
+        metaEl.textContent = `${formatBytes(f.size)} · ${f.signature.category}${flags.length ? ' · ' + flags.join(' · ') : ''}`;
+        wrap.appendChild(nameEl);
+        wrap.appendChild(metaEl);
+        li.appendChild(wrap);
+        li.addEventListener('click', () => {
+          selectedId = f.id;
+          renderAll();
+        });
+        ul.appendChild(li);
+      }
+    }
+
+    function renderRightPanel() {
+      const item = getSelected();
+      $('flRightEmpty').hidden = Boolean(item);
+      $('flRightContent').hidden = !item;
+      $('dnaExportJsonBtn').disabled = !item;
+      $('dnaExportTxtBtn').disabled = !item;
+      $('tmSaveBtn').disabled = !item;
+      if (!item) return;
+
+      const buildKv = (container, pairs) => {
+        container.innerHTML = '';
+        for (const [k, v] of pairs) {
+          const row = document.createElement('div');
+          row.className = 'fl-kv-row';
+          const ke = document.createElement('span');
+          ke.className = 'fl-kv-k';
+          ke.textContent = k;
+          const ve = document.createElement('span');
+          ve.className = 'fl-kv-v';
+          ve.textContent = String(v);
+          row.appendChild(ke);
+          row.appendChild(ve);
+          container.appendChild(row);
+        }
+      };
+
+      buildKv($('flVerifiedKv'), [
+        ['Magic-Byte Signature', item.signature.verifiedSignature],
+        ['Verification Level', item.signature.verificationLevel],
+        ['Exact Size', `${item.size.toLocaleString()} bytes (${formatBytes(item.size)})`],
+        ['First Bytes (Hex)', item.signature.signatureHex || '(empty)'],
+        ['SHA-256 (Verified)', item.sha256],
+        ['MD5 (Legacy Only)', item.md5],
+      ]);
+
+      buildKv($('flInferredKv'), [
+        ['Filename', item.name],
+        ['Extension', item.signature.extension ? `.${item.signature.extension}` : '(none)'],
+        ['Browser MIME', item.signature.declaredMime],
+        ['Extension Match', item.signature.extensionMismatch ? 'MISMATCH — Check Signature' : 'Consistent'],
+      ]);
+    }
+
+    function renderDnaMatrix() {
+      const item = getSelected();
+      const alertBox = $('dnaAlertBox');
+      alertBox.innerHTML = '';
+      if (item?.signature.extensionMismatch) {
+        const div = document.createElement('div');
+        div.className = 'fl-alert';
+        div.textContent = `Signature mismatch detected: "${item.name}" has extension .${item.signature.extension} but binary header verifies as ${item.signature.verifiedSignature}.`;
+        alertBox.appendChild(div);
+      } else if (item) {
+        const div = document.createElement('div');
+        div.className = 'fl-ok';
+        div.textContent = `Verified: ${item.signature.verifiedSignature} (${item.signature.verificationLevel}) · SHA-256 computed locally.`;
+        alertBox.appendChild(div);
+      }
+
+      const tbody = $('dnaBatchBody');
+      tbody.innerHTML = '';
+      for (const f of files) {
+        const tr = document.createElement('tr');
+        const cells = [
+          f.name,
+          f.signature.verifiedSignature,
+          formatBytes(f.size),
+          f.sha256.slice(0, 16) + '…',
+          f.signature.extensionMismatch ? 'Mismatch' : 'Verified',
+        ];
+        cells.forEach((txt) => {
+          const td = document.createElement('td');
+          td.textContent = txt;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderBatchTable() {
+      const plan = generateBatchRenamePlan(files, {
+        prefix: $('brPrefix').value.trim(),
+        suffix: $('brSuffix').value.trim(),
+        startIndex: Number($('brStart').value || 1),
+        replaceFrom: $('brFind').value,
+        replaceTo: $('brReplace').value,
+        caseMode: $('brCase').value,
+      });
+      $('brDownloadZipBtn').disabled = !plan.length;
+      $('brApplyLibraryBtn').disabled = !plan.length;
+      const tbody = $('brPreviewBody');
+      tbody.innerHTML = '';
+      for (const p of plan) {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        td1.textContent = p.oldName;
+        const td2 = document.createElement('td');
+        td2.textContent = p.newName;
+        td2.style.fontFamily = "'JetBrains Mono', monospace";
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function renderPdfPage() {
+      if (!pdfState.doc) return;
+      const page = await pdfState.doc.getPage(pdfState.page);
+      const vp = page.getViewport({ scale: pdfState.scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      canvas.style.cssText = 'max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);display:block;margin:0 auto;';
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      const tc = await page.getTextContent();
+      currentExtractedText = tc.items.map((it) => it.str).join(' ');
+      $('inspExportTextBtn').disabled = !currentExtractedText.trim();
+      $('inspPageMeta').textContent = `Page ${pdfState.page} / ${pdfState.doc.numPages}`;
+      const stage = $('inspStage');
+      stage.innerHTML = '';
+      stage.appendChild(canvas);
+    }
+
+    async function renderInspector() {
+      const item = getSelected();
+      const stage = $('inspStage');
+      const banner = $('inspBanner');
+      banner.innerHTML = '';
+      currentExtractedText = '';
+      $('inspExportTextBtn').disabled = true;
+      ['inspZoomOut', 'inspZoomIn', 'inspPrevPage', 'inspPageMeta', 'inspNextPage'].forEach((id) => { $(id).hidden = true; });
+      pdfState.doc = null;
+
+      if (!item) {
+        $('inspTitle').textContent = 'Universal Visual Inspector';
+        stage.innerHTML = '<p style="color:var(--text-muted);font-size:13.5px;">Drop or select any file to inspect it safely.</p>';
+        return;
+      }
+
+      $('inspTitle').textContent = `Inspecting: ${item.name}`;
+      const mime = item.signature.verifiedMime;
+      const ext = item.signature.extension;
+
+      if (mime === 'application/pdf') {
+        try {
+          const pdfjs = await loadPdfJs();
+          pdfState.doc = await pdfjs.getDocument({ data: new Uint8Array(item.bytes) }).promise;
+          pdfState.page = 1;
+          pdfState.scale = 1.15;
+          ['inspZoomOut', 'inspZoomIn', 'inspPrevPage', 'inspPageMeta', 'inspNextPage'].forEach((id) => { $(id).hidden = false; });
+          await renderPdfPage();
+        } catch (err) {
+          stage.textContent = `Could not render PDF preview: ${err.message}`;
+        }
+        return;
+      }
+
+      if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
+        const url = URL.createObjectURL(new Blob([item.bytes], { type: mime }));
+        stage.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = item.name;
+        img.style.cssText = 'max-width:100%;max-height:480px;display:block;margin:0 auto;border-radius:8px;';
+        img.onload = () => URL.revokeObjectURL(url);
+        stage.appendChild(img);
+        return;
+      }
+
+      if (mime === 'text/html' || mime === 'image/svg+xml' || ext === 'html' || ext === 'svg') {
+        const rawText = new TextDecoder('utf-8', { fatal: false }).decode(item.bytes);
+        currentExtractedText = rawText;
+        $('inspExportTextBtn').disabled = false;
+        const note = document.createElement('div');
+        note.className = 'fl-ok';
+        note.textContent = 'Strict Sandbox Isolation Active: Preview runs inside <iframe sandbox=""> with scripts, popups, and forms disabled.';
+        banner.appendChild(note);
+        stage.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.className = 'fl-iframe-sandbox';
+        iframe.setAttribute('sandbox', '');
+        iframe.setAttribute('referrerpolicy', 'no-referrer');
+        iframe.setAttribute('title', `Sandboxed preview of ${item.name}`);
+        iframe.srcdoc = mime === 'image/svg+xml' || ext === 'svg'
+          ? `<!doctype html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f8fafc;">${rawText}</body></html>`
+          : rawText;
+        stage.appendChild(iframe);
+        return;
+      }
+
+      if (ext === 'xlsx' || ext === 'xls') {
+        try {
+          const XLSX = await ensureScript('/vendor/xlsx.mini.min.js', () => window.XLSX);
+          const wb = XLSX.read(new Uint8Array(item.bytes), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          currentExtractedText = aoa.map((r) => r.join('\t')).join('\n');
+          $('inspExportTextBtn').disabled = false;
+          renderTablePreview(stage, aoa);
+        } catch (err) {
+          stage.textContent = `Spreadsheet preview error: ${err.message}`;
+        }
+        return;
+      }
+
+      if (mime === 'application/zip' && ext === 'zip') {
+        try {
+          const JSZip = await ensureScript('/vendor/jszip.min.js', () => window.JSZip);
+          const zip = await JSZip.loadAsync(item.bytes);
+          const report = inspectZipArchiveSafe(zip);
+          if (report.warnings.length) {
+            const w = document.createElement('div');
+            w.className = 'fl-alert';
+            w.textContent = report.warnings.join(' ');
+            banner.appendChild(w);
+          }
+          const rows = [['Entry Path', 'Type', 'Uncompressed', 'Compressed', 'Path Safety']];
+          for (const e of report.entries) {
+            rows.push([e.name, e.dir ? 'Folder' : 'File', formatBytes(e.uncompressedSize), formatBytes(e.compressedSize), e.unsafePath ? 'BLOCKED' : 'Safe']);
+          }
+          currentExtractedText = rows.map((r) => r.join('\t')).join('\n');
+          $('inspExportTextBtn').disabled = false;
+          renderTablePreview(stage, rows);
+        } catch (err) {
+          stage.textContent = `ZIP inspection error: ${err.message}`;
+        }
+        return;
+      }
+
+      // Text / JSON / CSV / XML / Code preview
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(item.bytes);
+      currentExtractedText = text;
+      $('inspExportTextBtn').disabled = false;
+
+      if (ext === 'csv' || ext === 'tsv') {
+        const sep = ext === 'tsv' ? '\t' : ',';
+        const rows = text.split(/\r?\n/).filter(Boolean).slice(0, 120).map((line) => line.split(sep));
+        renderTablePreview(stage, rows);
+        return;
+      }
+
+      let display = text;
+      if (ext === 'json') {
+        try { display = JSON.stringify(JSON.parse(text), null, 2); } catch { /* show raw */ }
+      }
+      const q = $('inspSearch').value.trim();
+      stage.innerHTML = '';
+      const pre = document.createElement('pre');
+      pre.className = 'fl-pre';
+      if (q) {
+        const lines = display.split('\n').filter((l) => l.toLowerCase().includes(q.toLowerCase()));
+        pre.textContent = lines.length ? lines.join('\n') : `No lines matched "${q}".`;
+      } else {
+        pre.textContent = display.slice(0, 80000);
+      }
+      stage.appendChild(pre);
+    }
+
+    function renderTablePreview(stage, aoa) {
+      stage.innerHTML = '';
+      const table = document.createElement('table');
+      table.className = 'fl-table';
+      const thead = document.createElement('thead');
+      const trH = document.createElement('tr');
+      (aoa[0] || []).forEach((col) => {
+        const th = document.createElement('th');
+        th.textContent = String(col);
+        trH.appendChild(th);
+      });
+      thead.appendChild(trH);
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      aoa.slice(1, 150).forEach((row) => {
+        const tr = document.createElement('tr');
+        row.forEach((cell) => {
+          const td = document.createElement('td');
+          td.textContent = String(cell);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      stage.appendChild(table);
+    }
+
+    async function refreshTimeMachine() {
+      const tbody = $('tmListBody');
+      tbody.innerHTML = '';
+      try {
+        const list = await listTimeMachineCheckpoints();
+        if (!list.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.textContent = 'No local checkpoints saved yet. Select any file and click "Save Checkpoint".';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        for (const cp of list) {
+          const tr = document.createElement('tr');
+          [cp.label, cp.fileName, formatBytes(cp.size), new Date(cp.createdAt).toLocaleString()].forEach((v) => {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+          });
+          const tdAct = document.createElement('td');
+          const restoreBtn = document.createElement('button');
+          restoreBtn.type = 'button';
+          restoreBtn.className = 'fl-btn fl-btn-aqua';
+          restoreBtn.textContent = 'Restore Copy';
+          restoreBtn.addEventListener('click', async () => {
+            await ingestRawFile(`restored_${cp.fileName}`, cp.mimeType, cp.bytes);
+            selectedId = files[0].id;
+            renderAll();
+            switchView('inspector');
+            setStatus(`Restored checkpoint "${cp.label}" as a non-destructive copy.`);
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'fl-btn';
+          delBtn.style.marginLeft = '6px';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', async () => {
+            await deleteTimeMachineCheckpoint(cp.id);
+            refreshTimeMachine();
+            setStatus(`Deleted local checkpoint "${cp.label}".`);
+          });
+          tdAct.appendChild(restoreBtn);
+          tdAct.appendChild(delBtn);
+          tr.appendChild(tdAct);
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        setStatus(`Time Machine error: ${err.message}`);
+      }
+    }
+
+    function renderAll() {
+      renderLibrary();
+      renderRightPanel();
+      renderDnaMatrix();
+      renderBatchTable();
+      renderInspector();
+    }
+
+    // Event wiring
+    document.querySelectorAll('.fl-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    $('flFileInput').addEventListener('change', (e) => { handleFileList(e.target.files); e.target.value = ''; });
+    $('flFolderInput').addEventListener('change', (e) => { handleFileList(e.target.files); e.target.value = ''; });
+    const dropZone = $('flDropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('is-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-over'));
+    dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('is-over'); handleFileList(e.dataTransfer?.files); });
+
+    $('flSearchInput').addEventListener('input', renderLibrary);
+    $('flCategoryFilter').addEventListener('change', renderLibrary);
+    $('flSortBy').addEventListener('change', renderLibrary);
+    $('inspSearch').addEventListener('input', renderInspector);
+
+    $('inspPrevPage').addEventListener('click', () => { if (pdfState.page > 1) { pdfState.page--; renderPdfPage(); } });
+    $('inspNextPage').addEventListener('click', () => { if (pdfState.doc && pdfState.page < pdfState.doc.numPages) { pdfState.page++; renderPdfPage(); } });
+    $('inspZoomIn').addEventListener('click', () => { pdfState.scale = Math.min(2.5, pdfState.scale + 0.2); renderPdfPage(); });
+    $('inspZoomOut').addEventListener('click', () => { pdfState.scale = Math.max(0.6, pdfState.scale - 0.2); renderPdfPage(); });
+
+    $('inspExportTextBtn').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item || !currentExtractedText) return;
+      downloadBlob(new Blob([currentExtractedText], { type: 'text/plain;charset=utf-8' }), `${item.name}-extracted.txt`);
+    });
+
+    $('dnaVerifyBtn').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      const res = verifyHashMatch($('dnaVerifyInput').value, item);
+      const box = $('dnaVerifyResult');
+      box.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = res.matched ? 'fl-ok' : 'fl-alert';
+      div.textContent = `${res.algorithm ? `[${res.algorithm}] ` : ''}${res.reason}`;
+      box.appendChild(div);
+    });
+
+    $('dnaExportJsonBtn').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      const report = buildForensicReport(item);
+      downloadBlob(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), `${item.name}-dna-report.json`);
+    });
+    $('dnaExportTxtBtn').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      const r = buildForensicReport(item);
+      const txt = [
+        'OPS WORKSPACE — FILE DNA FORENSIC VERIFICATION REPORT',
+        `Generated: ${r.generatedAt}`,
+        `Processing: ${r.processingLocation}`,
+        '',
+        '--- VERIFIED FACTS ---',
+        ...Object.entries(r.verifiedFacts).map(([k, v]) => `${k}: ${v}`),
+        '',
+        '--- INFERRED ATTRIBUTES ---',
+        ...Object.entries(r.inferredAttributes).map(([k, v]) => `${k}: ${v}`),
+      ].join('\n');
+      downloadBlob(new Blob([txt], { type: 'text/plain;charset=utf-8' }), `${item.name}-dna-report.txt`);
+    });
+
+    ['brPrefix', 'brSuffix', 'brStart', 'brFind', 'brReplace', 'brCase'].forEach((id) => {
+      $(id).addEventListener('input', renderBatchTable);
+      $(id).addEventListener('change', renderBatchTable);
+    });
+
+    $('brApplyLibraryBtn').addEventListener('click', () => {
+      const plan = generateBatchRenamePlan(files, {
+        prefix: $('brPrefix').value.trim(),
+        suffix: $('brSuffix').value.trim(),
+        startIndex: Number($('brStart').value || 1),
+        replaceFrom: $('brFind').value,
+        replaceTo: $('brReplace').value,
+        caseMode: $('brCase').value,
+      });
+      plan.forEach((p) => {
+        const f = files.find((x) => x.id === p.id);
+        if (f) f.name = p.newName;
+      });
+      renderAll();
+      setStatus(`Applied safe rename plan to ${plan.length} file(s) in library.`);
+    });
+
+    $('brDownloadZipBtn').addEventListener('click', async () => {
+      try {
+        const JSZip = await ensureScript('/vendor/jszip.min.js', () => window.JSZip);
+        const zip = new JSZip();
+        const plan = generateBatchRenamePlan(files, {
+          prefix: $('brPrefix').value.trim(),
+          suffix: $('brSuffix').value.trim(),
+          startIndex: Number($('brStart').value || 1),
+          replaceFrom: $('brFind').value,
+          replaceTo: $('brReplace').value,
+          caseMode: $('brCase').value,
+        });
+        plan.forEach((p) => {
+          const f = files.find((x) => x.id === p.id);
+          if (f) zip.file(p.newName, f.bytes);
+        });
+        const blob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(blob, 'ops-workspace-file-lab-batch.zip');
+        setStatus(`Packaged ${plan.length} file(s) into ZIP locally.`);
+      } catch (err) {
+        setStatus(`ZIP error: ${err.message}`);
+      }
+    });
+
+    const doSaveCheckpoint = async () => {
+      const item = getSelected();
+      if (!item) return;
+      try {
+        const label = $('tmLabelInput').value.trim() || `${item.name} — Snapshot`;
+        await saveTimeMachineCheckpoint({
+          label,
+          fileName: item.name,
+          mimeType: item.mimeType,
+          bytes: item.bytes,
+          sha256: item.sha256,
+          textPreview: currentExtractedText.slice(0, 4000),
+        });
+        $('tmLabelInput').value = '';
+        await refreshTimeMachine();
+        setStatus(`Saved local IndexedDB checkpoint "${label}".`);
+      } catch (err) {
+        setStatus(`Checkpoint error: ${err.message}`);
+      }
+    };
+    $('tmSaveBtn').addEventListener('click', doSaveCheckpoint);
+    $('actSaveCheckpoint').addEventListener('click', () => { switchView('timemachine'); doSaveCheckpoint(); });
+    $('tmRefreshBtn').addEventListener('click', refreshTimeMachine);
+
+    $('actDownloadOrig').addEventListener('click', () => {
+      const item = getSelected();
+      if (item) downloadBlob(new Blob([item.bytes], { type: item.mimeType }), item.name);
+    });
+    $('actCopySha').addEventListener('click', async () => {
+      const item = getSelected();
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(item.sha256);
+        setStatus('Copied verified SHA-256 digest to clipboard.');
+      } catch {
+        setStatus(`SHA-256: ${item.sha256}`);
+      }
+    });
+    $('actRemoveFile').addEventListener('click', () => {
+      const idx = files.findIndex((f) => f.id === selectedId);
+      if (idx >= 0) {
+        files.splice(idx, 1);
+        selectedId = files[0]?.id || null;
+        renderAll();
+      }
+    });
+    $('flClearAllBtn').addEventListener('click', () => {
+      files.length = 0;
+      selectedId = null;
+      renderAll();
+      setStatus('Cleared File Laboratory session.');
+    });
+
+    async function loadDemoSamples() {
+      const enc = new TextEncoder();
+      const csvText = 'OrderID,SKU,Courier,Qty,Amount\nORD-101,LBL-4X6,Delhivery,4,1800\nORD-102,BOX-12X10,Ekart,10,1450\nORD-103,TAPE-48MM,BlueDart,6,620\n';
+      const jsonText = JSON.stringify({ workspace: 'Ops Workspace', processing: '100% browser-local', integrity: 'SHA-256 verified', activeModules: ['File Lab', 'DNA Scanner', 'Time Machine'] }, null, 2);
+      const safeSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="140" viewBox="0 0 320 140"><rect width="320" height="140" rx="16" fill="#171B35"/><rect x="18" y="18" width="284" height="104" rx="10" fill="#1F254A" stroke="#16B9D4" stroke-width="2"/><text x="160" y="64" fill="#FFFFFF" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">Ops Workspace Verified</text><text x="160" y="92" fill="#16B9D4" font-family="monospace" font-size="12" text-anchor="middle">Sandboxed SVG · Zero Script Execution</text></svg>';
+      await ingestRawFile('dispatch_orders_sample.csv', 'text/csv', enc.encode(csvText));
+      await ingestRawFile('workspace_manifest.json', 'application/json', enc.encode(jsonText));
+      await ingestRawFile('verified_badge_preview.svg', 'image/svg+xml', enc.encode(safeSvg));
+      await ingestRawFile('dispatch_orders_copy.csv', 'text/csv', enc.encode(csvText));
+      selectedId = files[0]?.id || null;
+      renderAll();
+      setStatus('Loaded 4 sample files (including 1 exact duplicate for File DNA detection).');
+    }
+
+    $('flLoadSamplesBtn').addEventListener('click', loadDemoSamples);
+
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get('tool') || params.get('view');
+    loadDemoSamples().then(() => {
+      if (['inspector', 'dna', 'batch', 'timemachine'].includes(viewParam)) {
+        switchView(viewParam);
+      }
+    });
+  </script>
+</body>
+</html>

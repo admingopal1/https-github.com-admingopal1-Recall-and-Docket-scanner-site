@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Notepad++ Online Code &amp; Text Editor — Ops Workspace</title>
+  <meta name="description" content="Free browser-local Notepad++ online code &amp; text editor: multi-tab workspace, 20-language syntax highlighting, Regex Find &amp; Replace, live HTML/Markdown/JS preview, diff compare, Zen mode, 800ms auto-save, and AES-GCM PIN locker." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/notepad-studio.html" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Notepad++ Online Code &amp; Text Editor — Ops Workspace" />
+  <meta property="og:description" content="Multi-tab Notepad++ online editor with 20-language syntax highlighting, Regex Find &amp; Replace, live HTML/Markdown/JS sandbox preview, and local AES-GCM locker." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/notepad-studio.html" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .np-shell {
+      max-width: 1420px;
+      width: 100%;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+    .np-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      max-width: 100%;
+      box-shadow: var(--ow-shadow-sm);
+    }
+    .np-head-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .np-title-wrap h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .np-title-wrap p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .np-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .np-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 34px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .np-btn:hover { border-color: var(--ow-violet); color: var(--accent-text); background: var(--surface-lavender); }
+    .np-btn[aria-pressed="true"] { background: rgba(98, 88, 232, 0.14); border-color: rgba(98, 88, 232, 0.4); color: var(--accent-text); }
+    .np-btn.is-primary { background: linear-gradient(135deg, var(--ow-violet), #4F45D9); border-color: transparent; color: #FFFFFF; }
+    .np-btn.is-primary:hover { filter: brightness(1.06); color: #FFFFFF; }
+    .np-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .np-select {
+      min-height: 34px;
+      padding: 4px 8px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .np-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+    .np-tabstrip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .np-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      max-width: 210px;
+      padding: 4px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .np-tab:hover { background: var(--bg); color: var(--text); }
+    .np-tab.is-active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .np-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 136px; }
+    .np-tab-lang { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; }
+    .np-tab-close {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+    .np-tab-close:hover { background: rgba(220, 38, 38, 0.14); color: #EF4444; }
+    .np-findbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .np-findbar[hidden] { display: none; }
+    .np-input {
+      min-height: 34px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .np-input:focus { outline: none; border-color: var(--ow-violet); box-shadow: 0 0 0 3px rgba(98, 88, 232, 0.16); }
+    .np-workspace {
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1fr);
+      min-height: 520px;
+      position: relative;
+    }
+    .np-workspace.no-sidebar { grid-template-columns: minmax(0, 1fr); }
+    .np-sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-height: 640px;
+    }
+    .np-sidebar[hidden] { display: none; }
+    .np-side-sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .np-side-hdr {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .np-side-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .np-side-item:hover { background: var(--surface-lavender); }
+    .np-side-item.is-active { background: rgba(98, 88, 232, 0.14); color: var(--accent-text); font-weight: 700; }
+    .np-side-loc { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+    .np-main-col { display: flex; flex-direction: column; min-width: 0; }
+    .np-editor-wrap {
+      display: flex;
+      position: relative;
+      height: 440px;
+      background: var(--np-ed-bg, var(--bg));
+      color: var(--np-ed-fg, var(--text));
+      --np-font-size: 13.5px;
+    }
+    .np-editor-wrap[data-theme-scheme="midnight"] {
+      --np-ed-bg: #11152B;
+      --np-ed-fg: #E6EAF6;
+      --np-ed-gutter: #171B35;
+      --np-ed-kw: #9D8CFF;
+      --np-ed-str: #5CE1E6;
+      --np-ed-num: #FBBF24;
+      --np-ed-cmt: #7F88A8;
+      --np-ed-key: #7DD3FC;
+      --np-ed-tag: #F472B6;
+    }
+    .np-editor-wrap[data-theme-scheme="monokai"] {
+      --np-ed-bg: #1E1F1C;
+      --np-ed-fg: #F8F8F2;
+      --np-ed-gutter: #272822;
+      --np-ed-kw: #F92672;
+      --np-ed-str: #E6DB74;
+      --np-ed-num: #AE81FF;
+      --np-ed-cmt: #75715E;
+      --np-ed-key: #A6E22E;
+      --np-ed-tag: #66D9EF;
+    }
+    .np-editor-wrap[data-theme-scheme="nord"] {
+      --np-ed-bg: #2E3440;
+      --np-ed-fg: #ECEFF4;
+      --np-ed-gutter: #3B4252;
+      --np-ed-kw: #81A1C1;
+      --np-ed-str: #A3BE8C;
+      --np-ed-num: #B48EAD;
+      --np-ed-cmt: #6D7A96;
+      --np-ed-key: #88C0D0;
+      --np-ed-tag: #EBCB8B;
+    }
+    .np-gutter {
+      width: 52px;
+      flex-shrink: 0;
+      padding: 14px 8px 14px 4px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: var(--np-font-size);
+      line-height: 1.6;
+      color: var(--text-muted);
+      background: var(--np-ed-gutter, var(--surface));
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+      white-space: pre;
+      font-variant-numeric: tabular-nums;
+    }
+    .np-code-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .np-highlight-layer,
+    .np-textarea {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 14px 16px;
+      border: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-mono);
+      font-size: var(--np-font-size);
+      line-height: 1.6;
+      letter-spacing: 0;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      box-sizing: border-box;
+    }
+    .np-editor-wrap.is-wrap .np-highlight-layer,
+    .np-editor-wrap.is-wrap .np-textarea {
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      overflow-x: hidden;
+    }
+    .np-highlight-layer {
+      pointer-events: none;
+      color: var(--np-ed-fg, var(--text));
+      background: transparent;
+      z-index: 1;
+    }
+    .np-textarea {
+      z-index: 2;
+      color: transparent;
+      caret-color: var(--ow-violet);
+      background: transparent;
+      resize: none;
+      outline: none;
+    }
+    .np-editor-wrap[data-theme-scheme="midnight"] .np-textarea,
+    .np-editor-wrap[data-theme-scheme="monokai"] .np-textarea,
+    .np-editor-wrap[data-theme-scheme="nord"] .np-textarea {
+      caret-color: #16B9D4;
+    }
+    .np-textarea::selection { background: rgba(98, 88, 232, 0.28); }
+    .np-tok-kw { color: var(--np-ed-kw, #5B4EE4); font-weight: 600; }
+    .np-tok-str { color: var(--np-ed-str, #0F766E); }
+    .np-tok-num { color: var(--np-ed-num, #B45309); }
+    .np-tok-cmt { color: var(--np-ed-cmt, #6B7280); font-style: italic; }
+    .np-tok-key { color: var(--np-ed-key, #0369A1); }
+    .np-tok-tag { color: var(--np-ed-tag, #BE185D); font-weight: 600; }
+    html[data-theme="dark"] .np-editor-wrap[data-theme-scheme="auto"] {
+      --np-ed-bg: #11152B;
+      --np-ed-fg: #E6EAF6;
+      --np-ed-gutter: #171B35;
+      --np-ed-kw: #9D8CFF;
+      --np-ed-str: #5CE1E6;
+      --np-ed-num: #FBBF24;
+      --np-ed-cmt: #7F88A8;
+      --np-ed-key: #7DD3FC;
+      --np-ed-tag: #F472B6;
+    }
+    .np-split-panel {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      min-height: 290px;
+    }
+    .np-split-panel[hidden] { display: none; }
+    .np-split-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .np-split-tabs { display: flex; gap: 4px; align-items: center; }
+    .np-split-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .np-split-tab[aria-selected="true"] {
+      background: rgba(98, 88, 232, 0.14);
+      border-color: rgba(98, 88, 232, 0.3);
+      color: var(--accent-text);
+    }
+    .np-split-pane { padding: 10px 12px; min-height: 240px; }
+    .np-split-pane[hidden] { display: none; }
+    .np-preview-stage {
+      width: 100%;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      background: repeating-conic-gradient(rgba(98, 88, 232, 0.05) 0% 25%, transparent 0% 50%) 50% / 14px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 250px;
+    }
+    .np-preview-frame {
+      width: 100%;
+      height: 260px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #FFFFFF;
+      transform-origin: top center;
+      transition: width 160ms var(--ease), transform 160ms var(--ease);
+    }
+    .np-console-list {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+    .np-console-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px; padding: 6px 10px; border-bottom: 1px solid rgba(98, 88, 232, 0.08); word-break: break-word; white-space: pre-wrap; }
+    .np-console-row.is-error { color: #EF4444; background: rgba(220, 38, 38, 0.08); }
+    .np-console-row.is-warn { color: #D97706; background: rgba(217, 119, 6, 0.08); }
+    .np-diff-view { font-family: var(--font-mono); font-size: 12.5px; max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .np-diff-line { display: grid; grid-template-columns: 38px 38px 18px 1fr; padding: 2px 8px; white-space: pre-wrap; word-break: break-word; border-bottom: 1px solid rgba(98, 88, 232, 0.06); }
+    .np-diff-line.is-add { background: rgba(22, 185, 212, 0.14); }
+    .np-diff-line.is-del { background: rgba(255, 107, 107, 0.14); }
+    .np-statusbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 18px;
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    body.np-zen .pub-header,
+    body.np-zen .pub-footer,
+    body.np-zen .ow-mobile-dock { display: none !important; }
+    body.np-zen .np-shell { max-width: none; padding: 8px; }
+    body.np-zen .np-editor-wrap { height: calc(100vh - 185px); min-height: 420px; }
+    .np-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(15, 23, 42, 0.62);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .np-modal-backdrop[hidden] { display: none; }
+    .np-modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.45);
+    }
+    .np-modal h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; color: var(--text); }
+    .np-modal p { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+    @media (max-width: 900px) {
+      .np-shell { padding: 10px 10px 72px; }
+      .np-workspace { grid-template-columns: minmax(0, 1fr); }
+      .np-sidebar { border-right: 0; border-bottom: 1px solid var(--border); max-height: 220px; min-width: 0; }
+      .np-editor-wrap { height: 340px; min-width: 0; }
+      .np-split-head, .np-findbar, .np-toolbar { min-width: 0; }
+      .np-input { min-width: 0 !important; max-width: 100% !important; width: 100%; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/pdf-tools.html">PDF Studio</a>
+        <a href="/utility-tools.html">Utilities</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/pdf-tools.html">PDF Studio</a>
+      <a href="/utility-tools.html">Utilities</a>
+      <a href="/image-studio.html">Image Studio</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="np-shell">
+    <div class="np-card" id="npWorkspaceCard" data-dropzone="notepad">
+      <div class="np-head-bar">
+        <div class="np-title-wrap">
+          <h1>Notepad++ Online Code &amp; Text Editor</h1>
+          <p>Multi-tab syntax-highlighted editor, Regex Find &amp; Replace, live HTML/Markdown/JS preview, diff compare, 800ms local auto-save &amp; AES-GCM PIN locker.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="np-btn" id="npToggleSidebarBtn" aria-pressed="true">Sidebar</button>
+          <button type="button" class="np-btn" id="npTogglePreviewBtn" aria-pressed="false">Preview &amp; Console</button>
+          <button type="button" class="np-btn" id="npLockerBtn">Private Locker</button>
+          <button type="button" class="np-btn" id="npZenBtn" aria-pressed="false">Zen Mode</button>
+        </div>
+      </div>
+
+      <div class="np-toolbar" role="toolbar" aria-label="Editor actions">
+        <button type="button" class="np-btn is-primary" id="npNewTabBtn">+ New Tab</button>
+        <button type="button" class="np-btn" id="npOpenFileBtn">Open File</button>
+        <input type="file" id="npFileInput" multiple hidden />
+        <button type="button" class="np-btn" id="npSaveBtn">Download File</button>
+        <button type="button" class="np-btn" id="npZipBtn">Export All (.zip)</button>
+        <button type="button" class="np-btn" id="npCopyBtn">Copy</button>
+        <span class="np-sep" aria-hidden="true"></span>
+        <button type="button" class="np-btn" id="npUndoBtn" title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" class="np-btn" id="npRedoBtn" title="Redo (Ctrl+Y)">Redo</button>
+        <button type="button" class="np-btn" id="npFindToggleBtn" aria-pressed="false" title="Find & Replace (Ctrl+F)">Find / Replace</button>
+        <button type="button" class="np-btn" id="npGotoBtn" title="Go to Line (Ctrl+G)">Go to Line</button>
+        <button type="button" class="np-btn" id="npCommentBtn" title="Toggle Comment (Ctrl+/)">Comment</button>
+        <button type="button" class="np-btn" id="npFormatDocBtn">Format</button>
+        <span class="np-sep" aria-hidden="true"></span>
+        <select id="npLangSelect" class="np-select" aria-label="Syntax highlighting language"></select>
+        <select id="npSchemeSelect" class="np-select" aria-label="Editor color scheme">
+          <option value="auto">Theme: Auto (Studio)</option>
+          <option value="midnight">Midnight Ink</option>
+          <option value="monokai">Monokai Classic</option>
+          <option value="nord">Nord Frost</option>
+        </select>
+        <select id="npIndentSelect" class="np-select" aria-label="Tab width">
+          <option value="2">2 Spaces</option>
+          <option value="4">4 Spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+        <button type="button" class="np-btn" id="npWrapBtn" aria-pressed="false">Wrap</button>
+        <button type="button" class="np-btn" id="npPairsBtn" aria-pressed="true" title="Auto-close brackets & quotes">Auto-Pairs</button>
+        <button type="button" class="np-btn" id="npFontMinusBtn" aria-label="Decrease font size">A-</button>
+        <button type="button" class="np-btn" id="npFontPlusBtn" aria-label="Increase font size">A+</button>
+      </div>
+
+      <div class="np-tabstrip" id="npTabStrip" role="tablist" aria-label="Open editor tabs"></div>
+
+      <div class="np-findbar" id="npFindBar" hidden>
+        <input type="text" id="npFindInput" class="np-input" style="min-width:190px;flex:1;max-width:280px;" placeholder="Find text or /regex/..." aria-label="Find query" />
+        <input type="text" id="npReplaceInput" class="np-input" style="min-width:170px;flex:1;max-width:250px;" placeholder="Replace with..." aria-label="Replace text" />
+        <button type="button" class="np-btn" id="npOptCaseBtn" aria-pressed="false" title="Match Case">Aa</button>
+        <button type="button" class="np-btn" id="npOptWordBtn" aria-pressed="false" title="Whole Word">W</button>
+        <button type="button" class="np-btn" id="npOptRegexBtn" aria-pressed="false" title="Regular Expression">.*</button>
+        <span id="npFindCount" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);min-width:68px;">0 matches</span>
+        <button type="button" class="np-btn" id="npFindPrevBtn">Prev</button>
+        <button type="button" class="np-btn" id="npFindNextBtn">Next</button>
+        <button type="button" class="np-btn" id="npReplaceOneBtn">Replace</button>
+        <button type="button" class="np-btn" id="npReplaceAllBtn">Replace All</button>
+        <button type="button" class="np-btn" id="npFindCloseBtn" aria-label="Close find bar">&times;</button>
+      </div>
+
+      <div class="np-workspace" id="npWorkspaceGrid">
+        <aside class="np-sidebar" id="npSidebar" aria-label="Files, outline blocks, and transforms">
+          <div class="np-side-sec">
+            <div class="np-side-hdr"><span>Open Tabs</span><span id="npTabCountLbl">1</span></div>
+            <div id="npSidebarTabs"></div>
+          </div>
+          <div class="np-side-sec">
+            <div class="np-side-hdr"><span>Code Blocks / Outline</span><span id="npBlockCountLbl">0</span></div>
+            <div id="npBlocksList"></div>
+          </div>
+          <div class="np-side-sec">
+            <div class="np-side-hdr"><span>Line Transforms</span></div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;" id="npTransformGrid">
+              <button type="button" class="np-btn" data-tx="upper" style="justify-content:center;font-size:11.5px;">UPPER</button>
+              <button type="button" class="np-btn" data-tx="lower" style="justify-content:center;font-size:11.5px;">lower</button>
+              <button type="button" class="np-btn" data-tx="sort-asc" style="justify-content:center;font-size:11.5px;">Sort A-Z</button>
+              <button type="button" class="np-btn" data-tx="sort-desc" style="justify-content:center;font-size:11.5px;">Sort Z-A</button>
+              <button type="button" class="np-btn" data-tx="dedupe" style="justify-content:center;font-size:11.5px;">Dedupe</button>
+              <button type="button" class="np-btn" data-tx="drop-empty" style="justify-content:center;font-size:11.5px;">No Blanks</button>
+              <button type="button" class="np-btn" data-tx="trim-lines" style="justify-content:center;font-size:11.5px;">Trim</button>
+              <button type="button" class="np-btn" data-tx="number-lines" style="justify-content:center;font-size:11.5px;">Numbering</button>
+            </div>
+          </div>
+          <div class="np-side-sec">
+            <div class="np-side-hdr"><span>Quick Hash / Encode</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <button type="button" class="np-btn" id="npQuickB64Enc" style="font-size:11.5px;">B64 Enc</button>
+              <button type="button" class="np-btn" id="npQuickB64Dec" style="font-size:11.5px;">B64 Dec</button>
+              <button type="button" class="np-btn" id="npQuickHash" style="font-size:11.5px;">SHA-256</button>
+              <button type="button" class="np-btn" id="npQuickUuid" style="font-size:11.5px;">+ UUID</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="np-main-col">
+          <div class="np-editor-wrap" id="npEditorWrap" data-theme-scheme="auto">
+            <div class="np-gutter" id="npGutter" aria-hidden="true">1</div>
+            <div class="np-code-stage">
+              <pre class="np-highlight-layer" id="npHighlightLayer" aria-hidden="true"><code id="npHighlightCode"></code></pre>
+              <textarea id="npTextarea" class="np-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Notepad++ code and text editor"></textarea>
+            </div>
+          </div>
+
+          <section class="np-split-panel" id="npSplitPanel" hidden aria-label="Live preview, console, and tab diff">
+            <div class="np-split-head">
+              <div class="np-split-tabs" role="tablist">
+                <button type="button" class="np-split-tab" role="tab" data-split-tab="preview" aria-selected="true">Live Preview</button>
+                <button type="button" class="np-split-tab" role="tab" data-split-tab="console" aria-selected="false">JS Console</button>
+                <button type="button" class="np-split-tab" role="tab" data-split-tab="diff" aria-selected="false">Compare Tabs</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="npPreviewControls">
+                <select id="npViewportSelect" class="np-select" style="min-height:30px;font-size:12px;" aria-label="Preview viewport width">
+                  <option value="100%">Desktop (100%)</option>
+                  <option value="768px">Tablet (768px)</option>
+                  <option value="375px">Mobile (375px)</option>
+                </select>
+                <select id="npZoomSelect" class="np-select" style="min-height:30px;font-size:12px;" aria-label="Preview zoom">
+                  <option value="1">100%</option>
+                  <option value="0.75">75%</option>
+                  <option value="1.25">125%</option>
+                </select>
+                <button type="button" class="np-btn is-primary" id="npRunPreviewBtn" style="min-height:30px;padding:4px 10px;">Run / Refresh</button>
+                <button type="button" class="np-btn" id="npStopJsBtn" disabled style="min-height:30px;padding:4px 10px;">Stop</button>
+                <button type="button" class="np-btn" id="npClearConsoleBtn" style="min-height:30px;padding:4px 10px;">Clear Log</button>
+              </div>
+            </div>
+
+            <div class="np-split-pane" data-split-pane="preview">
+              <div class="np-preview-stage">
+                <iframe id="npPreviewFrame" class="np-preview-frame" sandbox="allow-scripts" title="Sandboxed live HTML and Markdown preview"></iframe>
+              </div>
+            </div>
+
+            <div class="np-split-pane" data-split-pane="console" hidden>
+              <div class="np-console-list" id="npConsoleList">
+                <div style="padding:12px;color:var(--text-muted);">Click Run / Refresh while editing JavaScript or HTML to capture sandboxed logs here.</div>
+              </div>
+            </div>
+
+            <div class="np-split-pane" data-split-pane="diff" hidden>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                <label style="font-size:12.5px;font-weight:700;">Compare Active Tab Against:
+                  <select id="npDiffTargetSelect" class="np-select" style="min-height:30px;margin-left:6px;"></select>
+                </label>
+                <span id="npDiffSummary" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);"></span>
+              </div>
+              <div class="np-diff-view" id="npDiffView"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="np-statusbar">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <span id="npStatCursor">Ln 1, Col 1</span>
+          <span id="npStatCounts">0 lines · 0 words · 0 bytes</span>
+          <span id="npStatSelection"></span>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <span id="npStatLang">Plain Text</span>
+          <span id="npStatSave">Auto-save ready</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <h3>Ops Workspace</h3>
+          <p>Free browser-local tools for PDFs, images, code editing, QR barcodes, data spreadsheets, and file conversion.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Developer Studios</h3>
+          <ul>
+            <li><a href="/notepad-studio.html">Notepad++ Online Editor</a></li>
+            <li><a href="/utility-tools.html?tool=js">JS Viewer &amp; Sandbox</a></li>
+            <li><a href="/utility-tools.html?tool=json">JSON Formatter</a></li>
+            <li><a href="/database-studio.html">Local SQL Studio</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Document &amp; Media</h3>
+          <ul>
+            <li><a href="/pdf-tools.html">PDF Studio Pro</a></li>
+            <li><a href="/image-studio.html">Image Studio</a></li>
+            <li><a href="/tools.html">All Free Tools</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Company &amp; Privacy</h3>
+          <ul>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
+        <span>All notes, code tabs, and PIN-encrypted lockers remain 100% locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Private Encrypted Locker Modal -->
+  <div class="np-modal-backdrop" id="npLockerModal" hidden>
+    <div class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npLockerTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h2 id="npLockerTitle">Private Encrypted Locker</h2>
+        <button type="button" class="np-btn" id="npLockerCloseBtn" aria-label="Close locker dialog">&times;</button>
+      </div>
+      <p>Protect sensitive snippets locally with a PIN using Web Crypto PBKDF2-SHA256 + AES-256-GCM encryption. Never uploaded or stored in plaintext.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="npLockerPinInput" class="np-input" autocomplete="off" placeholder="Enter 4–12 digit/char PIN..." aria-label="Locker PIN" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="np-btn is-primary" id="npLockerSaveActiveBtn">Encrypt Active Tab to Locker</button>
+          <button type="button" class="np-btn" id="npLockerUnlockBtn">Unlock &amp; Open in Tab</button>
+          <button type="button" class="np-btn" id="npLockerLockNowBtn">Lock &amp; Purge Open Locker Tab</button>
+          <button type="button" class="np-btn" id="npLockerWipeBtn" style="color:#EF4444;">Delete Saved Vault</button>
+        </div>
+        <div id="npLockerMsg" style="font-size:12.5px;font-weight:600;color:var(--text-muted);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Go To Line Dialog -->
+  <div class="np-modal-backdrop" id="npGotoModal" hidden>
+    <div class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npGotoTitle" style="max-width:340px;">
+      <h2 id="npGotoTitle">Go to Line</h2>
+      <p>Enter a line number between 1 and <span id="npGotoMaxLbl">1</span>.</p>
+      <div style="display:flex;gap:8px;">
+        <input type="number" id="npGotoInput" class="np-input" min="1" value="1" style="flex:1;" aria-label="Line number" />
+        <button type="button" class="np-btn is-primary" id="npGotoConfirmBtn">Jump</button>
+        <button type="button" class="np-btn" id="npGotoCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import { safeImport } from '/tools/tool-common.js';
+    import {
+      NOTEPAD_LANGUAGES,
+      getLanguageMeta,
+      detectLanguageFromFilename,
+      detectLanguageFromContent,
+      escapeHtmlText,
+      highlightCodeToHtml,
+      findMatchesInText,
+      replaceInText,
+      toggleLineComments,
+      extractFoldableBlocks,
+      applyTextLineTransform,
+      sanitizePreviewMarkdownHtml,
+      encryptLockerPayload,
+      decryptLockerPayload,
+    } from '/tools/notepad-engine.js';
+    import {
+      formatJsonText,
+      formatJavaScript,
+      formatXmlString,
+      computeLineDiff,
+      encodeBase64Utf8,
+      decodeBase64Utf8,
+      computeHashes,
+      generateUuidV4,
+    } from '/tools/utility-logic.js';
+
+    const STORAGE_KEY = 'ops_ws_notepad_tabs_v1';
+    const LOCKER_KEY = 'ops_ws_notepad_locker_v1';
+
+    const $ = (id) => document.getElementById(id);
+    const textarea = $('npTextarea');
+    const highlightCode = $('npHighlightCode');
+    const highlightLayer = $('npHighlightLayer');
+    const gutterEl = $('npGutter');
+    const editorWrap = $('npEditorWrap');
+
+    const DEFAULT_TABS = [
+      {
+        id: 'tab-welcome',
+        name: 'welcome.html',
+        lang: 'html',
+        isLocker: false,
+        content: `<!doctype html>
+<html>
+<head>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; max-width: 460px; }
+    button { background: #6258E8; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Live HTML / CSS / JS Preview</h2>
+    <p>Edit this HTML or open a new tab for JavaScript, Python, SQL, Markdown, or JSON.</p>
+    <button onclick="document.getElementById('out').textContent = 'Clicked at ' + new Date().toLocaleTimeString(); console.log('Button clicked!')">Test Interactive JS</button>
+    <p id="out" style="margin-top:12px;font-family:monospace;color:#0f766e;"></p>
+  </div>
+</body>
+</html>`,
+      },
+      {
+        id: 'tab-script',
+        name: 'manifest.js',
+        lang: 'javascript',
+        isLocker: false,
+        content: `// Browser-Local JavaScript Scratchpad
+const batches = [
+  { route: 'DEL-NORTH', parcels: 18 },
+  { route: 'BLR-CENTRAL', parcels: 27 },
+  { route: 'MUM-WEST', parcels: 14 },
+];
+
+function summarizeRoutes(items) {
+  const total = items.reduce((acc, row) => acc + row.parcels, 0);
+  return { routes: items.length, totalParcels: total };
+}
+
+console.log('Summary:', summarizeRoutes(batches));
+summarizeRoutes(batches);`,
+      },
+      {
+        id: 'tab-notes',
+        name: 'notes.md',
+        lang: 'markdown',
+        isLocker: false,
+        content: `# Operations Scratchpad
+
+All tabs stay **100% private in your browser** and auto-save every 800ms.
+
+- Press \`Ctrl+F\` for Regex Find & Replace
+- Press \`Ctrl+/\` to toggle comments on any line
+- Drop any code or text file onto the editor to load it automatically`,
+      },
+    ];
+
+    function loadSavedState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.tabs) && parsed.tabs.length) {
+            return {
+              tabs: parsed.tabs.filter((t) => !t.isLocker).map((t) => ({
+                id: String(t.id || `tab-${Math.random().toString(36).slice(2, 8)}`),
+                name: String(t.name || 'untitled.txt'),
+                lang: String(t.lang || 'plaintext'),
+                content: String(t.content ?? ''),
+                dirty: false,
+                isLocker: false,
+              })),
+              activeId: parsed.activeId || parsed.tabs[0].id,
+              scheme: parsed.scheme || 'auto',
+              wrap: Boolean(parsed.wrap),
+              fontSize: Number(parsed.fontSize) || 13.5,
+            };
+          }
+        }
+      } catch {}
+      return { tabs: DEFAULT_TABS.map((t) => ({ ...t, dirty: false })), activeId: DEFAULT_TABS[0].id, scheme: 'auto', wrap: false, fontSize: 13.5 };
+    }
+
+    const state = loadSavedState();
+    const undoStacks = new Map();
+    const redoStacks = new Map();
+    let saveTimer = 0;
+    let activeWorker = null;
+    let activeWorkerTimer = 0;
+    let cachedMarked = null;
+    let cachedJsZip = null;
+
+    function getActiveTab() {
+      return state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
+    }
+
+    function pushHistory(tabId, content) {
+      if (!undoStacks.has(tabId)) undoStacks.set(tabId, []);
+      const stack = undoStacks.get(tabId);
+      if (stack[stack.length - 1] !== content) {
+        stack.push(content);
+        if (stack.length > 60) stack.shift();
+      }
+    }
+
+    function scheduleAutoSave() {
+      $('npStatSave').textContent = 'Saving...';
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          const persistTabs = state.tabs.filter((t) => !t.isLocker).slice(0, 24).map(({ id, name, lang, content }) => ({ id, name, lang, content }));
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            tabs: persistTabs,
+            activeId: getActiveTab()?.id,
+            scheme: state.scheme,
+            wrap: state.wrap,
+            fontSize: state.fontSize,
+          }));
+          const active = getActiveTab();
+          $('npStatSave').textContent = active?.isLocker ? 'Locker active (unpersisted until encrypted)' : 'Auto-saved locally';
+        } catch {
+          $('npStatSave').textContent = 'Storage quota full';
+        }
+      }, 800);
+    }
+
+    function populateLanguageSelect() {
+      $('npLangSelect').innerHTML = NOTEPAD_LANGUAGES.map(
+        (l) => `<option value="${l.id}">${escapeHtmlText(l.label)}</option>`
+      ).join('');
+    }
+
+    function renderHighlightAndGutter() {
+      const tab = getActiveTab();
+      const val = textarea.value;
+      highlightCode.innerHTML = highlightCodeToHtml(val, tab.lang) + '\n';
+      const lineCount = val ? val.split('\n').length : 1;
+      const nums = [];
+      for (let i = 1; i <= lineCount; i++) nums.push(i);
+      gutterEl.textContent = nums.join('\n');
+      syncScroll();
+      updateStatusMetrics();
+      renderSidebarBlocks();
+    }
+
+    function syncScroll() {
+      gutterEl.scrollTop = textarea.scrollTop;
+      highlightLayer.scrollTop = textarea.scrollTop;
+      highlightLayer.scrollLeft = textarea.scrollLeft;
+    }
+
+    function updateStatusMetrics() {
+      const val = textarea.value;
+      const pos = textarea.selectionStart || 0;
+      const selLen = Math.max(0, (textarea.selectionEnd || 0) - pos);
+      const before = val.slice(0, pos).split('\n');
+      const ln = before.length;
+      const col = before[before.length - 1].length + 1;
+      const lines = val ? val.split('\n').length : 0;
+      const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+      const bytes = new TextEncoder().encode(val).byteLength;
+
+      $('npStatCursor').textContent = `Ln ${ln}, Col ${col}`;
+      $('npStatCounts').textContent = `${lines} lines · ${words} words · ${bytes} B`;
+      $('npStatSelection').textContent = selLen > 0 ? `(${selLen} selected)` : '';
+      $('npStatLang').textContent = getLanguageMeta(getActiveTab()?.lang).label;
+    }
+
+    const SHORT_LANG_TAG = {
+      plaintext: 'TXT',
+      javascript: 'JS',
+      typescript: 'TS',
+      html: 'HTML',
+      css: 'CSS',
+      json: 'JSON',
+      python: 'PY',
+      sql: 'SQL',
+      markdown: 'MD',
+      xml: 'XML',
+      yaml: 'YML',
+      java: 'JAVA',
+      cpp: 'C++',
+      csharp: 'C#',
+      go: 'GO',
+      rust: 'RS',
+      php: 'PHP',
+      ruby: 'RB',
+      bash: 'SH',
+      csv: 'CSV',
+    };
+
+    function renderTabs() {
+      const strip = $('npTabStrip');
+      const sideList = $('npSidebarTabs');
+      const diffSelect = $('npDiffTargetSelect');
+      const activeId = getActiveTab()?.id;
+
+      strip.innerHTML = state.tabs.map((t) => {
+        const cls = t.id === activeId ? 'np-tab is-active' : 'np-tab';
+        const dirtyMark = t.dirty ? '*' : '';
+        const lockPrefix = t.isLocker ? '[LOCK] ' : '';
+        const langTag = SHORT_LANG_TAG[t.lang] || String(t.lang || 'TXT').slice(0, 4).toUpperCase();
+        return (
+          `<div class="${cls}" role="tab" aria-selected="${t.id === activeId ? 'true' : 'false'}" data-tab-id="${escapeHtmlText(t.id)}">` +
+            `<span class="np-tab-name" title="Double-click to rename">${escapeHtmlText(lockPrefix + t.name + dirtyMark)}</span>` +
+            `<span class="np-tab-lang">${escapeHtmlText(langTag)}</span>` +
+            `<button type="button" class="np-tab-close" data-close-tab="${escapeHtmlText(t.id)}" aria-label="Close ${escapeHtmlText(t.name)}">&times;</button>` +
+          `</div>`
+        );
+      }).join('');
+
+      $('npTabCountLbl').textContent = String(state.tabs.length);
+      sideList.innerHTML = state.tabs.map((t) => (
+        `<button type="button" class="np-side-item${t.id === activeId ? ' is-active' : ''}" data-side-tab="${escapeHtmlText(t.id)}">` +
+          `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(t.name)}</span>` +
+          `<span class="np-side-loc">${escapeHtmlText(t.lang)}</span>` +
+        `</button>`
+      )).join('');
+
+      const prevDiffVal = diffSelect.value;
+      const others = state.tabs.filter((t) => t.id !== activeId);
+      diffSelect.innerHTML = others.length
+        ? others.map((t) => `<option value="${escapeHtmlText(t.id)}">${escapeHtmlText(t.name)}</option>`).join('')
+        : '<option value="">Open a 2nd tab to compare</option>';
+      if (others.some((t) => t.id === prevDiffVal)) diffSelect.value = prevDiffVal;
+    }
+
+    function renderSidebarBlocks() {
+      const tab = getActiveTab();
+      const blocks = extractFoldableBlocks(textarea.value, tab.lang).slice(0, 80);
+      $('npBlockCountLbl').textContent = String(blocks.length);
+      $('npBlocksList').innerHTML = blocks.length
+        ? blocks.map((b) => (
+            `<button type="button" class="np-side-item" data-jump-line="${b.startLine}" style="padding-left:${Math.min(20, 6 + (b.depth - 1) * 8)}px;">` +
+              `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(b.label)}</span>` +
+              `<span class="np-side-loc">L${b.startLine}</span>` +
+            `</button>`
+          )).join('')
+        : '<div style="font-size:12px;color:var(--text-muted);">No headings or code blocks detected.</div>';
+    }
+
+    function switchToTab(tabId) {
+      const target = state.tabs.find((t) => t.id === tabId);
+      if (!target) return;
+      const prev = getActiveTab();
+      if (prev) prev.content = textarea.value;
+      state.activeId = target.id;
+      textarea.value = target.content;
+      $('npLangSelect').value = target.lang;
+      if (!undoStacks.has(target.id)) undoStacks.set(target.id, [target.content]);
+      renderTabs();
+      renderHighlightAndGutter();
+      updateFindCount();
+      if (!$('npSplitPanel').hidden && activeSplitTab === 'diff') runTabDiff();
+      scheduleAutoSave();
+    }
+
+    function addTab({ name = '', lang = '', content = '', isLocker = false } = {}) {
+      const idx = state.tabs.length + 1;
+      const finalName = name || `untitled-${idx}.txt`;
+      const finalLang = lang || (name ? detectLanguageFromFilename(name) : 'plaintext');
+      const tab = {
+        id: `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name: finalName,
+        lang: finalLang,
+        content,
+        dirty: false,
+        isLocker,
+      };
+      const cur = getActiveTab();
+      if (cur) cur.content = textarea.value;
+      state.tabs.push(tab);
+      state.activeId = tab.id;
+      undoStacks.set(tab.id, [content]);
+      redoStacks.set(tab.id, []);
+      textarea.value = content;
+      $('npLangSelect').value = finalLang;
+      renderTabs();
+      renderHighlightAndGutter();
+      scheduleAutoSave();
+      return tab;
+    }
+
+    function closeTab(tabId) {
+      if (state.tabs.length <= 1) {
+        const only = state.tabs[0];
+        only.name = 'untitled-1.txt';
+        only.lang = 'plaintext';
+        only.content = '';
+        only.dirty = false;
+        only.isLocker = false;
+        textarea.value = '';
+        $('npLangSelect').value = 'plaintext';
+        renderTabs();
+        renderHighlightAndGutter();
+        scheduleAutoSave();
+        return;
+      }
+      const idx = state.tabs.findIndex((t) => t.id === tabId);
+      if (idx < 0) return;
+      const wasActive = state.tabs[idx].id === state.activeId;
+      state.tabs.splice(idx, 1);
+      undoStacks.delete(tabId);
+      redoStacks.delete(tabId);
+      if (wasActive) {
+        const nextTab = state.tabs[Math.min(idx, state.tabs.length - 1)];
+        state.activeId = nextTab.id;
+        textarea.value = nextTab.content;
+        $('npLangSelect').value = nextTab.lang;
+      }
+      renderTabs();
+      renderHighlightAndGutter();
+      scheduleAutoSave();
+    }
+
+    function renameTabInteractive(tabId) {
+      const tab = state.tabs.find((t) => t.id === tabId);
+      if (!tab) return;
+      const stripEl = $('npTabStrip').querySelector(`[data-tab-id="${tabId}"] .np-tab-name`);
+      if (!stripEl) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = tab.name;
+      input.className = 'np-input';
+      input.style.cssText = 'min-height:24px;height:24px;padding:1px 6px;font-size:12px;width:128px;';
+      stripEl.replaceWith(input);
+      input.focus();
+      input.select();
+      const commit = () => {
+        const nextName = input.value.trim() || tab.name;
+        tab.name = nextName;
+        const detected = detectLanguageFromFilename(nextName);
+        if (detected !== 'plaintext' || nextName.endsWith('.txt')) {
+          tab.lang = detected;
+          $('npLangSelect').value = detected;
+        }
+        renderTabs();
+        renderHighlightAndGutter();
+        scheduleAutoSave();
+      };
+      input.addEventListener('blur', commit, { once: true });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+        if (e.key === 'Escape') { input.value = tab.name; input.blur(); }
+      });
+    }
+
+    function applyEditorChange(newText, nextSelStart = null, nextSelEnd = null) {
+      const tab = getActiveTab();
+      pushHistory(tab.id, textarea.value);
+      redoStacks.set(tab.id, []);
+      textarea.value = newText;
+      tab.content = newText;
+      tab.dirty = true;
+      if (nextSelStart !== null) {
+        textarea.focus();
+        textarea.setSelectionRange(nextSelStart, nextSelEnd ?? nextSelStart);
+      }
+      renderTabs();
+      renderHighlightAndGutter();
+      updateFindCount();
+      scheduleAutoSave();
+    }
+
+    function undoEdit() {
+      const tab = getActiveTab();
+      const stack = undoStacks.get(tab.id) || [];
+      if (!stack.length) return;
+      const prevVal = stack.pop();
+      if (!redoStacks.has(tab.id)) redoStacks.set(tab.id, []);
+      redoStacks.get(tab.id).push(textarea.value);
+      textarea.value = prevVal;
+      tab.content = prevVal;
+      renderHighlightAndGutter();
+      scheduleAutoSave();
+    }
+
+    function redoEdit() {
+      const tab = getActiveTab();
+      const stack = redoStacks.get(tab.id) || [];
+      if (!stack.length) return;
+      const nextVal = stack.pop();
+      pushHistory(tab.id, textarea.value);
+      textarea.value = nextVal;
+      tab.content = nextVal;
+      renderHighlightAndGutter();
+      scheduleAutoSave();
+    }
+
+    function jumpToLine(lineNum) {
+      const lines = textarea.value.split('\n');
+      const target = Math.max(1, Math.min(lines.length, Number(lineNum) || 1));
+      let offset = 0;
+      for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+      textarea.focus();
+      textarea.setSelectionRange(offset, offset + (lines[target - 1]?.length || 0));
+      const lh = state.fontSize * 1.6;
+      textarea.scrollTop = Math.max(0, (target - 4) * lh);
+      syncScroll();
+      updateStatusMetrics();
+    }
+
+    // Find & Replace
+    let findOpts = { caseSensitive: false, wholeWord: false, useRegex: false };
+    let lastMatchList = [];
+    let currentMatchIdx = -1;
+
+    function updateFindCount() {
+      const q = $('npFindInput').value;
+      const res = findMatchesInText(textarea.value, q, findOpts);
+      if (!res.ok) {
+        lastMatchList = [];
+        $('npFindCount').textContent = 'Bad regex';
+        $('npFindCount').style.color = '#EF4444';
+        return res;
+      }
+      $('npFindCount').style.color = 'var(--text-muted)';
+      lastMatchList = res.matches;
+      $('npFindCount').textContent = q ? `${res.count} match${res.count === 1 ? '' : 'es'}` : '0 matches';
+      return res;
+    }
+
+    function jumpToMatch(direction = 1) {
+      const res = updateFindCount();
+      if (!res.ok || !res.matches.length) return;
+      const curPos = textarea.selectionEnd || 0;
+      let idx = 0;
+      if (direction >= 0) {
+        idx = res.matches.findIndex((m) => m.start >= curPos);
+        if (idx < 0) idx = 0;
+      } else {
+        const curStart = textarea.selectionStart || 0;
+        for (let i = res.matches.length - 1; i >= 0; i--) {
+          if (res.matches[i].end <= curStart) { idx = i; break; }
+        }
+        if (idx < 0) idx = res.matches.length - 1;
+      }
+      currentMatchIdx = idx;
+      const hit = res.matches[idx];
+      textarea.focus();
+      textarea.setSelectionRange(hit.start, hit.end);
+      const ln = textarea.value.slice(0, hit.start).split('\n').length;
+      textarea.scrollTop = Math.max(0, (ln - 4) * state.fontSize * 1.6);
+      syncScroll();
+      $('npFindCount').textContent = `${idx + 1} / ${res.matches.length}`;
+      updateStatusMetrics();
+    }
+
+    // Live Preview (HTML/Markdown/JS Sandbox) + Console + Tab Diff
+    let activeSplitTab = 'preview';
+
+    function selectSplitTab(tabName) {
+      activeSplitTab = tabName;
+      document.querySelectorAll('[data-split-tab]').forEach((b) => {
+        b.setAttribute('aria-selected', b.dataset.splitTab === tabName ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-split-pane]').forEach((p) => {
+        p.hidden = p.dataset.splitPane !== tabName;
+      });
+      if (tabName === 'diff') runTabDiff();
+    }
+
+    function appendNpConsole(level, msg) {
+      const host = $('npConsoleList');
+      if (host.firstElementChild && !host.firstElementChild.classList.contains('np-console-row')) {
+        host.innerHTML = '';
+      }
+      const row = document.createElement('div');
+      row.className = `np-console-row${level === 'error' ? ' is-error' : level === 'warn' ? ' is-warn' : ''}`;
+      row.innerHTML = `<span style="font-weight:700;text-transform:uppercase;">${escapeHtmlText(level)}</span><span>${escapeHtmlText(msg)}</span>`;
+      host.appendChild(row);
+      host.scrollTop = host.scrollHeight;
+    }
+
+    function stopJsWorker(msg = '') {
+      if (activeWorkerTimer) { clearTimeout(activeWorkerTimer); activeWorkerTimer = 0; }
+      if (activeWorker) { try { activeWorker.terminate(); } catch {} activeWorker = null; }
+      $('npStopJsBtn').disabled = true;
+      if (msg) appendNpConsole('warn', msg);
+    }
+
+    function runJsPreviewWorker(code) {
+      stopJsWorker();
+      $('npConsoleList').innerHTML = '';
+      selectSplitTab('console');
+      $('npStopJsBtn').disabled = false;
+      const workerCode = `
+self.importScripts = () => { throw new Error('importScripts blocked in sandbox'); };
+self.fetch = () => Promise.reject(new Error('Network fetch blocked in sandbox'));
+self.XMLHttpRequest = function () { throw new Error('XHR blocked in sandbox'); };
+const fmt = (v) => (typeof v === 'object' && v !== null) ? (() => { try { return JSON.stringify(v, null, 2); } catch { return String(v); } })() : String(v);
+self.console = {
+  log: (...a) => self.postMessage({ type: 'log', level: 'log', msg: a.map(fmt).join(' ') }),
+  info: (...a) => self.postMessage({ type: 'log', level: 'info', msg: a.map(fmt).join(' ') }),
+  warn: (...a) => self.postMessage({ type: 'log', level: 'warn', msg: a.map(fmt).join(' ') }),
+  error: (...a) => self.postMessage({ type: 'log', level: 'error', msg: a.map(fmt).join(' ') }),
+};
+self.onmessage = async (ev) => {
+  try {
+    const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+    const fn = new AsyncFn(String(ev.data || ''));
+    const res = await fn();
+    if (res !== undefined) self.postMessage({ type: 'log', level: 'return', msg: fmt(res) });
+    self.postMessage({ type: 'done' });
+  } catch (err) {
+    self.postMessage({ type: 'log', level: 'error', msg: (err?.name || 'Error') + ': ' + (err?.message || err) });
+    self.postMessage({ type: 'done' });
+  }
+};`;
+      try {
+        const url = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+        const w = new Worker(url);
+        URL.revokeObjectURL(url);
+        activeWorker = w;
+        activeWorkerTimer = setTimeout(() => stopJsWorker('Stopped after 2.5s loop protection timeout.'), 2500);
+        w.onmessage = (e) => {
+          if (e.data?.type === 'log') appendNpConsole(e.data.level, e.data.msg);
+          else if (e.data?.type === 'done') stopJsWorker();
+        };
+        w.onerror = (err) => { appendNpConsole('error', err?.message || 'Worker error'); stopJsWorker(); };
+        w.postMessage(code);
+      } catch (err) {
+        appendNpConsole('error', err?.message || 'Failed to launch sandbox Worker.');
+      }
+    }
+
+    async function runPreview() {
+      const tab = getActiveTab();
+      const code = textarea.value;
+      const frame = $('npPreviewFrame');
+
+      if (tab.lang === 'javascript') {
+        runJsPreviewWorker(code);
+        return;
+      }
+
+      if (tab.lang === 'markdown') {
+        if (!cachedMarked) {
+          const mod = await safeImport('/vendor/marked.esm.js');
+          cachedMarked = mod.marked || mod.default || mod;
+        }
+        const safeBody = sanitizePreviewMarkdownHtml(cachedMarked.parse(code));
+        frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,sans-serif;padding:22px;line-height:1.65;color:#0f172a;max-width:74ch;margin:0 auto;}pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;}code{font-family:monospace;background:#f1f5f9;padding:2px 5px;border-radius:4px;}pre code{background:none;padding:0;}blockquote{border-left:3px solid #6258e8;margin:0;padding-left:14px;color:#475569;}</style></head><body>${safeBody}</body></html>`;
+        selectSplitTab('preview');
+        return;
+      }
+
+      if (tab.lang === 'css') {
+        frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>${code.replace(/<\/style>/gi, '<\\/style>')}</style></head><body><div class="card preview-sample"><h2>CSS Live Preview</h2><p>Stylesheet applied directly inside this sandboxed frame.</p><button>Sample Button</button></div></body></html>`;
+        selectSplitTab('preview');
+        return;
+      }
+
+      if (tab.lang === 'svg' || (tab.lang === 'xml' && /<svg[\s>]/i.test(code))) {
+        const cleanSvg = code.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+        frame.srcdoc = `<!doctype html><html><body style="display:grid;place-items:center;min-height:220px;margin:0;background:#fff;">${cleanSvg}</body></html>`;
+        selectSplitTab('preview');
+        return;
+      }
+
+      // HTML preview with postMessage console bridge inside sandbox="allow-scripts"
+      const bridgeOpen = '<scr' + 'ipt>' +
+        '["log","info","warn","error"].forEach(function(lvl){var orig=console[lvl];console[lvl]=function(){try{parent.postMessage({__npConsole:true,level:lvl,msg:Array.from(arguments).map(function(x){try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")},"*");}catch(e){}if(orig)orig.apply(console,arguments);};});' +
+        'window.addEventListener("error",function(ev){try{parent.postMessage({__npConsole:true,level:"error",msg:ev.message},"*");}catch(e){}});' +
+        '<\/scr' + 'ipt>';
+      const htmlDoc = /<html[\s>]/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => `${m}${bridgeOpen}`) : `<!doctype html><html><head>${bridgeOpen}</head><body>${code}</body></html>`;
+      frame.srcdoc = htmlDoc;
+      selectSplitTab('preview');
+    }
+
+    function runTabDiff() {
+      const targetId = $('npDiffTargetSelect').value;
+      const other = state.tabs.find((t) => t.id === targetId);
+      const box = $('npDiffView');
+      if (!other) {
+        $('npDiffSummary').textContent = 'Open a second tab to compare.';
+        box.innerHTML = '';
+        return;
+      }
+      const res = computeLineDiff(other.content, textarea.value);
+      $('npDiffSummary').textContent = `${other.name} -> ${getActiveTab().name}: +${res.added} added · -${res.removed} removed · ${res.unchanged} unchanged`;
+      box.innerHTML = res.rows.map((r) => {
+        const cls = r.type === 'add' ? ' is-add' : r.type === 'del' ? ' is-del' : '';
+        const sym = r.type === 'add' ? '+' : r.type === 'del' ? '-' : ' ';
+        return `<div class="np-diff-line${cls}"><span>${r.leftLine ?? ''}</span><span>${r.rightLine ?? ''}</span><span>${sym}</span><span>${escapeHtmlText(r.text)}</span></div>`;
+      }).join('');
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.__npConsole && e.source === $('npPreviewFrame').contentWindow) {
+        appendNpConsole(e.data.level || 'log', String(e.data.msg ?? ''));
+      }
+    });
+
+    // Wire events
+    populateLanguageSelect();
+    $('npSchemeSelect').value = state.scheme;
+    editorWrap.dataset.themeScheme = state.scheme;
+    editorWrap.classList.toggle('is-wrap', state.wrap);
+    $('npWrapBtn').setAttribute('aria-pressed', state.wrap ? 'true' : 'false');
+    editorWrap.style.setProperty('--np-font-size', `${state.fontSize}px`);
+
+    const initTab = getActiveTab();
+    textarea.value = initTab.content;
+    $('npLangSelect').value = initTab.lang;
+    undoStacks.set(initTab.id, [initTab.content]);
+    renderTabs();
+    renderHighlightAndGutter();
+
+    textarea.addEventListener('input', () => {
+      const tab = getActiveTab();
+      tab.content = textarea.value;
+      tab.dirty = true;
+      renderHighlightAndGutter();
+      renderTabs();
+      updateFindCount();
+      scheduleAutoSave();
+    });
+    textarea.addEventListener('scroll', syncScroll);
+    textarea.addEventListener('click', updateStatusMetrics);
+    textarea.addEventListener('keyup', updateStatusMetrics);
+
+    const AUTO_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+    let autoPairsEnabled = true;
+
+    textarea.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        $('npFindBar').hidden = false;
+        $('npFindToggleBtn').setAttribute('aria-pressed', 'true');
+        $('npFindInput').focus();
+        $('npFindInput').select();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        $('npFindBar').hidden = false;
+        $('npFindToggleBtn').setAttribute('aria-pressed', 'true');
+        $('npReplaceInput').focus();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        $('npGotoMaxLbl').textContent = String(textarea.value.split('\n').length);
+        $('npGotoModal').hidden = false;
+        $('npGotoInput').focus();
+        $('npGotoInput').select();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+        e.preventDefault();
+        $('npCommentBtn').click();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undoEdit();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redoEdit();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        $('npSaveBtn').click();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const indentUnit = $('npIndentSelect').value === 'tab' ? '\t' : ($('npIndentSelect').value === '4' ? '    ' : '  ');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const nextVal = textarea.value.slice(0, start) + indentUnit + textarea.value.slice(end);
+        applyEditorChange(nextVal, start + indentUnit.length, start + indentUnit.length);
+      } else if (autoPairsEnabled && !e.ctrlKey && !e.metaKey && !e.altKey && AUTO_PAIRS[e.key]) {
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const openCh = e.key;
+        const closeCh = AUTO_PAIRS[openCh];
+        e.preventDefault();
+        const selected = textarea.value.slice(start, end);
+        const nextVal = textarea.value.slice(0, start) + openCh + selected + closeCh + textarea.value.slice(end);
+        applyEditorChange(nextVal, start + 1, start + 1 + selected.length);
+      }
+    });
+
+    $('npTabStrip').addEventListener('click', (e) => {
+      const closeBtn = e.target.closest('[data-close-tab]');
+      if (closeBtn) {
+        e.stopPropagation();
+        closeTab(closeBtn.dataset.closeTab);
+        return;
+      }
+      const tabEl = e.target.closest('[data-tab-id]');
+      if (tabEl) switchToTab(tabEl.dataset.tabId);
+    });
+    $('npTabStrip').addEventListener('dblclick', (e) => {
+      const tabEl = e.target.closest('[data-tab-id]');
+      if (tabEl) renameTabInteractive(tabEl.dataset.tabId);
+    });
+    $('npSidebarTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-side-tab]');
+      if (b) switchToTab(b.dataset.sideTab);
+    });
+    $('npBlocksList').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-jump-line]');
+      if (b) jumpToLine(b.dataset.jumpLine);
+    });
+
+    $('npNewTabBtn').addEventListener('click', () => addTab({}));
+    $('npOpenFileBtn').addEventListener('click', () => $('npFileInput').click());
+
+    function loadPickedFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      Array.from(fileList).forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result ?? '');
+          let lang = detectLanguageFromFilename(file.name);
+          if (lang === 'plaintext') lang = detectLanguageFromContent(text);
+          addTab({ name: file.name, lang, content: text });
+          window.__owToast?.(`Opened ${file.name}`, 'success');
+        };
+        reader.readAsText(file);
+      });
+    }
+    $('npFileInput').addEventListener('change', (e) => { loadPickedFiles(e.target.files); e.target.value = ''; });
+    const dropCard = $('npWorkspaceCard');
+    dropCard.addEventListener('dragover', (e) => e.preventDefault());
+    dropCard.addEventListener('drop', (e) => {
+      const files = e.dataTransfer?.files;
+      if (!files || !files.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      loadPickedFiles(files);
+    });
+
+    $('npSaveBtn').addEventListener('click', () => {
+      const tab = getActiveTab();
+      const blob = new Blob([textarea.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = tab.name || 'document.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      tab.dirty = false;
+      renderTabs();
+      window.__owToast?.(`Downloaded ${a.download}`, 'success');
+    });
+
+    $('npZipBtn').addEventListener('click', async () => {
+      try {
+        if (!cachedJsZip) {
+          await new Promise((resolve, reject) => {
+            if (window.JSZip) return resolve();
+            const s = document.createElement('script');
+            s.src = '/vendor/jszip.min.js';
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+          cachedJsZip = window.JSZip;
+        }
+        const zip = new cachedJsZip();
+        const usedNames = new Set();
+        state.tabs.forEach((t, i) => {
+          let fname = (t.name || `file-${i + 1}.txt`).replace(/[\\/:*?"<>|]/g, '_');
+          if (usedNames.has(fname)) fname = `${i + 1}-${fname}`;
+          usedNames.add(fname);
+          zip.file(fname, t.id === state.activeId ? textarea.value : t.content);
+        });
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'notepad-workspace.zip'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        window.__owToast?.(`Exported ${state.tabs.length} tabs to ZIP`, 'success');
+      } catch (err) {
+        window.__owToast?.(err?.message || 'ZIP export failed', 'error');
+      }
+    });
+
+    $('npCopyBtn').addEventListener('click', () => window.__owCopy?.(textarea.value, $('npCopyBtn')));
+    $('npUndoBtn').addEventListener('click', undoEdit);
+    $('npRedoBtn').addEventListener('click', redoEdit);
+    $('npFindToggleBtn').addEventListener('click', () => {
+      const nextHidden = !$('npFindBar').hidden;
+      $('npFindBar').hidden = nextHidden;
+      $('npFindToggleBtn').setAttribute('aria-pressed', nextHidden ? 'false' : 'true');
+      if (!nextHidden) { $('npFindInput').focus(); $('npFindInput').select(); }
+    });
+    $('npFindCloseBtn').addEventListener('click', () => {
+      $('npFindBar').hidden = true;
+      $('npFindToggleBtn').setAttribute('aria-pressed', 'false');
+    });
+    $('npFindInput').addEventListener('input', updateFindCount);
+    $('npFindInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); jumpToMatch(e.shiftKey ? -1 : 1); }
+    });
+    $('npFindNextBtn').addEventListener('click', () => jumpToMatch(1));
+    $('npFindPrevBtn').addEventListener('click', () => jumpToMatch(-1));
+    ['npOptCaseBtn', 'npOptWordBtn', 'npOptRegexBtn'].forEach((id, idx) => {
+      const key = idx === 0 ? 'caseSensitive' : idx === 1 ? 'wholeWord' : 'useRegex';
+      $(id).addEventListener('click', () => {
+        findOpts[key] = !findOpts[key];
+        $(id).setAttribute('aria-pressed', findOpts[key] ? 'true' : 'false');
+        updateFindCount();
+      });
+    });
+    $('npReplaceOneBtn').addEventListener('click', () => {
+      const res = replaceInText(textarea.value, $('npFindInput').value, $('npReplaceInput').value, {
+        ...findOpts,
+        replaceAll: false,
+        cursorIndex: textarea.selectionStart || 0,
+      });
+      if (!res.ok) return window.__owToast?.(res.error, 'error');
+      if (res.replaceCount > 0) applyEditorChange(res.output, res.nextCursor, res.nextCursor);
+    });
+    $('npReplaceAllBtn').addEventListener('click', () => {
+      const res = replaceInText(textarea.value, $('npFindInput').value, $('npReplaceInput').value, {
+        ...findOpts,
+        replaceAll: true,
+      });
+      if (!res.ok) return window.__owToast?.(res.error, 'error');
+      if (res.replaceCount > 0) {
+        applyEditorChange(res.output);
+        window.__owToast?.(`Replaced ${res.replaceCount} occurrences`, 'success');
+      }
+    });
+
+    $('npGotoBtn').addEventListener('click', () => {
+      $('npGotoMaxLbl').textContent = String(textarea.value.split('\n').length);
+      $('npGotoModal').hidden = false;
+      $('npGotoInput').focus();
+    });
+    $('npGotoCancelBtn').addEventListener('click', () => { $('npGotoModal').hidden = true; });
+    $('npGotoConfirmBtn').addEventListener('click', () => {
+      $('npGotoModal').hidden = true;
+      jumpToLine($('npGotoInput').value);
+    });
+    $('npGotoInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { $('npGotoConfirmBtn').click(); }
+      if (e.key === 'Escape') { $('npGotoCancelBtn').click(); }
+    });
+
+    $('npCommentBtn').addEventListener('click', () => {
+      const tab = getActiveTab();
+      const nextVal = toggleLineComments(textarea.value, textarea.selectionStart, textarea.selectionEnd, tab.lang);
+      applyEditorChange(nextVal);
+    });
+
+    $('npFormatDocBtn').addEventListener('click', () => {
+      const tab = getActiveTab();
+      if (tab.lang === 'json') {
+        const res = formatJsonText(textarea.value, { indent: 2 });
+        if (!res.ok) return window.__owToast?.(res.error, 'error');
+        applyEditorChange(res.output);
+      } else if (tab.lang === 'javascript' || tab.lang === 'typescript') {
+        const res = formatJavaScript(textarea.value, { indentSize: Number($('npIndentSelect').value) || 2 });
+        if (!res.ok) return window.__owToast?.(res.error, 'error');
+        applyEditorChange(res.output);
+      } else if (tab.lang === 'xml' || tab.lang === 'html') {
+        const res = formatXmlString(textarea.value, { minify: false });
+        if (!res.ok) return window.__owToast?.(res.error, 'error');
+        applyEditorChange(res.output);
+      } else {
+        applyEditorChange(applyTextLineTransform(textarea.value, 'trim-lines'));
+      }
+      window.__owToast?.('Document formatted cleanly', 'success');
+    });
+
+    $('npTransformGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tx]');
+      if (!btn) return;
+      applyEditorChange(applyTextLineTransform(textarea.value, btn.dataset.tx));
+    });
+
+    $('npQuickB64Enc').addEventListener('click', () => {
+      try { applyEditorChange(encodeBase64Utf8(textarea.value)); } catch (e) { window.__owToast?.(e.message, 'error'); }
+    });
+    $('npQuickB64Dec').addEventListener('click', () => {
+      try { applyEditorChange(decodeBase64Utf8(textarea.value)); } catch { window.__owToast?.('Invalid Base64 content', 'error'); }
+    });
+    $('npQuickHash').addEventListener('click', async () => {
+      const hashes = await computeHashes(textarea.value);
+      window.__owCopy?.(hashes['SHA-256'], null, `SHA-256 copied: ${hashes['SHA-256'].slice(0, 14)}...`);
+    });
+    $('npQuickUuid').addEventListener('click', () => {
+      const id = generateUuidV4();
+      const pos = textarea.selectionStart || 0;
+      const next = textarea.value.slice(0, pos) + id + textarea.value.slice(textarea.selectionEnd || pos);
+      applyEditorChange(next, pos + id.length, pos + id.length);
+    });
+
+    $('npLangSelect').addEventListener('change', () => {
+      const tab = getActiveTab();
+      tab.lang = $('npLangSelect').value;
+      renderTabs();
+      renderHighlightAndGutter();
+      scheduleAutoSave();
+    });
+    $('npSchemeSelect').addEventListener('change', () => {
+      state.scheme = $('npSchemeSelect').value;
+      editorWrap.dataset.themeScheme = state.scheme;
+      scheduleAutoSave();
+    });
+    $('npWrapBtn').addEventListener('click', () => {
+      state.wrap = !state.wrap;
+      editorWrap.classList.toggle('is-wrap', state.wrap);
+      $('npWrapBtn').setAttribute('aria-pressed', state.wrap ? 'true' : 'false');
+      scheduleAutoSave();
+    });
+    $('npPairsBtn').addEventListener('click', () => {
+      autoPairsEnabled = !autoPairsEnabled;
+      $('npPairsBtn').setAttribute('aria-pressed', autoPairsEnabled ? 'true' : 'false');
+    });
+    $('npFontMinusBtn').addEventListener('click', () => {
+      state.fontSize = Math.max(11, state.fontSize - 1);
+      editorWrap.style.setProperty('--np-font-size', `${state.fontSize}px`);
+      scheduleAutoSave();
+    });
+    $('npFontPlusBtn').addEventListener('click', () => {
+      state.fontSize = Math.min(22, state.fontSize + 1);
+      editorWrap.style.setProperty('--np-font-size', `${state.fontSize}px`);
+      scheduleAutoSave();
+    });
+
+    $('npToggleSidebarBtn').addEventListener('click', () => {
+      const hide = !$('npSidebar').hidden;
+      $('npSidebar').hidden = hide;
+      $('npWorkspaceGrid').classList.toggle('no-sidebar', hide);
+      $('npToggleSidebarBtn').setAttribute('aria-pressed', hide ? 'false' : 'true');
+    });
+    $('npTogglePreviewBtn').addEventListener('click', () => {
+      const show = $('npSplitPanel').hidden;
+      $('npSplitPanel').hidden = !show;
+      $('npTogglePreviewBtn').setAttribute('aria-pressed', show ? 'true' : 'false');
+      if (show) runPreview();
+    });
+    document.querySelectorAll('[data-split-tab]').forEach((b) => {
+      b.addEventListener('click', () => selectSplitTab(b.dataset.splitTab));
+    });
+    $('npRunPreviewBtn').addEventListener('click', runPreview);
+    $('npStopJsBtn').addEventListener('click', () => stopJsWorker('Execution cancelled.'));
+    $('npClearConsoleBtn').addEventListener('click', () => { $('npConsoleList').innerHTML = ''; });
+    $('npViewportSelect').addEventListener('change', () => {
+      $('npPreviewFrame').style.width = $('npViewportSelect').value;
+    });
+    $('npZoomSelect').addEventListener('change', () => {
+      $('npPreviewFrame').style.transform = `scale(${$('npZoomSelect').value})`;
+    });
+    $('npDiffTargetSelect').addEventListener('change', runTabDiff);
+
+    $('npZenBtn').addEventListener('click', () => {
+      const active = document.body.classList.toggle('np-zen');
+      $('npZenBtn').setAttribute('aria-pressed', active ? 'true' : 'false');
+      $('npZenBtn').textContent = active ? 'Exit Zen (Esc)' : 'Zen Mode';
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('npLockerModal').hidden) $('npLockerModal').hidden = true;
+        else if (!$('npGotoModal').hidden) $('npGotoModal').hidden = true;
+        else if (document.body.classList.contains('np-zen')) $('npZenBtn').click();
+      }
+    });
+
+    // Private Encrypted Locker (PBKDF2 + AES-256-GCM)
+    $('npLockerBtn').addEventListener('click', () => {
+      const exists = Boolean(window.localStorage.getItem(LOCKER_KEY));
+      $('npLockerMsg').textContent = exists ? 'An encrypted locker vault is saved in this browser.' : 'No encrypted locker saved yet.';
+      $('npLockerPinInput').value = '';
+      $('npLockerModal').hidden = false;
+      $('npLockerPinInput').focus();
+    });
+    $('npLockerCloseBtn').addEventListener('click', () => { $('npLockerModal').hidden = true; });
+    $('npLockerSaveActiveBtn').addEventListener('click', async () => {
+      try {
+        const envelope = await encryptLockerPayload($('npLockerPinInput').value, textarea.value);
+        window.localStorage.setItem(LOCKER_KEY, envelope);
+        $('npLockerMsg').textContent = 'Encrypted and saved locally with AES-256-GCM.';
+        window.__owToast?.('Saved to AES-GCM Private Locker', 'success');
+      } catch (err) {
+        $('npLockerMsg').textContent = err.message;
+      }
+    });
+    $('npLockerUnlockBtn').addEventListener('click', async () => {
+      const env = window.localStorage.getItem(LOCKER_KEY);
+      if (!env) { $('npLockerMsg').textContent = 'No locker saved yet.'; return; }
+      try {
+        const plain = await decryptLockerPayload($('npLockerPinInput').value, env);
+        $('npLockerModal').hidden = true;
+        addTab({ name: 'private-locker.txt', lang: detectLanguageFromContent(plain), content: plain, isLocker: true });
+        window.__owToast?.('Private Locker unlocked in memory-only tab', 'success');
+      } catch (err) {
+        $('npLockerMsg').textContent = err.message;
+      }
+    });
+    $('npLockerLockNowBtn').addEventListener('click', () => {
+      const lockerIds = state.tabs.filter((t) => t.isLocker).map((t) => t.id);
+      lockerIds.forEach((id) => closeTab(id));
+      $('npLockerModal').hidden = true;
+      window.__owToast?.('Closed and purged unlocked locker tab', 'info');
+    });
+    $('npLockerWipeBtn').addEventListener('click', () => {
+      window.localStorage.removeItem(LOCKER_KEY);
+      $('npLockerMsg').textContent = 'Encrypted locker deleted permanently from this browser.';
+    });
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

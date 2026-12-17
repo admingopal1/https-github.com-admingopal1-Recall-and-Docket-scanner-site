@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-Step File Pipelines — Ops Workspace</title>
+  <meta name="description" content="Chain multiple browser-local operations into 1-click pipelines: Compress images to target KB, merge into A4 PDF, add page numbers, stamp watermarks, scrub metadata, and password-protect." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OpsWorkspace" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/pipelines.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Multi-Step File Pipelines — Ops Workspace" />
+  <meta property="og:description" content="Automate multi-step image compression, PDF merging, watermarking, and encryption directly in your browser." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/pipelines.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Ops Workspace Multi-Step File Pipelines",
+    "url": "https://recall-segrigate-new.ai.studio/pipelines.html",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "All",
+    "description": "Chain image target-KB compression, PDF merging, page numbering, watermarking, metadata removal, and encryption in one local workflow.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    .pl-hero { background: linear-gradient(135deg, #171B35 0%, #1A2044 62%, #242152 100%); color: #fff; padding: 28px 0 24px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .pl-hero-inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .pl-hero h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; margin: 0; color: #fff; }
+    .pl-hero p { margin: 6px 0 0; color: #D4D0EC; font-size: 14.5px; max-width: 68ch; }
+    .pl-shell { max-width: 1180px; margin: 0 auto; padding: 24px 20px 56px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+    .pl-card { background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px -16px rgba(21, 24, 39,.14); }
+    html[data-theme="dark"] .pl-card { background: #151827; border-color: rgba(237,232,255,.12); }
+    .pl-card h2 { font-size: 16px; font-weight: 800; margin: 0 0 12px; color: var(--text); }
+    .pl-presets { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .pl-preset {
+      text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface, #F6F7FB); color: var(--text); cursor: pointer; transition: all 150ms ease;
+    }
+    html[data-theme="dark"] .pl-preset { background: #171B35; border-color: rgba(237,232,255,.14); }
+    .pl-preset:hover, .pl-preset.is-active { border-color: #6258E8; box-shadow: 0 0 0 2px rgba(98, 88, 232,.22); }
+    .pl-preset strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+    .pl-preset span { font-size: 12px; color: var(--text-secondary); }
+    .pl-drop {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      width: 100%; box-sizing: border-box;
+      border: 2px dashed rgba(98, 88, 232,.45); border-radius: 14px; padding: 22px 16px; text-align: center;
+      background: rgba(98, 88, 232,.04); cursor: pointer; margin-bottom: 14px;
+    }
+    .pl-drop.is-over { background: rgba(22, 185, 212,.12); border-color: #16B9D4; }
+    .pl-file-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .pl-file-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 13px;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+    html[data-theme="dark"] .pl-file-item { background: #171B35; }
+    .pl-file-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .pl-file-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .pl-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 9px; background: var(--surface); }
+    html[data-theme="dark"] .pl-step { background: #171B35; }
+    .pl-step label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .pl-step input[type="text"], .pl-step input[type="number"], .pl-step input[type="password"] {
+      width: 150px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    html[data-theme="dark"] .pl-step input[type="text"], html[data-theme="dark"] .pl-step input[type="number"], html[data-theme="dark"] .pl-step input[type="password"] {
+      background: #151827; color: #fff;
+    }
+    .pl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .pl-btn-primary { background: #6258E8; color: #fff; }
+    .pl-btn-aqua { background: #16B9D4; color: #171B35; }
+    .pl-btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .pl-log {
+      background: #171B35; color: #EEF0FF; border-radius: 12px; padding: 14px; font-family: var(--font-mono, monospace);
+      font-size: 12.5px; line-height: 1.65; min-height: 160px; max-height: 280px; overflow-y: auto;
+    }
+    @media (max-width: 900px) { .pl-shell { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a><a href="/tools.html">All Tools</a><a href="/operations-hub.html">Operations Hub</a><a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <section class="pl-hero">
+    <div class="pl-hero-inner">
+      <h1>Multi-Step File &amp; Data Pipelines</h1>
+      <p>Automate repeatable browser-local workflows: compress &amp; merge PDFs/images with stamps, or run CSV &rarr; Clean &rarr; Validate &rarr; Multi-Up PDF Label Sheets. Save, export, or import workflow JSON configs anytime.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+        <button type="button" class="pl-btn pl-btn-primary" id="plModeDocBtn" style="padding:8px 14px;font-size:13px;">Document &amp; Image Pipeline</button>
+        <button type="button" class="pl-btn pl-btn-ghost" id="plModeCsvBtn" style="padding:8px 14px;font-size:13px;color:#EEF0FF;border-color:rgba(237,232,255,.28);">CSV &rarr; Clean &rarr; Multi-Up PDF Labels</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="pl-shell">
+    <div class="pl-card">
+      <h2>1. Choose a Preset Workflow</h2>
+      <div class="pl-presets" id="plPresetList"></div>
+
+      <h2>2. Drop PDFs or Images</h2>
+      <label class="pl-drop" id="plDropzone">
+        <input id="plFileInput" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" hidden />
+        <strong>Drop PDFs or JPG/PNG/WebP images here</strong>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">Files are combined in order · 100% browser-local</div>
+      </label>
+      <ul class="pl-file-list" id="plFileList"></ul>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="pl-btn pl-btn-ghost" id="plClearBtn" style="padding:7px 12px;font-size:12.5px;">Clear Files</button>
+        <button type="button" class="pl-btn pl-btn-ghost" id="plSampleBtn" style="padding:7px 12px;font-size:12.5px;">Load 2 Sample Photos</button>
+      </div>
+    </div>
+
+    <div class="pl-card">
+      <h2>3. Configure Pipeline Steps</h2>
+      <div class="pl-step">
+        <label><input type="checkbox" id="stCompress" checked /> Compress Images (Target KB)</label>
+        <input type="number" id="stTargetKb" min="20" max="2000" value="120" aria-label="Target KB per image" />
+      </div>
+      <div class="pl-step">
+        <label><input type="checkbox" id="stPageNum" checked /> Add Page Numbers</label>
+        <span style="font-size:12px;color:var(--text-secondary);">Footer Center</span>
+      </div>
+      <div class="pl-step">
+        <label><input type="checkbox" id="stWatermark" /> Stamp Watermark</label>
+        <input type="text" id="stWatermarkText" value="OPS WORKSPACE" aria-label="Watermark text" />
+      </div>
+      <div class="pl-step">
+        <label><input type="checkbox" id="stStripMeta" checked /> Scrub Private Metadata</label>
+        <span style="font-size:12px;color:var(--text-secondary);">Author / Producer</span>
+      </div>
+      <div class="pl-step">
+        <label><input type="checkbox" id="stProtect" /> Password-Protect PDF</label>
+        <input type="password" id="stPassword" placeholder="Optional password" aria-label="PDF password" />
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
+        <button type="button" class="pl-btn pl-btn-primary" id="plRunBtn">Run Pipeline &amp; Download PDF</button>
+        <button type="button" class="pl-btn pl-btn-ghost" id="plSavePresetBtn">Save Preset</button>
+        <button type="button" class="pl-btn pl-btn-ghost" id="plExportJsonBtn">Export JSON</button>
+        <label class="pl-btn pl-btn-ghost" style="cursor:pointer;">
+          <span>Import JSON</span>
+          <input type="file" id="plImportJsonInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+
+      <h2>Execution Log</h2>
+      <div class="pl-log" id="plLog" aria-live="polite">Ready. Select a preset, drop PDFs or images, and click Run Pipeline.</div>
+    </div>
+  </main>
+
+  <!-- CSV -> CLEAN -> VALIDATE -> MULTI-UP PDF LABELS WORKFLOW -->
+  <section id="csvWorkflowShell" class="pl-shell" hidden>
+    <div class="pl-card">
+      <h2>1. Load CSV Data (Clean &amp; Deduplicate Automatically)</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="pl-btn pl-btn-ghost" style="padding:7px 12px;font-size:12.5px;cursor:pointer;">
+          <span>Upload .CSV</span>
+          <input type="file" id="csvFileIn" accept=".csv,.tsv,.txt" hidden />
+        </label>
+        <button type="button" class="pl-btn pl-btn-ghost" id="csvLoadSampleBtn" style="padding:7px 12px;font-size:12.5px;">Load Sample Dispatch CSV</button>
+      </div>
+      <textarea id="csvInputArea" style="width:100%;min-height:220px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-mono,monospace);font-size:12.5px;line-height:1.5;box-sizing:border-box;" placeholder="SKU,Product,Warehouse,Qty&#10;SKU-1001,Thermal Labels,Zone A,24"></textarea>
+    </div>
+    <div class="pl-card">
+      <h2>2. Label Sheet Rules &amp; Execution</h2>
+      <div class="pl-step">
+        <label><input type="checkbox" id="csvDedupeChk" checked /> Remove Duplicate Rows &amp; Trim Spaces</label>
+      </div>
+      <div class="pl-step">
+        <label>Columns × Rows per A4 Page</label>
+        <div style="display:flex;gap:6px;">
+          <input type="number" id="csvCols" min="1" max="5" value="2" style="width:64px;" aria-label="Columns per page" />
+          <input type="number" id="csvRows" min="1" max="10" value="5" style="width:64px;" aria-label="Rows per page" />
+        </div>
+      </div>
+      <div class="pl-step">
+        <label>Sheet Header Title</label>
+        <input type="text" id="csvTitle" value="OPS DISPATCH LABELS" style="width:190px;" />
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
+        <button type="button" class="pl-btn pl-btn-aqua" id="csvRunBtn">Run CSV &rarr; PDF Labels</button>
+        <button type="button" class="pl-btn pl-btn-ghost" id="csvCancelBtn" disabled>Cancel Run</button>
+      </div>
+      <h2>Automation Log</h2>
+      <div class="pl-log" id="csvLog" aria-live="polite">Ready. Load or paste CSV rows, configure grid size, and run the automation.</div>
+    </div>
+  </section>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) btn.addEventListener('click', function(){ var o = nav.classList.toggle('open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    })();
+  </script>
+  <script type="module">
+    import {
+      PIPELINE_PRESETS,
+      loadSavedPipelines,
+      saveCustomPipeline,
+      runFilePipeline,
+      runCsvToLabelsWorkflow,
+    } from '/tools/pipeline-engine.js';
+    import { optimizeToTargetSize, formatBytes } from '/tools/image-studio-engine.js';
+    import { escapeHtml } from '/tools/tool-registry.js';
+    import { enableTouchSortable, reorderArray } from '/tools/touch-drag.js';
+    import { consumeHandoffFile, wireClipboardPaste } from '/tools/file-handoff.js';
+    import { showToast } from '/tools/ow-ui.js';
+
+    const $ = (id) => document.getElementById(id);
+    let queuedFiles = [];
+    let activePresetId = PIPELINE_PRESETS[0].id;
+
+    function applyConfig(cfg) {
+      $('stCompress').checked = Boolean(cfg.compressImages);
+      $('stTargetKb').value = String(cfg.targetKbPerImage || 120);
+      $('stPageNum').checked = Boolean(cfg.addPageNumbers);
+      $('stWatermark').checked = Boolean(cfg.addWatermark);
+      $('stWatermarkText').value = cfg.watermarkText || 'OPS WORKSPACE';
+      $('stStripMeta').checked = cfg.stripMetadata !== false;
+      $('stProtect').checked = Boolean(cfg.protectPdf);
+      $('stPassword').value = cfg.password || '';
+    }
+
+    function readConfig() {
+      return {
+        compressImages: $('stCompress').checked,
+        targetKbPerImage: Number($('stTargetKb').value) || 120,
+        pageSize: 'A4',
+        addPageNumbers: $('stPageNum').checked,
+        addWatermark: $('stWatermark').checked,
+        watermarkText: $('stWatermarkText').value,
+        stripMetadata: $('stStripMeta').checked,
+        protectPdf: $('stProtect').checked,
+        password: $('stPassword').value,
+      };
+    }
+
+    function renderPresets() {
+      const custom = loadSavedPipelines().map((c) => ({
+        id: c.id,
+        name: `${c.name} (Saved)`,
+        description: 'Custom saved browser-local pipeline preset.',
+        defaultConfig: c.config,
+      }));
+      const all = [...PIPELINE_PRESETS, ...custom];
+      $('plPresetList').innerHTML = all.map((p) =>
+        `<button type="button" class="pl-preset${p.id === activePresetId ? ' is-active' : ''}" data-preset="${escapeHtml(p.id)}">` +
+          `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.description)}</span>` +
+        `</button>`
+      ).join('');
+      $('plPresetList').querySelectorAll('.pl-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = all.find((x) => x.id === btn.dataset.preset);
+          if (!found) return;
+          activePresetId = found.id;
+          applyConfig(found.defaultConfig);
+          renderPresets();
+        });
+      });
+    }
+
+    function renderFiles() {
+      $('plFileList').innerHTML = queuedFiles.map((f, i) =>
+        `<li class="pl-file-item" data-qidx="${i}">` +
+          `<div class="pl-file-left">` +
+            `<button type="button" class="ow-drag-handle" aria-label="Drag to reorder ${escapeHtml(f.name)}" title="Drag or touch-hold to reorder">⋮⋮</button>` +
+            `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${i + 1}.</strong> ${escapeHtml(f.name)} <span style="opacity:.7;">(${formatBytes(f.bytes.length)})</span></span>` +
+          `</div>` +
+          `<div class="pl-file-actions">` +
+            `<button type="button" class="pl-btn pl-btn-ghost" data-up="${i}" ${i === 0 ? 'disabled' : ''} style="padding:3px 7px;font-size:12px;" aria-label="Move up">&uarr;</button>` +
+            `<button type="button" class="pl-btn pl-btn-ghost" data-dn="${i}" ${i === queuedFiles.length - 1 ? 'disabled' : ''} style="padding:3px 7px;font-size:12px;" aria-label="Move down">&darr;</button>` +
+            `<button type="button" class="pl-btn pl-btn-ghost" data-rm="${i}" style="padding:3px 8px;font-size:12px;" aria-label="Remove">&times;</button>` +
+          `</div>` +
+        `</li>`
+      ).join('');
+    }
+    $('plFileList').addEventListener('click', (e) => {
+      const up = e.target.closest('[data-up]');
+      if (up) {
+        const i = Number(up.dataset.up);
+        queuedFiles = reorderArray(queuedFiles, i, i - 1);
+        renderFiles();
+        return;
+      }
+      const dn = e.target.closest('[data-dn]');
+      if (dn) {
+        const i = Number(dn.dataset.dn);
+        queuedFiles = reorderArray(queuedFiles, i, i + 1);
+        renderFiles();
+        return;
+      }
+      const btn = e.target.closest('[data-rm]');
+      if (!btn) return;
+      queuedFiles.splice(Number(btn.dataset.rm), 1);
+      renderFiles();
+    });
+    enableTouchSortable($('plFileList'), {
+      itemSelector: '.pl-file-item[data-qidx]',
+      handleSelector: '.ow-drag-handle',
+      getIndex: (el) => Number(el.dataset.qidx),
+      onReorder: (fromIdx, toIdx) => {
+        queuedFiles = reorderArray(queuedFiles, fromIdx, toIdx);
+        renderFiles();
+      },
+    });
+
+    async function ingestFiles(fileList) {
+      for (const file of fileList) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
+        if (!isPdf && !isImg) continue;
+        queuedFiles.push({ name: file.name, type: isPdf ? 'pdf' : 'image', mimeType: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'), bytes });
+      }
+      renderFiles();
+    }
+
+    const drop = $('plDropzone');
+    $('plFileInput').addEventListener('change', (e) => { ingestFiles(e.target.files); e.target.value = ''; });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('is-over'); ingestFiles(e.dataTransfer.files); });
+    $('plClearBtn').addEventListener('click', () => { queuedFiles = []; renderFiles(); });
+
+    $('plSampleBtn').addEventListener('click', async () => {
+      for (let i = 1; i <= 2; i++) {
+        const c = document.createElement('canvas'); c.width = 800; c.height = 560;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = i === 1 ? '#171B35' : '#242152'; ctx.fillRect(0, 0, 800, 560);
+        ctx.fillStyle = i === 1 ? '#16B9D4' : '#FF6B6B'; ctx.fillRect(48, 48, 704, 18);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 40px sans-serif'; ctx.fillText(`Dispatch Proof Photo #${i}`, 48, 160);
+        ctx.fillStyle = '#EEF0FF'; ctx.font = '22px monospace'; ctx.fillText('Generated locally by Ops Workspace Pipeline Demo', 48, 220);
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+        queuedFiles.push({ name: `sample_proof_${i}.jpg`, type: 'image', mimeType: 'image/jpeg', bytes: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      renderFiles();
+    });
+
+    async function compressImageInBrowser(item, targetKb) {
+      const url = URL.createObjectURL(new Blob([item.bytes], { type: item.mimeType || 'image/jpeg' }));
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+      URL.revokeObjectURL(url);
+      const encodeFn = async ({ quality, scale }) => {
+        const w = Math.max(120, Math.round(img.width * scale));
+        const h = Math.max(120, Math.round(img.height * scale));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
+        return { blob, bytes: blob.size, width: w, height: h };
+      };
+      const opt = await optimizeToTargetSize(encodeFn, targetKb * 1024, { mimeType: 'image/jpeg', mode: 'balanced', origWidth: img.width, origHeight: img.height, allowDownscale: true });
+      return { bytes: new Uint8Array(await opt.result.blob.arrayBuffer()), mimeType: 'image/jpeg' };
+    }
+
+    $('plRunBtn').addEventListener('click', async () => {
+      const logEl = $('plLog');
+      logEl.textContent = '';
+      const append = (m) => { logEl.textContent += (logEl.textContent ? '\n' : '') + '• ' + m; logEl.scrollTop = logEl.scrollHeight; };
+      if (!queuedFiles.length) { append('Please add at least one PDF or image file first (or click Load 2 Sample Photos).'); return; }
+      try {
+        append('Loading browser-local PDF engine...');
+        const pdfLib = await import('/vendor/pdf-lib.esm.min.js');
+        const result = await runFilePipeline(pdfLib, queuedFiles, readConfig(), {
+          compressImageFn: compressImageInBrowser,
+          onStep: append,
+        });
+        const blob = new Blob([result.bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `ops_pipeline_${Date.now()}.pdf`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (err) {
+        append(`Error: ${err.message}`);
+      }
+    });
+
+    $('plSavePresetBtn').addEventListener('click', () => {
+      const cfg = readConfig();
+      const label = cfg.addWatermark ? `Pipeline + ${cfg.watermarkText.slice(0, 18)}` : `Custom ${cfg.targetKbPerImage}KB Pipeline`;
+      saveCustomPipeline({ name: label, config: cfg });
+      renderPresets();
+      $('plLog').textContent = `• Saved custom preset "${label}" locally in your browser.`;
+    });
+
+    // Export / Import JSON Pipeline Config
+    $('plExportJsonBtn').addEventListener('click', () => {
+      const payload = { version: 1, exportedAt: new Date().toISOString(), config: readConfig() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ops-workflow-config.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      $('plLog').textContent = '• Exported workflow configuration as ops-workflow-config.json.';
+    });
+
+    $('plImportJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const cfg = parsed.config || parsed;
+        applyConfig(cfg);
+        $('plLog').textContent = `• Imported workflow configuration from ${file.name}.`;
+      } catch {
+        $('plLog').textContent = '• Error: Invalid JSON workflow file.';
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Mode switching (Document Pipeline vs CSV -> PDF Labels)
+    function setWorkflowMode(mode) {
+      const isCsv = mode === 'csv';
+      $('main-content').hidden = isCsv;
+      $('csvWorkflowShell').hidden = !isCsv;
+      $('plModeDocBtn').className = isCsv ? 'pl-btn pl-btn-ghost' : 'pl-btn pl-btn-primary';
+      $('plModeCsvBtn').className = isCsv ? 'pl-btn pl-btn-primary' : 'pl-btn pl-btn-ghost';
+      $('plModeDocBtn').style.color = isCsv ? '#EEF0FF' : '#fff';
+      $('plModeCsvBtn').style.color = isCsv ? '#fff' : '#EEF0FF';
+    }
+    $('plModeDocBtn').addEventListener('click', () => setWorkflowMode('doc'));
+    $('plModeCsvBtn').addEventListener('click', () => setWorkflowMode('csv'));
+
+    // CSV -> Clean -> Validate -> Multi-Up PDF Label Sheet Automation
+    let csvAbort = null;
+    const SAMPLE_CSV = [
+      'SKU,Item Name,Bin Location,Batch',
+      'SKU-1042,Thermal Label Roll 4x6,Zone A-12,B-2026-01',
+      'SKU-1042,Thermal Label Roll 4x6,Zone A-12,B-2026-01',
+      'SKU-2098,Tamper Seal Tape 48mm,Zone B-04,B-2026-02',
+      'SKU-3115,Barcode Scanner Cradle,Zone C-09,B-2026-02',
+      'SKU-4501,Corrugated Box 12x10,Zone D-02,B-2026-03',
+      'SKU-5880,Bubble Mailer Pack 50,Zone A-03,B-2026-03',
+      'SKU-6120,Shipping Pouch Clear,Zone B-11,B-2026-04',
+    ].join('\n');
+
+    $('csvLoadSampleBtn').addEventListener('click', () => {
+      $('csvInputArea').value = SAMPLE_CSV;
+      $('csvLog').textContent = '• Loaded sample dispatch CSV (includes 1 intentional duplicate row to test auto-dedupe).';
+    });
+    $('csvFileIn').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      $('csvInputArea').value = await f.text();
+      $('csvLog').textContent = `• Loaded ${f.name} locally.`;
+      e.target.value = '';
+    });
+    $('csvCancelBtn').addEventListener('click', () => {
+      if (csvAbort) csvAbort.abort();
+    });
+    $('csvRunBtn').addEventListener('click', async () => {
+      const logEl = $('csvLog');
+      logEl.textContent = '';
+      const append = (m) => { logEl.textContent += (logEl.textContent ? '\n' : '') + '• ' + m; logEl.scrollTop = logEl.scrollHeight; };
+      const csvText = $('csvInputArea').value.trim();
+      if (!csvText) { append('Please upload or paste CSV rows first (or click Load Sample Dispatch CSV).'); return; }
+      csvAbort = new AbortController();
+      $('csvCancelBtn').disabled = false;
+      $('csvRunBtn').disabled = true;
+      try {
+        append('Loading local PDF generator...');
+        const pdfLib = await import('/vendor/pdf-lib.esm.min.js');
+        const res = await runCsvToLabelsWorkflow(pdfLib, csvText, {
+          dedupe: $('csvDedupeChk').checked,
+          cols: Number($('csvCols').value) || 2,
+          rows: Number($('csvRows').value) || 5,
+          title: $('csvTitle').value || 'OPS DISPATCH LABELS',
+          signal: csvAbort.signal,
+          onStep: append,
+        });
+        const blob = new Blob([res.bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `ops_label_sheet_${Date.now()}.pdf`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        append(`Done! Generated ${res.pages} A4 page(s) with ${res.labelCount} label(s) (${res.removedDuplicates} duplicate removed).`);
+      } catch (err) {
+        append(`Stopped: ${err.message}`);
+      } finally {
+        $('csvCancelBtn').disabled = true;
+        $('csvRunBtn').disabled = false;
+        csvAbort = null;
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('mode') === 'csv') setWorkflowMode('csv');
+    $('csvInputArea').value = SAMPLE_CSV;
+    renderPresets();
+    applyConfig(PIPELINE_PRESETS[0].defaultConfig);
+
+    // Ctrl+V paste images/PDFs + Zero-reupload handoff receiver
+    wireClipboardPaste(async (files) => {
+      await ingestFiles(files);
+      showToast(`Added ${files.length} pasted file(s) to pipeline`, 'success');
+    }, { accept: '.pdf,image/*' });
+
+    (async () => {
+      const handoff = await consumeHandoffFile({ accept: '.pdf,image/*' });
+      if (handoff?.file) {
+        await ingestFiles([handoff.file]);
+        showToast(`Queued "${handoff.file.name}" from ${handoff.sourceLabel}`, 'info');
+      }
+    })();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

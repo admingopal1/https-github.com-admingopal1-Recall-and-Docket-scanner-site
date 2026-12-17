@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Text, Security &amp; Developer Utilities — Ops Workspace</title>
+  <meta name="description" content="Free browser-local JSON formatter, word counter & case converter, text diff checker, secure password generator, SHA-256 file checksum, Base64/JWT decoder, WCAG color contrast studio, and UUID/timestamp tools." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/utility-tools.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Text, Security &amp; Developer Utilities — Ops Workspace" />
+  <meta property="og:description" content="8 everyday text, security, and developer tools running 100% locally in your browser with zero uploads." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/utility-tools.html" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/tools.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .ut-shell { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; }
+    .ut-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .ut-tab { border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font: inherit; font-size: 13.5px; font-weight: 700; padding: 9px 14px; border-radius: 11px; cursor: pointer; transition: transform 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease), box-shadow 150ms var(--ease); white-space: nowrap; }
+    .ut-tab:hover { border-color: rgba(98, 88, 232,0.42); color: var(--text); transform: translateY(-1px); }
+    .ut-tab[aria-selected="true"] { background: linear-gradient(135deg, var(--ow-violet), #4F45D9); border-color: transparent; color: #fff; box-shadow: 0 8px 20px -8px rgba(98, 88, 232,0.62); }
+    .ut-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: var(--ow-shadow-sm); }
+    .ut-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .ut-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .ut-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--text-muted); }
+    .ut-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .ut-area { width: 100%; min-height: 240px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 13px; line-height: 1.55; resize: vertical; }
+    .ut-area:focus { outline: none; border-color: var(--ow-violet); box-shadow: 0 0 0 3px rgba(98, 88, 232,0.18); }
+    .ut-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    .ut-btn { border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; padding: 8px 13px; min-height: 36px; border-radius: 9px; cursor: pointer; transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease); }
+    .ut-btn:hover { border-color: var(--ow-violet); color: var(--accent-text); background: var(--surface-lavender); }
+    .ut-btn.is-copied { background: var(--ow-aqua); border-color: var(--ow-aqua); color: var(--ow-navy); }
+    .ut-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .ut-stat { padding: 10px 12px; border-radius: 11px; background: var(--bg); border: 1px solid var(--border); }
+    .ut-stat span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .ut-stat strong { display: block; font-size: 17px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); margin-top: 2px; }
+    .ut-err { padding: 10px 13px; border-radius: 10px; background: rgba(255,107,107,0.14); border: 1px solid rgba(255,107,107,0.34); color: var(--ow-coral-text); font-size: 13px; font-weight: 600; margin-top: 10px; }
+    html[data-theme="dark"] .ut-err { color: #FF9A9A; }
+    .ut-ok { padding: 10px 13px; border-radius: 10px; background: rgba(22, 185, 212,0.15); border: 1px solid rgba(22, 185, 212,0.35); color: var(--ow-aqua-text); font-size: 13px; font-weight: 700; margin-top: 10px; }
+    html[data-theme="dark"] .ut-ok { color: var(--ow-aqua); }
+    .ut-diff-box { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-family: var(--font-mono); font-size: 12.5px; max-height: 360px; overflow-y: auto; background: var(--bg); }
+    .ut-diff-row { display: grid; grid-template-columns: 42px 42px 22px 1fr; padding: 3px 10px; border-bottom: 1px solid rgba(98, 88, 232,0.06); white-space: pre-wrap; word-break: break-word; }
+    .ut-diff-row.is-add { background: rgba(22, 185, 212,0.16); color: var(--text); }
+    .ut-diff-row.is-del { background: rgba(255,107,107,0.16); color: var(--text); }
+    .ut-diff-ln { color: var(--text-muted); user-select: none; font-variant-numeric: tabular-nums; }
+    .ut-hash-row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); margin-top: 8px; }
+    .ut-hash-row code { font-family: var(--font-mono); font-size: 12px; word-break: break-all; color: var(--text); }
+    .ut-pass-out { font-family: var(--font-mono); font-size: 19px; font-weight: 700; letter-spacing: 0.02em; padding: 16px; border-radius: 12px; background: var(--ow-navy); color: var(--ow-aqua); word-break: break-all; margin-bottom: 12px; border: 1px solid rgba(237,232,255,0.18); }
+    .ut-swatch-preview { padding: 28px 24px; border-radius: 14px; border: 1px solid var(--border); transition: background-color 140ms var(--ease), color 140ms var(--ease); }
+    .ut-grad-preview { height: 110px; border-radius: 14px; border: 1px solid var(--border); margin: 12px 0; }
+    .ut-input { min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+    .ut-input:focus { outline: none; border-color: var(--ow-violet); box-shadow: 0 0 0 3px rgba(98, 88, 232,0.18); }
+    .ut-pass-strength { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .ut-pass-seg { height: 6px; border-radius: 99px; background: var(--border); transition: background-color 180ms var(--ease); }
+    .ut-pass-seg.is-weak { background: #DC2626; }
+    .ut-pass-seg.is-fair { background: #D97706; }
+    .ut-pass-seg.is-strong { background: #16B9D4; }
+    .ut-pass-seg.is-max { background: #15803D; }
+    .ut-svg-preview-wrap { margin-top: 12px; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: repeating-conic-gradient(rgba(98, 88, 232, 0.06) 0% 25%, transparent 0% 50%) 50% / 14px 14px; }
+    .ut-svg-preview-box { width: 84px; height: 84px; border-radius: 10px; border: 1px solid var(--border); background: #FFFFFF; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; padding: 6px; }
+    .ut-svg-preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    @media (max-width: 860px) { .ut-split { grid-template-columns: 1fr; } .ut-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .ut-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; } .ut-tab { flex: 0 0 auto; min-height: 42px; } }
+    @media (max-width: 560px) { .ut-shell { padding: 16px 14px 36px; } .ut-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ut-hash-row { grid-template-columns: 1fr; } }
+    /* JavaScript Viewer & Sandboxed Playground */
+    .ut-js-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 16px; align-items: stretch; }
+    .ut-js-panel { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); overflow: hidden; }
+    .ut-js-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
+    .ut-js-panel-title { font-size: 12.5px; font-weight: 800; color: var(--text); letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; }
+    .ut-js-editor-shell { display: flex; position: relative; height: 390px; background: var(--bg); }
+    .ut-js-gutter { width: 46px; flex-shrink: 0; padding: 12px 8px 12px 4px; text-align: right; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--text-muted); background: var(--surface); border-right: 1px solid var(--border); overflow: hidden; user-select: none; white-space: pre; }
+    .ut-js-textarea { flex: 1; min-width: 0; height: 100%; padding: 12px 14px; border: 0; background: transparent; color: var(--text); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; resize: none; tab-size: 2; white-space: pre; overflow: auto; }
+    .ut-js-textarea:focus { outline: none; }
+    .ut-js-editor-shell:focus-within { box-shadow: inset 0 0 0 2px rgba(98, 88, 232, 0.25); }
+    .ut-js-subtabs { display: flex; gap: 4px; align-items: center; }
+    .ut-js-subtab { border: 1px solid transparent; background: transparent; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; transition: background 140ms var(--ease), color 140ms var(--ease); }
+    .ut-js-subtab:hover { color: var(--text); background: var(--bg); }
+    .ut-js-subtab[aria-selected="true"] { background: rgba(98, 88, 232, 0.14); color: var(--accent-text); border-color: rgba(98, 88, 232, 0.28); }
+    .ut-js-view { height: 390px; overflow: auto; display: flex; flex-direction: column; }
+    .ut-js-view[hidden] { display: none; }
+    .ut-js-console { flex: 1; overflow-y: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; padding: 8px 0; }
+    .ut-js-log { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 6px 12px; border-bottom: 1px solid rgba(98, 88, 232, 0.08); align-items: start; word-break: break-word; }
+    .ut-js-log-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); padding-top: 2px; }
+    .ut-js-log.is-warn { background: rgba(217, 119, 6, 0.10); }
+    .ut-js-log.is-warn .ut-js-log-tag { color: #D97706; }
+    .ut-js-log.is-error { background: rgba(220, 38, 38, 0.11); }
+    .ut-js-log.is-error .ut-js-log-tag { color: #EF4444; }
+    .ut-js-log.is-return { background: rgba(22, 185, 212, 0.09); }
+    .ut-js-log.is-return .ut-js-log-tag { color: var(--ow-aqua-text); }
+    html[data-theme="dark"] .ut-js-log.is-return .ut-js-log-tag { color: var(--ow-aqua); }
+    .ut-js-log-val { white-space: pre-wrap; color: var(--text); }
+    .ut-js-tree-det summary { cursor: pointer; font-weight: 600; color: var(--accent-text); list-style-position: inside; }
+    .ut-js-tree-pre { margin: 4px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); overflow-x: auto; font-size: 12px; }
+    .ut-js-tbl { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 11.5px; background: var(--surface); }
+    .ut-js-tbl th, .ut-js-tbl td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }
+    .ut-js-tbl th { font-weight: 700; color: var(--text-muted); }
+    .ut-js-outline-list { display: flex; flex-direction: column; }
+    .ut-js-outline-btn { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: transparent; padding: 9px 12px; cursor: pointer; font: inherit; color: var(--text); transition: background 120ms var(--ease); }
+    .ut-js-outline-btn:hover { background: var(--surface-lavender); }
+    .ut-js-outline-kind { font-family: var(--font-mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-text); }
+    .ut-js-outline-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ut-js-outline-loc { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+    .ut-js-foot-meta { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--surface); font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+    @media (max-width: 960px) { .ut-js-grid { grid-template-columns: 1fr; } .ut-js-editor-shell, .ut-js-view { height: 320px; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/pdf-tools.html">PDF Studio</a>
+        <a href="/image-studio.html">Image Studio</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/pdf-tools.html">PDF Studio</a>
+      <a href="/image-studio.html">Image Studio</a>
+      <a href="/qr-tools.html">QR &amp; Barcode Studio</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <section class="tw-dir-head" aria-label="Text, Security and Developer Utilities header">
+      <div class="ow-hero-backdrop" aria-hidden="true">
+        <span class="ow-orb ow-orb-violet"></span>
+        <span class="ow-orb ow-orb-aqua"></span>
+      </div>
+      <div class="pub-container">
+        <div class="tw-dir-top" style="margin-bottom:0;">
+          <div>
+            <h1 class="tw-dir-title">Text, Security &amp; Developer Utilities</h1>
+            <p class="tw-dir-sub">Fast, zero-upload tools for JSON, text analysis, line diffs, cryptographic passwords, file SHA-256 hashes, Base64/JWT inspection, WCAG contrast, and UUIDs.</p>
+          </div>
+          <a href="/tools.html?category=text-dev" class="tw-quick-cat">Browse Directory &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="ut-shell">
+      <div class="ut-tabs" role="tablist" aria-label="Select utility tool">
+        <button type="button" class="ut-tab" role="tab" data-tool="json" aria-selected="true">JSON Formatter</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="js" aria-selected="false">JS Viewer &amp; Sandbox</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="text" aria-selected="false">Word Counter &amp; Case</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="diff" aria-selected="false">Text Diff Checker</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="password" aria-selected="false">Password Generator</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="hash" aria-selected="false">Hash &amp; Checksum</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="encoding" aria-selected="false">Base64, URL &amp; JWT</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="color" aria-selected="false">Color &amp; WCAG Contrast</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="uuid" aria-selected="false">UUID &amp; Timestamp</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="regex" aria-selected="false">Regex Tester</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="xml" aria-selected="false">XML &amp; HTML Entities</button>
+        <button type="button" class="ut-tab" role="tab" data-tool="svg" aria-selected="false">SVG Optimizer</button>
+      </div>
+
+      <!-- 1. JSON FORMATTER -->
+      <section class="ut-card" data-pane="json">
+        <div class="ut-head">
+          <div><h2>JSON Formatter, Validator &amp; Minifier</h2><p>Format, minify, validate syntax, and sort keys alphabetically—zero server requests.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="ut-btn" id="jsonSampleBtn">Load Sample</button>
+            <button type="button" class="pub-cta" id="jsonFormatBtn" style="min-height:36px;padding:7px 14px;">Pretty Print (2 spaces)</button>
+            <button type="button" class="ut-btn" id="jsonMinifyBtn">Minify</button>
+            <button type="button" class="ut-btn" id="jsonSortBtn">Sort Keys</button>
+            <button type="button" class="ut-btn" id="jsonDownloadBtn">Download .json</button>
+            <button type="button" class="ut-btn" id="jsonCopyBtn">Copy Output</button>
+          </div>
+        </div>
+        <div class="ut-split">
+          <div><label for="jsonIn" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Input JSON <span style="font-weight:500;color:var(--text-muted);">(auto-validates as you type)</span></label><textarea id="jsonIn" class="ut-area" placeholder='{"workspace":"Ops Workspace","localOnly":true,"tools":44}'></textarea></div>
+          <div><label for="jsonOut" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Formatted Output</label><textarea id="jsonOut" class="ut-area" readonly placeholder="Validated output appears here..."></textarea></div>
+        </div>
+        <div id="jsonStatus"></div>
+      </section>
+
+      <!-- 2. WORD COUNTER & CASE CONVERTER -->
+      <section class="ut-card" data-pane="text" hidden>
+        <div class="ut-head">
+          <div><h2>Word Counter &amp; Text Case Studio</h2><p>Live word, character, sentence, and reading-time counters plus instant text cleanup and casing.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ut-btn" id="textSampleBtn">Load Sample</button>
+            <button type="button" class="ut-btn" id="textCopyBtn">Copy Text</button>
+          </div>
+        </div>
+        <div class="ut-stats">
+          <div class="ut-stat"><span>Words</span><strong id="stWords">0</strong></div>
+          <div class="ut-stat"><span>Characters</span><strong id="stChars">0</strong></div>
+          <div class="ut-stat"><span>No Spaces</span><strong id="stNoSpace">0</strong></div>
+          <div class="ut-stat"><span>Sentences</span><strong id="stSent">0</strong></div>
+          <div class="ut-stat"><span>Lines</span><strong id="stLines">0</strong></div>
+          <div class="ut-stat"><span>Read Time</span><strong id="stRead">0s</strong></div>
+        </div>
+        <textarea id="textStudioIn" class="ut-area" style="font-family:inherit;font-size:14.5px;" placeholder="Type or paste text to analyze or transform..."></textarea>
+        <div class="ut-bar" id="textCaseBtns">
+          <button type="button" class="ut-btn" data-tx="upper">UPPERCASE</button>
+          <button type="button" class="ut-btn" data-tx="lower">lowercase</button>
+          <button type="button" class="ut-btn" data-tx="title">Title Case</button>
+          <button type="button" class="ut-btn" data-tx="sentence">Sentence case</button>
+          <button type="button" class="ut-btn" data-tx="camel">camelCase</button>
+          <button type="button" class="ut-btn" data-tx="snake">snake_case</button>
+          <button type="button" class="ut-btn" data-tx="kebab">kebab-case</button>
+          <button type="button" class="ut-btn" data-tx="dedupe-lines">Remove Duplicate Lines</button>
+          <button type="button" class="ut-btn" data-tx="sort-asc">Sort A&rarr;Z</button>
+          <button type="button" class="ut-btn" data-tx="trim-spaces">Clean Extra Spaces</button>
+        </div>
+      </section>
+
+      <!-- 3. TEXT DIFF CHECKER -->
+      <section class="ut-card" data-pane="diff" hidden>
+        <div class="ut-head">
+          <div><h2>Text Diff &amp; Compare</h2><p>Compare two versions of text, code, CSV, or configuration files line-by-line live as you edit.</p></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="diffSummary" style="font-family:var(--font-mono);font-size:12.5px;color:var(--text-muted);">Paste text on both sides</span>
+            <button type="button" class="ut-btn" id="diffSampleBtn">Load Sample</button>
+            <button type="button" class="ut-btn" id="diffSwapBtn">Swap Sides</button>
+            <button type="button" class="pub-cta" id="runDiffBtn" style="min-height:36px;padding:7px 14px;">Compare</button>
+          </div>
+        </div>
+        <div class="ut-split" style="margin-bottom:14px;">
+          <div><label for="diffLeft" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Original Text</label><textarea id="diffLeft" class="ut-area" style="min-height:170px;" placeholder="Paste original text..."></textarea></div>
+          <div><label for="diffRight" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Modified Text</label><textarea id="diffRight" class="ut-area" style="min-height:170px;" placeholder="Paste modified text..."></textarea></div>
+        </div>
+        <div class="ut-diff-box" id="diffOutput"></div>
+      </section>
+
+      <!-- 4. PASSWORD & PASSPHRASE GENERATOR -->
+      <section class="ut-card" data-pane="password" hidden>
+        <div class="ut-head">
+          <div><h2>Cryptographic Password &amp; Passphrase Generator</h2><p>Generated strictly via browser Web Crypto (<code>crypto.getRandomValues</code>)—never logged or transmitted.</p></div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="pub-cta" id="genPassBtn" style="min-height:36px;padding:7px 14px;">Generate New</button>
+            <button type="button" class="ut-btn" id="copyPassBtn">Copy Password</button>
+          </div>
+        </div>
+        <div class="ut-pass-out" id="passDisplay">&mdash;</div>
+        <div class="ut-pass-strength" id="passStrengthBar" aria-label="Password strength meter">
+          <span class="ut-pass-seg"></span>
+          <span class="ut-pass-seg"></span>
+          <span class="ut-pass-seg"></span>
+          <span class="ut-pass-seg"></span>
+        </div>
+        <div id="passMeta" style="font-family:var(--font-mono);font-size:13px;color:var(--accent-text);font-weight:700;margin-bottom:14px;"></div>
+        <div class="ut-bar">
+          <label style="font-size:13px;font-weight:700;">Length: <output id="passLenOut">18</output>
+            <input type="range" id="passLen" min="8" max="64" value="18" style="vertical-align:middle;accent-color:var(--ow-violet);margin-left:6px;" />
+          </label>
+          <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="passUpper" checked /> A-Z</label>
+          <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="passLower" checked /> a-z</label>
+          <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="passNum" checked /> 0-9</label>
+          <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="passSym" checked /> Symbols</label>
+          <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="passNoAmb" /> Exclude I/l/1/O/0</label>
+          <button type="button" class="ut-btn" id="genPhraseBtn">Switch to 4-Word Passphrase</button>
+        </div>
+      </section>
+
+      <!-- 5. HASH & FILE CHECKSUM -->
+      <section class="ut-card" data-pane="hash" hidden>
+        <div class="ut-head">
+          <div><h2>Hash &amp; Local File Checksum Generator</h2><p>Compute SHA-1, SHA-256, SHA-384, and SHA-512 for text or any local file using Web Crypto.</p></div>
+          <button type="button" class="ut-btn" id="hashPickFileBtn">Hash a Local File...</button>
+          <input type="file" id="hashFileIn" hidden />
+        </div>
+        <textarea id="hashTextIn" class="ut-area" style="min-height:110px;" placeholder="Type text to hash instantly, or pick a local file above..."></textarea>
+        <div class="ut-bar">
+          <input type="text" id="hashVerifyIn" class="ut-input" style="flex:1;min-width:240px;font-family:var(--font-mono);font-size:12.5px;" placeholder="Optional: paste expected SHA-256 / SHA-512 checksum to verify match..." />
+          <span id="hashVerifyBadge" style="font-size:13px;font-weight:700;"></span>
+        </div>
+        <div id="hashResults"></div>
+      </section>
+
+      <!-- 6. BASE64, URL & JWT INSPECTOR -->
+      <section class="ut-card" data-pane="encoding" hidden>
+        <div class="ut-head">
+          <div><h2>Base64, URL &amp; Local JWT Inspector</h2><p>Encode/decode UTF-8 Base64, URL strings, or inspect JWT headers &amp; claims offline.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ut-btn" id="encSampleJwtBtn">Sample JWT</button>
+            <button type="button" class="ut-btn" id="b64EncBtn">Base64 Encode</button>
+            <button type="button" class="ut-btn" id="b64DecBtn">Base64 Decode</button>
+            <button type="button" class="ut-btn" id="urlEncBtn">URL Encode</button>
+            <button type="button" class="ut-btn" id="urlDecBtn">URL Decode</button>
+            <button type="button" class="pub-cta" id="jwtDecBtn" style="min-height:36px;padding:7px 14px;">Inspect JWT</button>
+            <button type="button" class="ut-btn" id="encCopyBtn">Copy Output</button>
+          </div>
+        </div>
+        <div class="ut-split">
+          <div><label for="encIn" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Input Text or JWT</label><textarea id="encIn" class="ut-area" placeholder="Paste plain text, Base64, URL-encoded string, or eyJhbGciOi... JWT"></textarea></div>
+          <div><label for="encOut" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Result</label><textarea id="encOut" class="ut-area" readonly></textarea></div>
+        </div>
+        <div id="encStatus"></div>
+      </section>
+
+      <!-- 7. COLOR & WCAG CONTRAST STUDIO -->
+      <section class="ut-card" data-pane="color" hidden>
+        <div class="ut-head">
+          <div><h2>Color Picker, WCAG 2.1 Contrast Checker &amp; Gradient Studio</h2><p>Convert HEX / RGB / HSL, check AA &amp; AAA accessibility contrast, and generate CSS gradients.</p></div>
+          <button type="button" class="ut-btn" id="copyGradCssBtn">Copy Gradient CSS</button>
+        </div>
+        <div class="ut-split">
+          <div>
+            <div class="ut-bar">
+              <label style="font-size:13px;font-weight:700;">Foreground <input type="color" id="colFg" value="#171B35" style="width:42px;height:36px;border:0;background:transparent;cursor:pointer;" /></label>
+              <input type="text" id="colFgHex" class="ut-input" value="#171B35" style="width:110px;font-family:var(--font-mono);" />
+              <label style="font-size:13px;font-weight:700;">Background <input type="color" id="colBg" value="#F6F7FB" style="width:42px;height:36px;border:0;background:transparent;cursor:pointer;" /></label>
+              <input type="text" id="colBgHex" class="ut-input" value="#F6F7FB" style="width:110px;font-family:var(--font-mono);" />
+              <button type="button" class="ut-btn" id="colSwapBtn">Swap</button>
+            </div>
+            <div class="ut-swatch-preview" id="contrastPreview">
+              <h3 style="margin:0 0 6px;font-size:20px;font-weight:800;">Sample Accessible Heading</h3>
+              <p style="margin:0;font-size:14.5px;line-height:1.6;">The quick brown fox jumps over the lazy dog. Verify contrast ratios cleanly across both light and dark UI palettes.</p>
+            </div>
+          </div>
+          <div>
+            <div class="ut-stats" style="grid-template-columns:repeat(2,minmax(0,1fr));" id="wcagCards"></div>
+            <div style="font-family:var(--font-mono);font-size:12.5px;color:var(--text-secondary);margin-bottom:10px;" id="colorFormatsOut"></div>
+            <label style="font-size:13px;font-weight:700;display:block;">CSS Linear Gradient Angle (<output id="gradAngOut">135°</output>)</label>
+            <input type="range" id="gradAng" min="0" max="360" value="135" style="width:100%;accent-color:var(--ow-violet);" />
+            <div class="ut-grad-preview" id="gradPreview"></div>
+            <code id="gradCssOut" style="display:block;font-family:var(--font-mono);font-size:12px;padding:10px;border-radius:9px;background:var(--bg);border:1px solid var(--border);word-break:break-all;"></code>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. UUID & UNIX TIMESTAMP -->
+      <section class="ut-card" data-pane="uuid" hidden>
+        <div class="ut-head">
+          <div><h2>UUID v4 Bulk Generator &amp; Unix Timestamp Converter</h2><p>Generate cryptographic UUID v4 IDs in bulk or convert Unix timestamps to ISO / UTC / Local dates.</p></div>
+        </div>
+        <div class="ut-split">
+          <div>
+            <div class="ut-bar">
+              <label style="font-size:13px;font-weight:700;">Count <input type="number" id="uuidCount" class="ut-input" value="5" min="1" max="50" style="width:78px;" /></label>
+              <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="uuidUpper" /> Uppercase</label>
+              <button type="button" class="pub-cta" id="genUuidBtn" style="min-height:36px;padding:7px 14px;">Generate UUIDs</button>
+              <button type="button" class="ut-btn" id="copyUuidBtn">Copy All</button>
+            </div>
+            <textarea id="uuidOut" class="ut-area" style="min-height:190px;" readonly></textarea>
+          </div>
+          <div>
+            <div class="ut-bar">
+              <input type="text" id="tsInput" class="ut-input" style="flex:1;font-family:var(--font-mono);" placeholder="Unix timestamp or ISO date (e.g. 1765500000)" />
+              <button type="button" class="ut-btn" id="tsNowBtn">Use Now</button>
+            </div>
+            <div id="tsOutput" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. REGEX TESTER & LIVE MATCH INSPECTOR -->
+      <section class="ut-card" data-pane="regex" hidden>
+        <div class="ut-head">
+          <div><h2>Regex Tester &amp; Capture Group Inspector</h2><p>Test JavaScript regular expressions locally with live highlighting, capture groups, and zero-length match loop protection.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ut-btn" id="rxSampleEmailBtn">Preset: Emails</button>
+            <button type="button" class="ut-btn" id="rxSampleOrderBtn">Preset: Order IDs</button>
+            <button type="button" class="ut-btn" id="rxCopyMatchesBtn">Copy Matches</button>
+          </div>
+        </div>
+        <div class="ut-bar">
+          <input type="text" id="rxPattern" class="ut-input" style="flex:1;min-width:220px;font-family:var(--font-mono);" value="([A-Z]{2,4}-\d{4,6})" placeholder="Regular expression pattern..." />
+          <input type="text" id="rxFlags" class="ut-input" style="width:92px;font-family:var(--font-mono);" value="g" placeholder="Flags (gim)" aria-label="Regex flags" />
+          <button type="button" class="pub-cta" id="rxRunBtn" style="min-height:38px;padding:7px 14px;">Test Pattern</button>
+        </div>
+        <div class="ut-split">
+          <div>
+            <label for="rxInput" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Sample Test Text</label>
+            <textarea id="rxInput" class="ut-area">Dispatch manifest: ORD-10482, INV-99210, SKU-44021.
+Contact ops@workspace.local or logistics@example.org for updates.</textarea>
+          </div>
+          <div>
+            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Matched Results &amp; Capture Groups</label>
+            <div id="rxMatchesBox" class="ut-diff-box" style="min-height:240px;padding:10px;"></div>
+          </div>
+        </div>
+        <div id="rxStatus"></div>
+      </section>
+
+      <!-- 10. XML FORMATTER & HTML ENTITIES -->
+      <section class="ut-card" data-pane="xml" hidden>
+        <div class="ut-head">
+          <div><h2>XML Formatter &amp; HTML Entities Encoder</h2><p>Pretty-print or minify XML markup, or safely encode/decode HTML entities offline.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="pub-cta" id="xmlPrettyBtn" style="min-height:36px;padding:7px 14px;">Format XML</button>
+            <button type="button" class="ut-btn" id="xmlMinBtn">Minify XML</button>
+            <button type="button" class="ut-btn" id="htmlEncBtn">Encode HTML Entities</button>
+            <button type="button" class="ut-btn" id="htmlDecBtn">Decode HTML Entities</button>
+            <button type="button" class="ut-btn" id="xmlCopyBtn">Copy Output</button>
+          </div>
+        </div>
+        <div class="ut-split">
+          <div>
+            <label for="xmlIn" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Input XML or HTML</label>
+            <textarea id="xmlIn" class="ut-area" placeholder='<manifest><item sku="A-101">Widget &amp; Seal</item></manifest>'><manifest><item sku="A-101"><name>Thermal Roll &amp; Core</name><qty>25</qty></item></manifest></textarea>
+          </div>
+          <div>
+            <label for="xmlOut" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Output</label>
+            <textarea id="xmlOut" class="ut-area" readonly></textarea>
+          </div>
+        </div>
+        <div id="xmlStatus"></div>
+      </section>
+
+      <!-- 11. SVG OPTIMIZER -->
+      <section class="ut-card" data-pane="svg" hidden>
+        <div class="ut-head">
+          <div><h2>SVG Markup Optimizer</h2><p>Strip XML comments, editor metadata, unnecessary declarations, and whitespace with exact byte-savings reporting.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="pub-cta" id="svgOptBtn" style="min-height:36px;padding:7px 14px;">Optimize SVG</button>
+            <button type="button" class="ut-btn" id="svgCopyBtn">Copy Optimized SVG</button>
+            <button type="button" class="ut-btn" id="svgDownloadBtn">Download .svg</button>
+          </div>
+        </div>
+        <div class="ut-split">
+          <div>
+            <label for="svgIn" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Raw SVG Markup</label>
+            <textarea id="svgIn" class="ut-area"><!-- Generated by Editor -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <metadata>Unused editor data</metadata>
+  <rect x="10.0000" y="10.0000" width="100.0000" height="100.0000" rx="20" fill="#6258E8" />
+  <circle cx="60" cy="60" r="24" fill="#16B9D4" />
+</svg></textarea>
+          </div>
+          <div>
+            <label for="svgOut" style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Optimized SVG Output</label>
+            <textarea id="svgOut" class="ut-area" readonly></textarea>
+          </div>
+        </div>
+        <div class="ut-svg-preview-wrap" id="svgPreviewWrap">
+          <div class="ut-svg-preview-box" id="svgPreviewBox"><img id="svgPreviewImg" alt="Live optimized SVG preview" /></div>
+          <div style="min-width:0;flex:1;">
+            <strong style="display:block;font-size:13px;color:var(--text);">Live Vector Preview</strong>
+            <span id="svgPreviewMeta" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono);">Rendered safely as sandboxed SVG image</span>
+          </div>
+        </div>
+        <div id="svgStatus"></div>
+      </section>
+
+      <!-- 12. JAVASCRIPT VIEWER, BEAUTIFIER, MINIFIER & SANDBOX RUNNER -->
+      <section class="ut-card" data-pane="js" hidden>
+        <div class="ut-head">
+          <div>
+            <h2>JavaScript Viewer, Formatter, Minifier &amp; Sandbox</h2>
+            <p>Format, minify, validate syntax, explore functions/classes, and execute JS in an isolated Worker sandbox with loop-timeout guard.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="jsSampleSelect" class="ut-input" style="min-height:36px;font-size:13px;" aria-label="Load JavaScript sample">
+              <option value="data">Sample: Orders &amp; Analytics</option>
+              <option value="class">Sample: Class &amp; Regex Parser</option>
+              <option value="async">Sample: Async Generator &amp; Table</option>
+              <option value="minified">Sample: Minified Snippet</option>
+            </select>
+            <select id="jsIndentSelect" class="ut-input" style="min-height:36px;font-size:13px;" aria-label="Indentation style">
+              <option value="2">2 Spaces</option>
+              <option value="4">4 Spaces</option>
+              <option value="tab">Tabs</option>
+            </select>
+            <button type="button" class="ut-btn" id="jsFormatBtn">Format / Beautify</button>
+            <button type="button" class="ut-btn" id="jsMinifyBtn">Minify</button>
+            <button type="button" class="ut-btn" id="jsValidateBtn">Validate</button>
+            <button type="button" class="pub-cta" id="jsRunBtn" style="min-height:36px;padding:7px 14px;">Run Code</button>
+            <button type="button" class="ut-btn" id="jsStopBtn" disabled>Stop</button>
+            <button type="button" class="ut-btn" id="jsUploadBtn">Upload .js</button>
+            <input type="file" id="jsFileIn" accept=".js,.mjs,.cjs,.txt,.json" hidden />
+            <button type="button" class="ut-btn" id="jsDownloadBtn">Download .js</button>
+            <button type="button" class="ut-btn" id="jsCopyBtn">Copy Output</button>
+          </div>
+        </div>
+
+        <div class="ut-js-grid">
+          <div class="ut-js-panel" id="jsDropArea" data-dropzone="js">
+            <div class="ut-js-panel-head">
+              <span class="ut-js-panel-title">Source Editor <span style="font-weight:500;color:var(--text-muted);">(Ctrl+Enter to run · Drop .js file)</span></span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span id="jsCursorMeta" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">Ln 1, Col 1</span>
+                <button type="button" class="ut-btn" id="jsClearSrcBtn" style="min-height:28px;padding:3px 9px;font-size:12px;">Clear</button>
+              </div>
+            </div>
+            <div class="ut-js-editor-shell">
+              <div class="ut-js-gutter" id="jsGutter" aria-hidden="true">1</div>
+              <textarea id="jsIn" class="ut-js-textarea" spellcheck="false" aria-label="JavaScript source code editor"></textarea>
+            </div>
+            <div class="ut-js-foot-meta">
+              <span id="jsSourceMeta">0 lines · 0 B</span>
+              <span>Isolated Web Worker · No DOM/Cookie Access</span>
+            </div>
+          </div>
+
+          <div class="ut-js-panel">
+            <div class="ut-js-panel-head">
+              <div class="ut-js-subtabs" role="tablist" aria-label="JavaScript inspector views">
+                <button type="button" class="ut-js-subtab" role="tab" data-js-tab="console" aria-selected="true">Console</button>
+                <button type="button" class="ut-js-subtab" role="tab" data-js-tab="output" aria-selected="false">Code Output</button>
+                <button type="button" class="ut-js-subtab" role="tab" data-js-tab="outline" aria-selected="false">Outline Tree</button>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span id="jsRunTimeBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">Ready</span>
+                <button type="button" class="ut-btn" id="jsClearConsoleBtn" style="min-height:28px;padding:3px 9px;font-size:12px;">Clear Log</button>
+              </div>
+            </div>
+
+            <div class="ut-js-view" data-js-pane="console">
+              <div class="ut-js-console" id="jsConsoleOut"></div>
+            </div>
+
+            <div class="ut-js-view" data-js-pane="output" hidden>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface);gap:8px;">
+                <span id="jsOutModeLabel" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">Formatted or minified output</span>
+                <button type="button" class="ut-btn" id="jsApplyOutBtn" style="min-height:28px;padding:3px 10px;font-size:12px;">Apply to Editor</button>
+              </div>
+              <textarea id="jsOut" class="ut-js-textarea" readonly style="flex:1;height:auto;" placeholder="Click Format / Beautify or Minify to inspect transformed code..."></textarea>
+            </div>
+
+            <div class="ut-js-view" data-js-pane="outline" hidden>
+              <div class="ut-stats" id="jsOutlineStats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 12px;"></div>
+              <div class="ut-js-outline-list" id="jsOutlineList"></div>
+            </div>
+
+            <div class="ut-js-foot-meta">
+              <span id="jsInspectorMeta">2.5s loop watchdog active</span>
+              <span>100% browser-local execution</span>
+            </div>
+          </div>
+        </div>
+        <div id="jsStatus"></div>
+      </section>
+
+      <div class="ad-slot-container" data-ad-slot="utility-tools-bottom" hidden></div>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <h3>Ops Workspace</h3>
+          <p>Free browser-local tools for PDFs, images, QR codes, barcodes, developer utilities, and file conversion.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Tool Studios</h3>
+          <ul>
+            <li><a href="/tools.html">All Free Tools</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio</a></li>
+            <li><a href="/image-studio.html">Image Studio &amp; Compressor</a></li>
+            <li><a href="/utility-tools.html">Dev &amp; Text Utilities</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Guides</h3>
+          <ul>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
+            <li><a href="/guides/file-converter-guide.html">File Converter Guide</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Company &amp; Access</h3>
+          <ul>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="/contact.html">Contact</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
+        <span>All text, security &amp; developer utilities execute 100% locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import {
+      formatJsonText,
+      analyzeText,
+      transformText,
+      computeLineDiff,
+      generatePassword,
+      generatePassphrase,
+      computeHashes,
+      encodeBase64Utf8,
+      decodeBase64Utf8,
+      decodeJwtLocal,
+      parseHexColor,
+      rgbToHsl,
+      computeWcagContrast,
+      generateUuidV4,
+      parseTimestampInput,
+      testRegexPattern,
+      formatXmlString,
+      encodeHtmlEntities,
+      decodeHtmlEntities,
+      optimizeSvgMarkup,
+      validateJavaScriptSyntax,
+      formatJavaScript,
+      minifyJavaScript,
+      inspectJavaScriptStructure,
+    } from '/tools/utility-logic.js';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    async function copyWithMorph(btn, text) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('is-copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('is-copied'); }, 1400);
+      } catch {}
+    }
+
+    // Tab switching + URL deep-link (?tool=json|js|text|diff|password|hash|encoding|color|uuid|regex|xml|svg)
+    const validTools = ['json', 'js', 'text', 'diff', 'password', 'hash', 'encoding', 'color', 'uuid', 'regex', 'xml', 'svg'];
+    function selectTool(toolId, syncUrl = true) {
+      const id = validTools.includes(toolId) ? toolId : 'json';
+      document.querySelectorAll('.ut-tab[data-tool]').forEach((b) => {
+        b.setAttribute('aria-selected', b.dataset.tool === id ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-pane]').forEach((p) => {
+        p.hidden = p.dataset.pane !== id;
+      });
+      if (syncUrl) {
+        try { window.history.replaceState(null, '', `${window.location.pathname}?tool=${id}`); } catch {}
+      }
+    }
+    document.querySelectorAll('.ut-tab[data-tool]').forEach((b) => {
+      b.addEventListener('click', () => selectTool(b.dataset.tool));
+    });
+    selectTool(new URLSearchParams(window.location.search).get('tool') || 'json', false);
+
+    // 1. JSON Formatter (Live Auto-Format + Sample + Download)
+    function runJson(opts = { indent: 2 }) {
+      const raw = $('jsonIn').value;
+      if (!raw.trim()) {
+        $('jsonOut').value = '';
+        $('jsonStatus').innerHTML = '';
+        return;
+      }
+      const res = formatJsonText(raw, opts);
+      $('jsonOut').value = res.output;
+      $('jsonStatus').innerHTML = res.ok
+        ? `<div class="ut-ok">Valid JSON (${res.stats.type}) &middot; ${res.stats.keys} keys &middot; depth ${res.stats.maxDepth} &middot; ${res.stats.bytes} bytes</div>`
+        : `<div class="ut-err">${esc(res.error)}</div>`;
+    }
+    $('jsonSampleBtn').addEventListener('click', () => {
+      $('jsonIn').value = JSON.stringify({
+        studio: 'Ops Workspace',
+        engine: 'Browser-Local',
+        version: 4,
+        features: ['PDF Pro', 'Express Photo Studio', 'QR & Barcodes', 'SQL Fusion'],
+        privacy: { serverUploads: 0, offlineReady: true },
+      });
+      runJson({ indent: 2 });
+    });
+    $('jsonIn').addEventListener('input', () => runJson({ indent: 2 }));
+    $('jsonFormatBtn').addEventListener('click', () => runJson({ indent: 2 }));
+    $('jsonMinifyBtn').addEventListener('click', () => runJson({ minify: true }));
+    $('jsonSortBtn').addEventListener('click', () => runJson({ indent: 2, sortKeys: true }));
+    $('jsonDownloadBtn').addEventListener('click', () => {
+      if (!$('jsonOut').value && $('jsonIn').value.trim()) runJson({ indent: 2 });
+      const out = $('jsonOut').value;
+      if (!out) return;
+      const blob = new Blob([out], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'formatted.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      window.__owToast?.('Downloaded formatted.json', 'success');
+    });
+    $('jsonCopyBtn').addEventListener('click', () => copyWithMorph($('jsonCopyBtn'), $('jsonOut').value));
+
+    // 2. Word Counter & Case Studio
+    function updateTextStats() {
+      const s = analyzeText($('textStudioIn').value);
+      $('stWords').textContent = s.words;
+      $('stChars').textContent = s.chars;
+      $('stNoSpace').textContent = s.charsNoSpaces;
+      $('stSent').textContent = s.sentences;
+      $('stLines').textContent = s.lines;
+      $('stRead').textContent = s.readTime;
+    }
+    $('textSampleBtn').addEventListener('click', () => {
+      $('textStudioIn').value =
+        'Ops Workspace runs 100% locally inside your browser.\n' +
+        'Process invoices, clean CSV tables, remove photo backgrounds, and inspect JWTs instantly with zero uploads.\n' +
+        'Ops Workspace runs 100% locally inside your browser.';
+      updateTextStats();
+    });
+    $('textStudioIn').addEventListener('input', updateTextStats);
+    $('textCaseBtns').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tx]');
+      if (!b) return;
+      $('textStudioIn').value = transformText($('textStudioIn').value, b.dataset.tx);
+      updateTextStats();
+    });
+    $('textCopyBtn').addEventListener('click', () => copyWithMorph($('textCopyBtn'), $('textStudioIn').value));
+
+    // 3. Line Diff (Live Compare + Sample + Swap)
+    function runDiff() {
+      const res = computeLineDiff($('diffLeft').value, $('diffRight').value);
+      $('diffSummary').textContent = `+${res.added} added · -${res.removed} removed · ${res.unchanged} unchanged`;
+      $('diffOutput').innerHTML = res.rows.map((r) => {
+        const cls = r.type === 'add' ? ' is-add' : r.type === 'del' ? ' is-del' : '';
+        const sym = r.type === 'add' ? '+' : r.type === 'del' ? '-' : ' ';
+        return `<div class="ut-diff-row${cls}"><span class="ut-diff-ln">${r.leftLine ?? ''}</span><span class="ut-diff-ln">${r.rightLine ?? ''}</span><span>${sym}</span><span>${esc(r.text)}</span></div>`;
+      }).join('');
+    }
+    $('diffSampleBtn').addEventListener('click', () => {
+      $('diffLeft').value = 'warehouse=DELHI-HUB-01\nmax_batch=25\ncompression=webp\nauto_sync=false';
+      $('diffRight').value = 'warehouse=DELHI-HUB-01\nmax_batch=100\ncompression=avif\nauto_sync=true\nwatermark=enabled';
+      runDiff();
+    });
+    $('diffSwapBtn').addEventListener('click', () => {
+      const tmp = $('diffLeft').value;
+      $('diffLeft').value = $('diffRight').value;
+      $('diffRight').value = tmp;
+      runDiff();
+    });
+    $('diffLeft').addEventListener('input', runDiff);
+    $('diffRight').addEventListener('input', runDiff);
+    $('runDiffBtn').addEventListener('click', runDiff);
+
+    // 4. Password & Passphrase (Visual Strength Meter + Crack Estimate)
+    let passMode = 'password';
+    function estimateCrackLabel(bits) {
+      if (bits < 40) return 'Seconds – Minutes';
+      if (bits < 60) return 'Days – Months';
+      if (bits < 80) return 'Decades';
+      if (bits < 105) return 'Centuries+';
+      return 'Millions of Years';
+    }
+    function refreshPassword() {
+      $('passLenOut').textContent = $('passLen').value;
+      const res = passMode === 'phrase'
+        ? generatePassphrase({ words: 4, capitalize: true, includeNumber: true })
+        : generatePassword({
+            length: Number($('passLen').value),
+            upper: $('passUpper').checked,
+            lower: $('passLower').checked,
+            numbers: $('passNum').checked,
+            symbols: $('passSym').checked,
+            excludeAmbiguous: $('passNoAmb').checked,
+          });
+      $('passDisplay').textContent = res.value;
+      const crackTime = estimateCrackLabel(res.entropyBits);
+      $('passMeta').textContent = `Strength: ${res.strength} · ~${res.entropyBits} bits entropy · Est. offline crack: ${crackTime}`;
+      const segs = Array.from(document.querySelectorAll('#passStrengthBar .ut-pass-seg'));
+      const tier = res.entropyBits >= 95 ? 4 : res.entropyBits >= 72 ? 3 : res.entropyBits >= 50 ? 2 : 1;
+      const cls = tier === 4 ? 'is-max' : tier === 3 ? 'is-strong' : tier === 2 ? 'is-fair' : 'is-weak';
+      segs.forEach((seg, idx) => {
+        seg.className = 'ut-pass-seg' + (idx < tier ? ` ${cls}` : '');
+      });
+    }
+    $('genPassBtn').addEventListener('click', () => { passMode = 'password'; refreshPassword(); });
+    $('genPhraseBtn').addEventListener('click', () => { passMode = passMode === 'phrase' ? 'password' : 'phrase'; $('genPhraseBtn').textContent = passMode === 'phrase' ? 'Switch to Random Password' : 'Switch to 4-Word Passphrase'; refreshPassword(); });
+    ['passLen', 'passUpper', 'passLower', 'passNum', 'passSym', 'passNoAmb'].forEach((id) => $(id).addEventListener('input', refreshPassword));
+    $('copyPassBtn').addEventListener('click', () => copyWithMorph($('copyPassBtn'), $('passDisplay').textContent));
+    refreshPassword();
+
+    // 5. Hash & File Checksum
+    let lastHashes = {};
+    async function renderHashes(data, label = 'Text input') {
+      lastHashes = await computeHashes(data);
+      $('hashResults').innerHTML = Object.entries(lastHashes).map(([algo, hex]) =>
+        `<div class="ut-hash-row"><strong style="font-size:12.5px;">${algo}</strong><code>${hex}</code><button type="button" class="ut-btn" data-copy-hash="${algo}" style="min-height:32px;padding:4px 10px;">Copy</button></div>`
+      ).join('');
+      verifyHashMatch();
+    }
+    function verifyHashMatch() {
+      const expected = $('hashVerifyIn').value.trim().toLowerCase();
+      const badge = $('hashVerifyBadge');
+      if (!expected) { badge.textContent = ''; return; }
+      const hit = Object.entries(lastHashes).find(([, v]) => v.toLowerCase() === expected);
+      badge.textContent = hit ? `Matches ${hit[0]} ✓` : 'Does not match any digest';
+      badge.style.color = hit ? 'var(--ow-aqua-text)' : 'var(--ow-coral-text)';
+    }
+    $('hashTextIn').addEventListener('input', () => renderHashes($('hashTextIn').value));
+    $('hashVerifyIn').addEventListener('input', verifyHashMatch);
+    $('hashPickFileBtn').addEventListener('click', () => $('hashFileIn').click());
+    $('hashFileIn').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const buf = await f.arrayBuffer();
+      renderHashes(buf, f.name);
+    });
+    $('hashResults').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-copy-hash]');
+      if (b) copyWithMorph(b, lastHashes[b.dataset.copyHash]);
+    });
+    renderHashes('Ops Workspace');
+
+    // 6. Base64, URL & JWT
+    function setEnc(ok, out, msg = '') {
+      $('encOut').value = out || '';
+      $('encStatus').innerHTML = ok
+        ? (msg ? `<div class="ut-ok">${esc(msg)}</div>` : '')
+        : `<div class="ut-err">${esc(msg)}</div>`;
+    }
+    $('b64EncBtn').addEventListener('click', () => { try { setEnc(true, encodeBase64Utf8($('encIn').value), 'UTF-8 Base64 encoded.'); } catch (e) { setEnc(false, '', e.message); } });
+    $('b64DecBtn').addEventListener('click', () => { try { setEnc(true, decodeBase64Utf8($('encIn').value), 'UTF-8 Base64 decoded.'); } catch (e) { setEnc(false, '', 'Invalid Base64 input.'); } });
+    $('urlEncBtn').addEventListener('click', () => setEnc(true, encodeURIComponent($('encIn').value), 'URL encoded.'));
+    $('urlDecBtn').addEventListener('click', () => { try { setEnc(true, decodeURIComponent($('encIn').value), 'URL decoded.'); } catch { setEnc(false, '', 'Malformed percent-encoding.'); } });
+    $('jwtDecBtn').addEventListener('click', () => {
+      const res = decodeJwtLocal($('encIn').value);
+      if (!res.ok) return setEnc(false, '', res.error);
+      setEnc(true, JSON.stringify({ header: res.header, payload: res.payload }, null, 2), `JWT Decoded Locally · ${res.expiryStatus}`);
+    });
+    $('encSampleJwtBtn').addEventListener('click', () => {
+      const h = encodeBase64Utf8(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).replace(/=+$/, '');
+      const p = encodeBase64Utf8(JSON.stringify({ sub: 'ops_user_104', workspace: 'Ops Workspace', role: 'operator', exp: Math.floor(Date.now() / 1000) + 86400 })).replace(/=+$/, '');
+      $('encIn').value = `${h}.${p}.local_demo_signature`;
+      $('jwtDecBtn').click();
+    });
+    $('encCopyBtn').addEventListener('click', () => copyWithMorph($('encCopyBtn'), $('encOut').value));
+
+    // 7. Color & WCAG Contrast Studio
+    function refreshColorStudio() {
+      const fg = parseHexColor($('colFgHex').value) || { hex: '#171B35', r: 17, g: 21, b: 43 };
+      const bg = parseHexColor($('colBgHex').value) || { hex: '#F6F7FB', r: 247, g: 245, b: 240 };
+      $('colFg').value = fg.hex;
+      $('colBg').value = bg.hex;
+      $('contrastPreview').style.color = fg.hex;
+      $('contrastPreview').style.background = bg.hex;
+
+      const c = computeWcagContrast(fg.hex, bg.hex);
+      const fgHsl = rgbToHsl(fg.r, fg.g, fg.b);
+      $('wcagCards').innerHTML =
+        `<div class="ut-stat"><span>Contrast Ratio</span><strong>${c.ratio}:1</strong></div>` +
+        `<div class="ut-stat"><span>WCAG AA Text</span><strong>${c.aaNormal ? 'PASS' : 'FAIL'}</strong></div>` +
+        `<div class="ut-stat"><span>WCAG AAA Text</span><strong>${c.aaaNormal ? 'PASS' : 'FAIL'}</strong></div>` +
+        `<div class="ut-stat"><span>Large / UI (3:1)</span><strong>${c.aaLarge ? 'PASS' : 'FAIL'}</strong></div>`;
+      $('colorFormatsOut').textContent = `FG: ${fg.hex} · rgb(${fg.r}, ${fg.g}, ${fg.b}) · hsl(${fgHsl.h}°, ${fgHsl.s}%, ${fgHsl.l}%)`;
+
+      const ang = $('gradAng').value;
+      $('gradAngOut').textContent = `${ang}°`;
+      const css = `background: linear-gradient(${ang}deg, ${fg.hex} 0%, ${bg.hex} 100%);`;
+      $('gradPreview').style.background = `linear-gradient(${ang}deg, ${fg.hex} 0%, ${bg.hex} 100%)`;
+      $('gradCssOut').textContent = css;
+    }
+    $('colFg').addEventListener('input', (e) => { $('colFgHex').value = e.target.value.toUpperCase(); refreshColorStudio(); });
+    $('colBg').addEventListener('input', (e) => { $('colBgHex').value = e.target.value.toUpperCase(); refreshColorStudio(); });
+    $('colFgHex').addEventListener('input', refreshColorStudio);
+    $('colBgHex').addEventListener('input', refreshColorStudio);
+    $('gradAng').addEventListener('input', refreshColorStudio);
+    $('colSwapBtn').addEventListener('click', () => {
+      const tmp = $('colFgHex').value;
+      $('colFgHex').value = $('colBgHex').value;
+      $('colBgHex').value = tmp;
+      refreshColorStudio();
+    });
+    $('copyGradCssBtn').addEventListener('click', () => copyWithMorph($('copyGradCssBtn'), $('gradCssOut').textContent));
+    refreshColorStudio();
+
+    // 8. UUID & Timestamp
+    function runUuid() {
+      const n = Math.max(1, Math.min(50, Number($('uuidCount').value) || 5));
+      const upper = $('uuidUpper').checked;
+      $('uuidOut').value = Array.from({ length: n }, () => generateUuidV4({ uppercase: upper })).join('\n');
+    }
+    $('genUuidBtn').addEventListener('click', runUuid);
+    $('copyUuidBtn').addEventListener('click', () => copyWithMorph($('copyUuidBtn'), $('uuidOut').value));
+    runUuid();
+
+    function runTs() {
+      const res = parseTimestampInput($('tsInput').value);
+      $('tsOutput').innerHTML = res.ok
+        ? `<div class="ut-hash-row"><strong>Seconds</strong><code>${res.seconds}</code><span></span></div>` +
+          `<div class="ut-hash-row"><strong>Millis</strong><code>${res.milliseconds}</code><span></span></div>` +
+          `<div class="ut-hash-row"><strong>ISO 8601</strong><code>${res.iso}</code><span></span></div>` +
+          `<div class="ut-hash-row"><strong>Local</strong><code>${esc(res.local)}</code><span></span></div>`
+        : `<div class="ut-err">${esc(res.error)}</div>`;
+    }
+    $('tsInput').addEventListener('input', runTs);
+    $('tsNowBtn').addEventListener('click', () => { $('tsInput').value = String(Math.floor(Date.now() / 1000)); runTs(); });
+    $('tsInput').value = String(Math.floor(Date.now() / 1000));
+    runTs();
+
+    // 9. Regex Tester
+    let lastRxMatches = [];
+    function runRegex() {
+      const res = testRegexPattern($('rxPattern').value, $('rxFlags').value, $('rxInput').value);
+      if (!res.ok) {
+        lastRxMatches = [];
+        $('rxMatchesBox').innerHTML = '';
+        $('rxStatus').innerHTML = `<div class="ut-err">${esc(res.error)}</div>`;
+        return;
+      }
+      lastRxMatches = res.matches.map((m) => m.match);
+      $('rxStatus').innerHTML = `<div class="ut-ok">Found ${res.count} match${res.count === 1 ? '' : 'es'} for /${esc($('rxPattern').value)}/${esc($('rxFlags').value)}</div>`;
+      $('rxMatchesBox').innerHTML = res.matches.length
+        ? res.matches.map((m, i) =>
+            `<div style="padding:6px 8px;border-bottom:1px solid var(--border);">` +
+            `<strong>#${i + 1}</strong> <code>${esc(m.match)}</code> <span style="opacity:.65;">@ index ${m.index}</span>` +
+            (m.groups.length ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Groups: ${m.groups.map((g, gi) => `$${gi + 1}=${esc(g)}`).join(' · ')}</div>` : '') +
+            `</div>`
+          ).join('')
+        : '<div style="padding:10px;color:var(--text-muted);">No matches found.</div>';
+    }
+    $('rxRunBtn').addEventListener('click', runRegex);
+    $('rxPattern').addEventListener('input', runRegex);
+    $('rxFlags').addEventListener('input', runRegex);
+    $('rxInput').addEventListener('input', runRegex);
+    $('rxSampleEmailBtn').addEventListener('click', () => { $('rxPattern').value = '[\\w.-]+@[\\w.-]+\\.[a-z]{2,}'; $('rxFlags').value = 'gi'; runRegex(); });
+    $('rxSampleOrderBtn').addEventListener('click', () => { $('rxPattern').value = '([A-Z]{2,4}-\\d{4,6})'; $('rxFlags').value = 'g'; runRegex(); });
+    $('rxCopyMatchesBtn').addEventListener('click', () => copyWithMorph($('rxCopyMatchesBtn'), lastRxMatches.join('\n')));
+    runRegex();
+
+    // 10. XML Formatter & HTML Entities
+    function setXmlStatus(ok, msg) {
+      $('xmlStatus').innerHTML = ok ? `<div class="ut-ok">${esc(msg)}</div>` : `<div class="ut-err">${esc(msg)}</div>`;
+    }
+    $('xmlPrettyBtn').addEventListener('click', () => {
+      const res = formatXmlString($('xmlIn').value, { minify: false });
+      $('xmlOut').value = res.output;
+      setXmlStatus(res.ok, res.ok ? 'XML formatted cleanly (2-space indent).' : res.error);
+    });
+    $('xmlMinBtn').addEventListener('click', () => {
+      const res = formatXmlString($('xmlIn').value, { minify: true });
+      $('xmlOut').value = res.output;
+      setXmlStatus(res.ok, res.ok ? `XML minified (${res.output.length} chars).` : res.error);
+    });
+    $('htmlEncBtn').addEventListener('click', () => {
+      $('xmlOut').value = encodeHtmlEntities($('xmlIn').value);
+      setXmlStatus(true, 'HTML special characters encoded safely.');
+    });
+    $('htmlDecBtn').addEventListener('click', () => {
+      $('xmlOut').value = decodeHtmlEntities($('xmlIn').value);
+      setXmlStatus(true, 'HTML entities decoded.');
+    });
+    $('xmlCopyBtn').addEventListener('click', () => copyWithMorph($('xmlCopyBtn'), $('xmlOut').value));
+
+    // 11. SVG Optimizer (with sandboxed live visual preview)
+    let lastSvgPreviewUrl = '';
+    function runSvgOpt() {
+      const res = optimizeSvgMarkup($('svgIn').value);
+      if (!res.ok) {
+        $('svgOut').value = '';
+        $('svgStatus').innerHTML = `<div class="ut-err">${esc(res.error)}</div>`;
+        return;
+      }
+      $('svgOut').value = res.output;
+      $('svgStatus').innerHTML = `<div class="ut-ok">Optimized SVG: ${res.originalBytes} B &rarr; ${res.optimizedBytes} B (saved ${res.savedBytes} B / ${res.savedPct}%)</div>`;
+      try {
+        if (lastSvgPreviewUrl) URL.revokeObjectURL(lastSvgPreviewUrl);
+        lastSvgPreviewUrl = URL.createObjectURL(new Blob([res.output], { type: 'image/svg+xml' }));
+        const img = $('svgPreviewImg');
+        if (img) img.src = lastSvgPreviewUrl;
+        const meta = $('svgPreviewMeta');
+        if (meta) meta.textContent = `${res.optimizedBytes} bytes · ${res.savedPct}% smaller · Sandboxed image preview`;
+      } catch {}
+    }
+    $('svgIn').addEventListener('input', runSvgOpt);
+    $('svgOptBtn').addEventListener('click', runSvgOpt);
+    $('svgCopyBtn').addEventListener('click', () => copyWithMorph($('svgCopyBtn'), $('svgOut').value));
+    $('svgDownloadBtn').addEventListener('click', () => {
+      if (!$('svgOut').value) runSvgOpt();
+      if (!$('svgOut').value) return;
+      const blob = new Blob([$('svgOut').value], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'optimized.svg'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+    runSvgOpt();
+
+    // 12. JavaScript Viewer, Formatter, Minifier, Outline Explorer & Sandboxed Worker Console
+    const JS_SAMPLES = {
+      data: `// Ops Workspace — Local Order Summary
+const orders = [
+  { id: 'ORD-101', sku: 'LBL-4X6', qty: 3, price: 240 },
+  { id: 'ORD-102', sku: 'TAPE-2IN', qty: 5, price: 110 },
+  { id: 'ORD-103', sku: 'BOX-M', qty: 2, price: 185 },
+];
+
+function summarizeManifest(rows) {
+  const totalUnits = rows.reduce((sum, r) => sum + r.qty, 0);
+  const grossValue = rows.reduce((sum, r) => sum + r.qty * r.price, 0);
+  return { totalUnits, grossValue, count: rows.length };
+}
+
+const summary = summarizeManifest(orders);
+console.log('Manifest Summary:', summary);
+console.table(orders);
+summary;`,
+      class: `class DocketParser {
+  constructor(prefix = 'SF') {
+    this.prefix = prefix;
+    this.pattern = /^([A-Z]{2,4})-(\\d{4,8})$/i;
+  }
+
+  parse(code) {
+    const m = this.pattern.exec(String(code).trim());
+    if (!m) return { valid: false, input: code };
+    return { valid: true, carrier: m[1].toUpperCase(), numericId: m[2] };
+  }
+}
+
+const parser = new DocketParser();
+console.info(parser.parse('sf-904210'));
+console.warn(parser.parse('INVALID'));`,
+      async: `const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const pipeline = async (batches) => {
+  const report = [];
+  for (const batch of batches) {
+    await delay(10);
+    report.push({ batch, status: 'verified', ts: new Date().toISOString() });
+  }
+  return report;
+};
+
+const result = await pipeline(['HUB-DEL', 'HUB-BLR', 'HUB-MUM']);
+console.table(result);
+result.length + ' batches verified';`,
+      minified: `const rate=0.18;function calcTax(amt,qty){if(amt<=0){return 0;}const base=amt*qty;return{base,gst:+(base*rate).toFixed(2),total:+(base*(1+rate)).toFixed(2)};}console.log(calcTax(450,4));`,
+    };
+
+    const jsIn = $('jsIn');
+    const jsOut = $('jsOut');
+    const jsGutter = $('jsGutter');
+    const jsConsoleOut = $('jsConsoleOut');
+    const jsRunBtn = $('jsRunBtn');
+    const jsStopBtn = $('jsStopBtn');
+    let jsOutputExt = 'formatted.js';
+    let activeJsWorker = null;
+    let activeJsTimer = 0;
+
+    function selectJsSubTab(tabName) {
+      document.querySelectorAll('[data-js-tab]').forEach((b) => {
+        b.setAttribute('aria-selected', b.dataset.jsTab === tabName ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-js-pane]').forEach((p) => {
+        p.hidden = p.dataset.jsPane !== tabName;
+      });
+    }
+    document.querySelectorAll('[data-js-tab]').forEach((b) => {
+      b.addEventListener('click', () => selectJsSubTab(b.dataset.jsTab));
+    });
+
+    function syncJsGutter() {
+      const code = jsIn.value;
+      const count = code ? code.split(/\r\n|\r|\n/).length : 1;
+      const lines = [];
+      for (let n = 1; n <= count; n++) lines.push(n);
+      jsGutter.textContent = lines.join('\n');
+      jsGutter.scrollTop = jsIn.scrollTop;
+      const bytes = new TextEncoder().encode(code).byteLength;
+      $('jsSourceMeta').textContent = `${count} lines · ${bytes} B`;
+    }
+
+    function updateJsCursor() {
+      const pos = jsIn.selectionStart || 0;
+      const before = jsIn.value.slice(0, pos);
+      const parts = before.split('\n');
+      $('jsCursorMeta').textContent = `Ln ${parts.length}, Col ${parts[parts.length - 1].length + 1}`;
+    }
+
+    function jumpToJsLine(lineNum) {
+      const lines = jsIn.value.split('\n');
+      const target = Math.max(1, Math.min(lines.length, Number(lineNum) || 1));
+      let offset = 0;
+      for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+      jsIn.focus();
+      jsIn.setSelectionRange(offset, offset + (lines[target - 1]?.length || 0));
+      const lineHeight = 20.8;
+      jsIn.scrollTop = Math.max(0, (target - 3) * lineHeight);
+      syncJsGutter();
+      updateJsCursor();
+    }
+
+    function refreshJsOutlineAndSyntax() {
+      const code = jsIn.value;
+      if (!code.trim()) {
+        $('jsStatus').innerHTML = '';
+        $('jsOutlineStats').innerHTML = '';
+        $('jsOutlineList').innerHTML = '<div style="padding:14px;color:var(--text-muted);font-size:13px;">Paste JavaScript code to inspect functions, classes, imports, and bindings.</div>';
+        return;
+      }
+      const val = validateJavaScriptSyntax(code);
+      const outline = inspectJavaScriptStructure(code);
+      if (val.ok) {
+        const st = val.stats;
+        $('jsStatus').innerHTML = `<div class="ut-ok">Valid JavaScript &middot; ${st.lines} lines &middot; ${st.functions} functions &middot; ${st.classes} classes &middot; ${st.bytes} bytes</div>`;
+      } else {
+        const loc = val.line ? ` (Line ${val.line}${val.col ? `, Col ${val.col}` : ''})` : '';
+        $('jsStatus').innerHTML = `<div class="ut-err">Syntax Issue${esc(loc)}: ${esc(val.error)}</div>`;
+      }
+
+      const os = outline.stats;
+      $('jsOutlineStats').innerHTML =
+        `<div class="ut-stat"><span>Lines</span><strong>${os.lines}</strong></div>` +
+        `<div class="ut-stat"><span>Functions</span><strong>${os.functions}</strong></div>` +
+        `<div class="ut-stat"><span>Classes</span><strong>${os.classes}</strong></div>` +
+        `<div class="ut-stat"><span>Max Depth</span><strong>${os.maxDepth}</strong></div>`;
+
+      $('jsOutlineList').innerHTML = outline.items.length
+        ? outline.items.map((it) => (
+            `<button type="button" class="ut-js-outline-btn" data-jump-line="${it.line}">` +
+              `<span class="ut-js-outline-kind">${esc(it.kind)}</span>` +
+              `<span class="ut-js-outline-name">${esc(it.name)} <span style="font-weight:400;color:var(--text-muted);">(${esc(it.detail)})</span></span>` +
+              `<span class="ut-js-outline-loc">Ln ${it.line}</span>` +
+            `</button>`
+          )).join('')
+        : '<div style="padding:14px;color:var(--text-muted);font-size:13px;">No top-level functions, classes, imports, or variable bindings detected.</div>';
+    }
+
+    $('jsOutlineList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-jump-line]');
+      if (btn) jumpToJsLine(btn.dataset.jumpLine);
+    });
+
+    function getIndentOpts() {
+      const v = $('jsIndentSelect').value;
+      return v === 'tab' ? { useTabs: true } : { indentSize: Number(v) || 2, useTabs: false };
+    }
+
+    function runJsFormat() {
+      const res = formatJavaScript(jsIn.value, getIndentOpts());
+      if (!res.ok) {
+        $('jsStatus').innerHTML = `<div class="ut-err">${esc(res.error)}</div>`;
+        return;
+      }
+      jsOut.value = res.output;
+      jsOutputExt = 'formatted.js';
+      $('jsOutModeLabel').textContent = `Formatted JavaScript (${$('jsIndentSelect').selectedOptions[0]?.textContent || '2 Spaces'})`;
+      $('jsStatus').innerHTML = `<div class="ut-ok">Beautified cleanly &middot; ${res.stats.lines} lines &rarr; ${res.output.split('\n').length} lines &middot; ${res.output.length} chars</div>`;
+      selectJsSubTab('output');
+    }
+
+    function runJsMinify() {
+      const res = minifyJavaScript(jsIn.value);
+      if (!res.ok) {
+        $('jsStatus').innerHTML = `<div class="ut-err">${esc(res.error)}</div>`;
+        return;
+      }
+      jsOut.value = res.output;
+      jsOutputExt = 'script.min.js';
+      $('jsOutModeLabel').textContent = `Minified JavaScript (${res.afterBytes} B · saved ${res.savedPercent}%)`;
+      $('jsStatus').innerHTML = `<div class="ut-ok">Minified: ${res.beforeBytes} B &rarr; ${res.afterBytes} B (saved ${res.savedBytes} B / ${res.savedPercent}%)</div>`;
+      selectJsSubTab('output');
+    }
+
+    function renderSerializedArg(arg) {
+      if (!arg || typeof arg !== 'object') return esc(String(arg ?? ''));
+      if (arg.kind === 'table' && Array.isArray(arg.rows) && arg.rows.length) {
+        const cols = arg.cols || [];
+        const head = cols.map((c) => `<th>${esc(c)}</th>`).join('');
+        const body = arg.rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c] ?? '')}</td>`).join('')}</tr>`).join('');
+        return `<div style="overflow-x:auto;"><table class="ut-js-tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      }
+      if (arg.kind === 'json') {
+        return `<details class="ut-js-tree-det" open><summary>${esc(arg.summary)}</summary><pre class="ut-js-tree-pre">${esc(arg.pretty)}</pre></details>`;
+      }
+      return esc(arg.text ?? '');
+    }
+
+    function appendJsConsoleEntry(level, args, badgeText = level) {
+      const cls = level === 'warn' ? ' is-warn' : level === 'error' ? ' is-error' : level === 'return' ? ' is-return' : '';
+      const bodyHtml = Array.isArray(args)
+        ? args.map((a) => renderSerializedArg(a)).join(' ')
+        : esc(String(args ?? ''));
+      const row = document.createElement('div');
+      row.className = `ut-js-log${cls}`;
+      row.innerHTML = `<span class="ut-js-log-tag">${esc(badgeText)}</span><div class="ut-js-log-val">${bodyHtml}</div>`;
+      jsConsoleOut.appendChild(row);
+      jsConsoleOut.scrollTop = jsConsoleOut.scrollHeight;
+    }
+
+    function stopActiveJsWorker(reasonMsg = '') {
+      if (activeJsTimer) {
+        clearTimeout(activeJsTimer);
+        activeJsTimer = 0;
+      }
+      if (activeJsWorker) {
+        try { activeJsWorker.terminate(); } catch {}
+        activeJsWorker = null;
+      }
+      jsRunBtn.disabled = false;
+      jsStopBtn.disabled = true;
+      if (reasonMsg) {
+        appendJsConsoleEntry('error', [{ kind: 'text', text: reasonMsg }], 'stopped');
+        $('jsRunTimeBadge').textContent = 'Stopped';
+      }
+    }
+
+    function buildSandboxWorkerSource() {
+      return `
+'use strict';
+self.importScripts = function () { throw new Error('importScripts is disabled in local sandbox'); };
+self.fetch = function () { return Promise.reject(new Error('Network fetch is disabled in local sandbox')); };
+self.XMLHttpRequest = function () { throw new Error('Network XMLHttpRequest is disabled in local sandbox'); };
+self.WebSocket = function () { throw new Error('WebSocket is disabled in local sandbox'); };
+
+function safeClone(val, depth, seen) {
+  if (val === null) return null;
+  if (val === undefined) return '[undefined]';
+  const t = typeof val;
+  if (t === 'string' || t === 'number' || t === 'boolean') return val;
+  if (t === 'bigint') return val.toString() + 'n';
+  if (t === 'symbol') return val.toString();
+  if (t === 'function') return '[Function: ' + (val.name || 'anonymous') + ']';
+  if (val instanceof Error) return { name: val.name, message: val.message };
+  if (val instanceof Date) return val.toISOString();
+  if (val instanceof RegExp) return val.toString();
+  if (depth >= 5) return Array.isArray(val) ? '[Array(' + val.length + ')]' : '[Object]';
+  if (seen.has(val)) return '[Circular]';
+  seen.add(val);
+  if (Array.isArray(val)) return val.slice(0, 80).map((x) => safeClone(x, depth + 1, seen));
+  if (val instanceof Map) return Array.from(val.entries()).slice(0, 60).map(([k, v]) => [safeClone(k, depth + 1, seen), safeClone(v, depth + 1, seen)]);
+  if (val instanceof Set) return Array.from(val.values()).slice(0, 60).map((v) => safeClone(v, depth + 1, seen));
+  const out = {};
+  const keys = Object.keys(val).slice(0, 80);
+  for (const k of keys) out[k] = safeClone(val[k], depth + 1, seen);
+  return out;
+}
+
+function serializeArg(val) {
+  if (val === undefined) return { kind: 'text', text: 'undefined' };
+  if (val === null) return { kind: 'text', text: 'null' };
+  const t = typeof val;
+  if (t === 'string') return { kind: 'text', text: val };
+  if (t === 'number' || t === 'boolean' || t === 'bigint' || t === 'symbol') return { kind: 'text', text: String(val) };
+  if (t === 'function') return { kind: 'text', text: '[Function: ' + (val.name || 'anonymous') + ']' };
+  if (val instanceof Error) return { kind: 'text', text: val.name + ': ' + val.message };
+  if (val instanceof RegExp || val instanceof Date) return { kind: 'text', text: String(val) };
+  const cloned = safeClone(val, 0, new WeakSet());
+  const summary = Array.isArray(val) ? 'Array(' + val.length + ')' : (val?.constructor?.name || 'Object');
+  let pretty = '';
+  try { pretty = JSON.stringify(cloned, null, 2); } catch { pretty = String(val); }
+  return { kind: 'json', summary, pretty };
+}
+
+function emitLog(level, rawArgs) {
+  self.postMessage({ type: 'log', level, args: Array.from(rawArgs).map(serializeArg) });
+}
+
+const timers = new Map();
+self.console = {
+  log: function () { emitLog('log', arguments); },
+  info: function () { emitLog('info', arguments); },
+  warn: function () { emitLog('warn', arguments); },
+  error: function () { emitLog('error', arguments); },
+  dir: function () { emitLog('log', arguments); },
+  clear: function () { self.postMessage({ type: 'clear' }); },
+  time: function (lbl = 'default') { timers.set(String(lbl), performance.now()); },
+  timeEnd: function (lbl = 'default') {
+    const key = String(lbl);
+    const start = timers.get(key);
+    timers.delete(key);
+    const ms = start !== undefined ? (performance.now() - start).toFixed(2) : '0.00';
+    emitLog('info', [key + ': ' + ms + ' ms']);
+  },
+  table: function (data) {
+    if (!data || typeof data !== 'object') { emitLog('log', [data]); return; }
+    const arr = Array.isArray(data) ? data.slice(0, 60) : Object.entries(data).slice(0, 60).map(([key, val]) => ({ '(index)': key, value: val }));
+    const colSet = new Set(['(index)']);
+    const rows = arr.map((row, idx) => {
+      const obj = { '(index)': row && typeof row === 'object' && '(index)' in row ? row['(index)'] : idx };
+      if (row && typeof row === 'object') {
+        for (const k of Object.keys(row)) {
+          if (k === '(index)') continue;
+          colSet.add(k);
+          obj[k] = typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(safeClone(row[k], 0, new WeakSet())) : String(row[k] ?? '');
+        }
+      } else {
+        colSet.add('value');
+        obj.value = String(row ?? '');
+      }
+      return obj;
+    });
+    self.postMessage({ type: 'log', level: 'log', args: [{ kind: 'table', cols: Array.from(colSet), rows }] });
+  }
+};
+
+self.onmessage = async function (ev) {
+  const code = String(ev.data?.code ?? '');
+  const t0 = performance.now();
+  try {
+    const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+    let bodyCode = code;
+    try {
+      const lines = code.split('\\n');
+      const lastNonEmptyIdx = lines.findLastIndex((l) => l.trim() && !l.trim().startsWith('//'));
+      if (lastNonEmptyIdx >= 0) {
+        const candidate = lines[lastNonEmptyIdx].trim().replace(/;+$/, '');
+        if (candidate && !/^(const|let|var|function|class|if|for|while|switch|try|throw|return|import|export|\\{|\\/\\*|\\*|\\})/.test(candidate) && !candidate.startsWith('console.')) {
+          const testLines = lines.slice();
+          testLines[lastNonEmptyIdx] = 'return (' + candidate + ');';
+          const testSrc = testLines.join('\\n');
+          new AsyncFn(testSrc);
+          bodyCode = testSrc;
+        }
+      }
+    } catch {}
+    const fn = new AsyncFn(bodyCode);
+    const result = await fn();
+    const ms = (performance.now() - t0).toFixed(2);
+    self.postMessage({
+      type: 'done',
+      ms,
+      hasReturn: result !== undefined,
+      resultArg: result !== undefined ? serializeArg(result) : null,
+    });
+  } catch (err) {
+    const ms = (performance.now() - t0).toFixed(2);
+    self.postMessage({
+      type: 'error',
+      ms,
+      message: (err && err.name ? err.name + ': ' : '') + (err?.message || String(err)),
+    });
+  }
+};`;
+    }
+
+    function runJsInSandbox() {
+      const code = jsIn.value;
+      if (!code.trim()) {
+        jsConsoleOut.innerHTML = '<div style="padding:14px;color:var(--text-muted);">Paste JavaScript code on the left and click Run Code.</div>';
+        return;
+      }
+      const val = validateJavaScriptSyntax(code);
+      if (!val.ok) {
+        selectJsSubTab('console');
+        jsConsoleOut.innerHTML = '';
+        appendJsConsoleEntry('error', [{ kind: 'text', text: val.error }], 'syntax');
+        $('jsRunTimeBadge').textContent = 'Syntax Error';
+        refreshJsOutlineAndSyntax();
+        return;
+      }
+
+      stopActiveJsWorker('');
+      jsConsoleOut.innerHTML = '';
+      selectJsSubTab('console');
+      jsRunBtn.disabled = true;
+      jsStopBtn.disabled = false;
+      $('jsRunTimeBadge').textContent = 'Running...';
+
+      try {
+        const blobUrl = URL.createObjectURL(new Blob([buildSandboxWorkerSource()], { type: 'application/javascript' }));
+        const worker = new Worker(blobUrl);
+        URL.revokeObjectURL(blobUrl);
+        activeJsWorker = worker;
+
+        activeJsTimer = setTimeout(() => {
+          stopActiveJsWorker('Execution aborted after 2.5s timeout guard (infinite loop protection).');
+        }, 2500);
+
+        worker.onmessage = (e) => {
+          const msg = e.data || {};
+          if (msg.type === 'clear') {
+            jsConsoleOut.innerHTML = '';
+          } else if (msg.type === 'log') {
+            appendJsConsoleEntry(msg.level || 'log', msg.args || []);
+          } else if (msg.type === 'done') {
+            if (msg.hasReturn && msg.resultArg) {
+              appendJsConsoleEntry('return', [msg.resultArg], 'return');
+            }
+            if (!jsConsoleOut.children.length) {
+              appendJsConsoleEntry('info', [{ kind: 'text', text: 'Executed cleanly with no console output.' }], 'done');
+            }
+            $('jsRunTimeBadge').textContent = `${msg.ms} ms`;
+            stopActiveJsWorker('');
+          } else if (msg.type === 'error') {
+            appendJsConsoleEntry('error', [{ kind: 'text', text: msg.message || 'Runtime error' }], 'error');
+            $('jsRunTimeBadge').textContent = `Error · ${msg.ms} ms`;
+            stopActiveJsWorker('');
+          }
+        };
+        worker.onerror = (err) => {
+          appendJsConsoleEntry('error', [{ kind: 'text', text: err?.message || 'Worker execution failed.' }], 'error');
+          $('jsRunTimeBadge').textContent = 'Error';
+          stopActiveJsWorker('');
+        };
+        worker.postMessage({ code });
+      } catch (err) {
+        stopActiveJsWorker(err?.message || 'Unable to launch Web Worker sandbox.');
+      }
+    }
+
+    function loadJsFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        jsIn.value = String(reader.result ?? '');
+        syncJsGutter();
+        updateJsCursor();
+        refreshJsOutlineAndSyntax();
+        window.__owToast?.(`Loaded ${file.name}`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    jsIn.addEventListener('input', () => { syncJsGutter(); updateJsCursor(); refreshJsOutlineAndSyntax(); });
+    jsIn.addEventListener('scroll', () => { jsGutter.scrollTop = jsIn.scrollTop; });
+    jsIn.addEventListener('click', updateJsCursor);
+    jsIn.addEventListener('keyup', updateJsCursor);
+    jsIn.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runJsInSandbox();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        runJsFormat();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const indentUnit = $('jsIndentSelect').value === 'tab' ? '\t' : ($('jsIndentSelect').value === '4' ? '    ' : '  ');
+        const start = jsIn.selectionStart;
+        const end = jsIn.selectionEnd;
+        jsIn.value = jsIn.value.slice(0, start) + indentUnit + jsIn.value.slice(end);
+        jsIn.selectionStart = jsIn.selectionEnd = start + indentUnit.length;
+        syncJsGutter();
+        updateJsCursor();
+      }
+    });
+
+    const jsDropArea = $('jsDropArea');
+    jsDropArea.addEventListener('dragover', (e) => { e.preventDefault(); });
+    jsDropArea.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (!f) return;
+      e.preventDefault();
+      e.stopPropagation();
+      loadJsFile(f);
+    });
+
+    $('jsSampleSelect').addEventListener('change', () => {
+      jsIn.value = JS_SAMPLES[$('jsSampleSelect').value] || JS_SAMPLES.data;
+      syncJsGutter();
+      updateJsCursor();
+      refreshJsOutlineAndSyntax();
+      runJsInSandbox();
+    });
+    $('jsFormatBtn').addEventListener('click', runJsFormat);
+    $('jsMinifyBtn').addEventListener('click', runJsMinify);
+    $('jsValidateBtn').addEventListener('click', refreshJsOutlineAndSyntax);
+    $('jsRunBtn').addEventListener('click', runJsInSandbox);
+    jsStopBtn.addEventListener('click', () => stopActiveJsWorker('Execution cancelled by user.'));
+    $('jsUploadBtn').addEventListener('click', () => $('jsFileIn').click());
+    $('jsFileIn').addEventListener('change', (e) => loadJsFile(e.target.files?.[0]));
+    $('jsClearSrcBtn').addEventListener('click', () => {
+      jsIn.value = '';
+      jsOut.value = '';
+      syncJsGutter();
+      updateJsCursor();
+      refreshJsOutlineAndSyntax();
+    });
+    $('jsClearConsoleBtn').addEventListener('click', () => {
+      jsConsoleOut.innerHTML = '';
+      $('jsRunTimeBadge').textContent = 'Cleared';
+    });
+    $('jsApplyOutBtn').addEventListener('click', () => {
+      if (!jsOut.value.trim()) return;
+      jsIn.value = jsOut.value;
+      syncJsGutter();
+      updateJsCursor();
+      refreshJsOutlineAndSyntax();
+      window.__owToast?.('Applied output to editor', 'success');
+    });
+    $('jsCopyBtn').addEventListener('click', () => {
+      const text = jsOut.value.trim() ? jsOut.value : jsIn.value;
+      copyWithMorph($('jsCopyBtn'), text);
+    });
+    $('jsDownloadBtn').addEventListener('click', () => {
+      const text = jsOut.value.trim() ? jsOut.value : jsIn.value;
+      if (!text.trim()) return;
+      const blob = new Blob([text], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = jsOut.value.trim() ? jsOutputExt : 'script.js'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      window.__owToast?.(`Downloaded ${a.download}`, 'success');
+    });
+
+    jsIn.value = JS_SAMPLES.data;
+    syncJsGutter();
+    refreshJsOutlineAndSyntax();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

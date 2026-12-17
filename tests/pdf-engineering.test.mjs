@@ -752,7 +752,7 @@ test('Phoenix Intelligence Engine: headings outline, deterministic patterns + Lu
 test('Phoenix Workflow & Batch Engine: step validation, chained multi-step execution, sequential queue isolation & cancellation', async () => {
   const { textBasedPdf, multiPagePdf } = await getCorpus();
 
-  assert.equal(WORKFLOW_STEP_CATALOG.length, 12);
+  assert.ok(WORKFLOW_STEP_CATALOG.length >= 14, 'WORKFLOW_STEP_CATALOG must include all 14 PDF workflow operations');
 
   // Validation catches empty workflow, empty watermark text, and protect-not-last
   assert.equal(validateWorkflowSteps([]).valid, false);

@@ -1,0 +1,59 @@
+{
+  "id": "/",
+  "name": "Ops Workspace — Free Online Tools",
+  "short_name": "OpsWorkspace",
+  "description": "Free browser-local tools for PDFs, photos, passport IDs, GST invoices, calculators, QR codes, barcodes, file conversions, and multi-step pipelines.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#171B35",
+  "background_color": "#171B35",
+  "categories": ["productivity", "utilities", "business"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "All Free Tools",
+      "short_name": "All Tools",
+      "url": "/tools.html",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "PDF Studio",
+      "short_name": "PDF Studio",
+      "url": "/pdf-tools.html",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Image Studio",
+      "short_name": "Images",
+      "url": "/image-studio.html",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "GST & Business Tools",
+      "short_name": "Business",
+      "url": "/business-tools.html",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

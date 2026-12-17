@@ -6,6 +6,7 @@ import { reversePdfPages, resizePdfPages } from './pdf-page-engine.js';
 import { addWatermarkToPdf, addPageNumbersToPdf, addBatesNumberingToPdf, addHeaderFooterToPdf } from './pdf-edit-engine.js';
 import { sanitizePdfDocument, stripAllMetadataFromPdf, protectPdfWithPassword } from './pdf-security-engine.js';
 import { losslessOptimizePdf, repairPdfBuffer } from './pdf-optimization-engine.js';
+import { flattenEntirePdf, removeBlankPdfPages } from './pdf-pro-engine.js';
 
 export const WORKFLOW_STEP_CATALOG = [
   {
@@ -84,6 +85,20 @@ export const WORKFLOW_STEP_CATALOG = [
     category: 'Optimize',
     defaultConfig: {},
     desc: 'Rebuild damaged or non-standard PDF structure cleanly.',
+  },
+  {
+    type: 'remove_blank',
+    label: 'Remove Blank Pages',
+    category: 'Organize',
+    defaultConfig: {},
+    desc: 'Automatically detect and strip empty blank pages from scanned or generated PDFs.',
+  },
+  {
+    type: 'flatten_pdf',
+    label: 'Flatten Forms & Annotations',
+    category: 'Security',
+    defaultConfig: {},
+    desc: 'Lock interactive AcroForm fields and markup annotations into static read-only content.',
   },
   {
     type: 'protect',
@@ -212,6 +227,11 @@ export async function executeWorkflowOnPdf(pdfLib, inputBytes, steps = [], { onS
     } else if (step.type === 'repair') {
       const r = await repairPdfBuffer(pdfLib, current);
       current = r.bytes;
+    } else if (step.type === 'remove_blank') {
+      const r = await removeBlankPdfPages(pdfLib, current);
+      current = r.bytes;
+    } else if (step.type === 'flatten_pdf') {
+      current = await flattenEntirePdf(pdfLib, current);
     } else if (step.type === 'protect') {
       current = await protectPdfWithPassword(pdfLib, current, {
         userPassword: cfg.userPassword || '',

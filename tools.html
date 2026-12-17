@@ -4,20 +4,35 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>All Free Tools — Ops Workspace</title>
-  <meta name="description" content="Browse and search all free browser-local tools on Ops Workspace: Edit PDF Text, Merge/Split/Compress PDF, QR & Barcode Generator, Image Resizer, and Universal File Converter." />
+  <meta name="description" content="Browse and search all 90 free browser-local tools on Ops Workspace: Edit PDF Text, Merge/Split/Compress PDF, QR & Barcode Generator, Image Studio, Data Studio, and Universal File Converter." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/tools.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ops Workspace" />
   <meta property="og:title" content="All Free Tools — Ops Workspace" />
-  <meta property="og:description" content="Search and launch free browser-based PDF, QR, barcode, image, and file conversion tools directly." />
+  <meta property="og:description" content="Search and launch 90 free browser-based PDF, QR, barcode, image, spreadsheet, and file conversion tools directly." />
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/tools.html" />
+  <meta name="theme-color" content="#171B35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OpsWorkspace" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "All Free Online Tools — Ops Workspace",
+    "url": "https://recall-segrigate-new.ai.studio/tools.html",
+    "description": "Directory of 90 free browser-local tools for PDFs, spreadsheets, SQL databases, automation, passport photos, GST invoices, calculators, QR codes, barcodes, text/dev utilities, and multi-step file pipelines."
+  }
+  </script>
 </head>
 <body class="pub-body">
   <a href="#main-content" class="pub-skip">Skip to main content</a>
@@ -26,13 +41,13 @@
     <div class="pub-header-inner">
       <a href="/" class="pub-brand">Ops Workspace</a>
       <nav class="pub-nav" aria-label="Primary navigation">
-        <a href="/">Home</a>
-        <a href="/tools.html" aria-current="page">All Tools</a>
-        <a href="/operations-hub.html">Operations Hub</a>
-        <a href="/guides/pdf-tools-guide.html">Guides</a>
+        <a href="/" data-i18n="nav_home">Home</a>
+        <a href="/tools.html" aria-current="page" data-i18n="nav_all_tools">All Tools</a>
+        <a href="/workstation.html">Workstation OS</a>
+        <a href="/operations-hub.html" data-i18n="nav_ops_hub">Operations Hub</a>
       </nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <a href="/login.html" class="pub-cta">Sign In</a>
+        <a href="/login.html" class="pub-cta" data-i18n="nav_sign_in">Sign In</a>
         <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
@@ -41,6 +56,7 @@
     <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
       <a href="/">Home</a>
       <a href="/tools.html">All Tools</a>
+      <a href="/workstation.html">Workstation OS</a>
       <a href="/operations-hub.html">Operations Hub</a>
       <a href="/guides/pdf-tools-guide.html">Guides</a>
       <a href="/faq.html">FAQ</a>
@@ -51,17 +67,14 @@
   </header>
 
   <main id="main-content" class="pub-main">
-    <!-- Official Ops Workspace Midnight Navy Directory Header + Instant Search + Category Filter Bar -->
+    <!-- Modern Utility Studio Directory Header + Instant Search + Category Filter Bar -->
     <section class="tw-dir-head" aria-label="Search and filter tools">
-      <div class="ow-hero-backdrop" aria-hidden="true">
-        <span class="ow-orb ow-orb-violet"></span>
-        <span class="ow-orb ow-orb-aqua"></span>
-      </div>
+      <div class="ow-hero-backdrop" aria-hidden="true"></div>
       <div class="pub-container">
         <div class="tw-dir-top">
           <div>
-            <h1 class="tw-dir-title">All Free Tools</h1>
-            <p class="tw-dir-sub">Browser-local PDF, QR, barcode, image, and file conversion utilities—ready to launch immediately.</p>
+            <h1 class="tw-dir-title" data-i18n="dir_title">All Free Tools</h1>
+            <p class="tw-dir-sub" data-i18n="dir_sub">Browser-local PDF, spreadsheet, photo, GST invoice, QR, barcode, and file utilities—ready to launch immediately.</p>
           </div>
           <div class="tw-dir-search-wrap">
             <div class="tw-search-box" role="search">
@@ -73,11 +86,12 @@
                 id="dirToolSearch"
                 class="tw-search-input"
                 placeholder="Search tools by name, task, or format..."
+                data-i18n-placeholder="dir_search_placeholder"
                 autocomplete="off"
                 spellcheck="false"
                 aria-label="Filter all free tools"
               />
-              <kbd class="tw-search-kbd" id="dirSearchKbd" aria-hidden="true">/</kbd>
+              <button type="button" class="tw-search-kbd" id="dirSearchKbd" data-open-cmdk aria-label="Open quick launcher (Ctrl+K or Cmd+K)" title="Quick launcher (Ctrl+K / Cmd+K)">⌘K</button>
               <button type="button" class="tw-search-clear" id="dirSearchClear" hidden aria-label="Clear search">Clear</button>
             </div>
           </div>
@@ -95,19 +109,64 @@
         <!-- Popular Tools Quick Strip (hidden when filtering or searching) -->
         <div class="tw-popular-strip" id="dirPopularStrip" aria-label="Popular quick links"></div>
 
-        <!-- Live Result Counter & Clear Filters -->
+        <!-- Live Result Counter, Page View Switcher, Sort Dropdown & Clear Filters -->
         <div class="tw-results-meta">
           <span id="dirResultStatus" aria-live="polite">Loading tools...</span>
-          <button type="button" class="tw-reset-btn" id="dirResetFilters" hidden>Clear search &amp; filters</button>
+          <div class="mus-dir-controls">
+            <div class="ow-view-switcher" id="dirViewSwitcher" role="group" aria-label="Page view layout">
+              <button type="button" class="ow-view-btn" data-view="grid" aria-pressed="true" title="Grid View">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Grid</span>
+              </button>
+              <button type="button" class="ow-view-btn" data-view="list" aria-pressed="false" title="List View">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+                <span>List</span>
+              </button>
+              <button type="button" class="ow-view-btn" data-view="grouped" aria-pressed="false" title="Grouped by Category View">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+                <span>Grouped</span>
+              </button>
+            </div>
+            <label class="mus-sort-label" for="dirSortSelect">
+              <span>Sort</span>
+              <select id="dirSortSelect" class="mus-sort-select" aria-label="Sort tools">
+                <option value="recommended">Recommended</option>
+                <option value="az">Name (A–Z)</option>
+                <option value="category">Category</option>
+              </select>
+            </label>
+            <button type="button" class="tw-reset-btn" id="dirResetFilters" hidden>Clear filters</button>
+          </div>
         </div>
 
-        <!-- Responsive Tools Grid -->
-        <div class="tw-grid" id="dirToolsGrid"></div>
+        <div id="dirViewStage" class="ow-dir-view-stage">
+          <!-- Responsive Tools Grid / List Container -->
+          <div class="tw-grid" id="dirToolsGrid"></div>
 
-        <!-- Empty No-Results State -->
+          <!-- Category-Grouped Tools Directory View -->
+          <div class="tw-grouped-sections" id="dirGroupedSections" hidden></div>
+        </div>
+
+        <!-- Illustrated Empty No-Results State with One-Click Suggestions -->
         <div class="tw-empty" id="dirEmptyState" hidden>
+          <div class="mus-empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="10" width="42" height="50" rx="8" stroke="var(--border-strong)" fill="var(--surface-subtle)"/>
+              <line x1="17" y1="24" x2="36" y2="24" stroke="var(--text-muted)"/>
+              <line x1="17" y1="33" x2="31" y2="33" stroke="var(--text-muted)"/>
+              <circle cx="46" cy="44" r="14" fill="var(--surface)" stroke="var(--mus-indigo)" stroke-width="2.4"/>
+              <line x1="56" y1="54" x2="64" y2="62" stroke="var(--mus-cyan)" stroke-width="3"/>
+              <path d="M42 44h8" stroke="var(--mus-indigo)" stroke-width="2.2"/>
+            </svg>
+          </div>
           <h2>No matching tools found</h2>
-          <p id="dirEmptyText">No tools match your current filter. Try another keyword or reset filters.</p>
+          <p id="dirEmptyText">No tools match your current filter. Try a suggested task below or reset filters.</p>
+          <div class="mus-empty-suggestions" aria-label="Suggested searches">
+            <button type="button" class="mus-empty-chip" data-empty-query="Reduce PDF size">Reduce PDF size</button>
+            <button type="button" class="mus-empty-chip" data-empty-query="Remove Excel duplicates">Remove Excel duplicates</button>
+            <button type="button" class="mus-empty-chip" data-empty-query="Create barcode labels">Create barcode labels</button>
+            <button type="button" class="mus-empty-chip" data-empty-query="Convert image to PDF">Convert image to PDF</button>
+          </div>
           <button type="button" class="pub-cta" id="dirEmptyReset">Reset search &amp; filters</button>
         </div>
 
@@ -130,35 +189,47 @@
       <div class="pub-footer-grid">
         <div class="pub-footer-col">
           <h3>Ops Workspace</h3>
-          <p>Free browser-local tools for PDFs, QR codes, barcodes, images, and file conversion—plus Operations Hub for e-commerce teams.</p>
+          <p>Free browser-local tools for PDFs, spreadsheets, QR codes, barcodes, images, and file conversion—plus Operations Hub for e-commerce teams.</p>
         </div>
         <div class="pub-footer-col">
-          <h3>Tool Studios</h3>
+          <h3>Core Studios</h3>
           <ul>
-            <li><a href="/pdf-tools.html">PDF Studio</a></li>
-            <li><a href="/pdf-tools.html?tool=edit_existing_text">Edit PDF Text</a></li>
+            <li><a href="/shipping-studio.html">Shipping Label Cropper</a></li>
+            <li><a href="/data-studio.html">Spreadsheet &amp; Data Studio</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio Pro</a></li>
+            <li><a href="/image-studio.html">Image &amp; Photo Studio</a></li>
+            <li><a href="/business-tools.html">GST Invoice &amp; Business Studio</a></li>
+            <li><a href="/media-studio.html">Passport Photo &amp; Recorders</a></li>
+            <li><a href="/pipelines.html">Multi-Step File Pipelines</a></li>
+            <li><a href="/utility-tools.html">Text, Security &amp; Dev Suite</a></li>
             <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
             <li><a href="/file-converter.html">Universal File Converter</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Platform &amp; Guides</h3>
+          <h3>Power Workspaces</h3>
           <ul>
-            <li><a href="/operations-hub.html">Operations Hub</a></li>
-            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
-            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
-            <li><a href="/guides/file-converter-guide.html">File Converter Guide</a></li>
-            <li><a href="/faq.html">FAQ</a></li>
+            <li><a href="/workstation.html">Universal Workstation OS</a></li>
+            <li><a href="/database-studio.html">SQL Database &amp; Data Fusion</a></li>
+            <li><a href="/automation-studio.html">Automation &amp; Digital Twin</a></li>
+            <li><a href="/file-lab.html">Universal File Lab &amp; DNA</a></li>
+            <li><a href="/compare-studio.html">Reality Compare Studio</a></li>
+            <li><a href="/creative-studio.html">Creative &amp; Print Factory</a></li>
+            <li><a href="/knowledge-vault.html">Knowledge Vault &amp; Audit</a></li>
+            <li><a href="/app-builder.html">App &amp; Website Builder</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
           <h3>Company &amp; Access</h3>
           <ul>
-            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
             <li><a href="/about.html">About</a></li>
             <li><a href="/contact.html">Contact</a></li>
             <li><a href="/privacy.html">Privacy Policy</a></li>
             <li><a href="/terms.html">Terms</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
           </ul>
         </div>
       </div>
@@ -188,21 +259,48 @@
       getCategoryById,
       getPopularTools,
       searchTools,
+      getRecentToolIds,
       recordRecentTool,
+      getFavoriteToolIds,
+      toggleFavoriteTool,
       getToolIconSvg,
+      getToolFormatsLabel,
       escapeHtml,
     } from '/tools/tool-registry.js';
 
     const $ = (id) => document.getElementById(id);
 
     const categories = getCategoriesWithCounts();
-    const validCategoryIds = new Set(['all', ...categories.map((c) => c.id)]);
+    const validCategoryIds = new Set(['all', 'saved', 'recent', ...categories.map((c) => c.id)]);
 
-    // Read initial URL state (?category=...&q=...)
+    const VIEW_STORAGE_KEY = 'ow_tools_view_v1';
+    const VALID_VIEWS = new Set(['grid', 'list', 'grouped']);
+
+    function readSavedView() {
+      try {
+        const v = window.localStorage?.getItem(VIEW_STORAGE_KEY);
+        return VALID_VIEWS.has(v) ? v : 'grid';
+      } catch {
+        return 'grid';
+      }
+    }
+
+    function saveViewPref(view) {
+      try {
+        window.localStorage?.setItem(VIEW_STORAGE_KEY, view);
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    // Read initial URL state (?category=...&q=...&sort=...&view=...)
     const initParams = new URLSearchParams(window.location.search);
     const paramCat = initParams.get('category') || 'all';
     let activeCategory = validCategoryIds.has(paramCat) ? paramCat : 'all';
     let currentQuery = (initParams.get('q') || '').trim();
+    let currentSort = ['recommended', 'az', 'category'].includes(initParams.get('sort')) ? initParams.get('sort') : 'recommended';
+    const paramView = initParams.get('view') || '';
+    let currentView = VALID_VIEWS.has(paramView) ? paramView : readSavedView();
 
     const searchInput = $('dirToolSearch');
     const searchClear = $('dirSearchClear');
@@ -210,29 +308,52 @@
     const tabsEl = $('dirCategoryTabs');
     const popularStripEl = $('dirPopularStrip');
     const statusEl = $('dirResultStatus');
+    const viewSwitcherEl = $('dirViewSwitcher');
+    const sortSelect = $('dirSortSelect');
     const resetBtn = $('dirResetFilters');
+    const viewStageEl = $('dirViewStage');
     const gridEl = $('dirToolsGrid');
+    const groupedEl = $('dirGroupedSections');
     const emptyEl = $('dirEmptyState');
     const emptyTextEl = $('dirEmptyText');
     const emptyResetBtn = $('dirEmptyReset');
 
-    if (searchInput && currentQuery) {
-      searchInput.value = currentQuery;
+    if (searchInput && currentQuery) searchInput.value = currentQuery;
+    if (sortSelect) sortSelect.value = currentSort;
+
+    function runViewTransition(fn) {
+      if (typeof window.__owStartViewTransition === 'function') {
+        window.__owStartViewTransition(fn);
+      } else {
+        fn();
+      }
     }
 
-    // Render Category Filter Tabs with dynamically computed real counts
-    if (tabsEl) {
+    // Render Category Filter Tabs with dynamically computed real counts + Saved & Recently Used tabs
+    function renderCategoryTabs() {
+      if (!tabsEl) return;
+      const favCount = getFavoriteToolIds().length;
+      const recentCount = getRecentToolIds().length;
       const allBtn =
         `<button type="button" class="tw-filter-tab" data-category="all" aria-pressed="${activeCategory === 'all'}">` +
           `<span>All Tools</span><span class="tw-quick-cat-count">${TOOL_REGISTRY.length}</span>` +
+        `</button>`;
+      const savedBtn =
+        `<button type="button" class="tw-filter-tab" data-category="saved" aria-pressed="${activeCategory === 'saved'}">` +
+          `<span>Saved</span><span class="tw-quick-cat-count" id="dirSavedCount">${favCount}</span>` +
+        `</button>`;
+      const recentBtn =
+        `<button type="button" class="tw-filter-tab" data-category="recent" aria-pressed="${activeCategory === 'recent'}">` +
+          `<span>Recently Used</span><span class="tw-quick-cat-count" id="dirRecentCount">${recentCount}</span>` +
         `</button>`;
       const catBtns = categories.map((cat) => (
         `<button type="button" class="tw-filter-tab" data-category="${escapeHtml(cat.id)}" aria-pressed="${activeCategory === cat.id}">` +
           `<span>${escapeHtml(cat.name)}</span><span class="tw-quick-cat-count">${cat.count}</span>` +
         `</button>`
       )).join('');
-      tabsEl.innerHTML = allBtn + catBtns;
+      tabsEl.innerHTML = allBtn + savedBtn + recentBtn + catBtns;
     }
+    renderCategoryTabs();
 
     // Render Popular Tools Quick Strip
     if (popularStripEl) {
@@ -248,6 +369,8 @@
       const params = new URLSearchParams();
       if (activeCategory !== 'all') params.set('category', activeCategory);
       if (currentQuery) params.set('q', currentQuery);
+      if (currentSort !== 'recommended') params.set('sort', currentSort);
+      if (currentView !== 'grid') params.set('view', currentView);
       const qs = params.toString();
       const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
       try {
@@ -257,49 +380,158 @@
       }
     }
 
-    function renderToolCard(tool, idx) {
+    function syncViewControls() {
+      viewSwitcherEl?.querySelectorAll('.ow-view-btn[data-view]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.view === currentView ? 'true' : 'false');
+      });
+      if (viewStageEl) {
+        viewStageEl.dataset.viewMode = currentView;
+      }
+    }
+
+    function renderToolCard(tool, idx, favSet) {
       const cat = getCategoryById(tool.category);
       const accent = cat ? cat.accent : 'pdf';
+      const catShort = cat ? cat.shortName : 'Utility';
+      const isFav = favSet.has(tool.id);
       const tagHtml = tool.badge
         ? `<span class="tw-card-tag" data-tag="${escapeHtml(tool.badge)}">${escapeHtml(tool.badge)}</span>`
         : '';
+      const formats = getToolFormatsLabel(tool);
+      const cardTag = currentView === 'grouped' ? 'h3' : 'h2';
       return (
         `<a class="tw-card" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}" data-accent="${escapeHtml(accent)}" style="--card-idx:${idx}">` +
           `<div class="tw-card-top">` +
             `<span class="tw-ico" data-accent="${escapeHtml(accent)}">${getToolIconSvg(tool.icon)}</span>` +
-            tagHtml +
+            `<span class="tw-card-actions">` +
+              tagHtml +
+              `<button type="button" class="tw-fav-btn${isFav ? ' is-fav' : ''}" data-fav-toggle="${escapeHtml(tool.id)}" aria-pressed="${isFav ? 'true' : 'false'}" aria-label="${isFav ? 'Remove' : 'Save'} ${escapeHtml(tool.name)} from favorites" title="${isFav ? 'Saved to favorites' : 'Save tool to favorites'}">` +
+                getToolIconSvg('star') +
+              `</button>` +
+            `</span>` +
           `</div>` +
           `<div class="tw-card-body">` +
-            `<h2 class="tw-card-title">${escapeHtml(tool.name)}</h2>` +
+            `<${cardTag} class="tw-card-title">${escapeHtml(tool.name)}</${cardTag}>` +
             `<p class="tw-card-desc">${escapeHtml(tool.shortDesc)}</p>` +
           `</div>` +
           `<div class="tw-card-foot">` +
-            `<span class="tw-card-studio">${escapeHtml(cat ? cat.shortName : tool.studioLabel)}</span>` +
+            `<span class="mus-card-meta-line">${escapeHtml(formats)} &middot; ${escapeHtml(catShort)}</span>` +
             `<span class="tw-card-open">Open &rarr;</span>` +
           `</div>` +
         `</a>`
       );
     }
 
+    function renderGroupedSections(matches, favSet) {
+      if (!groupedEl) return;
+      const byCat = new Map();
+      for (const cat of categories) byCat.set(cat.id, []);
+      for (const tool of matches) {
+        if (!byCat.has(tool.category)) byCat.set(tool.category, []);
+        byCat.get(tool.category).push(tool);
+      }
+
+      const sections = categories
+        .map((cat) => ({ cat, items: byCat.get(cat.id) || [] }))
+        .filter((entry) => entry.items.length > 0);
+
+      const jumpStrip = sections.length > 1
+        ? `<nav class="tw-grouped-jump" aria-label="Jump to category section">` +
+            `<span class="tw-grouped-jump-lbl">Jump to</span>` +
+            sections.map(({ cat, items }) =>
+              `<a class="tw-grouped-jump-link" href="#dirCatSec-${escapeHtml(cat.id)}" data-accent="${escapeHtml(cat.accent)}">` +
+                `<span>${escapeHtml(cat.shortName)}</span>` +
+                `<span class="tw-quick-cat-count">${items.length}</span>` +
+              `</a>`
+            ).join('') +
+          `</nav>`
+        : '';
+
+      const blocks = sections.map(({ cat, items }, secIdx) => (
+        `<section class="tw-cat-section" id="dirCatSec-${escapeHtml(cat.id)}" aria-labelledby="dirCatHead-${escapeHtml(cat.id)}" style="--sec-idx:${secIdx}">` +
+          `<div class="tw-cat-section-head">` +
+            `<div class="tw-cat-section-title-wrap">` +
+              `<span class="tw-ico" data-accent="${escapeHtml(cat.accent)}" aria-hidden="true">${getToolIconSvg(cat.icon)}</span>` +
+              `<div>` +
+                `<div class="tw-cat-section-title-row">` +
+                  `<h2 id="dirCatHead-${escapeHtml(cat.id)}" class="tw-cat-section-title">${escapeHtml(cat.name)}</h2>` +
+                  `<span class="tw-cat-section-count">${items.length} ${items.length === 1 ? 'tool' : 'tools'}</span>` +
+                `</div>` +
+                `<p class="tw-cat-section-desc">${escapeHtml(cat.description || '')}</p>` +
+              `</div>` +
+            `</div>` +
+            `<a class="tw-sec-link" href="${escapeHtml(cat.defaultHref || '/tools.html')}">Open Studio &rarr;</a>` +
+          `</div>` +
+          `<div class="tw-grid">` +
+            items.map((t, idx) => renderToolCard(t, idx, favSet)).join('') +
+          `</div>` +
+        `</section>`
+      )).join('');
+
+      groupedEl.innerHTML = jumpStrip + blocks;
+    }
+
+    function sortToolList(list) {
+      if (currentSort === 'az') {
+        return [...list].sort((a, b) => a.name.localeCompare(b.name));
+      }
+      if (currentSort === 'category') {
+        return [...list].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+      }
+      return list;
+    }
+
     function renderDirectory() {
       const hasQuery = currentQuery.length > 0;
-      const isFiltered = hasQuery || activeCategory !== 'all';
+      const isFiltered = hasQuery || activeCategory !== 'all' || currentSort !== 'recommended';
+      const favIds = getFavoriteToolIds();
+      const favSet = new Set(favIds);
+      const recentIds = getRecentToolIds();
+      const recentOrder = new Map(recentIds.map((id, i) => [id, i]));
+
+      const savedCountEl = $('dirSavedCount');
+      if (savedCountEl) savedCountEl.textContent = String(favIds.length);
+      const recentCountEl = $('dirRecentCount');
+      if (recentCountEl) recentCountEl.textContent = String(recentIds.length);
 
       if (searchClear) searchClear.hidden = !hasQuery;
       if (searchKbd) searchKbd.style.display = hasQuery ? 'none' : '';
       if (resetBtn) resetBtn.hidden = !isFiltered;
-      if (popularStripEl) popularStripEl.hidden = isFiltered;
+      if (popularStripEl) popularStripEl.hidden = hasQuery || activeCategory !== 'all';
 
-      // Sync tab aria-pressed states
+      syncViewControls();
       tabsEl?.querySelectorAll('.tw-filter-tab').forEach((btn) => {
         btn.setAttribute('aria-pressed', btn.dataset.category === activeCategory ? 'true' : 'false');
       });
 
-      const matches = searchTools(currentQuery, { category: activeCategory, limit: 200 });
-      const activeCatObj = activeCategory === 'all' ? null : getCategoryById(activeCategory);
+      let matches;
+      if (activeCategory === 'saved') {
+        const allMatches = searchTools(currentQuery, { category: 'all', limit: 200 });
+        matches = allMatches.filter((t) => favSet.has(t.id));
+      } else if (activeCategory === 'recent') {
+        const allMatches = searchTools(currentQuery, { category: 'all', limit: 200 });
+        matches = allMatches
+          .filter((t) => recentOrder.has(t.id))
+          .sort((a, b) => recentOrder.get(a.id) - recentOrder.get(b.id));
+      } else {
+        matches = searchTools(currentQuery, { category: activeCategory, limit: 200 });
+      }
+
+      matches = sortToolList(matches);
+      const activeCatObj = (activeCategory === 'all' || activeCategory === 'saved' || activeCategory === 'recent')
+        ? null
+        : getCategoryById(activeCategory);
 
       if (statusEl) {
-        if (!isFiltered) {
+        if (activeCategory === 'saved') {
+          statusEl.textContent = hasQuery
+            ? `Showing ${matches.length} saved ${matches.length === 1 ? 'tool' : 'tools'} for "${currentQuery}"`
+            : `Showing ${matches.length} saved ${matches.length === 1 ? 'tool' : 'tools'}`;
+        } else if (activeCategory === 'recent') {
+          statusEl.textContent = hasQuery
+            ? `Showing ${matches.length} recently used ${matches.length === 1 ? 'tool' : 'tools'} for "${currentQuery}"`
+            : `Showing ${matches.length} recently used ${matches.length === 1 ? 'tool' : 'tools'}`;
+        } else if (!hasQuery && activeCategory === 'all') {
           statusEl.textContent = `Showing all ${matches.length} free tools`;
         } else if (hasQuery && activeCatObj) {
           statusEl.textContent = `Showing ${matches.length} ${matches.length === 1 ? 'tool' : 'tools'} in ${activeCatObj.name} for "${currentQuery}"`;
@@ -314,38 +546,88 @@
         if (gridEl) {
           gridEl.innerHTML = '';
           gridEl.hidden = true;
+          gridEl.classList.remove('is-list-view');
+        }
+        if (groupedEl) {
+          groupedEl.innerHTML = '';
+          groupedEl.hidden = true;
         }
         if (emptyEl) emptyEl.hidden = false;
         if (emptyTextEl) {
-          emptyTextEl.textContent = activeCatObj && hasQuery
-            ? `No tools in ${activeCatObj.name} matched "${currentQuery}". Try searching across all categories or clear filters.`
-            : `No tools matched "${currentQuery}". Try keywords like "merge pdf", "edit pdf text", "qr code", "barcode", or "resize image".`;
+          if (activeCategory === 'saved' && !hasQuery) {
+            emptyTextEl.textContent = 'You have not saved any favorite tools yet. Click the star icon on any tool card to pin it here.';
+          } else if (activeCategory === 'recent' && !hasQuery) {
+            emptyTextEl.textContent = 'No recently used tools yet. Open any tool to build your local browser-only quick history.';
+          } else {
+            emptyTextEl.textContent = activeCatObj && hasQuery
+              ? `No tools in ${activeCatObj.name} matched "${currentQuery}". Try searching across all categories or pick a quick suggestion below.`
+              : `No tools matched "${currentQuery}". Try one of the popular tasks below or reset filters.`;
+          }
         }
         return;
       }
 
       if (emptyEl) emptyEl.hidden = true;
-      if (gridEl) {
-        gridEl.hidden = false;
-        gridEl.innerHTML = matches.map((t, idx) => renderToolCard(t, idx)).join('');
+      if (currentView === 'grouped') {
+        if (gridEl) {
+          gridEl.hidden = true;
+          gridEl.innerHTML = '';
+          gridEl.classList.remove('is-list-view');
+        }
+        if (groupedEl) {
+          groupedEl.hidden = false;
+          renderGroupedSections(matches, favSet);
+        }
+      } else {
+        if (groupedEl) {
+          groupedEl.hidden = true;
+          groupedEl.innerHTML = '';
+        }
+        if (gridEl) {
+          gridEl.hidden = false;
+          gridEl.classList.toggle('is-list-view', currentView === 'list');
+          gridEl.innerHTML = matches.map((t, idx) => renderToolCard(t, idx, favSet)).join('');
+        }
       }
+    }
+
+    function setViewMode(nextView) {
+      if (!VALID_VIEWS.has(nextView) || nextView === currentView) return;
+      currentView = nextView;
+      saveViewPref(nextView);
+      syncUrl();
+      runViewTransition(renderDirectory);
     }
 
     function resetAll() {
       activeCategory = 'all';
       currentQuery = '';
+      currentSort = 'recommended';
       if (searchInput) searchInput.value = '';
+      if (sortSelect) sortSelect.value = 'recommended';
       syncUrl();
-      renderDirectory();
+      runViewTransition(renderDirectory);
       searchInput?.focus();
     }
+
+    viewSwitcherEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ow-view-btn[data-view]');
+      if (!btn) return;
+      setViewMode(btn.dataset.view);
+    });
 
     tabsEl?.addEventListener('click', (e) => {
       const btn = e.target.closest('.tw-filter-tab[data-category]');
       if (!btn) return;
       activeCategory = btn.dataset.category;
       syncUrl();
-      renderDirectory();
+      runViewTransition(renderDirectory);
+    });
+
+    sortSelect?.addEventListener('change', () => {
+      currentSort = sortSelect.value || 'recommended';
+      syncUrl();
+      runViewTransition(renderDirectory);
     });
 
     searchInput?.addEventListener('input', () => {
@@ -368,15 +650,39 @@
       searchInput.value = '';
       currentQuery = '';
       syncUrl();
-      renderDirectory();
+      runViewTransition(renderDirectory);
       searchInput.focus();
+    });
+
+    document.querySelectorAll('[data-empty-query]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeCategory = 'all';
+        currentQuery = chip.dataset.emptyQuery || '';
+        if (searchInput) searchInput.value = currentQuery;
+        syncUrl();
+        runViewTransition(renderDirectory);
+      });
     });
 
     resetBtn?.addEventListener('click', resetAll);
     emptyResetBtn?.addEventListener('click', resetAll);
 
-    // Record recently used tool clicks in localStorage
+    // Handle favorite star toggle without navigating + record recently used clicks
     document.addEventListener('click', (e) => {
+      const favBtn = e.target.closest('[data-fav-toggle]');
+      if (favBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = favBtn.dataset.favToggle;
+        const { favorited, ids } = toggleFavoriteTool(id);
+        favBtn.classList.toggle('is-fav', favorited);
+        favBtn.setAttribute('aria-pressed', favorited ? 'true' : 'false');
+        const savedCountEl = $('dirSavedCount');
+        if (savedCountEl) savedCountEl.textContent = String(ids.length);
+        if (activeCategory === 'saved') runViewTransition(renderDirectory);
+        window.dispatchEvent(new CustomEvent('ow:favorites-changed'));
+        return;
+      }
       const link = e.target.closest('a[data-tool-id]');
       if (link && link.dataset.toolId) {
         recordRecentTool(link.dataset.toolId);
@@ -394,6 +700,7 @@
 
     renderDirectory();
   </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/theme.js"></script>
   <script type="module" src="/adsense-config.js"></script>
 </body>

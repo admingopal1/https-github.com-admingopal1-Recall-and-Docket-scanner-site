@@ -850,3 +850,40 @@ export async function updatePdfPropertiesAndAccessibility(pdfLib, buffer, props 
 
   return await doc.save({ useObjectStreams: true });
 }
+
+// ============================================================================
+// 7. PIXEL COLOR MODE ENGINE (GRAYSCALE, HIGH-CONTRAST B&W, INVERT, SEPIA)
+// ============================================================================
+
+export function transformRgbaColorMode(rgba, { mode = 'grayscale', threshold = 172 } = {}) {
+  if (!rgba || !rgba.length) return rgba;
+  const t = Math.max(40, Math.min(240, Number(threshold) || 172));
+  for (let i = 0; i < rgba.length; i += 4) {
+    const r = rgba[i];
+    const g = rgba[i + 1];
+    const b = rgba[i + 2];
+    if (mode === 'bw') {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const v = lum >= t ? 255 : 0;
+      rgba[i] = v;
+      rgba[i + 1] = v;
+      rgba[i + 2] = v;
+    } else if (mode === 'invert') {
+      rgba[i] = 255 - r;
+      rgba[i + 1] = 255 - g;
+      rgba[i + 2] = 255 - b;
+    } else if (mode === 'sepia') {
+      rgba[i] = Math.min(255, Math.round(r * 0.393 + g * 0.769 + b * 0.189));
+      rgba[i + 1] = Math.min(255, Math.round(r * 0.349 + g * 0.686 + b * 0.168));
+      rgba[i + 2] = Math.min(255, Math.round(r * 0.272 + g * 0.534 + b * 0.131));
+    } else {
+      // 'grayscale' — ITU-R BT.601 luminance
+      const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      rgba[i] = lum;
+      rgba[i + 1] = lum;
+      rgba[i + 2] = lum;
+    }
+  }
+  return rgba;
+}
+

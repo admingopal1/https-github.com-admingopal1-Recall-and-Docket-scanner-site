@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Screenshot Markup, Callouts &amp; Privacy Blur Studio — Ops Workspace</title>
+  <meta name="description" content="Annotate screenshots and photos with touch or mouse: drag arrows, callout boxes, step badges (1-2-3), text labels, freehand ink, and permanent privacy mosaic blur locally in your browser." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/markup-studio.html" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .mk-hero {
+      background:
+        radial-gradient(640px 280px at 14% 0%, rgba(98, 88, 232, 0.28), transparent 70%),
+        radial-gradient(480px 260px at 88% 10%, rgba(22, 185, 212, 0.18), transparent 68%),
+        linear-gradient(175deg, #171B35 0%, #151827 100%);
+      color: #FFFFFF;
+      padding: 26px 0 22px;
+      border-bottom: 1px solid rgba(230, 232, 240, 0.12);
+    }
+    .mk-hero-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+    }
+    .mk-hero h1 {
+      margin: 0;
+      font-size: clamp(22px, 2.8vw, 31px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+    }
+    .mk-hero p {
+      margin: 5px 0 0;
+      font-size: 14px;
+      color: #C7CEE2;
+      max-width: 64ch;
+    }
+    .mk-shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 18px;
+      align-items: start;
+    }
+    .mk-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--ow-shadow-sm);
+    }
+    .mk-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mk-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+    }
+    .mk-tool-btn:hover {
+      border-color: var(--mus-indigo);
+      background: var(--surface-lavender);
+      color: var(--accent-text);
+    }
+    .mk-tool-btn[aria-pressed="true"] {
+      background: var(--mus-indigo);
+      border-color: var(--mus-indigo);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -6px rgba(98, 88, 232, 0.55);
+    }
+    .mk-tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .mk-stage-wrap {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: repeating-conic-gradient(rgba(98, 88, 232, 0.06) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+      max-height: 68vh;
+      padding: 12px;
+    }
+    .mk-canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px -12px rgba(21, 24, 39, 0.28);
+      touch-action: none;
+      cursor: crosshair;
+      background: #FFFFFF;
+    }
+    .mk-canvas.is-select {
+      cursor: grab;
+    }
+    .mk-canvas.is-dragging {
+      cursor: grabbing;
+    }
+    .mk-stage-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .mk-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .mk-side-section {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mk-side-section:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: 0;
+    }
+    .mk-side-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+    .mk-colors {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      align-items: center;
+    }
+    .mk-swatch {
+      width: 28px;
+      height: 28px;
+      justify-self: center;
+      border-radius: 999px;
+      border: 2px solid var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 140ms var(--ease), box-shadow 140ms var(--ease);
+    }
+    .mk-swatch[aria-pressed="true"] {
+      transform: scale(1.12);
+      border-color: var(--mus-indigo);
+      box-shadow: 0 0 0 3px rgba(98, 88, 232, 0.28);
+    }
+    .mk-field {
+      margin-top: 10px;
+    }
+    .mk-field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .mk-slider {
+      width: 100%;
+      accent-color: var(--mus-indigo);
+    }
+    .mk-text-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .mk-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mk-layer-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .mk-layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mk-layer-item.is-selected {
+      border-color: var(--mus-indigo);
+      background: var(--surface-lavender);
+      color: var(--accent-text);
+    }
+    .mk-layer-del {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 28px;
+      min-height: 28px;
+      border-radius: 6px;
+    }
+    .mk-layer-del:hover {
+      background: rgba(220, 38, 38, 0.12);
+      color: #DC2626;
+    }
+    @media (max-width: 960px) {
+      .mk-shell { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .mk-shell { padding: 14px 12px 72px; }
+      .mk-toolbar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
+      .mk-tool-btn { min-height: 44px; padding: 8px 11px; font-size: 12.5px; flex-shrink: 0; }
+      .mk-stage-wrap { min-height: 300px; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/image-studio.html">Image Studio</a>
+        <a href="/pdf-tools.html">PDF Studio</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/image-studio.html">Image Studio</a>
+      <a href="/pdf-tools.html">PDF Studio</a>
+      <a href="/pipelines.html">File Pipelines</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <section class="mk-hero">
+    <div class="mk-hero-inner">
+      <div>
+        <h1>Screenshot Markup &amp; Privacy Blur Studio</h1>
+        <p>Paste any screenshot (Ctrl+V), drop a photo, or sketch on a clean canvas. Drag arrows, boxes, step numbers (1·2·3), and permanent privacy mosaic blurs with touch or mouse—100% locally.</p>
+      </div>
+      <div class="mk-row">
+        <button type="button" class="tw-quick-cat" id="mkUploadBtn">Upload Image</button>
+        <button type="button" class="tw-quick-cat" id="mkSampleBtn">Load Sample Invoice</button>
+        <button type="button" class="tw-quick-cat" id="mkBlankBtn">Blank Board</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="mk-shell">
+    <section class="mk-panel" aria-label="Interactive markup canvas">
+      <input type="file" id="mkFileInput" accept="image/png,image/jpeg,image/webp,image/bmp" hidden />
+
+      <div class="mk-toolbar" id="mkToolBar" role="toolbar" aria-label="Annotation tools">
+        <button type="button" class="mk-tool-btn" data-tool="select" aria-pressed="false">Move</button>
+        <button type="button" class="mk-tool-btn" data-tool="arrow" aria-pressed="true">Arrow</button>
+        <button type="button" class="mk-tool-btn" data-tool="rect" aria-pressed="false">Box</button>
+        <button type="button" class="mk-tool-btn" data-tool="highlight" aria-pressed="false">Highlight</button>
+        <button type="button" class="mk-tool-btn" data-tool="pen" aria-pressed="false">Pen</button>
+        <button type="button" class="mk-tool-btn" data-tool="step" aria-pressed="false">Step 1·2·3</button>
+        <button type="button" class="mk-tool-btn" data-tool="text" aria-pressed="false">Text</button>
+        <button type="button" class="mk-tool-btn" data-tool="blur" aria-pressed="false">Privacy Blur</button>
+        <span style="flex:1;"></span>
+        <button type="button" class="mk-tool-btn" id="mkUndoBtn" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" class="mk-tool-btn" id="mkRedoBtn" disabled title="Redo (Ctrl+Y)">Redo</button>
+        <button type="button" class="mk-tool-btn" id="mkClearBtn">Clear</button>
+      </div>
+
+      <div class="mk-stage-wrap" id="mkStageWrap">
+        <canvas id="mkCanvas" class="mk-canvas" width="960" height="600" aria-label="Touch-friendly screenshot markup canvas"></canvas>
+      </div>
+
+      <div class="mk-stage-foot">
+        <span id="mkStatusMeta" class="mk-mono">960 × 600 px · 0 annotations · Tip: Press Ctrl+V to paste any screenshot</span>
+        <span id="mkToolHint">Drag on canvas to draw an arrow · Switch to Move to drag any item</span>
+      </div>
+    </section>
+
+    <aside class="mk-panel" aria-label="Markup properties and export">
+      <div class="mk-side-section">
+        <h2 class="mk-side-title">Ink &amp; Blur Style</h2>
+        <div class="mk-colors" id="mkColorList" role="group" aria-label="Annotation color"></div>
+        <div class="mk-field">
+          <label for="mkStrokeRange">Stroke / Size <output id="mkStrokeVal" class="mk-mono">4 px</output></label>
+          <input type="range" id="mkStrokeRange" class="mk-slider" min="2" max="14" value="4" />
+        </div>
+        <div class="mk-field">
+          <label for="mkBlurRange">Privacy Mosaic Block <output id="mkBlurVal" class="mk-mono">14 px</output></label>
+          <input type="range" id="mkBlurRange" class="mk-slider" min="6" max="32" value="14" />
+        </div>
+        <div class="mk-field">
+          <label for="mkTextInput">Text Callout Stamp</label>
+          <input type="text" id="mkTextInput" class="mk-text-input" value="Check this area" maxlength="60" placeholder="Enter label text then tap canvas" />
+        </div>
+      </div>
+
+      <div class="mk-side-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <h2 class="mk-side-title" style="margin:0;">Annotations (<span id="mkLayerCount" class="mk-mono">0</span>)</h2>
+          <button type="button" class="mk-tool-btn" id="mkDelSelBtn" disabled style="min-height:30px;padding:3px 9px;font-size:12px;">Delete Selected</button>
+        </div>
+        <ul class="mk-layer-list" id="mkLayerList">
+          <li style="font-size:12.5px;color:var(--text-muted);padding:6px 2px;">Drag on the canvas to add arrows, boxes, step badges, or privacy blur regions.</li>
+        </ul>
+      </div>
+
+      <div class="mk-side-section">
+        <h2 class="mk-side-title">Export &amp; Zero-Reupload Handoff</h2>
+        <div class="mk-stack">
+          <button type="button" class="pub-cta" id="mkDownloadPngBtn" style="width:100%;">Download Marked-Up PNG</button>
+          <button type="button" class="pub-cta-secondary" id="mkCopyBtn" style="width:100%;">Copy Image to Clipboard</button>
+          <button type="button" class="pub-cta-secondary" id="mkSendCompressBtn" style="width:100%;">Send to Image Compressor &rarr;</button>
+          <button type="button" class="pub-cta-secondary" id="mkSendPipelineBtn" style="width:100%;">Send to PDF Pipeline &rarr;</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-bottom" style="padding-top:0;">
+        <span>Ops Workspace &copy; 2026 &middot; Modern Utility Studio</span>
+        <span>All screenshot markups and privacy blurs are rendered 100% locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import {
+      MARKUP_COLORS,
+      createMarkupState,
+      createMarkupItem,
+      commitMarkupSnapshot,
+      undoMarkup,
+      redoMarkup,
+      hitTestMarkup,
+      translateMarkupItem,
+      renderMarkupCanvas,
+    } from '/tools/markup-engine.js';
+    import { consumeHandoffFile, handoffAndOpen, wireClipboardPaste } from '/tools/file-handoff.js';
+    import { showToast } from '/tools/ow-ui.js';
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('mkCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const state = createMarkupState();
+    let activeTool = 'arrow';
+    let activeColor = MARKUP_COLORS[0];
+    let strokeWidth = 4;
+    let blurStrength = 14;
+    let baseImage = null;
+    let sourceName = 'markup-board';
+    let activePointer = null;
+
+    const TOOL_HINTS = {
+      select: 'Tap or drag any annotation to reposition it smoothly',
+      arrow: 'Drag from start to target to draw a crisp arrow',
+      rect: 'Drag to draw an outline callout box',
+      highlight: 'Drag to highlight text or numbers softly',
+      pen: 'Draw smoothly with finger, stylus, or mouse',
+      step: 'Tap anywhere to stamp numbered step badges (1, 2, 3...)',
+      text: 'Type your callout label on the right, then tap anywhere on canvas',
+      blur: 'Drag a box over private numbers, emails, or IDs to permanently pixelate them',
+    };
+
+    // Build color swatches
+    $('mkColorList').innerHTML = MARKUP_COLORS.map((hex, i) =>
+      `<button type="button" class="mk-swatch" data-color="${hex}" aria-pressed="${i === 0 ? 'true' : 'false'}" aria-label="Color ${hex}" style="background:${hex};"></button>`
+    ).join('');
+
+    $('mkColorList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-color]');
+      if (!btn) return;
+      activeColor = btn.dataset.color;
+      $('mkColorList').querySelectorAll('.mk-swatch').forEach((s) => s.setAttribute('aria-pressed', s === btn ? 'true' : 'false'));
+      if (state.selectedId) {
+        const sel = state.items.find((it) => it.id === state.selectedId);
+        if (sel && sel.type !== 'blur') {
+          sel.color = activeColor;
+          commitMarkupSnapshot(state);
+          redraw();
+        }
+      }
+    });
+
+    function setTool(tool) {
+      activeTool = tool;
+      $('mkToolBar').querySelectorAll('[data-tool]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.tool === tool ? 'true' : 'false');
+      });
+      canvas.classList.toggle('is-select', tool === 'select');
+      $('mkToolHint').textContent = TOOL_HINTS[tool] || '';
+    }
+
+    $('mkToolBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tool]');
+      if (btn) setTool(btn.dataset.tool);
+    });
+
+    $('mkStrokeRange').addEventListener('input', (e) => {
+      strokeWidth = Number(e.target.value) || 4;
+      $('mkStrokeVal').textContent = `${strokeWidth} px`;
+    });
+
+    $('mkBlurRange').addEventListener('input', (e) => {
+      blurStrength = Number(e.target.value) || 14;
+      $('mkBlurVal').textContent = `${blurStrength} px`;
+    });
+
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rect.width);
+      const scaleY = canvas.height / Math.max(1, rect.height);
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+      };
+    }
+
+    function syncUi() {
+      $('mkUndoBtn').disabled = state.historyIdx <= 0;
+      $('mkRedoBtn').disabled = state.historyIdx >= state.history.length - 1;
+      $('mkDelSelBtn').disabled = !state.selectedId;
+      $('mkLayerCount').textContent = String(state.items.length);
+      $('mkStatusMeta').textContent = `${canvas.width} × ${canvas.height} px · ${state.items.length} annotation${state.items.length === 1 ? '' : 's'} · Ctrl+V to paste screenshot`;
+
+      const list = $('mkLayerList');
+      if (!state.items.length) {
+        list.innerHTML = `<li style="font-size:12.5px;color:var(--text-muted);padding:6px 2px;">Drag on the canvas to add arrows, boxes, step badges, or privacy blur regions.</li>`;
+        return;
+      }
+      const LABELS = {
+        arrow: 'Arrow',
+        rect: 'Box',
+        highlight: 'Highlight',
+        pen: 'Freehand Ink',
+        step: 'Step Badge',
+        text: 'Text Callout',
+        blur: 'Privacy Blur',
+      };
+      list.innerHTML = state.items.slice().reverse().map((it) => {
+        const title = it.type === 'step' ? `Step #${it.stepNum}` : it.type === 'text' ? `Text: ${it.text.slice(0, 18)}` : (LABELS[it.type] || it.type);
+        const sel = it.id === state.selectedId ? ' is-selected' : '';
+        return (
+          `<li class="mk-layer-item${sel}" data-lid="${it.id}">` +
+            `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${title.replace(/</g, '&lt;')}</span>` +
+            `<button type="button" class="mk-layer-del" data-ldel="${it.id}" aria-label="Remove annotation">&times;</button>` +
+          `</li>`
+        );
+      }).join('');
+    }
+
+    function redraw(showSelection = true) {
+      renderMarkupCanvas(ctx, canvas.width, canvas.height, baseImage, state.items, state.selectedId, showSelection);
+      syncUi();
+    }
+
+    $('mkLayerList').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-ldel]');
+      if (del) {
+        state.items = state.items.filter((it) => it.id !== del.dataset.ldel);
+        if (state.selectedId === del.dataset.ldel) state.selectedId = null;
+        commitMarkupSnapshot(state);
+        redraw();
+        return;
+      }
+      const row = e.target.closest('[data-lid]');
+      if (row) {
+        state.selectedId = row.dataset.lid;
+        setTool('select');
+        redraw();
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+      const pt = getCanvasPoint(e);
+
+      if (activeTool === 'select') {
+        const hit = hitTestMarkup(state.items, pt.x, pt.y, e.pointerType === 'touch' ? 22 : 14);
+        state.selectedId = hit ? hit.id : null;
+        if (hit) {
+          activePointer = { mode: 'move', pointerId: e.pointerId, item: hit, lastX: pt.x, lastY: pt.y, moved: false };
+          canvas.classList.add('is-dragging');
+        }
+        redraw();
+        return;
+      }
+
+      if (activeTool === 'step') {
+        const item = createMarkupItem('step', {
+          x: pt.x,
+          y: pt.y,
+          r: Math.max(16, Math.round(canvas.width / 52)),
+          stepNum: state.nextStepNum,
+          color: activeColor,
+        });
+        state.items.push(item);
+        state.selectedId = item.id;
+        commitMarkupSnapshot(state);
+        redraw();
+        return;
+      }
+
+      if (activeTool === 'text') {
+        const txt = ($('mkTextInput').value || 'Note').trim() || 'Note';
+        const item = createMarkupItem('text', {
+          x: pt.x,
+          y: pt.y,
+          text: txt,
+          fontSize: Math.max(18, Math.round(strokeWidth * 4 + 10)),
+          color: activeColor,
+        });
+        state.items.push(item);
+        state.selectedId = item.id;
+        commitMarkupSnapshot(state);
+        redraw();
+        return;
+      }
+
+      // Drag-to-draw tools: arrow, rect, highlight, blur, pen
+      let item;
+      if (activeTool === 'arrow') {
+        item = createMarkupItem('arrow', { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color: activeColor, strokeWidth });
+      } else if (activeTool === 'pen') {
+        item = createMarkupItem('pen', { x: pt.x, y: pt.y, color: activeColor, strokeWidth });
+      } else {
+        item = createMarkupItem(activeTool, { x: pt.x, y: pt.y, w: 0, h: 0, color: activeColor, strokeWidth, blurStrength });
+      }
+      state.items.push(item);
+      state.selectedId = item.id;
+      activePointer = { mode: 'draw', pointerId: e.pointerId, item, startX: pt.x, startY: pt.y };
+      redraw();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activePointer || e.pointerId !== activePointer.pointerId) return;
+      const pt = getCanvasPoint(e);
+      if (activePointer.mode === 'move') {
+        const dx = pt.x - activePointer.lastX;
+        const dy = pt.y - activePointer.lastY;
+        if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) {
+          translateMarkupItem(activePointer.item, dx, dy);
+          activePointer.lastX = pt.x;
+          activePointer.lastY = pt.y;
+          activePointer.moved = true;
+          redraw();
+        }
+        return;
+      }
+      const it = activePointer.item;
+      if (it.type === 'arrow') {
+        it.x2 = pt.x;
+        it.y2 = pt.y;
+      } else if (it.type === 'pen') {
+        it.points.push({ x: pt.x, y: pt.y });
+      } else {
+        it.w = pt.x - activePointer.startX;
+        it.h = pt.y - activePointer.startY;
+      }
+      redraw();
+    });
+
+    function finishPointer(e) {
+      if (!activePointer || e.pointerId !== activePointer.pointerId) return;
+      canvas.classList.remove('is-dragging');
+      const ap = activePointer;
+      activePointer = null;
+      if (ap.mode === 'move') {
+        if (ap.moved) commitMarkupSnapshot(state);
+        redraw();
+        return;
+      }
+      const it = ap.item;
+      // Discard accidental micro-taps on drag shapes
+      if (
+        (it.type === 'arrow' && Math.hypot(it.x2 - it.x1, it.y2 - it.y1) < 6) ||
+        ((it.type === 'rect' || it.type === 'highlight' || it.type === 'blur') && (Math.abs(it.w) < 6 || Math.abs(it.h) < 6))
+      ) {
+        state.items = state.items.filter((x) => x.id !== it.id);
+        state.selectedId = null;
+        redraw();
+        return;
+      }
+      commitMarkupSnapshot(state);
+      redraw();
+    }
+
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+
+    // Undo / Redo / Delete / Clear + Keyboard shortcuts
+    $('mkUndoBtn').addEventListener('click', () => { if (undoMarkup(state)) redraw(); });
+    $('mkRedoBtn').addEventListener('click', () => { if (redoMarkup(state)) redraw(); });
+    $('mkDelSelBtn').addEventListener('click', () => {
+      if (!state.selectedId) return;
+      state.items = state.items.filter((it) => it.id !== state.selectedId);
+      state.selectedId = null;
+      commitMarkupSnapshot(state);
+      redraw();
+    });
+    $('mkClearBtn').addEventListener('click', () => {
+      if (!state.items.length) return;
+      state.items = [];
+      state.selectedId = null;
+      commitMarkupSnapshot(state);
+      redraw();
+      showToast('Cleared all annotations', 'info');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        if (undoMarkup(state)) redraw();
+      } else if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        if (redoMarkup(state)) redraw();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedId) {
+        e.preventDefault();
+        state.items = state.items.filter((it) => it.id !== state.selectedId);
+        state.selectedId = null;
+        commitMarkupSnapshot(state);
+        redraw();
+      }
+    });
+
+    // Image loading (Upload, Drag-drop, Ctrl+V Paste, Sample Invoice, Blank Board, Incoming Handoff)
+    async function loadImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const maxSide = 1920;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        baseImage = img;
+        sourceName = (file.name || 'screenshot').replace(/\.[^.]+$/, '');
+        state.items = [];
+        state.selectedId = null;
+        state.history = [[]];
+        state.historyIdx = 0;
+        redraw();
+        showToast(`Loaded ${file.name} (${canvas.width}×${canvas.height})`, 'success');
+      } catch {
+        showToast('Could not decode image file.', 'error');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function loadSampleDocument() {
+      const c = document.createElement('canvas');
+      c.width = 960;
+      c.height = 600;
+      const sctx = c.getContext('2d');
+      sctx.fillStyle = '#F6F7FB';
+      sctx.fillRect(0, 0, 960, 600);
+      sctx.fillStyle = '#FFFFFF';
+      sctx.fillRect(48, 36, 864, 528);
+      sctx.strokeStyle = '#E6E8F0';
+      sctx.lineWidth = 2;
+      sctx.strokeRect(48, 36, 864, 528);
+      sctx.fillStyle = '#171B35';
+      sctx.fillRect(48, 36, 864, 86);
+      sctx.fillStyle = '#FFFFFF';
+      sctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+      sctx.fillText('SAMPLE TAX INVOICE #INV-2026-0418', 78, 88);
+      sctx.fillStyle = '#171A2B';
+      sctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+      sctx.fillText('Customer Details (Try Privacy Blur on phone & GSTIN below):', 78, 170);
+      sctx.fillStyle = '#3A4058';
+      sctx.font = '600 17px "JetBrains Mono", monospace';
+      sctx.fillText('Phone: +91 98765 43210    Email: billing@example-client.in', 78, 212);
+      sctx.fillText('GSTIN: 27AAACP1234F1Z5    Order ID: ORD-88421-BLR', 78, 248);
+      sctx.fillStyle = '#EEF0FF';
+      sctx.fillRect(78, 286, 804, 46);
+      sctx.fillStyle = '#171A2B';
+      sctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+      sctx.fillText('Item Description                                    Qty        Amount (INR)', 96, 315);
+      sctx.font = '500 16px "JetBrains Mono", monospace';
+      sctx.fillText('Thermal Shipping Labels 4x6 (Roll of 500)            12         ₹ 5,400.00', 96, 368);
+      sctx.fillText('Barcode Scanner USB 2D Handheld                       2         ₹ 4,800.00', 96, 408);
+      sctx.fillStyle = '#6258E8';
+      sctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+      sctx.fillText('Grand Total (Incl. 18% GST): ₹ 12,036.00', 96, 488);
+      sctx.fillStyle = '#687087';
+      sctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
+      sctx.fillText('Tip: Pick "Privacy Blur" to redact private info, or "Arrow" / "Step 1·2·3" to annotate!', 96, 532);
+
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = 960;
+        canvas.height = 600;
+        baseImage = img;
+        sourceName = 'sample-invoice-markup';
+        state.items = [];
+        state.selectedId = null;
+        state.history = [[]];
+        state.historyIdx = 0;
+        redraw();
+        showToast('Loaded sample invoice — try Privacy Blur or Arrows!', 'info');
+      };
+      img.src = c.toDataURL('image/png');
+    }
+
+    $('mkUploadBtn').addEventListener('click', () => $('mkFileInput').click());
+    $('mkFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) loadImageFile(e.target.files[0]); e.target.value = ''; });
+    $('mkSampleBtn').addEventListener('click', loadSampleDocument);
+    $('mkBlankBtn').addEventListener('click', () => {
+      baseImage = null;
+      canvas.width = 960;
+      canvas.height = 600;
+      sourceName = 'whiteboard-sketch';
+      state.items = [];
+      state.selectedId = null;
+      state.history = [[]];
+      state.historyIdx = 0;
+      redraw();
+    });
+
+    const stageWrap = $('mkStageWrap');
+    stageWrap.addEventListener('dragover', (e) => { e.preventDefault(); stageWrap.style.borderColor = '#6258E8'; });
+    stageWrap.addEventListener('dragleave', () => { stageWrap.style.borderColor = ''; });
+    stageWrap.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stageWrap.style.borderColor = '';
+      if (e.dataTransfer?.files?.[0]) loadImageFile(e.dataTransfer.files[0]);
+    });
+
+    wireClipboardPaste((files) => {
+      if (files[0]) loadImageFile(files[0]);
+    }, { accept: 'image/*' });
+
+    async function exportCleanBlob(mime = 'image/png', quality = 0.94) {
+      renderMarkupCanvas(ctx, canvas.width, canvas.height, baseImage, state.items, null, false);
+      const blob = await new Promise((res) => canvas.toBlob(res, mime, quality));
+      redraw(true);
+      return blob;
+    }
+
+    $('mkDownloadPngBtn').addEventListener('click', async () => {
+      const blob = await exportCleanBlob('image/png');
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${sourceName}-annotated.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('Downloaded annotated PNG', 'success');
+    });
+
+    $('mkCopyBtn').addEventListener('click', async () => {
+      try {
+        const blob = await exportCleanBlob('image/png');
+        if (!blob || !navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+          showToast('Clipboard image copy is not supported in this browser — use Download PNG.', 'warning');
+          return;
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('Copied annotated image to clipboard', 'success');
+      } catch {
+        showToast('Clipboard access blocked — use Download PNG instead.', 'warning');
+      }
+    });
+
+    $('mkSendCompressBtn').addEventListener('click', async () => {
+      const blob = await exportCleanBlob('image/png');
+      if (blob) await handoffAndOpen('/image-studio.html?tool=compress', blob, `${sourceName}-annotated.png`, 'Markup Studio');
+    });
+
+    $('mkSendPipelineBtn').addEventListener('click', async () => {
+      const blob = await exportCleanBlob('image/jpeg', 0.92);
+      if (blob) await handoffAndOpen('/pipelines.html', blob, `${sourceName}-annotated.jpg`, 'Markup Studio');
+    });
+
+    // Receive zero-reupload handoff if navigated from Homepage / Image Studio
+    (async () => {
+      const handoff = await consumeHandoffFile({ accept: 'image/*' });
+      if (handoff?.file) {
+        await loadImageFile(handoff.file);
+        showToast(`Loaded from ${handoff.sourceLabel}`, 'info');
+      } else {
+        redraw();
+      }
+    })();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

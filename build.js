@@ -28,8 +28,38 @@ const HTML_FILES = [
   'qr-tools.html',
   'pdf-tools.html',
   'file-converter.html',
+  'image-studio.html',
+  'utility-tools.html',
+  'business-tools.html',
+  'media-studio.html',
+  'pipelines.html',
+  'data-studio.html',
+  'shipping-studio.html',
+  'file-lab.html',
+  'compare-studio.html',
+  'creative-studio.html',
+  'workstation.html',
+  'database-studio.html',
+  'automation-studio.html',
+  'app-builder.html',
+  'knowledge-vault.html',
+  'markup-studio.html',
+  'notepad-studio.html',
+  'bulk-pdf-fixer.html',
 ];
-const AUX_STATIC_FILES = ['favicon.svg', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'ads.txt'];
+const AUX_STATIC_FILES = [
+  'favicon.svg',
+  'favicon.ico',
+  'robots.txt',
+  'sitemap.xml',
+  'ads.txt',
+  'manifest.webmanifest',
+  'sw.js',
+  'apple-touch-icon.png',
+  'pwa-192x192.png',
+  'pwa-512x512.png',
+  'pwa-maskable-512x512.png',
+];
 
 function shortHash(content) {
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);

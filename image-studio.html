@@ -1,0 +1,2929 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Express Image Studio &amp; Target-KB Compressor — Ops Workspace</title>
+  <meta name="description" content="Adobe Express–style browser-local photo studio with 1-click background remover, studio gradients, designer text lockups, stickers, duotone looks, mockup frames, visual drag crop, and exact target-KB image compression." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/image-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Express Image Studio &amp; Target-KB Compressor — Ops Workspace" />
+  <meta property="og:description" content="Remove backgrounds, add styled text &amp; badges, apply duotone &amp; film presets, frame social posts, and compress photos to exact KB/MB targets—100% locally in your browser." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/image-studio.html" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/tools.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .ims-shell { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; transition: max-width 200ms var(--ease); }
+    .ims-shell.is-express-mode { max-width: 1460px; }
+    .ims-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .ims-top-tabs { display: inline-flex; gap: 6px; padding: 5px; border-radius: 13px; background: var(--surface-lavender); border: 1px solid rgba(98, 88, 232,0.20); flex-wrap: wrap; }
+    .ims-tab-btn { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13.5px; font-weight: 700; padding: 9px 16px; border-radius: 9px; cursor: pointer; transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease); white-space: nowrap; }
+    .ims-tab-btn:hover { color: var(--text); }
+    .ims-tab-btn[aria-selected="true"] { background: linear-gradient(135deg, var(--ow-violet), #4F45D9); color: #fff; box-shadow: 0 8px 18px -6px rgba(98, 88, 232,0.55); }
+
+    /* Shared Workspace Grid (2-col Compressor, 3-col Express Studio) */
+    .ims-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr); gap: 18px; align-items: start; }
+    .ims-grid.is-express-mode { grid-template-columns: 78px minmax(0, 1fr) 348px; gap: 14px; }
+    .ims-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--ow-shadow-sm); min-width: 0; }
+
+    /* Express Left Icon Rail */
+    .ex-rail { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--ow-shadow-sm); position: sticky; top: 82px; }
+    .ex-rail-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 58px; padding: 7px 4px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease); }
+    .ex-rail-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .ex-rail-btn:hover { background: var(--surface-lavender); color: var(--text); }
+    .ex-rail-btn[aria-pressed="true"] { background: linear-gradient(135deg, rgba(98,88,232,0.16), rgba(22,185,212,0.10)); border-color: rgba(98,88,232,0.42); color: var(--ow-violet); }
+    html[data-theme="dark"] .ex-rail-btn[aria-pressed="true"] { background: rgba(136,117,255,0.20); border-color: rgba(136,117,255,0.48); color: #C4BAFF; }
+    .ex-rail-count { font-family: var(--font-mono); font-size: 10px; color: var(--ow-aqua-text); }
+    html[data-theme="dark"] .ex-rail-count { color: var(--ow-aqua); }
+
+    /* Dropzone + Express Quick Starts */
+    .ims-dropzone { border: 2px dashed rgba(98, 88, 232,0.34); border-radius: 14px; padding: 34px 20px; text-align: center; background: var(--surface-lavender); cursor: pointer; transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease); }
+    .ims-dropzone:hover, .ims-dropzone.is-drag { border-color: var(--ow-violet); transform: translateY(-2px); }
+    .ims-dropzone h2 { margin: 10px 0 4px; font-size: 17px; font-weight: 800; color: var(--text); }
+    .ims-dropzone p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+    .ex-start-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+    .ex-start-btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 13px; border-radius: 10px; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; transition: border-color 140ms var(--ease), transform 140ms var(--ease), background 140ms var(--ease); }
+    .ex-start-btn:hover { border-color: var(--ow-violet); color: var(--ow-violet); transform: translateY(-1px); }
+    .ex-start-btn.is-primary { background: linear-gradient(135deg, var(--ow-violet), #4F45D9); border-color: transparent; color: #FFFFFF; }
+    .ex-start-btn.is-primary:hover { color: #FFFFFF; box-shadow: 0 8px 18px -6px rgba(98,88,232,0.55); }
+
+    /* Stage & Canvas */
+    .ims-stage [hidden], .ims-actions [hidden], .ims-shell [hidden] { display: none !important; }
+    .ims-stage { position: relative; border-radius: 14px; overflow: hidden; background: repeating-conic-gradient(rgba(98, 88, 232,0.08) 0% 25%, transparent 0% 50%) 50% / 18px 18px; border: 1px solid var(--border); min-height: 400px; max-height: 580px; display: flex; align-items: center; justify-content: center; user-select: none; padding: 12px; }
+    .ims-grid.is-express-mode .ims-stage { min-height: 460px; max-height: 620px; background-color: var(--bg); }
+    .ims-stage canvas, .ims-stage img { max-width: 100%; max-height: 540px; display: block; object-fit: contain; }
+    .ims-grid.is-express-mode .ims-stage canvas { max-height: 580px; border-radius: 6px; box-shadow: 0 14px 36px -12px rgba(21,24,39,0.28); touch-action: none; }
+    .ims-stage.is-eyedropper canvas { cursor: crosshair !important; }
+    .ims-stage.is-drawing canvas { cursor: crosshair !important; }
+    .ex-stage-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; background: rgba(21,24,39,0.88); color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; pointer-events: none; white-space: nowrap; }
+    .ex-compare-pill { position: absolute; bottom: 12px; left: 12px; z-index: 6; background: rgba(21,24,39,0.82); color: #FFFFFF; font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 7px; pointer-events: none; }
+
+    /* Before/After Curtain */
+    .ims-compare-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 520px; line-height: 0; touch-action: none; }
+    .ims-compare-wrap img { display: block; max-width: 100%; max-height: 520px; width: auto; height: auto; pointer-events: none; }
+    .ims-compare-after { position: absolute; inset: 0; overflow: hidden; }
+    .ims-compare-after img { width: 100%; height: 100%; object-fit: contain; }
+    .ims-compare-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ow-white); box-shadow: 0 0 0 1px rgba(21, 24, 39,0.45), 0 0 14px rgba(98, 88, 232,0.65); pointer-events: none; }
+    .ims-compare-handle { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 999px; background: var(--ow-violet); color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(21, 24, 39,0.42); }
+    .ims-compare-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; touch-action: none; }
+    .ims-compare-label { position: absolute; top: 10px; padding: 4px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; background: rgba(21, 24, 39,0.78); color: #fff; pointer-events: none; font-family: var(--font-mono); }
+    .ims-compare-label.left { left: 10px; }
+    .ims-compare-label.right { right: 10px; background: rgba(98, 88, 232,0.88); }
+
+    /* Visual 8-Handle Crop */
+    .ims-canvas-wrap { position: relative; display: inline-block; max-width: 100%; max-height: 580px; line-height: 0; }
+    .ims-crop-overlay { position: absolute; inset: 0; touch-action: none; user-select: none; z-index: 4; }
+    .ims-crop-box { position: absolute; border: 2px solid #FFFFFF; box-shadow: 0 0 0 9999px rgba(14, 17, 30, 0.56), inset 0 0 0 1px rgba(98, 88, 232, 0.85); cursor: move; touch-action: none; }
+    .ims-crop-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, transparent 33.3%, rgba(255,255,255,0.42) 33.3%, rgba(255,255,255,0.42) calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent 66.6%, rgba(255,255,255,0.42) 66.6%, rgba(255,255,255,0.42) calc(66.6% + 1px), transparent calc(66.6% + 1px)), linear-gradient(to bottom, transparent 33.3%, rgba(255,255,255,0.42) 33.3%, rgba(255,255,255,0.42) calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent 66.6%, rgba(255,255,255,0.42) 66.6%, rgba(255,255,255,0.42) calc(66.6% + 1px), transparent calc(66.6% + 1px)); }
+    .ims-crop-handle { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; display: grid; place-items: center; touch-action: none; }
+    .ims-crop-handle::after { content: ""; width: 14px; height: 14px; border-radius: 999px; background: #6258E8; border: 2px solid #FFFFFF; box-shadow: 0 2px 8px rgba(14, 17, 30, 0.45); }
+    .ims-crop-handle[data-dir="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+    .ims-crop-handle[data-dir="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+    .ims-crop-handle[data-dir="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+    .ims-crop-handle[data-dir="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+    .ims-crop-handle[data-dir="n"] { left: 50%; top: 0; cursor: ns-resize; }
+    .ims-crop-handle[data-dir="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+    .ims-crop-handle[data-dir="w"] { left: 0; top: 50%; cursor: ew-resize; }
+    .ims-crop-handle[data-dir="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+    .ims-crop-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-lavender); border: 1px solid rgba(98, 88, 232, 0.25); }
+
+    /* Inspector & Controls */
+    .ex-inspector-scroll { max-height: 650px; overflow-y: auto; padding-right: 4px; }
+    .ex-sec-title { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; }
+    .ex-divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .ex-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ex-action-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color 140ms var(--ease), transform 140ms var(--ease), background 140ms var(--ease); }
+    .ex-action-card:hover:not(:disabled) { border-color: var(--ow-violet); background: var(--surface-lavender); transform: translateY(-1px); }
+    .ex-action-card:disabled { opacity: 0.5; cursor: not-allowed; }
+    .ex-action-card strong { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .ex-action-card span { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+
+    /* Visual Preset & Swatch Grids */
+    .ex-look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .ex-look-card { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left; transition: border-color 140ms var(--ease), background 140ms var(--ease); }
+    .ex-look-card:hover { border-color: var(--ow-violet); }
+    .ex-look-card[aria-pressed="true"] { border-color: var(--ow-violet); background: rgba(98,88,232,0.12); color: var(--ow-violet); }
+    html[data-theme="dark"] .ex-look-card[aria-pressed="true"] { color: #C4BAFF; }
+    .ex-look-swatch { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.22); }
+
+    .ex-grad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .ex-grad-btn { height: 38px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; transition: transform 140ms var(--ease), border-color 140ms var(--ease); }
+    .ex-grad-btn:hover { transform: scale(1.04); }
+    .ex-grad-btn[aria-pressed="true"] { border-color: var(--ow-aqua); box-shadow: 0 0 0 2px rgba(22,185,212,0.32); }
+
+    .ex-text-tpl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ex-text-tpl { min-height: 54px; border-radius: 11px; border: 1px solid var(--border-strong); padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; cursor: pointer; font: inherit; transition: transform 140ms var(--ease), box-shadow 140ms var(--ease); }
+    .ex-text-tpl:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgba(21,24,39,0.45); }
+    .ex-text-tpl strong { font-size: 13px; font-weight: 800; line-height: 1.15; }
+    .ex-text-tpl span { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+
+    .ex-shape-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ex-shape-btn { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left; }
+    .ex-shape-btn:hover { border-color: var(--ow-violet); background: var(--surface-lavender); }
+    .ex-shape-dot { width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0; border: 1px solid rgba(21,24,39,0.22); }
+
+    .ex-social-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .ex-social-btn { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .ex-social-btn span { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+    .ex-social-btn[aria-pressed="true"] { background: var(--ow-violet); border-color: var(--ow-violet); color: #FFFFFF; }
+    .ex-social-btn[aria-pressed="true"] span { color: rgba(255,255,255,0.85); }
+
+    /* Layers Panel */
+    .ex-layer-list { display: flex; flex-direction: column; gap: 7px; }
+    .ex-layer-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); transition: border-color 140ms var(--ease), background 140ms var(--ease); }
+    .ex-layer-row.is-selected { border-color: var(--ow-violet); background: rgba(98,88,232,0.10); }
+    .ex-layer-meta { flex: 1; min-width: 0; cursor: pointer; }
+    .ex-layer-meta strong { display: block; font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ex-layer-meta span { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); }
+    .ex-icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); display: grid; place-items: center; cursor: pointer; font-size: 12px; padding: 0; flex-shrink: 0; }
+    .ex-icon-btn:hover { border-color: var(--ow-violet); color: var(--ow-violet); }
+    .ex-layer-empty { padding: 18px 12px; border-radius: 11px; border: 1px dashed var(--border-strong); text-align: center; font-size: 12.5px; color: var(--text-muted); }
+
+    /* Export Strip in Editor Mode */
+    .ex-export-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+    .ex-export-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Existing Shared Controls */
+    .ims-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .ims-metric { padding: 11px 13px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+    .ims-metric span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .ims-metric strong { display: block; margin-top: 2px; font-size: 15px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+    .ims-metric strong.is-good { color: var(--ow-aqua-text); }
+    html[data-theme="dark"] .ims-metric strong.is-good { color: var(--ow-aqua); }
+    .ims-field { margin-bottom: 12px; }
+    .ims-field label { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .ims-field label output { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+    .ims-input-row { display: flex; gap: 8px; align-items: center; }
+    .ims-input, .ims-select, .ims-textarea { width: 100%; min-height: 38px; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; }
+    .ims-textarea { min-height: 62px; resize: vertical; }
+    .ims-color { width: 42px; height: 38px; padding: 2px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--bg); cursor: pointer; flex-shrink: 0; }
+    .ims-input:focus, .ims-select:focus, .ims-textarea:focus { outline: none; border-color: var(--ow-violet); box-shadow: 0 0 0 3px rgba(98, 88, 232,0.20); }
+    .ims-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ims-chip-btn { border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: border-color 140ms var(--ease), background 140ms var(--ease), color 140ms var(--ease); }
+    .ims-chip-btn:hover:not(:disabled), .ims-chip-btn[aria-pressed="true"] { background: var(--ow-violet); border-color: var(--ow-violet); color: #fff; }
+    .ims-chip-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ims-slider { width: 100%; accent-color: var(--ow-violet); cursor: pointer; }
+    .ims-warn { padding: 11px 13px; border-radius: 11px; background: rgba(255,107,107,0.14); border: 1px solid rgba(255,107,107,0.34); color: var(--ow-coral-text); font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+    html[data-theme="dark"] .ims-warn { color: #FF9A9A; }
+    .ims-note { padding: 11px 13px; border-radius: 11px; background: var(--surface-lavender); border: 1px solid rgba(98, 88, 232,0.24); color: var(--text-secondary); font-size: 13px; margin-top: 12px; }
+    .ims-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .ims-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .ims-batch-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; max-height: 280px; overflow-y: auto; }
+    .ims-batch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; }
+    .ims-batch-row strong { display: block; color: var(--text); font-size: 13.5px; }
+    .ims-batch-row span { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+    .ims-prog { height: 6px; border-radius: 99px; background: var(--surface-subtle); overflow: hidden; margin-top: 10px; }
+    .ims-prog > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ow-violet), var(--ow-aqua)); transition: width 180ms var(--ease); }
+
+    @media (max-width: 1080px) {
+      .ims-grid, .ims-grid.is-express-mode { grid-template-columns: 1fr; }
+      .ex-rail { position: static; flex-direction: row; overflow-x: auto; padding: 6px; gap: 6px; -webkit-overflow-scrolling: touch; }
+      .ex-rail-btn { width: auto; flex: 0 0 auto; min-width: 72px; min-height: 48px; padding: 6px 10px; }
+      .ex-inspector-scroll { max-height: none; overflow: visible; padding-right: 0; }
+    }
+    @media (max-width: 600px) {
+      .ims-shell { padding: 14px 12px 36px; }
+      .ims-panel { padding: 14px; }
+      .ims-metrics { grid-template-columns: 1fr; }
+      .ims-stage, .ims-grid.is-express-mode .ims-stage { min-height: 300px; }
+      .ims-chip-btn, .ex-start-btn { min-height: 42px; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/pdf-tools.html">PDF Studio</a>
+        <a href="/utility-tools.html">Dev &amp; Text Tools</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/pdf-tools.html">PDF Studio</a>
+      <a href="/qr-tools.html">QR &amp; Barcode Studio</a>
+      <a href="/utility-tools.html">Dev &amp; Text Tools</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="pub-main">
+    <section class="tw-dir-head" aria-label="Image Studio header">
+      <div class="ow-hero-backdrop" aria-hidden="true">
+        <span class="ow-orb ow-orb-violet"></span>
+        <span class="ow-orb ow-orb-aqua"></span>
+        <span class="ow-orb ow-orb-coral"></span>
+      </div>
+      <div class="pub-container">
+        <div class="tw-dir-top" style="margin-bottom:0;">
+          <div>
+            <h1 class="tw-dir-title">Express Image Studio &amp; Target-KB Compressor</h1>
+            <p class="tw-dir-sub">Remove backgrounds, add styled text &amp; badges, apply duotone &amp; film looks, frame social posts, or compress to exact KB/MB targets—100% locally in your browser.</p>
+          </div>
+          <a href="/tools.html?category=image" class="tw-quick-cat">All Image Tools &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="ims-shell" id="imsShell">
+      <div class="ims-top-bar">
+        <div class="ims-top-tabs" role="tablist" aria-label="Image Studio workspace mode">
+          <button type="button" class="ims-tab-btn" role="tab" data-mode="compress" aria-selected="true">Target-KB Compressor</button>
+          <button type="button" class="ims-tab-btn" role="tab" data-mode="editor" aria-selected="false">Express Photo Studio</button>
+          <button type="button" class="ims-tab-btn" role="tab" data-mode="batch" aria-selected="false">Batch Target Compressor</button>
+        </div>
+        <span id="studioShortcutHint" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono);">Ctrl+V Paste · Drag Layers · 100% Local</span>
+      </div>
+
+      <!-- MODE 1 & 2 WORKSPACE (COMPRESSOR + ADOBE EXPRESS PHOTO STUDIO) -->
+      <div class="ims-grid" id="singleWorkspace">
+        <!-- LEFT VERTICAL TOOL RAIL (VISIBLE IN EXPRESS PHOTO STUDIO MODE) -->
+        <nav class="ex-rail" id="expressRail" hidden aria-label="Express Studio tools">
+          <button type="button" class="ex-rail-btn" data-edtab="quick" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Quick</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="bg" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="9" cy="8.5" r="1.5"/></svg>
+            <span>BG Cut</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="text" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            <span>Text</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="elements" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Elements</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="color" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l6.5-3.5"/><path d="M12 14l7-3.5"/></svg>
+            <span>Effects</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="transform" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+            <span>Frame</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="draw" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Draw</span>
+          </button>
+          <button type="button" class="ex-rail-btn" data-edtab="layers" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span>Layers <em class="ex-rail-count" id="railLayerCount"></em></span>
+          </button>
+        </nav>
+
+        <!-- CENTER INTERACTIVE STAGE -->
+        <section class="ims-panel" aria-label="Image canvas and live preview">
+          <div class="ims-toolbar">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="pub-cta-secondary" id="pickImageBtn" style="min-height:36px;padding:6px 12px;">Upload</button>
+              <button type="button" class="ims-chip-btn" id="loadSampleBtn" title="Load a studio product photo to try all Express tools">Sample Photo</button>
+              <button type="button" class="ims-chip-btn" id="toggleVisualCropBtn" disabled>Drag Crop</button>
+              <button type="button" class="ims-chip-btn" id="holdCompareBtn" disabled title="Hold or click to compare Original vs Edited">Compare</button>
+              <button type="button" class="ims-chip-btn" id="undoBtn" disabled>Undo</button>
+              <button type="button" class="ims-chip-btn" id="redoBtn" disabled>Redo</button>
+              <button type="button" class="ims-chip-btn" id="resetEditsBtn" disabled>Reset</button>
+            </div>
+            <span id="imageDimBadge" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">No image loaded · Ctrl+V to paste</span>
+          </div>
+
+          <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/avif" hidden />
+          <input type="file" id="logoLayerInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+          <input type="file" id="customBgInput" accept="image/png,image/jpeg,image/webp" hidden />
+
+          <div class="ims-dropzone" id="imageDropzone" tabindex="0" role="button" aria-label="Upload or drop an image file">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ow-violet);" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            <h2>Drop an image here, click to browse, or press Ctrl+V</h2>
+            <p>Remove backgrounds, add styled headlines &amp; stickers, apply duotone looks, or compress to exact KB targets</p>
+            <div class="ex-start-strip" id="quickStartStrip">
+              <button type="button" class="ex-start-btn is-primary" id="startSampleHeroBtn">Try Studio Sample Photo</button>
+              <button type="button" class="ex-start-btn" data-blank-canvas="ig-post">Blank Instagram Post (1:1)</button>
+              <button type="button" class="ex-start-btn" data-blank-canvas="yt-thumb">Blank YouTube Thumb (16:9)</button>
+            </div>
+          </div>
+
+          <div class="ims-stage" id="previewStage" hidden>
+            <div class="ex-stage-banner" id="stageModeBanner" hidden></div>
+            <div class="ex-compare-pill" id="compareOriginalBadge" hidden>Showing Original</div>
+            <div class="ims-canvas-wrap" id="canvasWrap">
+              <canvas id="editPreviewCanvas"></canvas>
+              <div class="ims-crop-overlay" id="cropOverlay" hidden aria-label="Interactive drag crop frame">
+                <div class="ims-crop-box" id="cropBox">
+                  <div class="ims-crop-grid"></div>
+                  <span class="ims-crop-handle" data-dir="nw" aria-label="Resize top left"></span>
+                  <span class="ims-crop-handle" data-dir="n" aria-label="Resize top"></span>
+                  <span class="ims-crop-handle" data-dir="ne" aria-label="Resize top right"></span>
+                  <span class="ims-crop-handle" data-dir="e" aria-label="Resize right"></span>
+                  <span class="ims-crop-handle" data-dir="se" aria-label="Resize bottom right"></span>
+                  <span class="ims-crop-handle" data-dir="s" aria-label="Resize bottom"></span>
+                  <span class="ims-crop-handle" data-dir="sw" aria-label="Resize bottom left"></span>
+                  <span class="ims-crop-handle" data-dir="w" aria-label="Resize left"></span>
+                </div>
+              </div>
+            </div>
+            <div class="ims-compare-wrap" id="compareWrap" hidden>
+              <img id="compareOrigImg" alt="Original image preview" />
+              <div class="ims-compare-after" id="compareAfterLayer">
+                <img id="compareOutImg" alt="Compressed image preview" />
+              </div>
+              <div class="ims-compare-divider" id="compareDivider" style="left:50%;">
+                <span class="ims-compare-handle" aria-hidden="true">&harr;</span>
+              </div>
+              <span class="ims-compare-label left">Original</span>
+              <span class="ims-compare-label right">Optimized</span>
+              <input type="range" class="ims-compare-range" id="compareSlider" min="0" max="100" value="50" aria-label="Before and after split comparison slider" />
+            </div>
+          </div>
+
+          <div class="ims-crop-bar" id="cropActionBar" hidden>
+            <span id="cropLiveDims" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:var(--text);">Drag handles or box to frame your crop</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="pub-cta" id="applyVisualCropBtn" style="min-height:36px;padding:6px 14px;">Apply Crop</button>
+              <button type="button" class="pub-cta-secondary" id="cancelVisualCropBtn" style="min-height:36px;padding:6px 12px;">Cancel</button>
+            </div>
+          </div>
+
+          <!-- EXPRESS QUICK EXPORT STRIP (EDITOR MODE) -->
+          <div class="ex-export-bar" id="expressExportBar" hidden>
+            <div class="ex-export-group">
+              <select id="expressExportFmt" class="ims-select" style="width:120px;min-height:36px;" aria-label="Export format">
+                <option value="image/png" selected>PNG (Alpha)</option>
+                <option value="image/jpeg">JPG (Photo)</option>
+                <option value="image/webp">WebP (Web)</option>
+                <option value="application/pdf">PDF (Print)</option>
+              </select>
+              <button type="button" class="pub-cta" id="exportEditedBtn" disabled style="min-height:38px;padding:8px 16px;">Download</button>
+              <button type="button" class="pub-cta-secondary" id="copyImageBtn" disabled style="min-height:38px;padding:8px 12px;">Copy</button>
+            </div>
+            <div class="ex-export-group">
+              <button type="button" class="pub-cta-secondary" id="sendToCompressBtn" disabled style="min-height:38px;padding:8px 13px;font-size:12.5px;">Optimize to Target KB &rarr;</button>
+            </div>
+          </div>
+
+          <div class="ims-metrics" id="resultMetrics">
+            <div class="ims-metric"><span>Original Size</span><strong id="mOrigSize">&mdash;</strong></div>
+            <div class="ims-metric"><span>Optimized Size</span><strong id="mOutSize">&mdash;</strong></div>
+            <div class="ims-metric"><span>Reduction</span><strong id="mSavedPct">&mdash;</strong></div>
+          </div>
+
+          <div class="ims-note" id="resultNote" hidden></div>
+        </section>
+
+        <!-- RIGHT CONTEXTUAL INSPECTOR PANEL -->
+        <aside class="ims-panel" aria-label="Compression and Express Studio inspector">
+          <!-- TARGET-KB COMPRESSOR CONTROLS -->
+          <div id="compressControls">
+            <div class="ims-warn" id="alphaWarn" hidden>
+              This PNG contains transparent pixels. Exporting as JPEG will fill transparency with solid white—switch to WebP or PNG to preserve transparency.
+            </div>
+
+            <div class="ims-field">
+              <label for="targetSizeInput">Target File Size</label>
+              <div class="ims-input-row">
+                <input type="number" id="targetSizeInput" class="ims-input" min="5" max="50000" step="1" value="100" />
+                <select id="targetUnitSelect" class="ims-select" style="width:96px;flex-shrink:0;" aria-label="Target size unit">
+                  <option value="KB" selected>KB</option>
+                  <option value="MB">MB</option>
+                </select>
+              </div>
+              <div class="ims-presets" aria-label="Quick target size presets">
+                <button type="button" class="ims-chip-btn" data-target="50" data-unit="KB">50 KB</button>
+                <button type="button" class="ims-chip-btn" data-target="100" data-unit="KB" aria-pressed="true">100 KB</button>
+                <button type="button" class="ims-chip-btn" data-target="200" data-unit="KB">200 KB</button>
+                <button type="button" class="ims-chip-btn" data-target="500" data-unit="KB">500 KB</button>
+                <button type="button" class="ims-chip-btn" data-target="1" data-unit="MB">1 MB</button>
+                <button type="button" class="ims-chip-btn" data-target="2" data-unit="MB">2 MB</button>
+              </div>
+            </div>
+
+            <div class="ims-field">
+              <label for="formatSelect">Output Format</label>
+              <select id="formatSelect" class="ims-select">
+                <option value="image/webp" selected>WebP (Smallest &middot; Preserves Transparency)</option>
+                <option value="image/jpeg">JPEG / JPG (Universal Compatibility)</option>
+                <option value="image/png">PNG (Lossless &middot; Transparency)</option>
+              </select>
+            </div>
+
+            <div class="ims-field">
+              <label for="optModeSelect">Optimization Priority</label>
+              <select id="optModeSelect" class="ims-select">
+                <option value="balanced" selected>Balanced (Target Size + Crisp Quality)</option>
+                <option value="target">Strict Target Size (Allow Aggressive Compression)</option>
+                <option value="quality">Quality Priority (Higher Quality Floor)</option>
+              </select>
+            </div>
+
+            <div class="ims-field">
+              <label>
+                <span>Max Output Dimensions (Optional)</span>
+                <span style="font-weight:500;color:var(--text-muted);font-size:12px;">Aspect ratio preserved</span>
+              </label>
+              <div class="ims-input-row">
+                <input type="number" id="resizeWInput" class="ims-input" placeholder="Auto W (px)" min="32" max="8000" />
+                <input type="number" id="resizeHInput" class="ims-input" placeholder="Auto H (px)" min="32" max="8000" />
+              </div>
+            </div>
+
+            <div class="ims-field" style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="allowDownscaleChk" checked style="width:18px;height:18px;accent-color:var(--ow-violet);" />
+              <label for="allowDownscaleChk" style="margin:0;font-weight:600;cursor:pointer;">Smart auto-resize if quality floor alone cannot hit target</label>
+            </div>
+
+            <div class="ims-prog" id="compressProg" hidden><div id="compressProgFill"></div></div>
+
+            <div class="ims-actions">
+              <button type="button" class="pub-cta" id="runCompressBtn" disabled style="flex:1;">Optimize to Target Size</button>
+              <button type="button" class="pub-cta-secondary" id="cancelCompressBtn" hidden>Cancel</button>
+              <button type="button" class="pub-cta" id="downloadOutBtn" hidden style="flex:1;">Download Optimized Image</button>
+            </div>
+            <div class="ims-actions" id="handoffOutBar" hidden style="margin-top:8px;">
+              <button type="button" class="pub-cta-secondary" id="sendToMarkupBtn" style="flex:1;min-height:36px;font-size:12.5px;">Annotate / Blur in Markup &rarr;</button>
+              <button type="button" class="pub-cta-secondary" id="sendToPipeBtn" style="flex:1;min-height:36px;font-size:12.5px;">Send to PDF Pipeline &rarr;</button>
+            </div>
+          </div>
+
+          <!-- EXPRESS PHOTO STUDIO INSPECTOR PANES -->
+          <div id="editorControls" class="ex-inspector-scroll" hidden>
+
+            <!-- 1. QUICK ACTIONS -->
+            <div id="edPaneQuick">
+              <h2 class="ex-sec-title">1-Click Quick Actions</h2>
+              <div class="ex-quick-grid">
+                <button type="button" class="ex-action-card" id="qaAutoEnhanceBtn">
+                  <strong>Auto Enhance</strong>
+                  <span>Balance light, contrast &amp; clarity</span>
+                </button>
+                <button type="button" class="ex-action-card" id="qaRemoveBgBtn">
+                  <strong>Remove BG</strong>
+                  <span>Instant transparent cutout</span>
+                </button>
+                <button type="button" class="ex-action-card" id="qaEcomWhiteBtn">
+                  <strong>E-Com Product</strong>
+                  <span>Clean white 1:1 with shadow</span>
+                </button>
+                <button type="button" class="ex-action-card" id="qaGradientStudioBtn">
+                  <strong>Studio Backdrop</strong>
+                  <span>Cutout + electric indigo glow</span>
+                </button>
+                <button type="button" class="ex-action-card" id="qaDuotoneBtn">
+                  <strong>Duotone Pop</strong>
+                  <span>Editorial cyan-indigo look</span>
+                </button>
+                <button type="button" class="ex-action-card" id="qaPolaroidBtn">
+                  <strong>Mockup Card</strong>
+                  <span>Rounded corners + drop shadow</span>
+                </button>
+              </div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Start New Creative Canvas</h2>
+              <div class="ex-social-grid">
+                <button type="button" class="ex-social-btn" data-blank-canvas="ig-post">Instagram Post <span>1:1</span></button>
+                <button type="button" class="ex-social-btn" data-blank-canvas="story-reel">Story / Reel <span>9:16</span></button>
+                <button type="button" class="ex-social-btn" data-blank-canvas="yt-thumb">YouTube Thumb <span>16:9</span></button>
+                <button type="button" class="ex-social-btn" data-blank-canvas="li-banner">LinkedIn Banner <span>4:1</span></button>
+              </div>
+              <div class="ex-divider"></div>
+              <div class="ims-note" style="margin-top:0;">
+                Tip: Drag any Text, Badge, or Logo directly on the canvas with magnetic center guides. Double-click text to edit fast.
+              </div>
+            </div>
+
+            <!-- 2. SMART BACKGROUND REMOVER & BACKDROPS -->
+            <div id="edPaneBg" hidden>
+              <h2 class="ex-sec-title">Smart Background Remover <span id="bgRemovedStat" style="font-family:var(--font-mono);color:var(--ow-aqua-text);"></span></h2>
+              <div class="ims-actions" style="margin-top:0;margin-bottom:12px;">
+                <button type="button" class="pub-cta" id="toggleBgRemoveBtn" style="flex:1;min-height:38px;">Remove Background</button>
+                <button type="button" class="ims-chip-btn" id="eyedropperBgBtn" title="Click directly on the canvas to sample background color">Pick Color</button>
+              </div>
+
+              <div class="ims-field">
+                <label for="bgModeSelect">Cutout Algorithm</label>
+                <select id="bgModeSelect" class="ims-select">
+                  <option value="edge-flood" selected>Smart Edge Cutout (Keeps subject safe)</option>
+                  <option value="global-color">Global Color Key (Logos &amp; Graphics)</option>
+                </select>
+              </div>
+              <div class="ims-field">
+                <label for="slBgTolerance">Sensitivity <output id="valBgTolerance">34</output></label>
+                <input type="range" id="slBgTolerance" class="ims-slider" min="6" max="85" value="34" />
+              </div>
+              <div class="ims-field">
+                <label for="slBgFeather">Edge Softness <output id="valBgFeather">2 px</output></label>
+                <input type="range" id="slBgFeather" class="ims-slider" min="0" max="6" step="1" value="2" />
+              </div>
+
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Replace Backdrop</h2>
+              <div class="ims-presets" style="margin-bottom:10px;">
+                <button type="button" class="ims-chip-btn" data-bgtype="transparent">Transparent</button>
+                <button type="button" class="ims-chip-btn" data-bgtype="solid">Solid Color</button>
+                <button type="button" class="ims-chip-btn" data-bgtype="gradient">Gradient</button>
+                <button type="button" class="ims-chip-btn" data-bgtype="blur">Bokeh Blur</button>
+                <button type="button" class="ims-chip-btn" id="uploadCustomBgBtn">Custom Photo</button>
+              </div>
+
+              <div class="ims-field" id="bgSolidRow">
+                <label for="bgSolidColor">Backdrop Color</label>
+                <div class="ims-input-row">
+                  <input type="color" id="bgSolidColor" class="ims-color" value="#FFFFFF" />
+                  <button type="button" class="ims-chip-btn" data-solid-quick="#FFFFFF">White</button>
+                  <button type="button" class="ims-chip-btn" data-solid-quick="#151827">Ink</button>
+                  <button type="button" class="ims-chip-btn" data-solid-quick="#6258E8">Indigo</button>
+                  <button type="button" class="ims-chip-btn" data-solid-quick="#F6F7FB">Soft</button>
+                </div>
+              </div>
+
+              <div class="ims-field">
+                <label>Studio Gradients</label>
+                <div class="ex-grad-grid" id="bgGradientGrid"></div>
+              </div>
+            </div>
+
+            <!-- 3. TEXT & TYPOGRAPHY STUDIO -->
+            <div id="edPaneText" hidden>
+              <h2 class="ex-sec-title">Add Designer Text Lockup</h2>
+              <div class="ex-text-tpl-grid" id="textTemplateGrid"></div>
+              <div class="ex-divider"></div>
+              <div id="textLayerInspector" hidden>
+                <h2 class="ex-sec-title">Selected Text Style <button type="button" class="ims-chip-btn" id="deleteSelTextBtn" style="padding:3px 8px;font-size:11px;">Delete</button></h2>
+                <div class="ims-field">
+                  <label for="lyrTextContent">Text Content</label>
+                  <textarea id="lyrTextContent" class="ims-textarea" rows="2"></textarea>
+                </div>
+                <div class="ims-field">
+                  <label for="lyrFontSelect">Font Family</label>
+                  <select id="lyrFontSelect" class="ims-select"></select>
+                </div>
+                <div class="ims-field">
+                  <label>Text Color &amp; Size <output id="valLyrFontSize">56 px</output></label>
+                  <div class="ims-input-row">
+                    <input type="color" id="lyrTextColor" class="ims-color" value="#FFFFFF" />
+                    <input type="range" id="slLyrFontSize" class="ims-slider" min="18" max="150" value="56" />
+                  </div>
+                </div>
+                <div class="ims-field">
+                  <label>Outline Stroke <output id="valLyrStroke">0 px</output></label>
+                  <div class="ims-input-row">
+                    <input type="color" id="lyrStrokeColor" class="ims-color" value="#151827" />
+                    <input type="range" id="slLyrStroke" class="ims-slider" min="0" max="16" value="0" />
+                  </div>
+                </div>
+                <div class="ims-field">
+                  <label>Pill / Banner Background <output id="valLyrBgAlpha">0%</output></label>
+                  <div class="ims-input-row">
+                    <input type="color" id="lyrBgColor" class="ims-color" value="#6258E8" />
+                    <input type="range" id="slLyrBgAlpha" class="ims-slider" min="0" max="100" value="0" />
+                  </div>
+                </div>
+                <div class="ims-field">
+                  <label for="slLyrShadow">Drop Shadow <output id="valLyrShadow">14 px</output></label>
+                  <input type="range" id="slLyrShadow" class="ims-slider" min="0" max="42" value="14" />
+                </div>
+                <div class="ims-field">
+                  <label for="slLyrRotate">Rotation <output id="valLyrRotate">0&deg;</output></label>
+                  <input type="range" id="slLyrRotate" class="ims-slider" min="-45" max="45" value="0" />
+                </div>
+                <div class="ims-field">
+                  <label for="slLyrOpacity">Opacity <output id="valLyrOpacity">100%</output></label>
+                  <input type="range" id="slLyrOpacity" class="ims-slider" min="15" max="100" value="100" />
+                </div>
+              </div>
+              <div id="textLayerHint" class="ex-layer-empty">
+                Click any style card above to add a draggable headline to your canvas.
+              </div>
+            </div>
+
+            <!-- 4. ELEMENTS, BADGES & LOGO OVERLAY -->
+            <div id="edPaneElements" hidden>
+              <h2 class="ex-sec-title">Badges, Stickers &amp; Shapes</h2>
+              <div class="ex-shape-grid" id="shapeStickerGrid"></div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Logo / Image Overlay</h2>
+              <button type="button" class="pub-cta-secondary" id="addLogoOverlayBtn" style="width:100%;min-height:40px;">+ Upload Logo or PNG Sticker</button>
+              <div id="shapeLayerInspector" hidden style="margin-top:14px;">
+                <div class="ex-divider"></div>
+                <h2 class="ex-sec-title">Selected Element <button type="button" class="ims-chip-btn" id="deleteSelElBtn" style="padding:3px 8px;font-size:11px;">Delete</button></h2>
+                <div class="ims-field" id="elLabelWrap">
+                  <label for="elLabelInput">Badge Text</label>
+                  <input type="text" id="elLabelInput" class="ims-input" maxlength="24" />
+                </div>
+                <div class="ims-field" id="elColorsWrap">
+                  <label>Fill &amp; Border Color</label>
+                  <div class="ims-input-row">
+                    <input type="color" id="elFillColor" class="ims-color" value="#6258E8" />
+                    <input type="color" id="elStrokeColor" class="ims-color" value="#FFFFFF" />
+                    <button type="button" class="ims-chip-btn" id="centerSelElBtn" style="flex:1;">Center</button>
+                  </div>
+                </div>
+                <div class="ims-field">
+                  <label for="slElScale">Size <output id="valElScale">22%</output></label>
+                  <input type="range" id="slElScale" class="ims-slider" min="8" max="75" value="22" />
+                </div>
+                <div class="ims-field">
+                  <label for="slElRotate">Rotation <output id="valElRotate">0&deg;</output></label>
+                  <input type="range" id="slElRotate" class="ims-slider" min="-45" max="45" value="0" />
+                </div>
+                <div class="ims-field">
+                  <label for="slElOpacity">Opacity <output id="valElOpacity">100%</output></label>
+                  <input type="range" id="slElOpacity" class="ims-slider" min="15" max="100" value="100" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. LOOKS, DUOTONE & PRO ADJUSTMENTS -->
+            <div id="edPaneColor" hidden>
+              <h2 class="ex-sec-title">14 Curated Looks</h2>
+              <div class="ex-look-grid" id="photoPresetList"></div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Light &amp; Color</h2>
+              <div class="ims-field"><label for="slExposure">Exposure <output id="valExposure">0</output></label><input type="range" id="slExposure" class="ims-slider" min="-50" max="50" value="0" /></div>
+              <div class="ims-field"><label for="slBrightness">Brightness <output id="valBrightness">0</output></label><input type="range" id="slBrightness" class="ims-slider" min="-50" max="50" value="0" /></div>
+              <div class="ims-field"><label for="slContrast">Contrast <output id="valContrast">0</output></label><input type="range" id="slContrast" class="ims-slider" min="-50" max="50" value="0" /></div>
+              <div class="ims-field"><label for="slSaturation">Saturation <output id="valSaturation">0</output></label><input type="range" id="slSaturation" class="ims-slider" min="-100" max="100" value="0" /></div>
+              <div class="ims-field"><label for="slWarmth">Warmth <output id="valWarmth">0</output></label><input type="range" id="slWarmth" class="ims-slider" min="-50" max="50" value="0" /></div>
+              <div class="ims-field"><label for="slTint">Tint (Green / Magenta) <output id="valTint">0</output></label><input type="range" id="slTint" class="ims-slider" min="-50" max="50" value="0" /></div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Detail &amp; Texture</h2>
+              <div class="ims-field"><label for="slSharpen">Sharpen (Unsharp Mask) <output id="valSharpen">0%</output></label><input type="range" id="slSharpen" class="ims-slider" min="0" max="100" value="0" /></div>
+              <div class="ims-field"><label for="slVignette">Vignette <output id="valVignette">0%</output></label><input type="range" id="slVignette" class="ims-slider" min="0" max="80" value="0" /></div>
+              <div class="ims-field"><label for="slGrain">Film Grain <output id="valGrain">0%</output></label><input type="range" id="slGrain" class="ims-slider" min="0" max="50" value="0" /></div>
+              <div class="ims-field"><label for="slBlur">Soft Blur <output id="valBlur">0 px</output></label><input type="range" id="slBlur" class="ims-slider" min="0" max="10" step="0.5" value="0" /></div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Duotone Grading</h2>
+              <div class="ims-field">
+                <div class="ims-input-row">
+                  <input type="color" id="duoDarkColor" class="ims-color" value="#171B35" aria-label="Duotone dark shadow color" />
+                  <input type="color" id="duoLightColor" class="ims-color" value="#16B9D4" aria-label="Duotone highlight color" />
+                  <button type="button" class="ims-chip-btn" id="toggleDuotoneBtn" style="flex:1;">Apply Duotone</button>
+                </div>
+              </div>
+              <div class="ims-field"><label for="slDuoIntensity">Duotone Mix <output id="valDuoIntensity">85%</output></label><input type="range" id="slDuoIntensity" class="ims-slider" min="10" max="100" value="85" /></div>
+            </div>
+
+            <!-- 6. FRAME, MOCKUP & CROP/TRANSFORM -->
+            <div id="edPaneTransform" hidden>
+              <h2 class="ex-sec-title">Social Canvas Size</h2>
+              <div class="ex-social-grid" id="socialPresetList"></div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Mockup Card &amp; Frame</h2>
+              <div class="ims-field"><label for="slFramePad">Canvas Padding <output id="valFramePad">0 px</output></label><input type="range" id="slFramePad" class="ims-slider" min="0" max="140" value="0" /></div>
+              <div class="ims-field"><label for="slFrameRadius">Rounded Corners <output id="valFrameRadius">0 px</output></label><input type="range" id="slFrameRadius" class="ims-slider" min="0" max="120" value="0" /></div>
+              <div class="ims-field"><label for="slFrameShadow">Drop Shadow <output id="valFrameShadow">0 px</output></label><input type="range" id="slFrameShadow" class="ims-slider" min="0" max="60" value="0" /></div>
+              <div class="ims-field">
+                <label>Image Border <output id="valFrameBorder">0 px</output></label>
+                <div class="ims-input-row">
+                  <input type="color" id="frameBorderColor" class="ims-color" value="#FFFFFF" />
+                  <input type="range" id="slFrameBorder" class="ims-slider" min="0" max="24" value="0" />
+                </div>
+              </div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Crop &amp; Orientation</h2>
+              <div class="ims-field">
+                <div class="ims-presets" id="cropRatioList"></div>
+              </div>
+              <div class="ims-field">
+                <div class="ims-presets">
+                  <button type="button" class="ims-chip-btn" id="rotLeftBtn">Rotate -90&deg;</button>
+                  <button type="button" class="ims-chip-btn" id="rotRightBtn">Rotate +90&deg;</button>
+                  <button type="button" class="ims-chip-btn" id="flipHBtn">Flip H</button>
+                  <button type="button" class="ims-chip-btn" id="flipVBtn">Flip V</button>
+                </div>
+              </div>
+              <div class="ims-field">
+                <label for="slStraighten">Fine Straighten <output id="valStraighten">0&deg;</output></label>
+                <input type="range" id="slStraighten" class="ims-slider" min="-45" max="45" step="1" value="0" />
+              </div>
+            </div>
+
+            <!-- 7. FREEHAND DRAW, PRIVACY BLUR & WATERMARK -->
+            <div id="edPaneDraw" hidden>
+              <h2 class="ex-sec-title">Brush &amp; Privacy Blur</h2>
+              <div class="ims-presets" style="margin-bottom:12px;">
+                <button type="button" class="ims-chip-btn" data-brush="off" aria-pressed="true">Select Mode</button>
+                <button type="button" class="ims-chip-btn" data-brush="pen">Pen Brush</button>
+                <button type="button" class="ims-chip-btn" data-brush="highlight">Highlighter</button>
+                <button type="button" class="ims-chip-btn" data-brush="mosaic">Privacy Blur</button>
+              </div>
+              <div class="ims-field">
+                <label>Brush Color &amp; Size <output id="valBrushSize">18 px</output></label>
+                <div class="ims-input-row">
+                  <input type="color" id="brushColorInput" class="ims-color" value="#6258E8" />
+                  <input type="range" id="slBrushSize" class="ims-slider" min="4" max="72" value="18" />
+                </div>
+              </div>
+              <div class="ims-actions" style="margin-top:6px;">
+                <button type="button" class="ims-chip-btn" id="undoStrokeBtn" style="flex:1;">Undo Stroke</button>
+                <button type="button" class="ims-chip-btn" id="clearStrokesBtn" style="flex:1;">Clear Strokes</button>
+              </div>
+              <div class="ex-divider"></div>
+              <h2 class="ex-sec-title">Quick Corner Watermark</h2>
+              <div class="ims-field">
+                <label for="wmTextInput">Watermark Text</label>
+                <input type="text" id="wmTextInput" class="ims-input" placeholder="e.g. © Ops Workspace" maxlength="80" />
+              </div>
+              <div class="ims-field">
+                <label for="wmPosSelect">Position</label>
+                <select id="wmPosSelect" class="ims-select">
+                  <option value="bottom-right" selected>Bottom Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="center">Center</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+              </div>
+              <div class="ims-field"><label for="slWmOpacity">Opacity <output id="valWmOpacity">35%</output></label><input type="range" id="slWmOpacity" class="ims-slider" min="10" max="100" value="35" /></div>
+              <div class="ims-field"><label for="slWmSize">Font Size <output id="valWmSize">28 px</output></label><input type="range" id="slWmSize" class="ims-slider" min="14" max="96" value="28" /></div>
+            </div>
+
+            <!-- 8. LAYERS STACK (TOUCH DRAG REORDER) -->
+            <div id="edPaneLayers" hidden>
+              <h2 class="ex-sec-title">Layer Stack <span style="font-weight:500;text-transform:none;">Drag handles to reorder</span></h2>
+              <div class="ex-layer-list" id="expressLayerList"></div>
+              <div class="ims-actions" style="margin-top:12px;">
+                <button type="button" class="ims-chip-btn" id="layerDupBtn" disabled style="flex:1;">Duplicate</button>
+                <button type="button" class="ims-chip-btn" id="layerCenterBtn" disabled style="flex:1;">Center</button>
+                <button type="button" class="ims-chip-btn" id="layerDelBtn" disabled style="flex:1;">Delete</button>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+      </div>
+
+      <!-- MODE 3: BATCH TARGET-KB COMPRESSOR -->
+      <section class="ims-panel" id="batchWorkspace" hidden aria-label="Batch target-size image compressor">
+        <div class="ims-dropzone" id="batchDropzone" tabindex="0" role="button" aria-label="Drop multiple images for batch target-size compression">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--ow-aqua);" aria-hidden="true"><rect x="5" y="5" width="16" height="14" rx="2"/><path d="M3 15V7a2 2 0 0 1 2-2h10"/><path d="m21 15-4-4-6 6"/></svg>
+          <h2>Drop multiple images to compress in one batch</h2>
+          <p>Every image will be optimized toward your target KB/MB size and bundled into a single ZIP download.</p>
+        </div>
+        <input type="file" id="batchFileInput" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden />
+
+        <div class="ims-input-row" style="margin-top:16px;flex-wrap:wrap;">
+          <input type="number" id="batchTargetInput" class="ims-input" value="150" min="10" max="50000" style="width:140px;" aria-label="Batch target size" />
+          <select id="batchUnitSelect" class="ims-select" style="width:92px;" aria-label="Batch unit">
+            <option value="KB" selected>KB</option>
+            <option value="MB">MB</option>
+          </select>
+          <select id="batchFormatSelect" class="ims-select" style="width:190px;" aria-label="Batch output format">
+            <option value="image/webp" selected>WebP (Smallest)</option>
+            <option value="image/jpeg">JPEG / JPG</option>
+          </select>
+          <button type="button" class="pub-cta" id="runBatchBtn" disabled>Compress Batch &amp; Create ZIP</button>
+          <button type="button" class="pub-cta-secondary" id="clearBatchBtn" disabled>Clear Queue</button>
+        </div>
+
+        <div class="ims-prog" id="batchProg" hidden><div id="batchProgFill"></div></div>
+        <div class="ims-batch-list" id="batchList"></div>
+      </section>
+
+      <div class="ad-slot-container" data-ad-slot="image-studio-bottom" hidden></div>
+    </div>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <h3>Ops Workspace</h3>
+          <p>Free browser-local tools for PDFs, images, QR codes, barcodes, developer utilities, and file conversion.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Tool Studios</h3>
+          <ul>
+            <li><a href="/tools.html">All Free Tools</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio</a></li>
+            <li><a href="/image-studio.html">Express Image Studio</a></li>
+            <li><a href="/utility-tools.html">Dev &amp; Text Utilities</a></li>
+            <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Guides</h3>
+          <ul>
+            <li><a href="/operations-hub.html">Operations Hub</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
+            <li><a href="/guides/file-converter-guide.html">File Converter Guide</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Company &amp; Access</h3>
+          <ul>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="/contact.html">Contact</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
+        <span>All photo editing, background removal &amp; compression runs 100% locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import {
+      PHOTO_PRESETS,
+      CROP_RATIOS,
+      SOCIAL_CANVAS_PRESETS,
+      BG_GRADIENT_PRESETS,
+      FONT_FAMILIES,
+      TEXT_STYLE_TEMPLATES,
+      STICKER_SHAPES,
+      createDefaultEditState,
+      createImageLayer,
+      getLayerPixelBox,
+      hitTestImageLayer,
+      snapLayerPosition,
+      removeBackgroundRgba,
+      computeAutoEnhanceAdjustments,
+      applySharpenRgba,
+      applyDuotoneRgba,
+      parseTargetBytes,
+      formatBytes,
+      hasAlphaChannel,
+      computeCropRect,
+      buildFilterCss,
+      optimizeToTargetSize,
+      createHistoryStack,
+    } from '/tools/image-studio-engine.js';
+    import { consumeHandoffFile, handoffAndOpen, wireClipboardPaste } from '/tools/file-handoff.js';
+    import { enableTouchSortable, reorderArray } from '/tools/touch-drag.js';
+    import { showToast } from '/tools/ow-ui.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    let activeMode = 'compress';
+    let activeEdTab = 'quick';
+    let sourceFile = null;
+    let sourceBitmap = null;
+    let sourceOrigUrl = null;
+    let sourceHasAlpha = false;
+    let customBackdropImg = null;
+    let lastOutputBlob = null;
+    let lastOutputUrl = null;
+    let lastOutputMime = 'image/webp';
+    let abortCtrl = null;
+    let batchFiles = [];
+
+    // Express Interactive State
+    let selectedLayerId = null;
+    let eyedropperActive = false;
+    let brushMode = 'off'; // 'off' | 'pen' | 'highlight' | 'mosaic'
+    let compareOriginalActive = false;
+    let activeSnapGuides = { x: null, y: null };
+    const layerImageCache = new Map();
+    let bgCutoutCache = { key: '', canvas: null, removedPercent: 0 };
+
+    const history = createHistoryStack(createDefaultEditState());
+    let editState = history.current();
+
+    // 1. Mode switching & URL deep-link (?tool=editor | ?tool=compress | ?tool=batch)
+    function setMode(mode) {
+      activeMode = ['compress', 'editor', 'batch'].includes(mode) ? mode : 'compress';
+      document.querySelectorAll('.ims-tab-btn[data-mode]').forEach((b) => {
+        b.setAttribute('aria-selected', b.dataset.mode === activeMode ? 'true' : 'false');
+      });
+      const isEd = activeMode === 'editor';
+      $('imsShell').classList.toggle('is-express-mode', isEd);
+      $('singleWorkspace').classList.toggle('is-express-mode', isEd);
+      $('singleWorkspace').hidden = activeMode === 'batch';
+      $('batchWorkspace').hidden = activeMode !== 'batch';
+      $('expressRail').hidden = !isEd;
+      $('compressControls').hidden = activeMode !== 'compress';
+      $('editorControls').hidden = !isEd;
+      $('expressExportBar').hidden = !isEd;
+      $('resultMetrics').hidden = isEd;
+      $('holdCompareBtn').hidden = !isEd;
+
+      if (sourceBitmap) {
+        if (isEd) {
+          $('compareWrap').hidden = true;
+          $('editPreviewCanvas').hidden = false;
+          renderPreview();
+        } else if (activeMode === 'compress' && lastOutputUrl) {
+          $('editPreviewCanvas').hidden = true;
+          $('compareWrap').hidden = false;
+        }
+      }
+    }
+
+    document.querySelectorAll('.ims-tab-btn[data-mode]').forEach((b) => {
+      b.addEventListener('click', () => setMode(b.dataset.mode));
+    });
+
+    function setEdTab(target) {
+      activeEdTab = target;
+      document.querySelectorAll('[data-edtab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.edtab === target ? 'true' : 'false'));
+      $('edPaneQuick').hidden = target !== 'quick';
+      $('edPaneBg').hidden = target !== 'bg';
+      $('edPaneText').hidden = target !== 'text';
+      $('edPaneElements').hidden = target !== 'elements';
+      $('edPaneColor').hidden = target !== 'color';
+      $('edPaneTransform').hidden = target !== 'transform';
+      $('edPaneDraw').hidden = target !== 'draw';
+      $('edPaneLayers').hidden = target !== 'layers';
+      if (target !== 'draw' && brushMode !== 'off') setBrushMode('off');
+      if (target !== 'bg' && eyedropperActive) setEyedropper(false);
+    }
+
+    document.querySelectorAll('[data-edtab]').forEach((btn) => {
+      btn.addEventListener('click', () => setEdTab(btn.dataset.edtab));
+    });
+
+    // 2. Populate Express Catalog Grids
+    $('photoPresetList').innerHTML = PHOTO_PRESETS.map((p) =>
+      `<button type="button" class="ex-look-card" data-preset="${p.id}" aria-pressed="${p.id === 'original'}">` +
+        `<span class="ex-look-swatch" style="background:${p.swatch};"></span><span>${p.name}</span>` +
+      `</button>`
+    ).join('');
+
+    $('cropRatioList').innerHTML = CROP_RATIOS.map((r) =>
+      `<button type="button" class="ims-chip-btn" data-crop="${r.id}" aria-pressed="${r.id === 'original'}">${r.label}</button>`
+    ).join('');
+
+    $('socialPresetList').innerHTML = SOCIAL_CANVAS_PRESETS.map((s) =>
+      `<button type="button" class="ex-social-btn" data-social="${s.id}" aria-pressed="${s.id === 'original'}">${s.label} <span>${s.tag}</span></button>`
+    ).join('');
+
+    $('bgGradientGrid').innerHTML = BG_GRADIENT_PRESETS.map((g) =>
+      `<button type="button" class="ex-grad-btn" data-grad="${g.id}" title="${g.name}" aria-label="${g.name}" aria-pressed="false" style="background:linear-gradient(${g.angle}deg,${g.stops.join(',')});"></button>`
+    ).join('');
+
+    $('lyrFontSelect').innerHTML = FONT_FAMILIES.map((f) =>
+      `<option value="${f.id}">${f.label}</option>`
+    ).join('');
+
+    $('textTemplateGrid').innerHTML = TEXT_STYLE_TEMPLATES.map((t) =>
+      `<button type="button" class="ex-text-tpl" data-text-tpl="${t.id}" style="background:${t.previewBg};color:${t.previewColor};">` +
+        `<strong>${t.layer.text}</strong><span>${t.name}</span>` +
+      `</button>`
+    ).join('');
+
+    $('shapeStickerGrid').innerHTML = STICKER_SHAPES.map((s) =>
+      `<button type="button" class="ex-shape-btn" data-shape-id="${s.id}">` +
+        `<span class="ex-shape-dot" style="background:${s.fill};"></span><span>${s.name}</span>` +
+      `</button>`
+    ).join('');
+
+    // 3. Built-in Studio Sample Photo & Blank Social Canvas Generators (Zero external dependencies!)
+    async function generateStudioSampleFile() {
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = 900;
+      const ctx = c.getContext('2d');
+      // Clean uniform studio light backdrop (ideal to showcase 1-click BG Removal!)
+      ctx.fillStyle = '#EEF2F9';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Soft studio floor reflection shadow under product
+      const sh = ctx.createRadialGradient(600, 745, 20, 600, 745, 260);
+      sh.addColorStop(0, 'rgba(21,24,39,0.22)');
+      sh.addColorStop(1, 'rgba(21,24,39,0)');
+      ctx.fillStyle = sh;
+      ctx.beginPath();
+      ctx.ellipse(600, 745, 250, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Studio Wireless Headphone / Smart Speaker Product Illustration
+      // Outer Headband Arch
+      ctx.save();
+      ctx.lineWidth = 42;
+      ctx.lineCap = 'round';
+      const archGrad = ctx.createLinearGradient(340, 140, 860, 500);
+      archGrad.addColorStop(0, '#1E2448');
+      archGrad.addColorStop(0.5, '#3B368F');
+      archGrad.addColorStop(1, '#151827');
+      ctx.strokeStyle = archGrad;
+      ctx.beginPath();
+      ctx.arc(600, 430, 235, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.stroke();
+
+      // Inner metallic highlight arc
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(22,185,212,0.75)';
+      ctx.beginPath();
+      ctx.arc(600, 430, 214, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+
+      // Left & Right Yoke Arms
+      ctx.fillStyle = '#2B3158';
+      ctx.fillRect(352, 415, 26, 120);
+      ctx.fillRect(822, 415, 26, 120);
+
+      // Left Ear Cup
+      const cupGradL = ctx.createLinearGradient(310, 480, 460, 680);
+      cupGradL.addColorStop(0, '#6258E8');
+      cupGradL.addColorStop(0.55, '#362F9A');
+      cupGradL.addColorStop(1, '#171B35');
+      ctx.fillStyle = cupGradL;
+      roundRectPath(ctx, 326, 470, 118, 225, 52);
+      ctx.fill();
+
+      // Left Cushion
+      ctx.fillStyle = '#151827';
+      roundRectPath(ctx, 414, 486, 54, 194, 26);
+      ctx.fill();
+
+      // Right Ear Cup
+      const cupGradR = ctx.createLinearGradient(740, 480, 890, 680);
+      cupGradR.addColorStop(0, '#6258E8');
+      cupGradR.addColorStop(0.55, '#362F9A');
+      cupGradR.addColorStop(1, '#171B35');
+      ctx.fillStyle = cupGradR;
+      roundRectPath(ctx, 756, 470, 118, 225, 52);
+      ctx.fill();
+
+      // Right Cushion
+      ctx.fillStyle = '#151827';
+      roundRectPath(ctx, 732, 486, 54, 194, 26);
+      ctx.fill();
+
+      // Cyan LED Accent Rings on both cups
+      ctx.strokeStyle = '#16B9D4';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(374, 582, 28, 66, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(826, 582, 28, 66, 0, 0, Math.PI * 2); ctx.stroke();
+
+      // Specular Studio Gloss on Left Cup
+      const gloss = ctx.createLinearGradient(336, 490, 390, 600);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.42)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gloss;
+      roundRectPath(ctx, 338, 488, 36, 130, 18);
+      ctx.fill();
+
+      // Center Floating Badge / Emblem
+      const orbG = ctx.createRadialGradient(585, 520, 10, 600, 545, 76);
+      orbG.addColorStop(0, '#8875FF');
+      orbG.addColorStop(0.65, '#6258E8');
+      orbG.addColorStop(1, '#171B35');
+      ctx.fillStyle = orbG;
+      ctx.beginPath();
+      ctx.arc(600, 545, 68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#16B9D4';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PRO', 600, 536);
+      ctx.fillStyle = '#A5F3FC';
+      ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.fillText('AUDIO X', 600, 566);
+      ctx.restore();
+
+      const blob = await canvasToBlob(c, 'image/png', 0.96);
+      return new File([blob], 'studio-headphones-sample.png', { type: 'image/png' });
+    }
+
+    async function loadBlankSocialCanvas(presetId) {
+      const preset = SOCIAL_CANVAS_PRESETS.find((p) => p.id === presetId) || SOCIAL_CANVAS_PRESETS[1];
+      const w = preset.w || 1080;
+      const h = preset.h || 1080;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#151827');
+      g.addColorStop(0.55, '#3B368F');
+      g.addColorStop(1, '#16B9D4');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural grid accent
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < w; x += 90) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 90) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const blob = await canvasToBlob(c, 'image/png', 0.96);
+      const file = new File([blob], `${preset.id}-canvas.png`, { type: 'image/png' });
+      setMode('editor');
+      await loadSourceFile(file);
+      // Pre-populate a clean starter headline so user can immediately customize
+      const starter = createImageLayer('text', {
+        ...TEXT_STYLE_TEMPLATES[3].layer,
+        text: preset.id === 'yt-thumb' ? 'BIG UPGRADE!' : 'NEW LAUNCH',
+        x: 0.5,
+        y: 0.44,
+      });
+      const sub = createImageLayer('text', {
+        ...TEXT_STYLE_TEMPLATES[5].layer,
+        text: 'DOUBLE-CLICK TO EDIT',
+        x: 0.5,
+        y: 0.62,
+      });
+      commitEdit({ layers: [starter, sub] }, true);
+      selectedLayerId = starter.id;
+      setEdTab('text');
+      syncSelectedLayerUi();
+      renderPreview();
+      showToast(`Created ${preset.label} (${w}×${h})`, 'success');
+    }
+
+    async function handleLoadSample() {
+      const sample = await generateStudioSampleFile();
+      await loadSourceFile(sample);
+      showToast('Loaded Studio Sample Photo — try 1-Click Remove BG!', 'success');
+    }
+
+    $('loadSampleBtn').addEventListener('click', handleLoadSample);
+    $('startSampleHeroBtn').addEventListener('click', (e) => { e.stopPropagation(); handleLoadSample(); });
+    document.querySelectorAll('[data-blank-canvas]').forEach((btn) => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); loadBlankSocialCanvas(btn.dataset.blankCanvas); });
+    });
+
+    // 4. Load single image file
+    async function loadSourceFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      sourceFile = file;
+      if (sourceOrigUrl) URL.revokeObjectURL(sourceOrigUrl);
+      sourceOrigUrl = URL.createObjectURL(file);
+
+      const img = new Image();
+      img.decoding = 'async';
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = () => rej(new Error('Could not decode image file.'));
+        img.src = sourceOrigUrl;
+      });
+      sourceBitmap = img;
+      bgCutoutCache = { key: '', canvas: null, removedPercent: 0 };
+
+      // Sample alpha channel safely
+      const probeCanvas = document.createElement('canvas');
+      const pw = Math.min(256, img.naturalWidth);
+      const ph = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * pw));
+      probeCanvas.width = pw;
+      probeCanvas.height = ph;
+      const pctx = probeCanvas.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(img, 0, 0, pw, ph);
+      sourceHasAlpha = hasAlphaChannel(pctx.getImageData(0, 0, pw, ph).data);
+
+      selectedLayerId = null;
+      compareOriginalActive = false;
+      editState = history.reset(createDefaultEditState());
+      syncEditorInputs();
+      lastOutputBlob = null;
+      if (lastOutputUrl) { URL.revokeObjectURL(lastOutputUrl); lastOutputUrl = null; }
+
+      $('imageDropzone').hidden = true;
+      $('previewStage').hidden = false;
+      $('compareWrap').hidden = true;
+      $('editPreviewCanvas').hidden = false;
+      $('imageDimBadge').textContent = `${img.naturalWidth} × ${img.naturalHeight} px · ${file.name}`;
+      $('mOrigSize').textContent = formatBytes(file.size);
+      $('mOutSize').textContent = '—';
+      $('mSavedPct').textContent = '—';
+      $('mSavedPct').classList.remove('is-good');
+      $('resultNote').hidden = true;
+      $('downloadOutBtn').hidden = true;
+
+      $('runCompressBtn').disabled = false;
+      $('exportEditedBtn').disabled = false;
+      $('copyImageBtn').disabled = false;
+      $('sendToCompressBtn').disabled = false;
+      $('resetEditsBtn').disabled = false;
+      $('toggleVisualCropBtn').disabled = false;
+      $('holdCompareBtn').disabled = false;
+      $('handoffOutBar').hidden = false;
+      exitVisualCrop(false);
+      updateUndoButtons();
+      updateAlphaWarning();
+      renderPreview();
+    }
+
+    function updateAlphaWarning() {
+      const fmt = $('formatSelect').value;
+      $('alphaWarn').hidden = !(sourceHasAlpha && fmt === 'image/jpeg');
+    }
+
+    $('formatSelect').addEventListener('change', updateAlphaWarning);
+    $('pickImageBtn').addEventListener('click', () => $('imageFileInput').click());
+    $('imageDropzone').addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      $('imageFileInput').click();
+    });
+    $('imageDropzone').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('imageFileInput').click(); } });
+    $('imageFileInput').addEventListener('change', (e) => { if (e.target.files?.[0]) loadSourceFile(e.target.files[0]); });
+
+    const dz = $('imageDropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('is-drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('is-drag'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('is-drag');
+      if (e.dataTransfer?.files?.[0]) loadSourceFile(e.dataTransfer.files[0]);
+    });
+
+    // 5. Canvas Geometry & Express Composite Render Engine
+    let visualCropActive = false;
+    let draftCrop = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function getCutoutSubjectCanvas(crop, targetW, targetH) {
+      const bg = editState.bgRemove;
+      if (!bg || !bg.enabled) return null;
+      const key = `${sourceOrigUrl}|${crop.sx},${crop.sy},${crop.sw},${crop.sh}|${targetW}x${targetH}|${bg.mode}|${bg.tolerance}|${bg.feather}|${(bg.targetRgb || []).join(',')}`;
+      if (bgCutoutCache.key === key && bgCutoutCache.canvas) {
+        return bgCutoutCache.canvas;
+      }
+      const c = document.createElement('canvas');
+      c.width = targetW;
+      c.height = targetH;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(sourceBitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, targetW, targetH);
+      const imgData = ctx.getImageData(0, 0, targetW, targetH);
+      const res = removeBackgroundRgba(imgData.data, targetW, targetH, {
+        mode: bg.mode,
+        tolerance: bg.tolerance,
+        feather: bg.feather,
+        targetRgb: bg.targetRgb,
+      });
+      imgData.data.set(res.rgba);
+      ctx.putImageData(imgData, 0, 0);
+      bgCutoutCache = { key, canvas: c, removedPercent: res.removedPercent };
+      $('bgRemovedStat').textContent = res.removedPercent ? `${res.removedPercent}% cut` : '';
+      return c;
+    }
+
+    function drawBackdrop(ctx, outW, outH, crop) {
+      const bd = editState.backdrop || { type: 'none' };
+      if (bd.type === 'transparent') return;
+      if (bd.type === 'solid') {
+        ctx.fillStyle = bd.color || '#FFFFFF';
+        ctx.fillRect(0, 0, outW, outH);
+      } else if (bd.type === 'gradient') {
+        const gDef = BG_GRADIENT_PRESETS.find((g) => g.id === bd.gradientId) || BG_GRADIENT_PRESETS[0];
+        const rad = ((gDef.angle || 135) * Math.PI) / 180;
+        const dx = Math.cos(rad) * outW * 0.5;
+        const dy = Math.sin(rad) * outH * 0.5;
+        const grad = ctx.createLinearGradient(outW / 2 - dx, outH / 2 - dy, outW / 2 + dx, outH / 2 + dy);
+        gDef.stops.forEach((st, idx) => grad.addColorStop(idx / Math.max(1, gDef.stops.length - 1), st));
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, outW, outH);
+      } else if (bd.type === 'blur' && sourceBitmap) {
+        ctx.save();
+        ctx.filter = `blur(${bd.blurPx || 16}px) brightness(0.92)`;
+        const scale = Math.max(outW / crop.sw, outH / crop.sh) * 1.08;
+        const dw = crop.sw * scale;
+        const dh = crop.sh * scale;
+        ctx.drawImage(sourceBitmap, crop.sx, crop.sy, crop.sw, crop.sh, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
+        ctx.restore();
+      } else if (bd.type === 'image' && customBackdropImg) {
+        const scale = Math.max(outW / customBackdropImg.naturalWidth, outH / customBackdropImg.naturalHeight);
+        const dw = customBackdropImg.naturalWidth * scale;
+        const dh = customBackdropImg.naturalHeight * scale;
+        ctx.drawImage(customBackdropImg, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
+      }
+    }
+
+    function drawVectorShape(ctx, layer, box) {
+      const { w, h } = box;
+      ctx.fillStyle = layer.fill || '#6258E8';
+      ctx.strokeStyle = layer.stroke || '#FFFFFF';
+      ctx.lineWidth = Math.max(2, (layer.strokeWidth || 4) * (w / 180));
+      const t = layer.shapeType;
+
+      if (t === 'circle-seal') {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(w, h) * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (t === 'pill-badge') {
+        roundRectPath(ctx, -w / 2, -h / 2, w, h, h / 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (t === 'rounded-card') {
+        ctx.globalAlpha *= 0.86;
+        roundRectPath(ctx, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.16);
+        ctx.fill();
+        ctx.stroke();
+      } else if (t === 'starburst') {
+        const spikes = 16;
+        const outerR = Math.min(w, h) * 0.5;
+        const innerR = outerR * 0.78;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / spikes;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (t === 'arrow-right') {
+        ctx.beginPath();
+        ctx.moveTo(-w / 2, -h * 0.24);
+        ctx.lineTo(w * 0.08, -h * 0.24);
+        ctx.lineTo(w * 0.08, -h * 0.48);
+        ctx.lineTo(w / 2, 0);
+        ctx.lineTo(w * 0.08, h * 0.48);
+        ctx.lineTo(w * 0.08, h * 0.24);
+        ctx.lineTo(-w / 2, h * 0.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (t === 'speech-bubble') {
+        const bh = h * 0.78;
+        roundRectPath(ctx, -w / 2, -h / 2, w, bh, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.18, -h / 2 + bh - 2);
+        ctx.lineTo(-w * 0.28, h / 2);
+        ctx.lineTo(0, -h / 2 + bh - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (t === 'verified') {
+        const r = Math.min(w, h) * 0.46;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(4, r * 0.16);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.36, 0);
+        ctx.lineTo(-r * 0.08, r * 0.28);
+        ctx.lineTo(r * 0.4, -r * 0.26);
+        ctx.stroke();
+      } else if (t === 'stars-5') {
+        const starR = Math.min(w / 11.5, h * 0.42);
+        const gap = w / 5;
+        for (let s = 0; s < 5; s++) {
+          const sx = -w / 2 + gap * (s + 0.5);
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rr = i % 2 === 0 ? starR : starR * 0.45;
+            const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+            const px = sx + Math.cos(ang) * rr;
+            const py = Math.sin(ang) * rr;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      if (layer.label) {
+        ctx.fillStyle = t === 'speech-bubble' ? '#171A2B' : (layer.textColor || '#FFFFFF');
+        const fs = Math.max(12, Math.round(Math.min(w, h) * (t === 'pill-badge' ? 0.42 : 0.24)));
+        ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(layer.label, 0, t === 'speech-bubble' ? -h * 0.1 : 1);
+      }
+    }
+
+    function drawExpressLayers(ctx, outW, outH, includeSelection = false) {
+      const layers = editState.layers || [];
+      for (const layer of layers) {
+        if (!layer || layer.visible === false) continue;
+        const box = getLayerPixelBox(layer, outW, outH);
+        ctx.save();
+        ctx.translate(box.cx, box.cy);
+        if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0.05, Math.min(1, layer.opacity ?? 1));
+
+        if (layer.kind === 'text') {
+          const scaleFactor = Math.max(0.4, outW / 1000);
+          const fontPx = Math.max(14, Math.round((layer.fontSize || 54) * (layer.scale || 1) * scaleFactor));
+          const fontDef = FONT_FAMILIES.find((f) => f.id === layer.fontFamily) || FONT_FAMILIES[0];
+          ctx.font = `${layer.fontWeight || 800} ${fontPx}px ${fontDef.css}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const lines = String(layer.text || '').split('\n');
+          const lineH = fontPx * 1.2;
+          const maxLineW = Math.max(fontPx, ...lines.map((l) => ctx.measureText(l).width));
+          const padX = (layer.bgPadX || 18) * scaleFactor;
+          const padY = (layer.bgPadY || 10) * scaleFactor;
+          const bgW = maxLineW + padX * 2;
+          const bgH = lines.length * lineH + padY * 2;
+
+          if (layer.bgColor && (layer.bgAlpha || 0) > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= layer.bgAlpha;
+            ctx.fillStyle = layer.bgColor;
+            if (layer.shadowBlur) {
+              ctx.shadowColor = layer.shadowColor || 'rgba(21,24,39,0.45)';
+              ctx.shadowBlur = layer.shadowBlur * scaleFactor;
+            }
+            roundRectPath(ctx, -bgW / 2, -bgH / 2, bgW, bgH, (layer.bgRadius || 12) * scaleFactor);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (layer.shadowBlur) {
+            ctx.shadowColor = layer.shadowColor || 'rgba(21,24,39,0.5)';
+            ctx.shadowBlur = layer.shadowBlur * scaleFactor;
+          }
+          lines.forEach((line, idx) => {
+            const ly = (idx - (lines.length - 1) / 2) * lineH;
+            if ((layer.strokeWidth || 0) > 0) {
+              ctx.strokeStyle = layer.strokeColor || '#151827';
+              ctx.lineWidth = Math.max(1, layer.strokeWidth * scaleFactor);
+              ctx.lineJoin = 'round';
+              ctx.strokeText(line, 0, ly);
+            }
+            ctx.fillStyle = layer.color || '#FFFFFF';
+            ctx.fillText(line, 0, ly);
+          });
+        } else if (layer.kind === 'shape') {
+          ctx.shadowColor = 'rgba(21,24,39,0.28)';
+          ctx.shadowBlur = 14;
+          drawVectorShape(ctx, layer, box);
+        } else if (layer.kind === 'image' && layer.src) {
+          let img = layerImageCache.get(layer.src);
+          if (!img) {
+            img = new Image();
+            img.onload = () => renderPreview();
+            img.src = layer.src;
+            layerImageCache.set(layer.src, img);
+          }
+          if (img.complete && img.naturalWidth) {
+            ctx.save();
+            if (layer.shadow) {
+              ctx.shadowColor = 'rgba(21,24,39,0.34)';
+              ctx.shadowBlur = layer.shadow;
+            }
+            if (layer.radius) {
+              roundRectPath(ctx, -box.w / 2, -box.h / 2, box.w, box.h, layer.radius);
+              ctx.clip();
+            }
+            ctx.drawImage(img, -box.w / 2, -box.h / 2, box.w, box.h);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+
+        // Draw electric cyan selection box + scale handle in live editor preview
+        if (includeSelection && layer.id === selectedLayerId && !visualCropActive && !compareOriginalActive) {
+          ctx.save();
+          ctx.strokeStyle = '#16B9D4';
+          ctx.lineWidth = Math.max(2, outW * 0.0025);
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(box.left, box.top, box.w, box.h);
+          ctx.setLineDash([]);
+          const hr = Math.max(8, outW * 0.011);
+          ctx.fillStyle = '#6258E8';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(box.right, box.bottom, hr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Magnetic snap alignment lines during active layer drag
+      if (includeSelection && (activeSnapGuides.x !== null || activeSnapGuides.y !== null)) {
+        ctx.save();
+        ctx.strokeStyle = '#16B9D4';
+        ctx.lineWidth = Math.max(1.5, outW * 0.002);
+        ctx.setLineDash([5, 5]);
+        if (activeSnapGuides.x !== null) {
+          const sx = activeSnapGuides.x * outW;
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, outH); ctx.stroke();
+        }
+        if (activeSnapGuides.y !== null) {
+          const sy = activeSnapGuides.y * outH;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(outW, sy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawStrokes(ctx, outW, outH) {
+      const strokes = editState.strokes || [];
+      if (!strokes.length) return;
+      for (const st of strokes) {
+        if (!st.points || st.points.length < 2) continue;
+        if (st.mode === 'mosaic') {
+          const r = Math.max(8, Math.round((st.size || 20) * (outW / 900)));
+          ctx.save();
+          for (const pt of st.points) {
+            const px = Math.max(0, Math.min(outW - r, Math.round(pt.x * outW - r / 2)));
+            const py = Math.max(0, Math.min(outH - r, Math.round(pt.y * outH - r / 2)));
+            const d = ctx.getImageData(px, py, Math.max(2, r), Math.max(2, r)).data;
+            let sr = 0; let sg = 0; let sb = 0; const n = d.length / 4;
+            for (let i = 0; i < d.length; i += 4) { sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; }
+            ctx.fillStyle = `rgb(${Math.round(sr / n)},${Math.round(sg / n)},${Math.round(sb / n)})`;
+            ctx.fillRect(px, py, r, r);
+          }
+          ctx.restore();
+          continue;
+        }
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, (st.size || 16) * (outW / 900));
+        ctx.strokeStyle = st.color || '#6258E8';
+        ctx.globalAlpha = st.mode === 'highlight' ? 0.42 : 0.96;
+        ctx.beginPath();
+        st.points.forEach((pt, idx) => {
+          const x = pt.x * outW;
+          const y = pt.y * outH;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderEditedToCanvas(canvas, scale = 1, maxW = null, maxH = null, fillBg = null, ignoreCrop = false, includeSelection = false) {
+      if (!sourceBitmap) return { width: 0, height: 0 };
+      const crop = ignoreCrop
+        ? { sx: 0, sy: 0, sw: sourceBitmap.naturalWidth, sh: sourceBitmap.naturalHeight }
+        : computeCropRect(sourceBitmap.naturalWidth, sourceBitmap.naturalHeight, editState.cropRatio, editState.customCrop);
+      const isSwapped = editState.rotate === 90 || editState.rotate === 270;
+      let baseW = isSwapped ? crop.sh : crop.sw;
+      let baseH = isSwapped ? crop.sw : crop.sh;
+
+      // Apply Social Canvas aspect ratio if selected
+      const social = !ignoreCrop ? SOCIAL_CANVAS_PRESETS.find((s) => s.id === editState.canvasPreset) : null;
+      let outW = baseW;
+      let outH = baseH;
+      if (social && social.w && social.h) {
+        outW = social.w;
+        outH = social.h;
+      }
+
+      if (maxW && outW > maxW) { const r = maxW / outW; outW = Math.round(outW * r); outH = Math.round(outH * r); }
+      if (maxH && outH > maxH) { const r = maxH / outH; outW = Math.round(outW * r); outH = Math.round(outH * r); }
+      outW = Math.max(1, Math.round(outW * scale));
+      outH = Math.max(1, Math.round(outH * scale));
+
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, outW, outH);
+
+      // Hold-to-Compare Original mode
+      if (compareOriginalActive && includeSelection) {
+        ctx.drawImage(sourceBitmap, 0, 0, sourceBitmap.naturalWidth, sourceBitmap.naturalHeight, 0, 0, outW, outH);
+        return { width: outW, height: outH };
+      }
+
+      if (fillBg) {
+        ctx.fillStyle = fillBg;
+        ctx.fillRect(0, 0, outW, outH);
+      }
+
+      // Draw Backdrop behind subject / framed photo
+      const hasBackdrop = (editState.backdrop && editState.backdrop.type !== 'none') || (editState.frame?.padding > 0) || Boolean(social && social.w);
+      if (hasBackdrop) {
+        if (editState.backdrop?.type === 'none' && (editState.frame?.padding > 0 || (social && social.w))) {
+          ctx.fillStyle = '#F6F7FB';
+          ctx.fillRect(0, 0, outW, outH);
+        } else {
+          drawBackdrop(ctx, outW, outH, crop);
+        }
+      }
+
+      // Compute subject destination rectangle respecting Frame padding & Social Canvas fit
+      const frame = editState.frame || { padding: 0, radius: 0, shadow: 0, borderWidth: 0, borderColor: '#FFFFFF' };
+      const padPx = Math.round((frame.padding || 0) * (Math.min(outW, outH) / 1000));
+      const availW = Math.max(20, outW - padPx * 2);
+      const availH = Math.max(20, outH - padPx * 2);
+      const fitScale = Math.min(availW / baseW, availH / baseH);
+      const photoW = Math.max(1, Math.round(baseW * fitScale));
+      const photoH = Math.max(1, Math.round(baseH * fitScale));
+      const photoX = Math.round((outW - photoW) / 2);
+      const photoY = Math.round((outH - photoH) / 2);
+      const radPx = Math.round((frame.radius || 0) * (Math.min(photoW, photoH) / 600));
+
+      // Prepare subject offscreen canvas (handles BG removal, Filters, Sharpen & Duotone cleanly!)
+      const subjCanvas = document.createElement('canvas');
+      subjCanvas.width = photoW;
+      subjCanvas.height = photoH;
+      const sctx = subjCanvas.getContext('2d', { willReadFrequently: true });
+
+      const cutoutSrc = getCutoutSubjectCanvas(crop, Math.min(1200, crop.sw), Math.min(1200, crop.sh));
+
+      sctx.save();
+      sctx.filter = buildFilterCss(editState);
+      sctx.translate(photoW / 2, photoH / 2);
+      const totalRad = ((editState.rotate + editState.straighten) * Math.PI) / 180;
+      sctx.rotate(totalRad);
+      sctx.scale(editState.flipH ? -1 : 1, editState.flipV ? -1 : 1);
+      const drawW = isSwapped ? photoH : photoW;
+      const drawH = isSwapped ? photoW : photoH;
+      if (cutoutSrc) {
+        sctx.drawImage(cutoutSrc, 0, 0, cutoutSrc.width, cutoutSrc.height, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        sctx.drawImage(sourceBitmap, crop.sx, crop.sy, crop.sw, crop.sh, -drawW / 2, -drawH / 2, drawW, drawH);
+      }
+      sctx.restore();
+
+      // Pixel effects on subject: Sharpen & Duotone
+      const needSharpen = (editState.sharpen || 0) > 0;
+      const needDuotone = Array.isArray(editState.duotone) && editState.duotone.length === 2;
+      if (needSharpen || needDuotone) {
+        const idata = sctx.getImageData(0, 0, photoW, photoH);
+        let px = idata.data;
+        if (needSharpen) px = applySharpenRgba(px, photoW, photoH, editState.sharpen);
+        if (needDuotone) px = applyDuotoneRgba(px, editState.duotone[0], editState.duotone[1], editState.duotoneIntensity ?? 85);
+        idata.data.set(px);
+        sctx.putImageData(idata, 0, 0);
+      }
+
+      // Warmth & Tint overlays clipped to subject
+      if (editState.warmth !== 0 || (editState.tint || 0) !== 0) {
+        sctx.save();
+        sctx.globalCompositeOperation = 'source-atop';
+        if (editState.warmth !== 0) {
+          const alpha = Math.min(0.38, Math.abs(editState.warmth) / 115);
+          sctx.fillStyle = editState.warmth > 0 ? `rgba(255, 165, 90, ${alpha})` : `rgba(80, 165, 255, ${alpha})`;
+          sctx.fillRect(0, 0, photoW, photoH);
+        }
+        if ((editState.tint || 0) !== 0) {
+          const tAlpha = Math.min(0.32, Math.abs(editState.tint) / 130);
+          sctx.fillStyle = editState.tint > 0 ? `rgba(232, 85, 210, ${tAlpha})` : `rgba(45, 212, 145, ${tAlpha})`;
+          sctx.fillRect(0, 0, photoW, photoH);
+        }
+        sctx.restore();
+      }
+
+      // Composite subject onto main canvas with optional Shadow, Rounded Corners & Border
+      ctx.save();
+      if (frame.shadow > 0) {
+        ctx.shadowColor = 'rgba(21, 24, 39, 0.36)';
+        ctx.shadowBlur = frame.shadow * (Math.min(outW, outH) / 700);
+        ctx.shadowOffsetY = Math.round(frame.shadow * 0.25);
+        if (radPx > 0 && !cutoutSrc) {
+          ctx.fillStyle = 'rgba(21,24,39,0.01)';
+          roundRectPath(ctx, photoX, photoY, photoW, photoH, radPx);
+          ctx.fill();
+        }
+      }
+      if (radPx > 0) {
+        ctx.save();
+        roundRectPath(ctx, photoX, photoY, photoW, photoH, radPx);
+        ctx.clip();
+        ctx.drawImage(subjCanvas, photoX, photoY);
+        ctx.restore();
+      } else {
+        ctx.drawImage(subjCanvas, photoX, photoY);
+      }
+      ctx.restore();
+
+      if (frame.borderWidth > 0) {
+        ctx.save();
+        ctx.strokeStyle = frame.borderColor || '#FFFFFF';
+        ctx.lineWidth = Math.max(2, Math.round(frame.borderWidth * (Math.min(outW, outH) / 700)));
+        roundRectPath(ctx, photoX, photoY, photoW, photoH, radPx);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vignette overlay
+      if (editState.vignette > 0) {
+        ctx.save();
+        const rad = Math.hypot(outW, outH) * 0.55;
+        const g = ctx.createRadialGradient(outW / 2, outH / 2, rad * 0.32, outW / 2, outH / 2, rad);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, `rgba(21, 24, 39,${(editState.vignette / 100) * 0.85})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, outW, outH);
+        ctx.restore();
+      }
+
+      // Film Grain overlay (deterministic fast stipple)
+      if ((editState.grain || 0) > 0) {
+        ctx.save();
+        const count = Math.min(7000, Math.round((outW * outH) / 260) * (editState.grain / 35));
+        let seed = 1337;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const alpha = Math.min(0.28, (editState.grain / 100) * 0.55);
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(21,24,39,${alpha})`;
+          ctx.fillRect(rand() * outW, rand() * outH, 1.6, 1.6);
+        }
+        ctx.restore();
+      }
+
+      // Freehand Strokes (Pen / Highlighter / Mosaic Privacy Blur)
+      drawStrokes(ctx, outW, outH);
+
+      // Legacy Corner Watermark
+      const wm = (editState.watermarkText || '').trim();
+      if (wm) {
+        ctx.save();
+        const scaledFont = Math.max(12, Math.round(editState.watermarkSize * (outW / Math.max(600, crop.sw))));
+        ctx.font = `700 ${scaledFont}px "Plus Jakarta Sans", sans-serif`;
+        ctx.globalAlpha = Math.max(0.1, Math.min(1, editState.watermarkOpacity / 100));
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(21, 24, 39,0.65)';
+        ctx.shadowBlur = 6;
+        const pad = Math.round(scaledFont * 0.85);
+        let x = outW - pad;
+        let y = outH - pad;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        if (editState.watermarkPos === 'bottom-left') { x = pad; ctx.textAlign = 'left'; }
+        else if (editState.watermarkPos === 'top-right') { y = pad; ctx.textBaseline = 'top'; }
+        else if (editState.watermarkPos === 'center') { x = outW / 2; y = outH / 2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
+        ctx.fillText(wm, x, y);
+        ctx.restore();
+      }
+
+      // Interactive Express Layers (Text, Shapes, Logos)
+      drawExpressLayers(ctx, outW, outH, includeSelection);
+
+      return { width: outW, height: outH };
+    }
+
+    function renderPreview(ignoreCrop = false) {
+      if (!sourceBitmap) return;
+      renderEditedToCanvas($('editPreviewCanvas'), 1, 1300, 1300, null, ignoreCrop, activeMode === 'editor');
+    }
+
+    function canvasToBlob(canvas, mime, quality) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Image encoding failed.'))), mime, quality);
+      });
+    }
+
+    // 6. Sync Inspector UI & Commit Edits
+    function updateUndoButtons() {
+      $('undoBtn').disabled = !history.canUndo();
+      $('redoBtn').disabled = !history.canRedo();
+    }
+
+    function getSelectedLayer() {
+      return (editState.layers || []).find((l) => l.id === selectedLayerId) || null;
+    }
+
+    function syncSelectedLayerUi() {
+      const lyr = getSelectedLayer();
+      const isText = lyr?.kind === 'text';
+      const isEl = lyr?.kind === 'shape' || lyr?.kind === 'image';
+
+      $('textLayerInspector').hidden = !isText;
+      $('textLayerHint').hidden = isText;
+      if (isText) {
+        $('lyrTextContent').value = lyr.text || '';
+        $('lyrFontSelect').value = lyr.fontFamily || 'sans';
+        $('lyrTextColor').value = lyr.color || '#FFFFFF';
+        $('slLyrFontSize').value = lyr.fontSize || 56;
+        $('valLyrFontSize').textContent = `${lyr.fontSize || 56} px`;
+        $('lyrStrokeColor').value = lyr.strokeColor || '#151827';
+        $('slLyrStroke').value = lyr.strokeWidth || 0;
+        $('valLyrStroke').textContent = `${lyr.strokeWidth || 0} px`;
+        $('lyrBgColor').value = lyr.bgColor || '#6258E8';
+        const alphaPct = Math.round((lyr.bgAlpha || 0) * 100);
+        $('slLyrBgAlpha').value = alphaPct;
+        $('valLyrBgAlpha').textContent = `${alphaPct}%`;
+        $('slLyrShadow').value = lyr.shadowBlur || 0;
+        $('valLyrShadow').textContent = `${lyr.shadowBlur || 0} px`;
+        $('slLyrRotate').value = lyr.rotation || 0;
+        $('valLyrRotate').textContent = `${lyr.rotation || 0}°`;
+        const opPct = Math.round((lyr.opacity ?? 1) * 100);
+        $('slLyrOpacity').value = opPct;
+        $('valLyrOpacity').textContent = `${opPct}%`;
+      }
+
+      $('shapeLayerInspector').hidden = !isEl;
+      if (isEl) {
+        $('elLabelWrap').hidden = lyr.kind !== 'shape';
+        $('elColorsWrap').hidden = lyr.kind !== 'shape';
+        if (lyr.kind === 'shape') {
+          $('elLabelInput').value = lyr.label || '';
+          $('elFillColor').value = lyr.fill || '#6258E8';
+          $('elStrokeColor').value = lyr.stroke || '#FFFFFF';
+        }
+        const sz = Math.round((lyr.w || 0.22) * 100);
+        $('slElScale').value = sz;
+        $('valElScale').textContent = `${sz}%`;
+        $('slElRotate').value = lyr.rotation || 0;
+        $('valElRotate').textContent = `${lyr.rotation || 0}°`;
+        const opPct = Math.round((lyr.opacity ?? 1) * 100);
+        $('slElOpacity').value = opPct;
+        $('valElOpacity').textContent = `${opPct}%`;
+      }
+
+      $('layerDupBtn').disabled = !lyr;
+      $('layerCenterBtn').disabled = !lyr;
+      $('layerDelBtn').disabled = !lyr;
+      renderLayerListUi();
+    }
+
+    function renderLayerListUi() {
+      const list = $('expressLayerList');
+      const layers = editState.layers || [];
+      $('railLayerCount').textContent = layers.length ? String(layers.length) : '';
+      if (!layers.length) {
+        list.innerHTML = '<div class="ex-layer-empty">No overlay layers yet. Add Text, Badges, or a Logo from the left rail.</div>';
+        return;
+      }
+      // Show top-most layer first in UI
+      const rev = [...layers].reverse();
+      list.innerHTML = rev.map((l) => {
+        const label = l.kind === 'text' ? (l.text || 'Text').replace(/\n/g, ' ').slice(0, 26) : (l.name || l.shapeType || 'Layer');
+        const safe = label.replace(/</g, '&lt;');
+        const kindTag = l.kind === 'text' ? 'TEXT' : l.kind === 'shape' ? 'BADGE' : 'IMAGE';
+        return `<div class="ex-layer-row ${l.id === selectedLayerId ? 'is-selected' : ''}" data-layer-id="${l.id}">` +
+          `<span class="ow-drag-handle" aria-label="Drag to reorder layer" title="Drag to reorder">⋮⋮</span>` +
+          `<div class="ex-layer-meta" data-select-layer="${l.id}"><strong>${safe}</strong><span>${kindTag}${l.visible === false ? ' · Hidden' : ''}</span></div>` +
+          `<button type="button" class="ex-icon-btn" data-toggle-vis="${l.id}" title="${l.visible === false ? 'Show layer' : 'Hide layer'}">${l.visible === false ? '○' : '●'}</button>` +
+          `<button type="button" class="ex-icon-btn" data-del-layer="${l.id}" title="Delete layer">&times;</button>` +
+        `</div>`;
+      }).join('');
+    }
+
+    enableTouchSortable($('expressLayerList'), {
+      itemSelector: '.ex-layer-row',
+      handleSelector: '.ow-drag-handle',
+      axis: 'y',
+      onReorder(fromIdx, toIdx) {
+        const rev = [...(editState.layers || [])].reverse();
+        const moved = reorderArray(rev, fromIdx, toIdx);
+        commitEdit({ layers: moved.reverse() }, true);
+        showToast('Layer order updated', 'info');
+      },
+    });
+
+    $('expressLayerList').addEventListener('click', (e) => {
+      const sel = e.target.closest('[data-select-layer]');
+      if (sel) {
+        selectedLayerId = sel.dataset.selectLayer;
+        syncSelectedLayerUi();
+        renderPreview();
+        return;
+      }
+      const vis = e.target.closest('[data-toggle-vis]');
+      if (vis) {
+        const id = vis.dataset.toggleVis;
+        const next = (editState.layers || []).map((l) => (l.id === id ? { ...l, visible: l.visible === false } : l));
+        commitEdit({ layers: next }, true);
+        return;
+      }
+      const del = e.target.closest('[data-del-layer]');
+      if (del) {
+        const id = del.dataset.delLayer;
+        const next = (editState.layers || []).filter((l) => l.id !== id);
+        if (selectedLayerId === id) selectedLayerId = null;
+        commitEdit({ layers: next }, true);
+      }
+    });
+
+    function syncEditorInputs() {
+      $('slExposure').value = editState.exposure; $('valExposure').textContent = editState.exposure;
+      $('slBrightness').value = editState.brightness; $('valBrightness').textContent = editState.brightness;
+      $('slContrast').value = editState.contrast; $('valContrast').textContent = editState.contrast;
+      $('slSaturation').value = editState.saturation; $('valSaturation').textContent = editState.saturation;
+      $('slWarmth').value = editState.warmth; $('valWarmth').textContent = editState.warmth;
+      $('slTint').value = editState.tint || 0; $('valTint').textContent = editState.tint || 0;
+      $('slSharpen').value = editState.sharpen || 0; $('valSharpen').textContent = `${editState.sharpen || 0}%`;
+      $('slVignette').value = editState.vignette; $('valVignette').textContent = `${editState.vignette}%`;
+      $('slGrain').value = editState.grain || 0; $('valGrain').textContent = `${editState.grain || 0}%`;
+      $('slBlur').value = editState.blur; $('valBlur').textContent = `${editState.blur} px`;
+      $('slStraighten').value = editState.straighten; $('valStraighten').textContent = `${editState.straighten}°`;
+      $('slDuoIntensity').value = editState.duotoneIntensity ?? 85; $('valDuoIntensity').textContent = `${editState.duotoneIntensity ?? 85}%`;
+      $('toggleDuotoneBtn').textContent = editState.duotone ? 'Remove Duotone' : 'Apply Duotone';
+      $('toggleDuotoneBtn').setAttribute('aria-pressed', editState.duotone ? 'true' : 'false');
+
+      // BG Removal & Backdrop
+      const bg = editState.bgRemove || { enabled: false, mode: 'edge-flood', tolerance: 34, feather: 2 };
+      $('toggleBgRemoveBtn').textContent = bg.enabled ? 'Restore Original BG' : 'Remove Background';
+      $('bgModeSelect').value = bg.mode || 'edge-flood';
+      $('slBgTolerance').value = bg.tolerance ?? 34; $('valBgTolerance').textContent = bg.tolerance ?? 34;
+      $('slBgFeather').value = bg.feather ?? 2; $('valBgFeather').textContent = `${bg.feather ?? 2} px`;
+      const bd = editState.backdrop || { type: 'none', color: '#FFFFFF', gradientId: 'midnight-indigo' };
+      $('bgSolidColor').value = bd.color || '#FFFFFF';
+      document.querySelectorAll('[data-bgtype]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bgtype === bd.type ? 'true' : 'false'));
+      document.querySelectorAll('[data-grad]').forEach((b) => b.setAttribute('aria-pressed', bd.type === 'gradient' && b.dataset.grad === bd.gradientId ? 'true' : 'false'));
+
+      // Frame
+      const fr = editState.frame || { padding: 0, radius: 0, shadow: 0, borderWidth: 0, borderColor: '#FFFFFF' };
+      $('slFramePad').value = fr.padding || 0; $('valFramePad').textContent = `${fr.padding || 0} px`;
+      $('slFrameRadius').value = fr.radius || 0; $('valFrameRadius').textContent = `${fr.radius || 0} px`;
+      $('slFrameShadow').value = fr.shadow || 0; $('valFrameShadow').textContent = `${fr.shadow || 0} px`;
+      $('slFrameBorder').value = fr.borderWidth || 0; $('valFrameBorder').textContent = `${fr.borderWidth || 0} px`;
+      $('frameBorderColor').value = fr.borderColor || '#FFFFFF';
+
+      // Watermark
+      $('wmTextInput').value = editState.watermarkText;
+      $('wmPosSelect').value = editState.watermarkPos;
+      $('slWmOpacity').value = editState.watermarkOpacity; $('valWmOpacity').textContent = `${editState.watermarkOpacity}%`;
+      $('slWmSize').value = editState.watermarkSize; $('valWmSize').textContent = `${editState.watermarkSize} px`;
+
+      document.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.preset === editState.preset ? 'true' : 'false'));
+      document.querySelectorAll('[data-crop]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.crop === editState.cropRatio ? 'true' : 'false'));
+      document.querySelectorAll('[data-social]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.social === (editState.canvasPreset || 'original') ? 'true' : 'false'));
+      syncSelectedLayerUi();
+    }
+
+    function commitEdit(patch, pushHist = true) {
+      editState = { ...editState, ...patch };
+      if (pushHist) editState = history.push(editState);
+      syncEditorInputs();
+      updateUndoButtons();
+      if (sourceBitmap) {
+        $('compareWrap').hidden = true;
+        $('editPreviewCanvas').hidden = false;
+        renderPreview();
+      }
+    }
+
+    function updateSelectedLayer(patch, pushHist = true) {
+      if (!selectedLayerId) return;
+      const next = (editState.layers || []).map((l) => (l.id === selectedLayerId ? { ...l, ...patch } : l));
+      commitEdit({ layers: next }, pushHist);
+    }
+
+    // 7. Quick Actions (Adobe Express 1-Click Recipes)
+    function ensureImageOrSample() {
+      if (sourceBitmap) return Promise.resolve(true);
+      return handleLoadSample().then(() => true);
+    }
+
+    $('qaAutoEnhanceBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      const probe = document.createElement('canvas');
+      const pw = Math.min(300, sourceBitmap.naturalWidth);
+      const ph = Math.max(1, Math.round((sourceBitmap.naturalHeight / sourceBitmap.naturalWidth) * pw));
+      probe.width = pw; probe.height = ph;
+      const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(sourceBitmap, 0, 0, pw, ph);
+      const delta = computeAutoEnhanceAdjustments(pctx.getImageData(0, 0, pw, ph).data);
+      commitEdit({ ...delta, preset: 'custom' }, true);
+      showToast(`Auto Enhanced (Exp ${delta.exposure >= 0 ? '+' : ''}${delta.exposure}, Contrast +${delta.contrast})`, 'success');
+    });
+
+    $('qaRemoveBgBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      commitEdit({
+        bgRemove: { ...editState.bgRemove, enabled: true },
+        backdrop: { ...editState.backdrop, type: 'transparent' },
+      }, true);
+      setEdTab('bg');
+      showToast('Background removed! Pick any studio gradient or export PNG.', 'success');
+    });
+
+    $('qaEcomWhiteBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      commitEdit({
+        bgRemove: { ...editState.bgRemove, enabled: true },
+        backdrop: { ...editState.backdrop, type: 'solid', color: '#FFFFFF' },
+        canvasPreset: 'ecom-square',
+        frame: { ...editState.frame, padding: 64, radius: 0, shadow: 26, borderWidth: 0 },
+        exposure: 6,
+        contrast: 12,
+        sharpen: 22,
+      }, true);
+      showToast('Applied Amazon / E-Com 1:1 white studio preset', 'success');
+    });
+
+    $('qaGradientStudioBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      commitEdit({
+        bgRemove: { ...editState.bgRemove, enabled: true },
+        backdrop: { ...editState.backdrop, type: 'gradient', gradientId: 'cyan-indigo' },
+        frame: { ...editState.frame, padding: 44, shadow: 34 },
+      }, true);
+      setEdTab('bg');
+      showToast('Applied Electric Studio Gradient backdrop', 'success');
+    });
+
+    $('qaDuotoneBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      const duo = PHOTO_PRESETS.find((p) => p.id === 'duotone-indigo');
+      commitEdit({ ...duo.values, preset: duo.id }, true);
+      setEdTab('color');
+      showToast('Applied Duotone Indigo grading', 'success');
+    });
+
+    $('qaPolaroidBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      commitEdit({
+        backdrop: { ...editState.backdrop, type: 'gradient', gradientId: 'soft-lavender' },
+        frame: { padding: 72, radius: 28, shadow: 42, borderWidth: 8, borderColor: '#FFFFFF' },
+      }, true);
+      setEdTab('transform');
+      showToast('Applied Mockup Card frame & shadow', 'success');
+    });
+
+    // 8. Background Removal & Backdrop Controls
+    function setEyedropper(on) {
+      eyedropperActive = on;
+      $('eyedropperBgBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+      $('previewStage').classList.toggle('is-eyedropper', on);
+      $('stageModeBanner').hidden = !on;
+      if (on) $('stageModeBanner').textContent = 'Click anywhere on the image to pick background color to remove';
+    }
+
+    $('toggleBgRemoveBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      const nextEnabled = !editState.bgRemove?.enabled;
+      commitEdit({
+        bgRemove: { ...editState.bgRemove, enabled: nextEnabled },
+        backdrop: nextEnabled && editState.backdrop?.type === 'none'
+          ? { ...editState.backdrop, type: 'transparent' }
+          : editState.backdrop,
+      }, true);
+      showToast(nextEnabled ? 'Background removed' : 'Original background restored', 'info');
+    });
+
+    $('eyedropperBgBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      setEyedropper(!eyedropperActive);
+    });
+
+    $('bgModeSelect').addEventListener('change', (e) => {
+      commitEdit({ bgRemove: { ...editState.bgRemove, enabled: true, mode: e.target.value } }, true);
+    });
+    $('slBgTolerance').addEventListener('input', (e) => commitEdit({ bgRemove: { ...editState.bgRemove, enabled: true, tolerance: Number(e.target.value) } }, false));
+    $('slBgTolerance').addEventListener('change', (e) => commitEdit({ bgRemove: { ...editState.bgRemove, enabled: true, tolerance: Number(e.target.value) } }, true));
+    $('slBgFeather').addEventListener('input', (e) => commitEdit({ bgRemove: { ...editState.bgRemove, enabled: true, feather: Number(e.target.value) } }, false));
+    $('slBgFeather').addEventListener('change', (e) => commitEdit({ bgRemove: { ...editState.bgRemove, enabled: true, feather: Number(e.target.value) } }, true));
+
+    document.querySelectorAll('[data-bgtype]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        commitEdit({ backdrop: { ...editState.backdrop, type: btn.dataset.bgtype } }, true);
+      });
+    });
+
+    $('bgSolidColor').addEventListener('input', (e) => commitEdit({ backdrop: { ...editState.backdrop, type: 'solid', color: e.target.value } }, false));
+    $('bgSolidColor').addEventListener('change', (e) => commitEdit({ backdrop: { ...editState.backdrop, type: 'solid', color: e.target.value } }, true));
+    document.querySelectorAll('[data-solid-quick]').forEach((b) => {
+      b.addEventListener('click', () => commitEdit({ backdrop: { ...editState.backdrop, type: 'solid', color: b.dataset.solidQuick } }, true));
+    });
+
+    $('bgGradientGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-grad]');
+      if (!btn) return;
+      commitEdit({ backdrop: { ...editState.backdrop, type: 'gradient', gradientId: btn.dataset.grad } }, true);
+    });
+
+    $('uploadCustomBgBtn').addEventListener('click', () => $('customBgInput').click());
+    $('customBgInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        customBackdropImg = img;
+        commitEdit({ backdrop: { ...editState.backdrop, type: 'image' } }, true);
+        showToast('Applied custom backdrop image', 'success');
+      };
+      img.src = URL.createObjectURL(f);
+    });
+
+    // 9. Text Studio, Elements & Layer Controls
+    $('textTemplateGrid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-text-tpl]');
+      if (!btn) return;
+      await ensureImageOrSample();
+      const tpl = TEXT_STYLE_TEMPLATES.find((t) => t.id === btn.dataset.textTpl);
+      if (!tpl) return;
+      const offset = ((editState.layers || []).length % 4) * 0.04;
+      const layer = createImageLayer('text', { ...tpl.layer, x: 0.5, y: Math.min(0.82, 0.35 + offset) });
+      selectedLayerId = layer.id;
+      commitEdit({ layers: [...(editState.layers || []), layer] }, true);
+      showToast(`Added "${tpl.name}" text layer — drag to position`, 'success');
+    });
+
+    $('lyrTextContent').addEventListener('input', (e) => updateSelectedLayer({ text: e.target.value, name: e.target.value.slice(0, 22) || 'Text' }, false));
+    $('lyrTextContent').addEventListener('change', (e) => updateSelectedLayer({ text: e.target.value, name: e.target.value.slice(0, 22) || 'Text' }, true));
+    $('lyrFontSelect').addEventListener('change', (e) => updateSelectedLayer({ fontFamily: e.target.value }, true));
+    $('lyrTextColor').addEventListener('input', (e) => updateSelectedLayer({ color: e.target.value }, false));
+    $('lyrTextColor').addEventListener('change', (e) => updateSelectedLayer({ color: e.target.value }, true));
+    $('slLyrFontSize').addEventListener('input', (e) => updateSelectedLayer({ fontSize: Number(e.target.value) }, false));
+    $('slLyrFontSize').addEventListener('change', (e) => updateSelectedLayer({ fontSize: Number(e.target.value) }, true));
+    $('lyrStrokeColor').addEventListener('input', (e) => updateSelectedLayer({ strokeColor: e.target.value }, false));
+    $('slLyrStroke').addEventListener('input', (e) => updateSelectedLayer({ strokeWidth: Number(e.target.value) }, false));
+    $('slLyrStroke').addEventListener('change', (e) => updateSelectedLayer({ strokeWidth: Number(e.target.value) }, true));
+    $('lyrBgColor').addEventListener('input', (e) => updateSelectedLayer({ bgColor: e.target.value, bgAlpha: Math.max(0.25, getSelectedLayer()?.bgAlpha || 0.9) }, false));
+    $('slLyrBgAlpha').addEventListener('input', (e) => updateSelectedLayer({ bgColor: $('lyrBgColor').value, bgAlpha: Number(e.target.value) / 100 }, false));
+    $('slLyrBgAlpha').addEventListener('change', (e) => updateSelectedLayer({ bgColor: $('lyrBgColor').value, bgAlpha: Number(e.target.value) / 100 }, true));
+    $('slLyrShadow').addEventListener('input', (e) => updateSelectedLayer({ shadowBlur: Number(e.target.value) }, false));
+    $('slLyrRotate').addEventListener('input', (e) => updateSelectedLayer({ rotation: Number(e.target.value) }, false));
+    $('slLyrOpacity').addEventListener('input', (e) => updateSelectedLayer({ opacity: Number(e.target.value) / 100 }, false));
+
+    $('shapeStickerGrid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-shape-id]');
+      if (!btn) return;
+      await ensureImageOrSample();
+      const s = STICKER_SHAPES.find((x) => x.id === btn.dataset.shapeId);
+      if (!s) return;
+      const ratio = s.defaultH / s.defaultW;
+      const w = 0.24;
+      const layer = createImageLayer('shape', {
+        name: s.name,
+        shapeType: s.id,
+        label: s.label,
+        fill: s.fill,
+        stroke: s.stroke,
+        x: 0.75,
+        y: 0.25,
+        w,
+        h: Math.max(0.08, Math.min(0.4, w * ratio)),
+      });
+      selectedLayerId = layer.id;
+      commitEdit({ layers: [...(editState.layers || []), layer] }, true);
+      showToast(`Added ${s.name} — drag or pull corner to resize`, 'success');
+    });
+
+    $('addLogoOverlayBtn').addEventListener('click', async () => {
+      await ensureImageOrSample();
+      $('logoLayerInput').click();
+    });
+    $('logoLayerInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const ar = img.naturalHeight / Math.max(1, img.naturalWidth);
+          const w = 0.26;
+          const layer = createImageLayer('image', {
+            name: f.name.replace(/\.[^.]+$/, '').slice(0, 22),
+            src: reader.result,
+            w,
+            h: Math.max(0.08, Math.min(0.5, w * ar)),
+            x: 0.5,
+            y: 0.5,
+          });
+          layerImageCache.set(layer.src, img);
+          selectedLayerId = layer.id;
+          commitEdit({ layers: [...(editState.layers || []), layer] }, true);
+          showToast('Logo overlay added to canvas', 'success');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+      e.target.value = '';
+    });
+
+    $('elLabelInput').addEventListener('input', (e) => updateSelectedLayer({ label: e.target.value }, false));
+    $('elFillColor').addEventListener('input', (e) => updateSelectedLayer({ fill: e.target.value }, false));
+    $('elStrokeColor').addEventListener('input', (e) => updateSelectedLayer({ stroke: e.target.value }, false));
+    $('slElScale').addEventListener('input', (e) => {
+      const lyr = getSelectedLayer();
+      if (!lyr) return;
+      const nextW = Number(e.target.value) / 100;
+      const ratio = (lyr.h || 0.2) / Math.max(0.04, lyr.w || 0.2);
+      updateSelectedLayer({ w: nextW, h: Math.max(0.06, Math.min(0.8, nextW * ratio)) }, false);
+    });
+    $('slElRotate').addEventListener('input', (e) => updateSelectedLayer({ rotation: Number(e.target.value) }, false));
+    $('slElOpacity').addEventListener('input', (e) => updateSelectedLayer({ opacity: Number(e.target.value) / 100 }, false));
+
+    function deleteSelectedLayer() {
+      if (!selectedLayerId) return;
+      const next = (editState.layers || []).filter((l) => l.id !== selectedLayerId);
+      selectedLayerId = null;
+      commitEdit({ layers: next }, true);
+    }
+    $('deleteSelTextBtn').addEventListener('click', deleteSelectedLayer);
+    $('deleteSelElBtn').addEventListener('click', deleteSelectedLayer);
+    $('layerDelBtn').addEventListener('click', deleteSelectedLayer);
+    $('centerSelElBtn').addEventListener('click', () => updateSelectedLayer({ x: 0.5, y: 0.5 }, true));
+    $('layerCenterBtn').addEventListener('click', () => updateSelectedLayer({ x: 0.5, y: 0.5 }, true));
+    $('layerDupBtn').addEventListener('click', () => {
+      const lyr = getSelectedLayer();
+      if (!lyr) return;
+      const copy = createImageLayer(lyr.kind, { ...lyr, id: undefined, x: Math.min(0.92, (lyr.x || 0.5) + 0.04), y: Math.min(0.92, (lyr.y || 0.5) + 0.04) });
+      selectedLayerId = copy.id;
+      commitEdit({ layers: [...(editState.layers || []), copy] }, true);
+    });
+
+    // 10. Brush & Privacy Blur Drawing + Direct Canvas Pointer Manipulation (Drag/Scale Layers, Eyedropper)
+    function setBrushMode(mode) {
+      brushMode = mode;
+      document.querySelectorAll('[data-brush]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.brush === mode ? 'true' : 'false'));
+      $('previewStage').classList.toggle('is-drawing', mode !== 'off');
+      $('stageModeBanner').hidden = mode === 'off';
+      if (mode !== 'off') {
+        const label = mode === 'mosaic' ? 'Privacy Blur Brush active — paint over faces or text' : `${mode === 'pen' ? 'Pen' : 'Highlighter'} Brush active — draw on canvas`;
+        $('stageModeBanner').textContent = label;
+      }
+    }
+
+    document.querySelectorAll('[data-brush]').forEach((b) => b.addEventListener('click', () => setBrushMode(b.dataset.brush)));
+    $('slBrushSize').addEventListener('input', (e) => { $('valBrushSize').textContent = `${e.target.value} px`; });
+    $('undoStrokeBtn').addEventListener('click', () => {
+      const list = editState.strokes || [];
+      if (!list.length) return;
+      commitEdit({ strokes: list.slice(0, -1) }, true);
+    });
+    $('clearStrokesBtn').addEventListener('click', () => {
+      if (!(editState.strokes || []).length) return;
+      commitEdit({ strokes: [] }, true);
+    });
+
+    let canvasDrag = null;
+    const previewCanvas = $('editPreviewCanvas');
+
+    function clientToCanvasCoords(clientX, clientY) {
+      const r = previewCanvas.getBoundingClientRect();
+      const px = ((clientX - r.left) / Math.max(1, r.width)) * previewCanvas.width;
+      const py = ((clientY - r.top) / Math.max(1, r.height)) * previewCanvas.height;
+      return { px, py, nx: px / Math.max(1, previewCanvas.width), ny: py / Math.max(1, previewCanvas.height) };
+    }
+
+    previewCanvas.addEventListener('pointerdown', (e) => {
+      if (activeMode !== 'editor' || visualCropActive || !sourceBitmap) return;
+      const { px, py, nx, ny } = clientToCanvasCoords(e.clientX, e.clientY);
+
+      // Eyedropper BG Color Sample
+      if (eyedropperActive) {
+        e.preventDefault();
+        const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
+        const pixel = ctx.getImageData(Math.max(0, Math.min(previewCanvas.width - 1, Math.round(px))), Math.max(0, Math.min(previewCanvas.height - 1, Math.round(py))), 1, 1).data;
+        const rgb = [pixel[0], pixel[1], pixel[2]];
+        setEyedropper(false);
+        commitEdit({
+          bgRemove: { ...editState.bgRemove, enabled: true, targetRgb: rgb },
+          backdrop: editState.backdrop?.type === 'none' ? { ...editState.backdrop, type: 'transparent' } : editState.backdrop,
+        }, true);
+        showToast(`Sampled color rgb(${rgb.join(', ')}) for cutout`, 'success');
+        return;
+      }
+
+      // Freehand Drawing / Privacy Blur Stroke
+      if (brushMode !== 'off') {
+        e.preventDefault();
+        const stroke = {
+          mode: brushMode,
+          color: $('brushColorInput').value,
+          size: Number($('slBrushSize').value),
+          points: [{ x: nx, y: ny }],
+        };
+        canvasDrag = { type: 'stroke', pointerId: e.pointerId, stroke };
+        try { previewCanvas.setPointerCapture?.(e.pointerId); } catch {}
+        editState = { ...editState, strokes: [...(editState.strokes || []), stroke] };
+        renderPreview();
+        return;
+      }
+
+      // Interactive Layer Hit-Test (Move or Scale)
+      const hit = hitTestImageLayer(editState.layers, px, py, previewCanvas.width, previewCanvas.height, Math.max(20, previewCanvas.width * 0.025));
+      if (hit) {
+        e.preventDefault();
+        selectedLayerId = hit.layer.id;
+        syncSelectedLayerUi();
+        if (hit.layer.kind === 'text' && activeEdTab !== 'text' && activeEdTab !== 'layers') setEdTab('text');
+        if ((hit.layer.kind === 'shape' || hit.layer.kind === 'image') && activeEdTab !== 'elements' && activeEdTab !== 'layers') setEdTab('elements');
+        canvasDrag = {
+          type: hit.handle === 'se' ? 'scale' : 'move',
+          pointerId: e.pointerId,
+          layerId: hit.layer.id,
+          startNx: nx,
+          startNy: ny,
+          origX: hit.layer.x,
+          origY: hit.layer.y,
+          origFont: hit.layer.fontSize || 56,
+          origW: hit.layer.w || 0.24,
+          origH: hit.layer.h || 0.24,
+        };
+        try { previewCanvas.setPointerCapture?.(e.pointerId); } catch {}
+        renderPreview();
+      } else if (selectedLayerId) {
+        selectedLayerId = null;
+        syncSelectedLayerUi();
+        renderPreview();
+      }
+    });
+
+    previewCanvas.addEventListener('pointermove', (e) => {
+      if (!canvasDrag || e.pointerId !== canvasDrag.pointerId) return;
+      e.preventDefault();
+      const { nx, ny } = clientToCanvasCoords(e.clientX, e.clientY);
+
+      if (canvasDrag.type === 'stroke') {
+        canvasDrag.stroke.points.push({ x: nx, y: ny });
+        renderPreview();
+        return;
+      }
+
+      const dx = nx - canvasDrag.startNx;
+      const dy = ny - canvasDrag.startNy;
+      if (canvasDrag.type === 'move') {
+        const snapped = snapLayerPosition(canvasDrag.origX + dx, canvasDrag.origY + dy);
+        activeSnapGuides = { x: snapped.snapX, y: snapped.snapY };
+        editState = {
+          ...editState,
+          layers: (editState.layers || []).map((l) => (l.id === canvasDrag.layerId ? { ...l, x: snapped.x, y: snapped.y } : l)),
+        };
+        renderPreview();
+      } else if (canvasDrag.type === 'scale') {
+        const delta = Math.max(-0.55, Math.min(1.6, dx * 1.8));
+        editState = {
+          ...editState,
+          layers: (editState.layers || []).map((l) => {
+            if (l.id !== canvasDrag.layerId) return l;
+            if (l.kind === 'text') {
+              return { ...l, fontSize: Math.max(18, Math.min(150, Math.round(canvasDrag.origFont * (1 + delta)))) };
+            }
+            const ratio = canvasDrag.origH / Math.max(0.04, canvasDrag.origW);
+            const nw = Math.max(0.08, Math.min(0.82, canvasDrag.origW + dx * 1.5));
+            return { ...l, w: nw, h: Math.max(0.06, Math.min(0.82, nw * ratio)) };
+          }),
+        };
+        renderPreview();
+      }
+    });
+
+    function finishCanvasDrag(e) {
+      if (!canvasDrag || e.pointerId !== canvasDrag.pointerId) return;
+      canvasDrag = null;
+      activeSnapGuides = { x: null, y: null };
+      editState = history.push(editState);
+      syncSelectedLayerUi();
+      updateUndoButtons();
+      renderPreview();
+    }
+    previewCanvas.addEventListener('pointerup', finishCanvasDrag);
+    previewCanvas.addEventListener('pointercancel', finishCanvasDrag);
+
+    // Double-click text layer on canvas to focus text editor
+    previewCanvas.addEventListener('dblclick', (e) => {
+      if (activeMode !== 'editor' || !sourceBitmap) return;
+      const { px, py } = clientToCanvasCoords(e.clientX, e.clientY);
+      const hit = hitTestImageLayer(editState.layers, px, py, previewCanvas.width, previewCanvas.height);
+      if (hit && hit.layer.kind === 'text') {
+        selectedLayerId = hit.layer.id;
+        setEdTab('text');
+        syncSelectedLayerUi();
+        $('lyrTextContent').focus();
+        $('lyrTextContent').select();
+      }
+    });
+
+    // Hold / Toggle Compare Original vs Edited
+    function setCompareOriginal(on) {
+      compareOriginalActive = on;
+      $('holdCompareBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+      $('compareOriginalBadge').hidden = !on;
+      renderPreview();
+    }
+    $('holdCompareBtn').addEventListener('click', () => setCompareOriginal(!compareOriginalActive));
+
+    // Keyboard shortcuts (Undo / Redo / Delete layer)
+    document.addEventListener('keydown', (e) => {
+      if (activeMode !== 'editor') return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) { if (history.canRedo()) { editState = history.redo(); syncEditorInputs(); updateUndoButtons(); renderPreview(); } }
+        else { if (history.canUndo()) { editState = history.undo(); syncEditorInputs(); updateUndoButtons(); renderPreview(); } }
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedLayerId) {
+        e.preventDefault();
+        deleteSelectedLayer();
+      }
+    });
+
+    // 11. Sliders, Presets, Frame & Transform Bindings
+    const sliderBindings = [
+      ['slExposure', 'exposure', Number],
+      ['slBrightness', 'brightness', Number],
+      ['slContrast', 'contrast', Number],
+      ['slSaturation', 'saturation', Number],
+      ['slWarmth', 'warmth', Number],
+      ['slTint', 'tint', Number],
+      ['slSharpen', 'sharpen', Number],
+      ['slVignette', 'vignette', Number],
+      ['slGrain', 'grain', Number],
+      ['slBlur', 'blur', Number],
+      ['slStraighten', 'straighten', Number],
+      ['slWmOpacity', 'watermarkOpacity', Number],
+      ['slWmSize', 'watermarkSize', Number],
+    ];
+    for (const [id, key, parse] of sliderBindings) {
+      $(id).addEventListener('input', (e) => commitEdit({ [key]: parse(e.target.value), preset: 'custom' }, false));
+      $(id).addEventListener('change', (e) => commitEdit({ [key]: parse(e.target.value), preset: 'custom' }, true));
+    }
+
+    $('toggleDuotoneBtn').addEventListener('click', () => {
+      if (editState.duotone) commitEdit({ duotone: null, preset: 'custom' }, true);
+      else commitEdit({ duotone: [$('duoDarkColor').value, $('duoLightColor').value], preset: 'custom' }, true);
+    });
+    const updateDuoColors = (push) => {
+      commitEdit({ duotone: [$('duoDarkColor').value, $('duoLightColor').value], preset: 'custom' }, push);
+    };
+    $('duoDarkColor').addEventListener('input', () => updateDuoColors(false));
+    $('duoDarkColor').addEventListener('change', () => updateDuoColors(true));
+    $('duoLightColor').addEventListener('input', () => updateDuoColors(false));
+    $('duoLightColor').addEventListener('change', () => updateDuoColors(true));
+    $('slDuoIntensity').addEventListener('input', (e) => commitEdit({ duotoneIntensity: Number(e.target.value) }, false));
+    $('slDuoIntensity').addEventListener('change', (e) => commitEdit({ duotoneIntensity: Number(e.target.value) }, true));
+
+    // Frame & Social Presets
+    const bindFrameSlider = (id, key) => {
+      $(id).addEventListener('input', (e) => commitEdit({ frame: { ...editState.frame, [key]: Number(e.target.value) } }, false));
+      $(id).addEventListener('change', (e) => commitEdit({ frame: { ...editState.frame, [key]: Number(e.target.value) } }, true));
+    };
+    bindFrameSlider('slFramePad', 'padding');
+    bindFrameSlider('slFrameRadius', 'radius');
+    bindFrameSlider('slFrameShadow', 'shadow');
+    bindFrameSlider('slFrameBorder', 'borderWidth');
+    $('frameBorderColor').addEventListener('input', (e) => commitEdit({ frame: { ...editState.frame, borderColor: e.target.value } }, false));
+    $('frameBorderColor').addEventListener('change', (e) => commitEdit({ frame: { ...editState.frame, borderColor: e.target.value } }, true));
+
+    $('socialPresetList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-social]');
+      if (!btn) return;
+      commitEdit({ canvasPreset: btn.dataset.social }, true);
+    });
+
+    $('wmTextInput').addEventListener('input', (e) => commitEdit({ watermarkText: e.target.value }, false));
+    $('wmTextInput').addEventListener('change', (e) => commitEdit({ watermarkText: e.target.value }, true));
+    $('wmPosSelect').addEventListener('change', (e) => commitEdit({ watermarkPos: e.target.value }, true));
+
+    $('photoPresetList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      const preset = PHOTO_PRESETS.find((p) => p.id === btn.dataset.preset);
+      if (preset) commitEdit({ ...preset.values, preset: preset.id }, true);
+    });
+
+    $('cropRatioList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-crop]');
+      if (btn) commitEdit({ cropRatio: btn.dataset.crop, customCrop: null }, true);
+    });
+
+    // 12. Interactive Direct-Touch Visual Crop Overlay (Preserved!)
+    function syncCropBoxUi() {
+      const box = $('cropBox');
+      box.style.left = `${(draftCrop.x * 100).toFixed(2)}%`;
+      box.style.top = `${(draftCrop.y * 100).toFixed(2)}%`;
+      box.style.width = `${(draftCrop.w * 100).toFixed(2)}%`;
+      box.style.height = `${(draftCrop.h * 100).toFixed(2)}%`;
+      if (sourceBitmap) {
+        const pxW = Math.round(draftCrop.w * sourceBitmap.naturalWidth);
+        const pxH = Math.round(draftCrop.h * sourceBitmap.naturalHeight);
+        $('cropLiveDims').textContent = `Crop selection: ${pxW} × ${pxH} px`;
+      }
+    }
+
+    function enterVisualCrop() {
+      if (!sourceBitmap) return;
+      visualCropActive = true;
+      $('compareWrap').hidden = true;
+      $('editPreviewCanvas').hidden = false;
+      renderPreview(true);
+      draftCrop = editState.customCrop ? { ...editState.customCrop } : { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+      $('cropOverlay').hidden = false;
+      $('cropActionBar').hidden = false;
+      $('toggleVisualCropBtn').setAttribute('aria-pressed', 'true');
+      syncCropBoxUi();
+    }
+
+    function exitVisualCrop(rerender = true) {
+      visualCropActive = false;
+      $('cropOverlay').hidden = true;
+      $('cropActionBar').hidden = true;
+      $('toggleVisualCropBtn').setAttribute('aria-pressed', 'false');
+      if (rerender && sourceBitmap) renderPreview();
+    }
+
+    $('toggleVisualCropBtn').addEventListener('click', () => {
+      if (visualCropActive) exitVisualCrop(true);
+      else enterVisualCrop();
+    });
+    $('cancelVisualCropBtn').addEventListener('click', () => exitVisualCrop(true));
+    $('applyVisualCropBtn').addEventListener('click', () => {
+      exitVisualCrop(false);
+      commitEdit({ cropRatio: 'original', customCrop: { ...draftCrop } }, true);
+      showToast('Applied custom crop', 'success');
+    });
+
+    let cropDrag = null;
+    $('cropBox').addEventListener('pointerdown', (e) => {
+      if (!visualCropActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const handle = e.target.closest('.ims-crop-handle');
+      const dir = handle ? handle.dataset.dir : 'move';
+      const rect = $('cropOverlay').getBoundingClientRect();
+      cropDrag = { pointerId: e.pointerId, dir, startX: e.clientX, startY: e.clientY, rect, orig: { ...draftCrop } };
+      try { $('cropBox').setPointerCapture?.(e.pointerId); } catch {}
+    });
+    $('cropBox').addEventListener('pointermove', (e) => {
+      if (!cropDrag || e.pointerId !== cropDrag.pointerId) return;
+      e.preventDefault();
+      const dx = (e.clientX - cropDrag.startX) / Math.max(1, cropDrag.rect.width);
+      const dy = (e.clientY - cropDrag.startY) / Math.max(1, cropDrag.rect.height);
+      const o = cropDrag.orig;
+      const minSize = 0.08;
+      let { x, y, w, h } = o;
+      if (cropDrag.dir === 'move') {
+        x = Math.max(0, Math.min(1 - w, o.x + dx));
+        y = Math.max(0, Math.min(1 - h, o.y + dy));
+      } else {
+        if (cropDrag.dir.includes('w')) { const nx = Math.max(0, Math.min(o.x + o.w - minSize, o.x + dx)); w = o.w + (o.x - nx); x = nx; }
+        if (cropDrag.dir.includes('e')) { w = Math.max(minSize, Math.min(1 - x, o.w + dx)); }
+        if (cropDrag.dir.includes('n')) { const ny = Math.max(0, Math.min(o.y + o.h - minSize, o.y + dy)); h = o.h + (o.y - ny); y = ny; }
+        if (cropDrag.dir.includes('s')) { h = Math.max(minSize, Math.min(1 - y, o.h + dy)); }
+      }
+      draftCrop = { x, y, w, h };
+      syncCropBoxUi();
+    });
+    const endCropDrag = (e) => { if (cropDrag && e.pointerId === cropDrag.pointerId) cropDrag = null; };
+    $('cropBox').addEventListener('pointerup', endCropDrag);
+    $('cropBox').addEventListener('pointercancel', endCropDrag);
+
+    // 13. Target-Size Quick Presets & Binary-Search Optimizer (Preserved 100%!)
+    document.querySelectorAll('.ims-chip-btn[data-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ims-chip-btn[data-target]').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        $('targetSizeInput').value = btn.dataset.target;
+        $('targetUnitSelect').value = btn.dataset.unit;
+      });
+    });
+
+    $('runCompressBtn').addEventListener('click', async () => {
+      if (!sourceBitmap || !sourceFile) return;
+      const parsed = parseTargetBytes($('targetSizeInput').value, $('targetUnitSelect').value);
+      const noteEl = $('resultNote');
+      if (!parsed.ok) {
+        noteEl.hidden = false;
+        noteEl.textContent = parsed.error;
+        return;
+      }
+
+      const mime = $('formatSelect').value;
+      const mode = $('optModeSelect').value;
+      const allowDownscale = $('allowDownscaleChk').checked;
+      const maxW = Number($('resizeWInput').value) || null;
+      const maxH = Number($('resizeHInput').value) || null;
+      const fillBg = mime === 'image/jpeg' ? '#FFFFFF' : null;
+
+      abortCtrl = new AbortController();
+      $('runCompressBtn').disabled = true;
+      $('cancelCompressBtn').hidden = false;
+      $('downloadOutBtn').hidden = true;
+      $('compressProg').hidden = false;
+      $('compressProgFill').style.width = '18%';
+
+      const workCanvas = document.createElement('canvas');
+      try {
+        const outcome = await optimizeToTargetSize(
+          async ({ quality, scale }) => {
+            const dims = renderEditedToCanvas(workCanvas, scale, maxW, maxH, fillBg, false, false);
+            const blob = await canvasToBlob(workCanvas, mime, quality);
+            return { bytes: blob.size, blob, width: dims.width, height: dims.height };
+          },
+          parsed.bytes,
+          {
+            mimeType: mime,
+            mode,
+            allowDownscale,
+            origWidth: sourceBitmap.naturalWidth,
+            origHeight: sourceBitmap.naturalHeight,
+            signal: abortCtrl.signal,
+            onProgress: ({ iterations }) => {
+              $('compressProgFill').style.width = `${Math.min(94, 18 + iterations * 9)}%`;
+            },
+          }
+        );
+
+        $('compressProgFill').style.width = '100%';
+        lastOutputBlob = outcome.result.blob;
+        lastOutputMime = mime;
+        if (lastOutputUrl) URL.revokeObjectURL(lastOutputUrl);
+        lastOutputUrl = URL.createObjectURL(lastOutputBlob);
+
+        const savedBytes = sourceFile.size - lastOutputBlob.size;
+        const pct = sourceFile.size > 0 ? Math.round((savedBytes / sourceFile.size) * 100) : 0;
+        $('mOutSize').textContent = `${formatBytes(lastOutputBlob.size)} (${outcome.result.width}×${outcome.result.height})`;
+        $('mSavedPct').textContent = pct >= 0 ? `-${pct}% (${formatBytes(savedBytes)} saved)` : `+${Math.abs(pct)}%`;
+        $('mSavedPct').classList.toggle('is-good', pct > 0);
+        noteEl.hidden = false;
+        noteEl.textContent = `${outcome.note} (${outcome.iterations} optimization passes)`;
+
+        $('compareOrigImg').src = sourceOrigUrl;
+        $('compareOutImg').src = lastOutputUrl;
+        $('compareSlider').value = '50';
+        updateCompareSplit(50);
+        $('editPreviewCanvas').hidden = true;
+        $('compareWrap').hidden = false;
+        $('downloadOutBtn').hidden = false;
+      } catch (err) {
+        noteEl.hidden = false;
+        noteEl.textContent = err.name === 'AbortError' ? 'Compression cancelled.' : err.message;
+      } finally {
+        $('runCompressBtn').disabled = false;
+        $('cancelCompressBtn').hidden = true;
+        setTimeout(() => { $('compressProg').hidden = true; }, 350);
+      }
+    });
+
+    $('cancelCompressBtn').addEventListener('click', () => abortCtrl?.abort());
+
+    function updateCompareSplit(pct) {
+      const p = Math.max(0, Math.min(100, Number(pct)));
+      $('compareAfterLayer').style.clipPath = `inset(0 0 0 ${p}%)`;
+      $('compareDivider').style.left = `${p}%`;
+    }
+    $('compareSlider').addEventListener('input', (e) => updateCompareSplit(e.target.value));
+
+    let compareDragging = false;
+    const syncCompareFromPointer = (clientX) => {
+      const r = $('compareWrap').getBoundingClientRect();
+      if (!r.width) return;
+      const pct = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+      $('compareSlider').value = String(Math.round(pct));
+      updateCompareSplit(pct);
+    };
+    $('compareWrap').addEventListener('pointerdown', (e) => {
+      compareDragging = true;
+      try { $('compareWrap').setPointerCapture?.(e.pointerId); } catch {}
+      syncCompareFromPointer(e.clientX);
+    });
+    $('compareWrap').addEventListener('pointermove', (e) => {
+      if (!compareDragging) return;
+      e.preventDefault();
+      syncCompareFromPointer(e.clientX);
+    });
+    $('compareWrap').addEventListener('pointerup', () => { compareDragging = false; });
+    $('compareWrap').addEventListener('pointercancel', () => { compareDragging = false; });
+
+    function triggerDownload(blob, ext, suffix = 'optimized') {
+      const base = (sourceFile?.name || 'image').replace(/\.[^.]+$/, '');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${base}-${suffix}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    $('downloadOutBtn').addEventListener('click', () => {
+      if (!lastOutputBlob) return;
+      const ext = lastOutputMime === 'image/png' ? 'png' : lastOutputMime === 'image/jpeg' ? 'jpg' : 'webp';
+      triggerDownload(lastOutputBlob, ext, 'compressed');
+    });
+
+    // 14. Rotate, Flip, Undo/Redo, Export (PNG/JPG/WebP/PDF) & Copy to Clipboard
+    $('rotLeftBtn').addEventListener('click', () => commitEdit({ rotate: (editState.rotate + 270) % 360 }, true));
+    $('rotRightBtn').addEventListener('click', () => commitEdit({ rotate: (editState.rotate + 90) % 360 }, true));
+    $('flipHBtn').addEventListener('click', () => commitEdit({ flipH: !editState.flipH }, true));
+    $('flipVBtn').addEventListener('click', () => commitEdit({ flipV: !editState.flipV }, true));
+
+    $('undoBtn').addEventListener('click', () => { editState = history.undo(); syncEditorInputs(); updateUndoButtons(); renderPreview(); });
+    $('redoBtn').addEventListener('click', () => { editState = history.redo(); syncEditorInputs(); updateUndoButtons(); renderPreview(); });
+    $('resetEditsBtn').addEventListener('click', () => { selectedLayerId = null; commitEdit(createDefaultEditState(), true); });
+
+    function loadScriptOnce(src, globalName) {
+      return new Promise((resolve, reject) => {
+        if (window[globalName]) return resolve(window[globalName]);
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve(window[globalName]);
+        s.onerror = () => reject(new Error(`Failed to load ${globalName}.`));
+        document.head.appendChild(s);
+      });
+    }
+
+    $('exportEditedBtn').addEventListener('click', async () => {
+      if (!sourceBitmap) return;
+      const fmt = $('expressExportFmt').value;
+      const outCanvas = document.createElement('canvas');
+      const fillBg = fmt === 'image/jpeg' ? '#FFFFFF' : null;
+      const dims = renderEditedToCanvas(outCanvas, 1, null, null, fillBg, false, false);
+
+      if (fmt === 'application/pdf') {
+        try {
+          const PDFLib = await loadScriptOnce('/vendor/pdf-lib.min.js', 'PDFLib');
+          const pngBlob = await canvasToBlob(outCanvas, 'image/png', 0.96);
+          const pngBytes = await pngBlob.arrayBuffer();
+          const pdfDoc = await PDFLib.PDFDocument.create();
+          const pngImg = await pdfDoc.embedPng(pngBytes);
+          const page = pdfDoc.addPage([dims.width * 0.75, dims.height * 0.75]);
+          page.drawImage(pngImg, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+          const pdfBytes = await pdfDoc.save();
+          triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), 'pdf', 'studio');
+          showToast('Exported Print-Ready PDF', 'success');
+        } catch (err) {
+          showToast(err.message || 'PDF export failed', 'error');
+        }
+        return;
+      }
+
+      const blob = await canvasToBlob(outCanvas, fmt, 0.94);
+      const ext = fmt === 'image/jpeg' ? 'jpg' : fmt === 'image/webp' ? 'webp' : 'png';
+      triggerDownload(blob, ext, 'studio');
+      showToast(`Exported ${ext.toUpperCase()} (${formatBytes(blob.size)})`, 'success');
+    });
+
+    $('copyImageBtn').addEventListener('click', async () => {
+      if (!sourceBitmap) return;
+      try {
+        const outCanvas = document.createElement('canvas');
+        renderEditedToCanvas(outCanvas, 1, null, null, null, false, false);
+        const blob = await canvasToBlob(outCanvas, 'image/png', 0.95);
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('Copied image to clipboard!', 'success');
+        } else {
+          showToast('Clipboard image copy not supported in this browser.', 'info');
+        }
+      } catch {
+        showToast('Could not copy image to clipboard.', 'error');
+      }
+    });
+
+    $('sendToCompressBtn').addEventListener('click', () => setMode('compress'));
+
+    async function getCurrentOutputBlob() {
+      if (lastOutputBlob) return { blob: lastOutputBlob, ext: lastOutputMime === 'image/png' ? 'png' : lastOutputMime === 'image/jpeg' ? 'jpg' : 'webp' };
+      const outCanvas = document.createElement('canvas');
+      renderEditedToCanvas(outCanvas, 1, null, null, null, false, false);
+      const blob = await canvasToBlob(outCanvas, 'image/png', 0.95);
+      return { blob, ext: 'png' };
+    }
+
+    $('sendToMarkupBtn').addEventListener('click', async () => {
+      if (!sourceBitmap) return;
+      const { blob, ext } = await getCurrentOutputBlob();
+      const base = (sourceFile?.name || 'image').replace(/\.[^.]+$/, '');
+      await handoffAndOpen('/markup-studio.html', blob, `${base}.${ext}`, 'Image Studio');
+    });
+
+    $('sendToPipeBtn').addEventListener('click', async () => {
+      if (!sourceBitmap) return;
+      const { blob, ext } = await getCurrentOutputBlob();
+      const base = (sourceFile?.name || 'image').replace(/\.[^.]+$/, '');
+      await handoffAndOpen('/pipelines.html', blob, `${base}.${ext}`, 'Image Studio');
+    });
+
+    wireClipboardPaste((files) => {
+      if (activeMode === 'batch') enqueueBatch(files);
+      else if (files[0]) {
+        loadSourceFile(files[0]);
+        showToast(`Pasted ${files[0].name}`, 'success');
+      }
+    }, { accept: 'image/*' });
+
+    (async () => {
+      const handoff = await consumeHandoffFile({ accept: 'image/*' });
+      if (handoff?.file) {
+        await loadSourceFile(handoff.file);
+        showToast(`Loaded "${handoff.file.name}" from ${handoff.sourceLabel}`, 'info');
+      }
+    })();
+
+    // 15. Batch Target-KB Compressor + ZIP Export (Preserved 100%!)
+    function renderBatchQueue() {
+      $('runBatchBtn').disabled = !batchFiles.length;
+      $('clearBatchBtn').disabled = !batchFiles.length;
+      $('batchList').innerHTML = batchFiles.map((item, idx) =>
+        `<div class="ims-batch-row" data-idx="${idx}">` +
+          `<div><strong>${item.file.name.replace(/</g, '&lt;')}</strong><span>${formatBytes(item.file.size)}${item.outText ? ' → ' + item.outText : ''}</span></div>` +
+          `<span style="color:var(--accent-text);font-weight:700;">${item.status}</span>` +
+        `</div>`
+      ).join('');
+    }
+
+    function enqueueBatch(fileList) {
+      const valid = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+      for (const f of valid) batchFiles.push({ file: f, status: 'Ready', outText: '' });
+      renderBatchQueue();
+    }
+
+    $('batchDropzone').addEventListener('click', () => $('batchFileInput').click());
+    $('batchFileInput').addEventListener('change', (e) => enqueueBatch(e.target.files));
+    $('batchDropzone').addEventListener('dragover', (e) => { e.preventDefault(); $('batchDropzone').classList.add('is-drag'); });
+    $('batchDropzone').addEventListener('dragleave', () => $('batchDropzone').classList.remove('is-drag'));
+    $('batchDropzone').addEventListener('drop', (e) => { e.preventDefault(); $('batchDropzone').classList.remove('is-drag'); enqueueBatch(e.dataTransfer?.files); });
+    $('clearBatchBtn').addEventListener('click', () => { batchFiles = []; renderBatchQueue(); });
+
+    $('runBatchBtn').addEventListener('click', async () => {
+      const parsed = parseTargetBytes($('batchTargetInput').value, $('batchUnitSelect').value);
+      if (!parsed.ok || !batchFiles.length) return;
+      const mime = $('batchFormatSelect').value;
+      const ext = mime === 'image/jpeg' ? 'jpg' : 'webp';
+      $('runBatchBtn').disabled = true;
+      $('batchProg').hidden = false;
+      const JSZipCtor = await loadScriptOnce('/vendor/jszip.min.js', 'JSZip');
+      const zip = new JSZipCtor();
+      const canvas = document.createElement('canvas');
+
+      for (let i = 0; i < batchFiles.length; i++) {
+        const entry = batchFiles[i];
+        entry.status = 'Optimizing...';
+        renderBatchQueue();
+        const url = URL.createObjectURL(entry.file);
+        try {
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+          const outcome = await optimizeToTargetSize(
+            async ({ quality, scale }) => {
+              const w = Math.max(1, Math.round(img.naturalWidth * scale));
+              const h = Math.max(1, Math.round(img.naturalHeight * scale));
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (mime === 'image/jpeg') { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h); }
+              ctx.drawImage(img, 0, 0, w, h);
+              const blob = await canvasToBlob(canvas, mime, quality);
+              return { bytes: blob.size, blob, width: w, height: h };
+            },
+            parsed.bytes,
+            { mimeType: mime, mode: 'balanced', origWidth: img.naturalWidth, origHeight: img.naturalHeight }
+          );
+          const outName = `${entry.file.name.replace(/\.[^.]+$/, '')}-compressed.${ext}`;
+          zip.file(outName, outcome.result.blob);
+          const pct = Math.round(((entry.file.size - outcome.result.bytes) / Math.max(1, entry.file.size)) * 100);
+          entry.outText = `${formatBytes(outcome.result.bytes)} (${pct >= 0 ? '-' + pct : '+' + Math.abs(pct)}%)`;
+          entry.status = outcome.hitTarget ? 'Done' : 'Closest';
+        } catch {
+          entry.status = 'Failed';
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        $('batchProgFill').style.width = `${Math.round(((i + 1) / batchFiles.length) * 100)}%`;
+        renderBatchQueue();
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const dlUrl = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = `ops-workspace-compressed-${batchFiles.length}-images.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+      $('runBatchBtn').disabled = false;
+    });
+
+    // Init initial mode from URL query
+    const initTool = new URLSearchParams(window.location.search).get('tool');
+    if (initTool === 'editor' || initTool === 'photo') setMode('editor');
+    else if (initTool === 'batch') setMode('batch');
+    else setMode('compress');
+    setEdTab('quick');
+    syncEditorInputs();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

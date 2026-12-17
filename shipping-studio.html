@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce Shipping Label Cropper & Thermal Print Studio — Ops Workspace</title>
+  <meta name="description" content="Crop Flipkart, Meesho, Amazon & JioMart A4 shipping label PDFs into 4×6 thermal labels or 4-per-A4 print sheets, sort by SKU/Courier, and export a picklist 100% locally." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/shipping-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="E-Commerce Shipping Label Cropper & Thermal Print Studio — Ops Workspace" />
+  <meta property="og:description" content="Free browser-local Meesho, Flipkart & Amazon PDF label cropper with 4×6 thermal output, 4-up A4 sheets, courier/SKU sorting, and instant packing picklist." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/shipping-studio.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Ops Workspace E-Commerce Shipping Label Cropper",
+    "url": "https://recall-segrigate-new.ai.studio/shipping-studio.html",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "All",
+    "description": "Lossless vector PDF shipping label cropper for Flipkart, Meesho, Amazon, and custom A4 labels with 4x6 thermal output, 4-up A4 paper saver, courier sorting, and SKU picklists.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    .sh-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 26px 0 22px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .sh-hero-inner { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .sh-hero h1 { font-size: clamp(23px, 2.8vw, 33px); font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.02em; }
+    .sh-hero p { margin: 6px 0 0; color: #D4D0EC; font-size: 14.5px; max-width: 68ch; }
+    .sh-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .sh-preset-btn {
+      padding: 8px 15px; border-radius: 10px; border: 1px solid rgba(237,232,255,.22);
+      background: rgba(255,255,255,.06); color: #EEF0FF; font-weight: 700; font-size: 13px;
+      cursor: pointer; white-space: nowrap; transition: background 140ms ease, border-color 140ms ease;
+    }
+    .sh-preset-btn:hover { background: rgba(255,255,255,.14); }
+    .sh-preset-btn.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .sh-shell { max-width: 1240px; margin: 0 auto; padding: 22px 20px 56px; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+    .sh-card { background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); border-radius: 16px; padding: 20px; }
+    html[data-theme="dark"] .sh-card { background: #151827; border-color: rgba(237,232,255,.12); }
+    .sh-card h2 { font-size: 16px; font-weight: 800; margin: 0 0 12px; color: var(--text); }
+    .sh-drop {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      width: 100%; box-sizing: border-box;
+      border: 2px dashed rgba(98, 88, 232,.45); border-radius: 14px; padding: 20px 14px; text-align: center;
+      background: rgba(98, 88, 232,.04); cursor: pointer; margin-bottom: 14px;
+    }
+    .sh-drop.is-over { background: rgba(22, 185, 212,.12); border-color: #16B9D4; }
+    .sh-btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sh-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border, #D9DDF0); background: var(--surface, #F6F7FB); color: var(--text); white-space: nowrap;
+    }
+    html[data-theme="dark"] .sh-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
+    .sh-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .sh-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .sh-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .sh-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+    .sh-field { display: flex; flex-direction: column; gap: 5px; }
+    .sh-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary); display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    .sh-select {
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border, #D9DDF0);
+      background: var(--surface, #F6F7FB); color: var(--text); font-size: 13.5px; width: 100%;
+    }
+    html[data-theme="dark"] .sh-select { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
+    .sh-stage {
+      background: #171B35; border-radius: 14px; padding: 18px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 440px; position: relative;
+    }
+    .sh-canvas-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    .sh-canvas-wrap canvas { max-width: 100%; max-height: 500px; width: auto; height: auto; border-radius: 6px; background: #fff; }
+    .sh-crop-rect {
+      position: absolute; border: 2.5px solid #16B9D4; box-shadow: 0 0 0 9999px rgba(21, 24, 39,.56);
+      pointer-events: none; box-sizing: border-box;
+    }
+    .sh-stage-meta { margin-top: 12px; font-size: 12.5px; color: #D4D0EC; font-family: 'JetBrains Mono', monospace; text-align: center; }
+    .sh-status { font-size: 13px; font-weight: 600; color: #6258E8; margin-top: 10px; min-height: 20px; }
+    html[data-theme="dark"] .sh-status { color: #16B9D4; }
+    .sh-table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .sh-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .sh-table th { background: #171B35; color: #fff; text-align: left; padding: 9px 11px; font-weight: 700; }
+    .sh-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .sh-table td.is-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+    @media (max-width: 960px) {
+      .sh-shell { grid-template-columns: 1fr; }
+      .sh-field-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="sh-hero">
+    <div class="sh-hero-inner">
+      <h1>E-Commerce Shipping Label Cropper &amp; Thermal Print Studio</h1>
+      <p>Losslessly crop Flipkart, Meesho, Amazon &amp; JioMart A4 PDF labels into crisp 4×6 thermal rolls or 4-per-A4 paper-saving sheets, auto-sort by Courier or SKU, and generate an instant packing picklist — 100% locally in your browser.</p>
+      <div class="sh-presets" role="group" aria-label="Marketplace crop presets">
+        <button type="button" class="sh-preset-btn is-active" data-preset="meesho">Meesho Thermal</button>
+        <button type="button" class="sh-preset-btn" data-preset="flipkart">Flipkart 4×6</button>
+        <button type="button" class="sh-preset-btn" data-preset="amazon">Amazon EasyShip</button>
+        <button type="button" class="sh-preset-btn" data-preset="jiomart">JioMart / GlowRoad</button>
+        <button type="button" class="sh-preset-btn" data-preset="custom">Custom Crop</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="sh-shell">
+    <!-- LEFT CONTROLS -->
+    <div class="sh-card">
+      <h2>1. Upload Label PDF(s)</h2>
+      <label class="sh-drop" id="shDropZone">
+        <strong>Drop 1 or multiple Marketplace Label PDFs here</strong>
+        <span style="font-size:12.5px;color:var(--text-secondary);">Barcodes stay 100% crisp vector · Zero files leave your device</span>
+        <input type="file" id="shFileInput" accept=".pdf,application/pdf" multiple hidden />
+      </label>
+      <div class="sh-btn-row" style="margin-bottom:16px;">
+        <button type="button" class="sh-btn" id="shLoadSampleBtn">Load 4 Sample Labels</button>
+        <button type="button" class="sh-btn" id="shClearBtn">Clear</button>
+      </div>
+
+      <h2>2. Fine-Tune Crop Area &amp; Output Sheet</h2>
+      <p id="shPresetDesc" style="font-size:13px;color:var(--text-secondary);margin:0 0 10px;"></p>
+
+      <div class="sh-field-grid">
+        <div class="sh-field">
+          <label for="shTopPct"><span>Top Trim</span><span id="valTop">2%</span></label>
+          <input type="range" id="shTopPct" min="0" max="60" value="2" />
+        </div>
+        <div class="sh-field">
+          <label for="shBottomPct"><span>Bottom Trim</span><span id="valBottom">50%</span></label>
+          <input type="range" id="shBottomPct" min="0" max="75" value="50" />
+        </div>
+        <div class="sh-field">
+          <label for="shLeftPct"><span>Left Trim</span><span id="valLeft">3%</span></label>
+          <input type="range" id="shLeftPct" min="0" max="40" value="3" />
+        </div>
+        <div class="sh-field">
+          <label for="shRightPct"><span>Right Trim</span><span id="valRight">3%</span></label>
+          <input type="range" id="shRightPct" min="0" max="40" value="3" />
+        </div>
+      </div>
+
+      <div class="sh-field-grid">
+        <div class="sh-field">
+          <label for="shLayout">Output Printer Layout</label>
+          <select id="shLayout" class="sh-select">
+            <option value="thermal-4x6">4 × 6 in Thermal Roll (1 per page)</option>
+            <option value="a4-4up">4 Labels per A4 Sheet (Save 75% paper)</option>
+            <option value="a4-2up">2 Labels per A4 Landscape</option>
+            <option value="crop-exact">Exact Cropped Bounding Size</option>
+          </select>
+        </div>
+        <div class="sh-field">
+          <label for="shSortBy">Auto-Sort Labels By</label>
+          <select id="shSortBy" class="sh-select">
+            <option value="original">Original PDF Order</option>
+            <option value="courier">Courier Partner (A → Z)</option>
+            <option value="sku">SKU Code (A → Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" id="shCutGuides" checked /> Draw light cut borders on 4-up / 2-up A4 sheets
+      </label>
+
+      <div class="sh-btn-row">
+        <button type="button" class="sh-btn sh-btn-primary" id="shExportPdfBtn" disabled>Crop &amp; Download Thermal PDF</button>
+        <button type="button" class="sh-btn sh-btn-aqua" id="shExportPicklistBtn" disabled>Download SKU Picklist CSV</button>
+      </div>
+      <div class="sh-status" id="shStatus" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- RIGHT VISUAL CROP PREVIEW & SKU PICKLIST -->
+    <div class="sh-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;">Live Visual Crop Box Preview</h2>
+        <div class="sh-btn-row">
+          <button type="button" class="sh-btn" id="shPrevPage" style="padding:5px 10px;" disabled>←</button>
+          <span id="shPageIndicator" style="font-size:12.5px;font-family:'JetBrains Mono',monospace;">Page 0 / 0</span>
+          <button type="button" class="sh-btn" id="shNextPage" style="padding:5px 10px;" disabled>→</button>
+        </div>
+      </div>
+
+      <div class="sh-stage">
+        <div class="sh-canvas-wrap" style="overflow:hidden;border-radius:6px;">
+          <canvas id="shPreviewCanvas" width="420" height="594" aria-label="Live shipping label crop preview"></canvas>
+          <div class="sh-crop-rect" id="shCropRect" hidden></div>
+        </div>
+        <div class="sh-stage-meta" id="shStageMeta">Cyan box shows the exact thermal label region kept on export</div>
+      </div>
+
+      <h2 style="margin:20px 0 8px;">Auto-Detected Courier &amp; SKU Packing Picklist</h2>
+      <div class="sh-table-wrap">
+        <table class="sh-table">
+          <thead><tr><th>SKU</th><th>Courier</th><th style="text-align:right;">Labels</th><th style="text-align:right;">Total Qty</th></tr></thead>
+          <tbody id="shPicklistBody">
+            <tr><td colspan="4" style="text-align:center;color:var(--text-secondary);">Upload a shipping label PDF or load sample labels to build the SKU picklist.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module">
+    import {
+      MARKETPLACE_LABEL_PRESETS,
+      extractLabelMetadataFromText,
+      buildSkuPicklist,
+      serializePicklistCsv,
+      cropShippingLabelsPdf,
+      generateSampleMarketplaceLabelsPdf,
+    } from '/tools/shipping-label-engine.js';
+
+    let pdfBuffers = [];
+    let pdfJsDocs = [];
+    let globalPages = []; // [{ docIdx, pageIdx }]
+    let metadataList = [];
+    let currentGlobalIdx = 0;
+    let activePreset = 'meesho';
+    let pdfjsLib = null;
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (msg) => { $('shStatus').textContent = msg; };
+
+    async function ensurePdfJs() {
+      if (pdfjsLib) return pdfjsLib;
+      const mod = await import('/vendor/pdf.min.mjs');
+      mod.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+      pdfjsLib = mod;
+      return pdfjsLib;
+    }
+
+    async function loadPdfLib() {
+      return await import('/vendor/pdf-lib.esm.min.js');
+    }
+
+    function applyPreset(presetId) {
+      const p = MARKETPLACE_LABEL_PRESETS[presetId] || MARKETPLACE_LABEL_PRESETS.meesho;
+      activePreset = p.id;
+      $('shTopPct').value = p.topPct;
+      $('shBottomPct').value = p.bottomPct;
+      $('shLeftPct').value = p.leftPct;
+      $('shRightPct').value = p.rightPct;
+      $('shPresetDesc').textContent = p.desc;
+      document.querySelectorAll('.sh-preset-btn').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.preset === p.id);
+      });
+      updateCropOverlay();
+    }
+
+    function updateCropOverlay() {
+      const t = Number($('shTopPct').value);
+      const b = Number($('shBottomPct').value);
+      const l = Number($('shLeftPct').value);
+      const r = Number($('shRightPct').value);
+      $('valTop').textContent = `${t}%`;
+      $('valBottom').textContent = `${b}%`;
+      $('valLeft').textContent = `${l}%`;
+      $('valRight').textContent = `${r}%`;
+
+      const rect = $('shCropRect');
+      if (!globalPages.length) {
+        rect.hidden = true;
+        return;
+      }
+      rect.hidden = false;
+      rect.style.top = `${t}%`;
+      rect.style.left = `${l}%`;
+      rect.style.width = `${Math.max(5, 100 - l - r)}%`;
+      rect.style.height = `${Math.max(5, 100 - t - b)}%`;
+    }
+
+    async function renderPreviewPage(idx) {
+      if (!globalPages.length) return;
+      currentGlobalIdx = Math.max(0, Math.min(globalPages.length - 1, idx));
+      const ref = globalPages[currentGlobalIdx];
+      const page = await pdfJsDocs[ref.docIdx].getPage(ref.pageIdx + 1);
+      const vp = page.getViewport({ scale: 1.15 });
+      const canvas = $('shPreviewCanvas');
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      $('shPageIndicator').textContent = `Page ${currentGlobalIdx + 1} / ${globalPages.length}`;
+      $('shPrevPage').disabled = currentGlobalIdx <= 0;
+      $('shNextPage').disabled = currentGlobalIdx >= globalPages.length - 1;
+      const meta = metadataList[currentGlobalIdx];
+      $('shStageMeta').textContent = meta
+        ? `Page ${currentGlobalIdx + 1} · Courier: ${meta.courier} · SKU: ${meta.sku} · Qty: ${meta.qty}`
+        : `Page ${currentGlobalIdx + 1} of ${globalPages.length}`;
+      updateCropOverlay();
+    }
+
+    function renderPicklistTable() {
+      const tbody = $('shPicklistBody');
+      if (!metadataList.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);">No labels loaded yet.</td></tr>';
+        return;
+      }
+      const list = buildSkuPicklist(metadataList);
+      tbody.innerHTML = list.map((row) => `
+        <tr>
+          <td><strong>${row.sku}</strong></td>
+          <td>${row.courier}</td>
+          <td class="is-num">${row.orders}</td>
+          <td class="is-num"><strong>${row.totalQty}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    async function ingestBuffers(buffers, sourceLabel) {
+      setStatus(`Inspecting ${sourceLabel} locally...`);
+      const pdfjs = await ensurePdfJs();
+      pdfBuffers = buffers;
+      pdfJsDocs = [];
+      globalPages = [];
+      metadataList = [];
+
+      let globalIdx = 0;
+      for (let dIdx = 0; dIdx < pdfBuffers.length; dIdx++) {
+        // Clone buffer because pdf.js worker transfers the ArrayBuffer
+        const copy = new Uint8Array(pdfBuffers[dIdx]);
+        const doc = await pdfjs.getDocument({ data: copy }).promise;
+        pdfJsDocs.push(doc);
+        for (let p = 0; p < doc.numPages; p++) {
+          globalPages.push({ docIdx: dIdx, pageIdx: p });
+          const page = await doc.getPage(p + 1);
+          const content = await page.getTextContent();
+          const text = content.items.map((it) => it.str || '').join(' ');
+          metadataList.push(extractLabelMetadataFromText(text, globalIdx));
+          globalIdx++;
+        }
+      }
+
+      $('shExportPdfBtn').disabled = globalPages.length === 0;
+      $('shExportPicklistBtn').disabled = globalPages.length === 0;
+      renderPicklistTable();
+      await renderPreviewPage(0);
+      setStatus(`Loaded ${globalPages.length} shipping label page(s) ready for lossless vector cropping.`);
+    }
+
+    document.querySelectorAll('.sh-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    ['shTopPct', 'shBottomPct', 'shLeftPct', 'shRightPct'].forEach((id) => {
+      $(id).addEventListener('input', updateCropOverlay);
+    });
+
+    $('shPrevPage').addEventListener('click', () => renderPreviewPage(currentGlobalIdx - 1));
+    $('shNextPage').addEventListener('click', () => renderPreviewPage(currentGlobalIdx + 1));
+
+    $('shClearBtn').addEventListener('click', () => {
+      pdfBuffers = [];
+      pdfJsDocs = [];
+      globalPages = [];
+      metadataList = [];
+      $('shExportPdfBtn').disabled = true;
+      $('shExportPicklistBtn').disabled = true;
+      $('shPageIndicator').textContent = 'Page 0 / 0';
+      $('shCropRect').hidden = true;
+      const ctx = $('shPreviewCanvas').getContext('2d');
+      ctx.clearRect(0, 0, $('shPreviewCanvas').width, $('shPreviewCanvas').height);
+      renderPicklistTable();
+      setStatus('Cleared loaded labels.');
+    });
+
+    $('shLoadSampleBtn').addEventListener('click', async () => {
+      try {
+        const pdfLib = await loadPdfLib();
+        const bytes = await generateSampleMarketplaceLabelsPdf(pdfLib, activePreset === 'flipkart' ? 'flipkart' : 'meesho');
+        await ingestBuffers([bytes], '4 sample marketplace labels');
+      } catch (err) {
+        setStatus(`Sample error: ${err.message}`);
+      }
+    });
+
+    const handleFiles = async (fileList) => {
+      const pdfs = [...fileList].filter((f) => f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf');
+      if (!pdfs.length) { setStatus('Please select one or more PDF files.'); return; }
+      const bufs = [];
+      for (const f of pdfs) bufs.push(new Uint8Array(await f.arrayBuffer()));
+      await ingestBuffers(bufs, `${pdfs.length} PDF file(s)`);
+    };
+
+    $('shFileInput').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+    const dz = $('shDropZone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('is-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('is-over'));
+    dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('is-over'); handleFiles(e.dataTransfer.files); });
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    $('shExportPdfBtn').addEventListener('click', async () => {
+      try {
+        setStatus('Cropping labels losslessly (preserving vector barcodes)...');
+        const pdfLib = await loadPdfLib();
+        const sortBy = $('shSortBy').value;
+        let pageOrder = null;
+        if (sortBy === 'courier' || sortBy === 'sku') {
+          pageOrder = [...metadataList]
+            .sort((a, b) => String(a[sortBy]).localeCompare(String(b[sortBy])) || a.pageIndex - b.pageIndex)
+            .map((m) => m.pageIndex);
+        }
+
+        const res = await cropShippingLabelsPdf(pdfLib, pdfBuffers, {
+          topPct: Number($('shTopPct').value),
+          bottomPct: Number($('shBottomPct').value),
+          leftPct: Number($('shLeftPct').value),
+          rightPct: Number($('shRightPct').value),
+          layout: $('shLayout').value,
+          pageOrder,
+          showCutGuides: $('shCutGuides').checked,
+        });
+
+        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), `shipping-labels-${$('shLayout').value}.pdf`);
+        setStatus(`Exported ${res.inputPages} cropped label(s) across ${res.outputPages} printable PDF page(s).`);
+      } catch (err) {
+        setStatus(`Crop error: ${err.message}`);
+      }
+    });
+
+    $('shExportPicklistBtn').addEventListener('click', () => {
+      const csv = serializePicklistCsv(buildSkuPicklist(metadataList));
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'sku-packing-picklist.csv');
+      setStatus('Downloaded SKU Packing Picklist CSV.');
+    });
+
+    // Deep-link preset (?preset=flipkart|meesho|amazon|jiomart) & auto-load sample preview on first visit
+    const params = new URLSearchParams(window.location.search);
+    const reqPreset = params.get('preset');
+    applyPreset(reqPreset && MARKETPLACE_LABEL_PRESETS[reqPreset] ? reqPreset : 'meesho');
+    // Auto-load sample labels immediately so users see a live working preview right away!
+    loadPdfLib().then((lib) =>
+      generateSampleMarketplaceLabelsPdf(lib, activePreset === 'flipkart' ? 'flipkart' : 'meesho')
+        .then((bytes) => ingestBuffers([bytes], 'sample marketplace labels'))
+    ).catch(() => {});
+  </script>
+</body>
+</html>

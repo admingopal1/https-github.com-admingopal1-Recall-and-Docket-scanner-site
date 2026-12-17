@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Recall Segregation Dashboard — Docket Scanner Cloud App</title>
-  <meta name="description" content="Vendor-wise recall box scanning, live CN ID tracking, CSV batch uploads, and verified scan exports.">
+  <title>Box Segregation — Ops Workspace</title>
+  <meta name="description" content="Vendor-wise box segregation scanning, live CN ID tracking, CSV batch uploads, and verified scan exports.">
   <meta name="robots" content="noindex, nofollow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Recall Segregation Dashboard — Docket Scanner Cloud App">
-  <meta property="og:description" content="Vendor-wise recall segregation and live box scanning across Safexpress, XpressBees, Delhivery, Shadowfax, and Hold.">
+  <meta property="og:title" content="Box Segregation — Ops Workspace">
+  <meta property="og:description" content="Vendor-wise box segregation and live box scanning across Safexpress, XpressBees, Delhivery, Shadowfax, and Hold.">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -127,15 +127,15 @@
   <div class="recall-wrap">
     <header class="recall-head">
       <div>
-        <h1>Recall Segregation</h1>
+        <h1>Box Segregation</h1>
         <p>Vendor-wise box scanning and live consignment tracking</p>
       </div>
       <div class="toolbar">
         <a href="index.html" class="btn standalone-only">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          <span>Back to Main</span>
+          <span>Back to Box Handover</span>
         </a>
-        <button id="downloadTemplateCsv" class="btn" type="button" title="Download Recall CSV upload format template">
+        <button id="downloadTemplateCsv" class="btn" type="button" title="Download Box Segregation CSV upload format template">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
           <span>CSV Template</span>
         </button>
@@ -153,13 +153,13 @@
     </header>
 
     <!-- Active File Strip -->
-    <section class="panel panel-tight batch-strip" aria-label="Active recall file">
+    <section class="panel panel-tight batch-strip" aria-label="Active box segregation file">
       <div class="batch-info">
         <strong id="activeBatchName">Loading saved files...</strong>
         <small id="activeBatchMeta">Upload a CSV with Con. Id., Box count, and Vendor Name.</small>
       </div>
       <div class="batch-controls">
-        <label class="sr-only" for="batchHistorySelect">Select recall batch file</label>
+        <label class="sr-only" for="batchHistorySelect">Select box segregation batch file</label>
         <select id="batchHistorySelect" class="select"><option value="">No saved files</option></select>
         <button id="deleteBatchBtn" class="btn btn-danger btn-sm admin-only" type="button">Delete File</button>
       </div>
@@ -187,7 +187,7 @@
     </section>
 
     <!-- KPI Row -->
-    <section class="kpi-grid" aria-label="Recall batch metrics">
+    <section class="kpi-grid" aria-label="Box segregation metrics">
       <div class="kpi-card">
         <span class="kpi-label">Total CN IDs</span>
         <strong id="metricTotalDockets" class="kpi-value">0</strong>
@@ -251,7 +251,7 @@
         </div>
         <div id="docketCardsContainerVisible" class="table-wrap table-scroll work-scroll">
           <div class="empty-state">
-            <div class="empty-state-title">No recall batch selected</div>
+            <div class="empty-state-title">No batch selected</div>
             <div class="empty-state-desc">Upload a CSV file to view CN-wise progress.</div>
           </div>
         </div>
@@ -301,7 +301,7 @@
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-card">
-      <h2 id="confirmTitle" class="modal-title">Delete Recall File</h2>
+      <h2 id="confirmTitle" class="modal-title">Delete Batch File</h2>
       <p id="confirmDesc" class="modal-desc"></p>
       <div class="modal-actions">
         <button type="button" id="confirmCancelBtn" class="btn">Cancel</button>
@@ -467,7 +467,7 @@
           }
         },
         (err) => {
-          showAlert("Recall batch sync error: " + err.message, "danger");
+          showAlert("Batch sync error: " + err.message, "danger");
         }
       );
     }
@@ -536,8 +536,8 @@
           scheduleRender();
         },
         (err) => {
-          diagnostics.record("firestore", "Recall dockets sync error", err.message);
-          showAlert("Recall dockets sync error: " + err.message, "danger");
+          diagnostics.record("firestore", "Box Segregation dockets sync error", err.message);
+          showAlert("Dockets sync error: " + err.message, "danger");
         }
       );
 
@@ -576,7 +576,7 @@
           scheduleRender();
         },
         (err) => {
-          showAlert("Recall scan log sync error: " + err.message, "danger");
+          showAlert("Scan log sync error: " + err.message, "danger");
         }
       );
     }
@@ -657,7 +657,7 @@
         showAlert(`Uploaded "${file.name}" — ${analysis.summaryText}.`, "success");
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
-        diagnostics.record("csv-upload", "Recall CSV upload failed", msg);
+        diagnostics.record("csv-upload", "Box Segregation CSV upload failed", msg);
         const partialHint = committed > 0 && committed < totalToCommit
           ? ` (${committed} of ${totalToCommit} CN IDs saved before interruption — check connection and retry.)`
           : "";
@@ -669,11 +669,11 @@
 
     async function deleteActiveBatch() {
       if (!IS_ADMIN) {
-        diagnostics.record("authz", "Blocked non-admin recall batch deletion");
-        return showAlert("Admin access is required to delete recall batches.", "danger");
+        diagnostics.record("authz", "Blocked non-admin batch deletion");
+        return showAlert("Admin access is required to delete batches.", "danger");
       }
       if (!activeBatchId) return showAlert("No batch is currently selected.", "warning");
-      const ok = await askConfirm(`Permanently delete "${activeBatch?.fileName || "this batch"}" and all associated recall scan logs?`);
+      const ok = await askConfirm(`Permanently delete "${activeBatch?.fileName || "this batch"}" and all associated box scan logs?`);
       if (!ok) return;
 
       try {
@@ -690,7 +690,7 @@
         activeBatchId = null;
         showAlert("Batch file deleted.", "success");
       } catch (err) {
-        diagnostics.record("firestore", "Recall delete error", err.message);
+        diagnostics.record("firestore", "Box Segregation delete error", err.message);
         showAlert("Delete error: " + err.message, "danger");
       }
     }
@@ -749,12 +749,12 @@
       const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = "recall_upload_template.csv";
+      a.download = "box_segregation_upload_template.csv";
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showAlert("Downloaded recall_upload_template.csv (columns: Con. Id., Box count, Vendor Name).", "info");
+      showAlert("Downloaded box_segregation_upload_template.csv (columns: Con. Id., Box count, Vendor Name).", "info");
     }
 
     function downloadCsv() {
@@ -886,7 +886,7 @@
       const ovWrap = $("docketCardsContainerVisible");
       const pagerBar = $("cnPagerBar");
       if (!allIds.length) {
-        ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No recall batch selected</div><div class="empty-state-desc">Upload a CSV file to view CN-wise status.</div></div>';
+        ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No batch selected</div><div class="empty-state-desc">Upload a CSV file to view CN-wise status.</div></div>';
         pagerBar?.classList.add("hidden");
       } else if (!filtered.length) {
         ovWrap.innerHTML = '<div class="empty-state"><div class="empty-state-title">No matching CN IDs</div><div class="empty-state-desc">Adjust your search or status filter.</div></div>';
@@ -948,7 +948,7 @@
       renderOverviewTable();
     });
     window.addEventListener("offline", () => showAlert("Network offline — scans will retry once connection returns.", "warning"));
-    window.addEventListener("online", () => showAlert("Back online — live recall sync active.", "success"));
+    window.addEventListener("online", () => showAlert("Back online — live box segregation sync active.", "success"));
 
     const scanInput = $("manualInput");
     $("scanForm").addEventListener("submit", async (e) => {

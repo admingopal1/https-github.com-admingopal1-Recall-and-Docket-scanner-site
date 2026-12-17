@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GST Invoice, Business Calculators &amp; Resume Builder — Ops Workspace</title>
+  <meta name="description" content="Free browser-local GST Invoice & Packing Slip PDF generator with UPI QR, E-Commerce profit & volumetric weight calculators, and Resume/Bio-Data PDF builder." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OpsWorkspace" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/business-tools.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="GST Invoice, E-Commerce Calculators &amp; Resume PDF Builder — Ops Workspace" />
+  <meta property="og:description" content="Generate GST invoices with UPI QR codes, calculate Amazon/Flipkart/Meesho margins and volumetric shipping weight, or build clean A4 resumes locally in your browser." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/business-tools.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GST Invoice, Business Calculators &amp; Resume Builder — Ops Workspace" />
+  <meta name="twitter:description" content="100% browser-local GST invoice maker, e-commerce calculators, and resume PDF studio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Ops Workspace Business & GST Studio",
+        "url": "https://recall-segrigate-new.ai.studio/business-tools.html",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "description": "Free browser-local GST Invoice & UPI QR PDF generator, E-Commerce profit margin and courier volumetric calculators, and A4 Resume PDF builder.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Ops Workspace upload my invoice or resume data to any server?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. GST invoices, UPI QR codes, marketplace calculations, and resume PDFs are generated 100% locally in your browser." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the GST invoice generator support CGST, SGST, IGST, and UPI QR codes?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Switch between Intra-State (CGST + SGST), Inter-State (IGST), or Non-GST mode and embed a scannable UPI payment QR code right into the downloaded PDF." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    .bz-shell { max-width: 1220px; margin: 0 auto; padding: 24px 20px 56px; }
+    .bz-hero {
+      background: linear-gradient(135deg, #171B35 0%, #1A2044 62%, #242152 100%);
+      color: #FFFFFF;
+      padding: 28px 0 24px;
+      border-bottom: 1px solid rgba(237, 232, 255, 0.12);
+    }
+    .bz-hero-inner { max-width: 1220px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+    .bz-hero h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -0.025em; margin: 0; color: #FFFFFF; }
+    .bz-hero p { margin: 4px 0 0; color: #D4D0EC; font-size: 14.5px; max-width: 68ch; }
+    .bz-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bz-tab {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px;
+      border: 1px solid rgba(237, 232, 255, 0.22); background: rgba(255, 255, 255, 0.08);
+      color: #EEF0FF; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all 160ms ease;
+    }
+    .bz-tab:hover { background: rgba(255, 255, 255, 0.16); }
+    .bz-tab[aria-selected="true"] { background: #6258E8; border-color: #6258E8; color: #FFFFFF; box-shadow: 0 8px 20px -6px rgba(98, 88, 232, 0.65); }
+
+    .bz-panel[hidden] { display: none !important; }
+    .bz-grid-2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 20px; align-items: start; }
+    .bz-card {
+      background: var(--bg, #FFFFFF); border: 1px solid var(--border, #E2E5F1);
+      border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px -16px rgba(21, 24, 39, 0.14);
+    }
+    html[data-theme="dark"] .bz-card { background: #151827; border-color: rgba(237, 232, 255, 0.12); }
+    .bz-card h2 { font-size: 16px; font-weight: 800; margin: 0 0 14px; color: var(--text, #171B35); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .bz-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .bz-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .bz-field { display: flex; flex-direction: column; gap: 5px; }
+    .bz-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary, #475072); }
+    .bz-field input, .bz-field select, .bz-field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border, #D8DCEB);
+      background: var(--surface, #F6F7FB); color: var(--text, #171B35); font: inherit; font-size: 13.5px;
+    }
+    html[data-theme="dark"] .bz-field input, html[data-theme="dark"] .bz-field select, html[data-theme="dark"] .bz-field textarea {
+      background: #171B35; border-color: rgba(237, 232, 255, 0.16); color: #FFFFFF;
+    }
+    .bz-items-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px; }
+    .bz-items-table th { text-align: left; font-size: 11.5px; font-weight: 700; color: var(--text-secondary); padding: 6px 6px; border-bottom: 1px solid var(--border); }
+    .bz-items-table td { padding: 6px 4px; vertical-align: middle; }
+    .bz-items-table input { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; }
+    html[data-theme="dark"] .bz-items-table input { background: #171B35; border-color: rgba(237,232,255,0.16); color: #fff; }
+    .bz-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px;
+      border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: all 150ms ease;
+    }
+    .bz-btn-primary { background: #6258E8; color: #FFFFFF; }
+    .bz-btn-primary:hover { background: #6542F5; }
+    .bz-btn-aqua { background: #16B9D4; color: #171B35; }
+    .bz-btn-aqua:hover { filter: brightness(0.95); }
+    .bz-btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .bz-btn-ghost:hover { border-color: #6258E8; color: #6258E8; }
+    .bz-btn-danger { background: rgba(255, 107, 107, 0.14); color: #C93B3B; border-color: rgba(255, 107, 107, 0.3); padding: 6px 9px; font-size: 12px; }
+    html[data-theme="dark"] .bz-btn-danger { color: #FF8E8E; }
+
+    /* Live Paper Preview */
+    .bz-paper {
+      background: #FFFFFF; color: #171B35; border-radius: 12px; border: 1px solid #E2E5F1;
+      overflow: hidden; box-shadow: 0 12px 32px -18px rgba(21, 24, 39, 0.25); font-size: 12.5px;
+    }
+    .bz-paper-head { background: #171B35; color: #FFFFFF; padding: 18px 20px; border-bottom: 4px solid #6258E8; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .bz-paper-body { padding: 18px 20px; }
+    .bz-num { font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; }
+    .bz-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .bz-stat {
+      padding: 14px 16px; border-radius: 12px; background: var(--surface, #F6F7FB); border: 1px solid var(--border);
+    }
+    html[data-theme="dark"] .bz-stat { background: #171B35; border-color: rgba(237,232,255,0.12); }
+    .bz-stat-lbl { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+    .bz-stat-val { font-size: 20px; font-weight: 800; font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; color: var(--text); }
+    .bz-stat.is-accent { background: linear-gradient(135deg, #171B35 0%, #1F254C 100%); color: #FFFFFF; border-color: #6258E8; }
+    .bz-stat.is-accent .bz-stat-lbl { color: #EEF0FF; }
+    .bz-stat.is-accent .bz-stat-val { color: #16B9D4; }
+    .bz-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .bz-subtab {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    html[data-theme="dark"] .bz-subtab { background: #151827; }
+    .bz-subtab[aria-selected="true"] { background: #171B35; color: #FFFFFF; border-color: #171B35; }
+    html[data-theme="dark"] .bz-subtab[aria-selected="true"] { background: #6258E8; border-color: #6258E8; }
+    .bz-preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .bz-preset-btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .bz-preset-btn:hover { border-color: #6258E8; color: #6258E8; }
+    .bz-field input:focus, .bz-field select:focus, .bz-field textarea:focus, .bz-items-table input:focus { outline: none; border-color: #6258E8; box-shadow: 0 0 0 3px rgba(98, 88, 232, 0.18); }
+    .bz-btn:active, .bz-preset-btn:active, .bz-tab:active, .bz-subtab:active { transform: scale(0.975); }
+    .bz-paper { transition: box-shadow 180ms ease; }
+    .bz-paper:hover { box-shadow: 0 18px 40px -18px rgba(21, 24, 39, 0.30); }
+    .bz-toast { margin-top: 10px; font-size: 13px; font-weight: 600; color: #12857A; min-height: 20px; }
+    html[data-theme="dark"] .bz-toast { color: #16B9D4; }
+    @media (max-width: 920px) {
+      .bz-grid-2 { grid-template-columns: 1fr; }
+      .bz-row, .bz-row-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .bz-tabs, .bz-subtabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .bz-tab, .bz-subtab { flex: 0 0 auto; min-height: 42px; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/pdf-tools-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/operations-hub.html">Operations Hub</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <section class="bz-hero">
+    <div class="bz-hero-inner">
+      <div>
+        <h1>Business, GST Invoice &amp; E-Commerce Studio</h1>
+        <p>Create GST invoices with UPI QR codes, calculate marketplace profit margins and courier volumetric weights, or build clean A4 resumes—100% locally in your browser.</p>
+      </div>
+      <div class="bz-tabs" role="tablist" aria-label="Business Studio tools">
+        <button type="button" class="bz-tab" role="tab" data-tab="invoice" aria-selected="true">GST Invoice &amp; Packing Slip</button>
+        <button type="button" class="bz-tab" role="tab" data-tab="calculators" aria-selected="false">E-Commerce &amp; GST Calculators</button>
+        <button type="button" class="bz-tab" role="tab" data-tab="resume" aria-selected="false">Resume / Bio-Data PDF Builder</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="bz-shell">
+    <!-- TAB 1: GST INVOICE, QUOTATION & PACKING SLIP GENERATOR -->
+    <section class="bz-panel" id="panel-invoice">
+      <div class="bz-grid-2">
+        <div class="bz-card">
+          <h2>
+            <span>Invoice &amp; GST Details</span>
+            <select id="invDocType" aria-label="Document type" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:700;">
+              <option value="TAX INVOICE">Tax Invoice (GST)</option>
+              <option value="QUOTATION">Quotation / Estimate</option>
+              <option value="PACKING SLIP">Packing Slip</option>
+            </select>
+          </h2>
+
+          <div class="bz-row-3">
+            <div class="bz-field"><label for="invNumber">Invoice No.</label><input id="invNumber" value="INV-2026-0104" /></div>
+            <div class="bz-field"><label for="invDate">Invoice Date</label><input id="invDate" type="date" /></div>
+            <div class="bz-field"><label for="invTaxMode">GST Mode</label>
+              <select id="invTaxMode">
+                <option value="intra">Intra-State (CGST + SGST)</option>
+                <option value="inter">Inter-State (IGST)</option>
+                <option value="none">No GST / Exempt</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bz-row">
+            <div class="bz-field"><label for="invSellerName">Your Business Name</label><input id="invSellerName" value="Apex Commerce Pvt. Ltd." /></div>
+            <div class="bz-field"><label for="invSellerGstin">Seller GSTIN</label><input id="invSellerGstin" value="27AABCA1234F1Z5" /></div>
+          </div>
+          <div class="bz-row">
+            <div class="bz-field"><label for="invSellerAddr">Seller Address</label><input id="invSellerAddr" value="Plot 42, Industrial Area Phase 2, Mumbai 400001" /></div>
+            <div class="bz-field"><label for="invLogo">Business Logo (Optional PNG/JPG)</label><input id="invLogo" type="file" accept="image/png,image/jpeg" /></div>
+          </div>
+
+          <div class="bz-row">
+            <div class="bz-field"><label for="invBuyerName">Bill To (Customer / Company)</label><input id="invBuyerName" value="Horizon Retail Mart" /></div>
+            <div class="bz-field"><label for="invBuyerGstin">Customer GSTIN (Optional)</label><input id="invBuyerGstin" value="27BBBCD5678G1Z2" /></div>
+          </div>
+          <div class="bz-row">
+            <div class="bz-field"><label for="invBuyerAddr">Customer Address</label><input id="invBuyerAddr" value="Shop 14, Linking Road, Pune 411001" /></div>
+            <div class="bz-field"><label for="invPlace">Place of Supply</label><input id="invPlace" value="Maharashtra (27)" /></div>
+          </div>
+
+          <h2 style="margin-top:16px;">
+            <span>Line Items</span>
+            <button type="button" class="bz-btn bz-btn-ghost" id="invAddItemBtn" style="padding:6px 12px;font-size:12.5px;">+ Add Line Item</button>
+          </h2>
+          <div style="overflow-x:auto;">
+            <table class="bz-items-table">
+              <thead>
+                <tr><th style="width:36%;">Description</th><th style="width:14%;">HSN</th><th style="width:11%;">Qty</th><th style="width:16%;">Rate (₹)</th><th style="width:13%;">GST %</th><th style="width:10%;"></th></tr>
+              </thead>
+              <tbody id="invItemsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="bz-row-3">
+            <div class="bz-field"><label for="invDiscount">Discount (₹)</label><input id="invDiscount" type="number" min="0" step="0.01" value="0" /></div>
+            <div class="bz-field"><label for="invShipping">Shipping / Packing (₹)</label><input id="invShipping" type="number" min="0" step="0.01" value="120" /></div>
+            <div class="bz-field"><label for="invUpi">UPI ID (for Payment QR)</label><input id="invUpi" value="apexcommerce@upi" placeholder="merchant@upi" /></div>
+          </div>
+          <div class="bz-field" style="margin-bottom:14px;">
+            <label for="invNotes">Notes / Bank Terms</label>
+            <textarea id="invNotes" rows="2">Thank you for your business. Payment due within 7 days via UPI QR or NEFT.</textarea>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="bz-btn bz-btn-primary" id="invDownloadPdfBtn">Download Vector PDF</button>
+            <button type="button" class="bz-btn bz-btn-ghost" id="invPrintBtn">Print Invoice</button>
+          </div>
+          <div class="bz-toast" id="invStatus" aria-live="polite"></div>
+        </div>
+
+        <div class="bz-card">
+          <h2><span>Live Invoice Preview</span><span class="bz-num" id="invPreviewTotal" style="color:#6258E8;">₹0.00</span></h2>
+          <div class="bz-paper" id="invPaperPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: E-COMMERCE & BUSINESS CALCULATORS -->
+    <section class="bz-panel" id="panel-calculators" hidden>
+      <div class="bz-subtabs" role="tablist" aria-label="Calculator type">
+        <button type="button" class="bz-subtab" data-calc="gst" aria-selected="true">GST Calculator</button>
+        <button type="button" class="bz-subtab" data-calc="margin" aria-selected="false">Marketplace Profit Margin</button>
+        <button type="button" class="bz-subtab" data-calc="volumetric" aria-selected="false">Courier Volumetric Weight</button>
+        <button type="button" class="bz-subtab" data-calc="units" aria-selected="false">Unit &amp; Percentage Converter</button>
+      </div>
+
+      <!-- Calc 1: GST -->
+      <div class="bz-calc-pane" id="calc-gst">
+        <div class="bz-grid-2">
+          <div class="bz-card">
+            <h2>GST Breakdown Calculator</h2>
+            <div class="bz-preset-row">
+              <button type="button" class="bz-preset-btn" data-gst-rate="5">5% GST</button>
+              <button type="button" class="bz-preset-btn" data-gst-rate="12">12% GST</button>
+              <button type="button" class="bz-preset-btn" data-gst-rate="18">18% GST</button>
+              <button type="button" class="bz-preset-btn" data-gst-rate="28">28% GST</button>
+            </div>
+            <div class="bz-row">
+              <div class="bz-field"><label for="gstAmount">Amount (₹)</label><input id="gstAmount" type="number" min="0" step="0.01" value="10000" /></div>
+              <div class="bz-field"><label for="gstRate">GST Rate (%)</label><input id="gstRate" type="number" min="0" max="100" step="0.1" value="18" /></div>
+            </div>
+            <div class="bz-row">
+              <div class="bz-field"><label for="gstMode">Calculation Mode</label>
+                <select id="gstMode">
+                  <option value="exclusive">Add GST (Exclusive)</option>
+                  <option value="inclusive">Remove GST (Inclusive MRP)</option>
+                </select>
+              </div>
+              <div class="bz-field"><label for="gstType">Supply Type</label>
+                <select id="gstType">
+                  <option value="intra">Intra-State (CGST + SGST)</option>
+                  <option value="inter">Inter-State (IGST)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="bz-card">
+            <h2>GST Result</h2>
+            <div class="bz-stat-grid" id="gstResultsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calc 2: Marketplace Margin -->
+      <div class="bz-calc-pane" id="calc-margin" hidden>
+        <div class="bz-grid-2">
+          <div class="bz-card">
+            <h2>Marketplace Profit &amp; Settlement</h2>
+            <div class="bz-preset-row">
+              <button type="button" class="bz-preset-btn" data-mp="amazon">Amazon India</button>
+              <button type="button" class="bz-preset-btn" data-mp="flipkart">Flipkart</button>
+              <button type="button" class="bz-preset-btn" data-mp="meesho">Meesho (0% Comm)</button>
+              <button type="button" class="bz-preset-btn" data-mp="d2c">Own D2C Store</button>
+            </div>
+            <div class="bz-row">
+              <div class="bz-field"><label for="mpSp">Selling Price (₹)</label><input id="mpSp" type="number" min="0" value="999" /></div>
+              <div class="bz-field"><label for="mpCp">Product Cost (₹)</label><input id="mpCp" type="number" min="0" value="420" /></div>
+            </div>
+            <div class="bz-row-3">
+              <div class="bz-field"><label for="mpRef">Commission (%)</label><input id="mpRef" type="number" min="0" max="100" step="0.1" value="12" /></div>
+              <div class="bz-field"><label for="mpClose">Closing / Fixed Fee (₹)</label><input id="mpClose" type="number" min="0" value="25" /></div>
+              <div class="bz-field"><label for="mpShip">Shipping Fee (₹)</label><input id="mpShip" type="number" min="0" value="65" /></div>
+            </div>
+            <div class="bz-row-3">
+              <div class="bz-field"><label for="mpPack">Packaging Cost (₹)</label><input id="mpPack" type="number" min="0" value="18" /></div>
+              <div class="bz-field"><label for="mpFeeGst">GST on Fees (%)</label><input id="mpFeeGst" type="number" min="0" max="50" value="18" /></div>
+              <div class="bz-field"><label for="mpProdGst">Product GST Incl. (%)</label><input id="mpProdGst" type="number" min="0" max="50" value="12" /></div>
+            </div>
+          </div>
+          <div class="bz-card">
+            <h2>Profitability Breakdown</h2>
+            <div class="bz-stat-grid" id="mpResultsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calc 3: Volumetric Weight -->
+      <div class="bz-calc-pane" id="calc-volumetric" hidden>
+        <div class="bz-grid-2">
+          <div class="bz-card">
+            <h2>Courier Volumetric Weight</h2>
+            <div class="bz-row-3">
+              <div class="bz-field"><label for="volL">Length (cm)</label><input id="volL" type="number" min="0" step="0.1" value="40" /></div>
+              <div class="bz-field"><label for="volW">Width (cm)</label><input id="volW" type="number" min="0" step="0.1" value="30" /></div>
+              <div class="bz-field"><label for="volH">Height (cm)</label><input id="volH" type="number" min="0" step="0.1" value="25" /></div>
+            </div>
+            <div class="bz-row-3">
+              <div class="bz-field"><label for="volDead">Actual Dead Weight (kg)</label><input id="volDead" type="number" min="0" step="0.1" value="3.5" /></div>
+              <div class="bz-field"><label for="volDiv">Courier Divisor</label>
+                <select id="volDiv">
+                  <option value="5000">5000 (Standard Air / Express)</option>
+                  <option value="4500">4500 (Surface LTL)</option>
+                  <option value="4000">4000 (Heavy Cargo)</option>
+                </select>
+              </div>
+              <div class="bz-field"><label for="volBoxes">Box Count</label><input id="volBoxes" type="number" min="1" value="1" /></div>
+            </div>
+          </div>
+          <div class="bz-card">
+            <h2>Chargeable Weight Summary</h2>
+            <div class="bz-stat-grid" id="volResultsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calc 4: Unit & Percentage Converter -->
+      <div class="bz-calc-pane" id="calc-units" hidden>
+        <div class="bz-grid-2">
+          <div class="bz-card">
+            <h2>Unit Converter</h2>
+            <div class="bz-row">
+              <div class="bz-field"><label for="unitCat">Category</label>
+                <select id="unitCat">
+                  <option value="length">Length (cm, m, in, ft, km)</option>
+                  <option value="weight">Weight (g, kg, lb, oz, ton)</option>
+                  <option value="data">Data Storage (B, KB, MB, GB, TB)</option>
+                  <option value="temperature">Temperature (°C, °F, K)</option>
+                </select>
+              </div>
+              <div class="bz-field"><label for="unitVal">Value</label><input id="unitVal" type="number" step="any" value="100" /></div>
+            </div>
+            <div class="bz-row">
+              <div class="bz-field"><label for="unitFrom">From</label><select id="unitFrom"></select></div>
+              <div class="bz-field"><label for="unitTo">To</label><select id="unitTo"></select></div>
+            </div>
+            <div class="bz-stat is-accent" style="margin-top:8px;">
+              <span class="bz-stat-lbl">Converted Result</span>
+              <span class="bz-stat-val" id="unitOutput">0</span>
+            </div>
+          </div>
+          <div class="bz-card">
+            <h2>Quick Percentage Calculator</h2>
+            <div class="bz-row">
+              <div class="bz-field"><label for="pctA">Percentage (%)</label><input id="pctA" type="number" step="any" value="18" /></div>
+              <div class="bz-field"><label for="pctB">Of Value</label><input id="pctB" type="number" step="any" value="2500" /></div>
+            </div>
+            <div class="bz-stat-grid" id="pctResultsGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RESUME / BIO-DATA PDF BUILDER -->
+    <section class="bz-panel" id="panel-resume" hidden>
+      <div class="bz-grid-2">
+        <div class="bz-card">
+          <h2>
+            <span>Resume &amp; Bio-Data Details</span>
+            <select id="resTemplate" aria-label="Resume template" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:700;">
+              <option value="executive">Executive Midnight Navy</option>
+              <option value="minimal">Minimal Clean Classic</option>
+            </select>
+          </h2>
+          <div class="bz-row">
+            <div class="bz-field"><label for="resName">Full Name</label><input id="resName" value="Aarav Sharma" /></div>
+            <div class="bz-field"><label for="resRole">Target Role / Headline</label><input id="resRole" value="E-Commerce Operations Lead" /></div>
+          </div>
+          <div class="bz-row-3">
+            <div class="bz-field"><label for="resEmail">Email</label><input id="resEmail" value="aarav.sharma@example.com" /></div>
+            <div class="bz-field"><label for="resPhone">Phone</label><input id="resPhone" value="+91 98765 43210" /></div>
+            <div class="bz-field"><label for="resLocation">City / State</label><input id="resLocation" value="Bengaluru, India" /></div>
+          </div>
+          <div class="bz-field" style="margin-bottom:12px;">
+            <label for="resSummary">Professional Summary</label>
+            <textarea id="resSummary" rows="3">Results-driven operations specialist with 5+ years managing multi-carrier dispatch, inventory accuracy, barcode workflows, and marketplace SLA compliance.</textarea>
+          </div>
+          <div class="bz-row">
+            <div class="bz-field"><label for="resExpTitle">Latest Role &amp; Company</label><input id="resExpTitle" value="Senior Ops Associate - SwiftShip Logistics" /></div>
+            <div class="bz-field"><label for="resExpPeriod">Duration</label><input id="resExpPeriod" value="2023 - Present" /></div>
+          </div>
+          <div class="bz-field" style="margin-bottom:12px;">
+            <label for="resExpBullets">Key Achievements (one per line)</label>
+            <textarea id="resExpBullets" rows="3">Reduced dispatch mis-scans by 42% using standardized Code-128 barcode manifests.
+Managed 1,800+ daily outbound orders across Delhivery, BlueDart, and Safexpress.
+Automated daily GST packing slips and reconciliation sheets.</textarea>
+          </div>
+          <div class="bz-row">
+            <div class="bz-field"><label for="resEdu">Education (Degree - Institute)</label><input id="resEdu" value="B.Com (Supply Chain) - Delhi University" /></div>
+            <div class="bz-field"><label for="resEduYear">Graduation Year</label><input id="resEduYear" value="2020" /></div>
+          </div>
+          <div class="bz-row">
+            <div class="bz-field"><label for="resSkills">Skills (comma separated)</label><input id="resSkills" value="Warehouse Ops, GST Billing, Excel/CSV Analytics, Barcode Systems, Inventory Audits" /></div>
+            <div class="bz-field"><label for="resLang">Languages</label><input id="resLang" value="English (Fluent), Hindi (Native)" /></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
+            <button type="button" class="bz-btn bz-btn-primary" id="resDownloadPdfBtn">Download A4 Resume PDF</button>
+            <button type="button" class="bz-btn bz-btn-ghost" id="resSaveDraftBtn">Save Draft Locally</button>
+          </div>
+          <div class="bz-toast" id="resStatus" aria-live="polite"></div>
+        </div>
+        <div class="bz-card">
+          <h2>Live A4 Resume Preview</h2>
+          <div class="bz-paper" id="resPaperPreview"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) btn.addEventListener('click', function(){ var o = nav.classList.toggle('open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    })();
+  </script>
+  <script type="module">
+    import {
+      MARKETPLACE_PRESETS,
+      calculateInvoiceTotals,
+      buildInvoiceUpiUri,
+      calculateGst,
+      calculateMarketplaceMargin,
+      calculateVolumetricWeight,
+      convertUnitValue,
+      generateInvoicePdfBytes,
+      generateResumePdfBytes,
+      round2,
+    } from '/tools/business-logic.js';
+    import { escapeHtml } from '/tools/tool-registry.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // Tab routing via ?tool=invoice|calculators|resume&calc=gst|margin|volumetric|units
+    const tabs = [...document.querySelectorAll('.bz-tab')];
+    const panels = {
+      invoice: $('panel-invoice'),
+      calculators: $('panel-calculators'),
+      resume: $('panel-resume'),
+    };
+    function activateTab(key) {
+      const k = panels[key] ? key : 'invoice';
+      tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === k ? 'true' : 'false'));
+      Object.entries(panels).forEach(([pk, el]) => { if (el) el.hidden = pk !== k; });
+    }
+    tabs.forEach((b) => b.addEventListener('click', () => {
+      activateTab(b.dataset.tab);
+      try { window.history.replaceState(null, '', `?tool=${b.dataset.tab}`); } catch { /* noop */ }
+    }));
+
+    const params = new URLSearchParams(window.location.search);
+    activateTab(params.get('tool') || 'invoice');
+
+    // =========================================================================
+    // 1. GST INVOICE GENERATOR
+    // =========================================================================
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if ($('invDate')) $('invDate').value = todayStr;
+
+    let invItems = [
+      { description: 'Thermal Shipping Labels (4x6 in, 1000 Roll)', hsn: '4821', qty: 4, rate: 450, gstRate: 18 },
+      { description: 'Corrugated Dispatch Boxes (12x10x8 in)', hsn: '4819', qty: 50, rate: 28, gstRate: 12 },
+    ];
+    let logoBytes = null;
+    let qrDataUrlCache = '';
+    let qrPngBytesCache = null;
+
+    async function loadPdfLib() { return await import('/vendor/pdf-lib.esm.min.js'); }
+    async function loadQrLib() { return await import('/vendor/qrcode.esm.js'); }
+
+    function collectInvoiceData() {
+      return {
+        docType: $('invDocType')?.value || 'TAX INVOICE',
+        invoiceNumber: $('invNumber')?.value || 'INV-2026-001',
+        invoiceDate: $('invDate')?.value || todayStr,
+        taxMode: $('invTaxMode')?.value || 'intra',
+        sellerName: $('invSellerName')?.value || '',
+        sellerGstin: $('invSellerGstin')?.value || '',
+        sellerAddress: $('invSellerAddr')?.value || '',
+        buyerName: $('invBuyerName')?.value || '',
+        buyerGstin: $('invBuyerGstin')?.value || '',
+        buyerAddress: $('invBuyerAddr')?.value || '',
+        placeOfSupply: $('invPlace')?.value || '',
+        discountAmt: Number($('invDiscount')?.value) || 0,
+        shippingAmt: Number($('invShipping')?.value) || 0,
+        upiId: $('invUpi')?.value || '',
+        notes: $('invNotes')?.value || '',
+        currency: '₹',
+        items: invItems,
+      };
+    }
+
+    function renderInvoiceItemsEditor() {
+      const tbody = $('invItemsBody');
+      if (!tbody) return;
+      tbody.innerHTML = invItems.map((it, idx) =>
+        `<tr>` +
+          `<td><input data-idx="${idx}" data-f="description" value="${escapeHtml(it.description)}" /></td>` +
+          `<td><input data-idx="${idx}" data-f="hsn" value="${escapeHtml(it.hsn)}" /></td>` +
+          `<td><input data-idx="${idx}" data-f="qty" type="number" min="0" value="${it.qty}" /></td>` +
+          `<td><input data-idx="${idx}" data-f="rate" type="number" min="0" step="0.01" value="${it.rate}" /></td>` +
+          `<td><input data-idx="${idx}" data-f="gstRate" type="number" min="0" max="100" value="${it.gstRate}" /></td>` +
+          `<td><button type="button" class="bz-btn bz-btn-danger" data-del="${idx}" aria-label="Remove line item">✕</button></td>` +
+        `</tr>`
+      ).join('');
+    }
+
+    async function renderInvoicePreview() {
+      const data = collectInvoiceData();
+      const totals = calculateInvoiceTotals(data);
+      if ($('invPreviewTotal')) $('invPreviewTotal').textContent = `₹${totals.grandTotal.toFixed(2)}`;
+
+      const upiUri = buildInvoiceUpiUri({ upiId: data.upiId, payeeName: data.sellerName, amount: totals.grandTotal, invoiceNumber: data.invoiceNumber });
+      if (upiUri) {
+        try {
+          const qrMod = await loadQrLib();
+          const QRCode = qrMod.default || qrMod;
+          qrDataUrlCache = await QRCode.toDataURL(upiUri, { width: 140, margin: 1 });
+          const b64 = qrDataUrlCache.split(',')[1];
+          const bin = atob(b64);
+          qrPngBytesCache = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) qrPngBytesCache[i] = bin.charCodeAt(i);
+        } catch { qrDataUrlCache = ''; qrPngBytesCache = null; }
+      } else {
+        qrDataUrlCache = '';
+        qrPngBytesCache = null;
+      }
+
+      const preview = $('invPaperPreview');
+      if (!preview) return;
+      preview.innerHTML =
+        `<div class="bz-paper-head">` +
+          `<div><strong style="font-size:15px;">${escapeHtml(data.sellerName || 'Business Name')}</strong>` +
+            `<div style="opacity:.82;font-size:11.5px;margin-top:3px;">${data.sellerGstin ? 'GSTIN: ' + escapeHtml(data.sellerGstin) : ''}</div>` +
+            `<div style="opacity:.75;font-size:11px;margin-top:2px;">${escapeHtml(data.sellerAddress)}</div></div>` +
+          `<div style="text-align:right;"><strong style="color:#16B9D4;font-size:15px;">${escapeHtml(data.docType)}</strong>` +
+            `<div class="bz-num" style="margin-top:3px;">${escapeHtml(data.invoiceNumber)}</div>` +
+            `<div style="opacity:.8;font-size:11px;">${escapeHtml(data.invoiceDate)}</div></div>` +
+        `</div>` +
+        `<div class="bz-paper-body">` +
+          `<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">` +
+            `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;">BILL TO</div><strong>${escapeHtml(data.buyerName)}</strong>` +
+              `<div style="color:#475072;font-size:11.5px;">${data.buyerGstin ? 'GSTIN: ' + escapeHtml(data.buyerGstin) + '<br>' : ''}${escapeHtml(data.buyerAddress)}</div></div>` +
+            `<div style="text-align:right;"><div style="font-size:10.5px;font-weight:800;color:#6258E8;">PLACE OF SUPPLY</div><div>${escapeHtml(data.placeOfSupply || '-')}</div></div>` +
+          `</div>` +
+          `<table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;">` +
+            `<thead><tr style="background:#F6F7FB;border-bottom:1px solid #E2E5F1;"><th style="padding:6px;text-align:left;">Item</th><th style="padding:6px;text-align:right;">Qty</th><th style="padding:6px;text-align:right;">Rate</th><th style="padding:6px;text-align:right;">GST</th><th style="padding:6px;text-align:right;">Total</th></tr></thead>` +
+            `<tbody>` + totals.items.map((it) =>
+              `<tr style="border-bottom:1px solid #EEF0F6;"><td style="padding:6px;">${escapeHtml(it.description)}</td><td class="bz-num" style="padding:6px;text-align:right;">${it.qty}</td><td class="bz-num" style="padding:6px;text-align:right;">₹${it.rate.toFixed(2)}</td><td class="bz-num" style="padding:6px;text-align:right;">${it.gstRate}%</td><td class="bz-num" style="padding:6px;text-align:right;font-weight:700;">₹${it.lineTotal.toFixed(2)}</td></tr>`
+            ).join('') + `</tbody></table>` +
+          `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">` +
+            `<div>${qrDataUrlCache ? `<div style="display:flex;align-items:center;gap:10px;"><img src="${qrDataUrlCache}" alt="UPI QR" width="76" height="76" style="border:1px solid #E2E5F1;border-radius:8px;padding:3px;" /><div style="font-size:11px;"><strong style="color:#6258E8;">SCAN TO PAY (UPI)</strong><br>${escapeHtml(data.upiId)}</div></div>` : ''}</div>` +
+            `<div style="min-width:210px;display:flex;flex-direction:column;gap:5px;">` +
+              `<div style="display:flex;justify-content:space-between;"><span>Taxable Subtotal</span><span class="bz-num">₹${totals.subtotal.toFixed(2)}</span></div>` +
+              (totals.discount > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span class="bz-num">-₹${totals.discount.toFixed(2)}</span></div>` : '') +
+              (totals.cgst > 0 ? `<div style="display:flex;justify-content:space-between;"><span>CGST</span><span class="bz-num">₹${totals.cgst.toFixed(2)}</span></div>` : '') +
+              (totals.sgst > 0 ? `<div style="display:flex;justify-content:space-between;"><span>SGST</span><span class="bz-num">₹${totals.sgst.toFixed(2)}</span></div>` : '') +
+              (totals.igst > 0 ? `<div style="display:flex;justify-content:space-between;"><span>IGST</span><span class="bz-num">₹${totals.igst.toFixed(2)}</span></div>` : '') +
+              (totals.shipping > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Shipping</span><span class="bz-num">₹${totals.shipping.toFixed(2)}</span></div>` : '') +
+              `<div style="display:flex;justify-content:space-between;background:#171B35;color:#fff;padding:8px 10px;border-radius:8px;font-weight:800;margin-top:4px;"><span>Grand Total</span><span class="bz-num" style="color:#16B9D4;">₹${totals.grandTotal.toFixed(2)}</span></div>` +
+            `</div>` +
+          `</div>` +
+        `</div>`;
+    }
+
+    $('invItemsBody')?.addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-idx]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.idx);
+      const field = inp.dataset.f;
+      invItems[idx][field] = (field === 'description' || field === 'hsn') ? inp.value : Number(inp.value) || 0;
+      renderInvoicePreview();
+    });
+    $('invItemsBody')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-del]');
+      if (!btn) return;
+      if (invItems.length <= 1) return;
+      invItems.splice(Number(btn.dataset.del), 1);
+      renderInvoiceItemsEditor();
+      renderInvoicePreview();
+    });
+    $('invAddItemBtn')?.addEventListener('click', () => {
+      invItems.push({ description: 'New Item / Service', hsn: '', qty: 1, rate: 100, gstRate: 18 });
+      renderInvoiceItemsEditor();
+      renderInvoicePreview();
+    });
+    ['invDocType','invNumber','invDate','invTaxMode','invSellerName','invSellerGstin','invSellerAddr','invBuyerName','invBuyerGstin','invBuyerAddr','invPlace','invDiscount','invShipping','invUpi','invNotes'].forEach((id) => {
+      $(id)?.addEventListener('input', renderInvoicePreview);
+      $(id)?.addEventListener('change', renderInvoicePreview);
+    });
+    $('invLogo')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      logoBytes = f ? new Uint8Array(await f.arrayBuffer()) : null;
+      if ($('invStatus')) $('invStatus').textContent = f ? `Logo loaded: ${f.name}` : '';
+    });
+    $('invDownloadPdfBtn')?.addEventListener('click', async () => {
+      const status = $('invStatus');
+      if (status) status.textContent = 'Generating vector PDF locally...';
+      try {
+        const pdfLib = await loadPdfLib();
+        const data = collectInvoiceData();
+        const bytes = await generateInvoicePdfBytes(pdfLib, data, qrPngBytesCache, logoBytes);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(data.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (status) status.textContent = `Downloaded ${a.download} (${(bytes.length / 1024).toFixed(1)} KB)`;
+      } catch (err) {
+        if (status) status.textContent = `PDF export error: ${err.message}`;
+      }
+    });
+    $('invPrintBtn')?.addEventListener('click', () => window.print());
+
+    renderInvoiceItemsEditor();
+    renderInvoicePreview();
+
+    // =========================================================================
+    // 2. E-COMMERCE & BUSINESS CALCULATORS
+    // =========================================================================
+    const subtabs = [...document.querySelectorAll('.bz-subtab')];
+    const calcPanes = {
+      gst: $('calc-gst'),
+      margin: $('calc-margin'),
+      volumetric: $('calc-volumetric'),
+      units: $('calc-units'),
+    };
+    function activateCalc(key) {
+      const k = calcPanes[key] ? key : 'gst';
+      subtabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.calc === k ? 'true' : 'false'));
+      Object.entries(calcPanes).forEach(([ck, el]) => { if (el) el.hidden = ck !== k; });
+    }
+    subtabs.forEach((b) => b.addEventListener('click', () => activateCalc(b.dataset.calc)));
+    if (params.get('calc')) activateCalc(params.get('calc'));
+
+    function statCard(lbl, val, accent = false) {
+      return `<div class="bz-stat${accent ? ' is-accent' : ''}"><span class="bz-stat-lbl">${escapeHtml(lbl)}</span><span class="bz-stat-val">${escapeHtml(val)}</span></div>`;
+    }
+
+    function updateGstCalc() {
+      const r = calculateGst({
+        amount: $('gstAmount')?.value,
+        gstRate: $('gstRate')?.value,
+        mode: $('gstMode')?.value,
+        taxType: $('gstType')?.value,
+      });
+      if ($('gstResultsGrid')) {
+        $('gstResultsGrid').innerHTML =
+          statCard('Net / Taxable Amount', `₹${r.baseAmount.toFixed(2)}`) +
+          statCard(`Total GST (${r.rate}%)`, `₹${r.gstAmount.toFixed(2)}`) +
+          (r.igst > 0
+            ? statCard('IGST (Inter-State)', `₹${r.igst.toFixed(2)}`)
+            : statCard('CGST / SGST Split', `₹${r.cgst.toFixed(2)} + ₹${r.sgst.toFixed(2)}`)) +
+          statCard('Grand Total (Incl. GST)', `₹${r.totalAmount.toFixed(2)}`, true);
+      }
+    }
+    document.querySelectorAll('[data-gst-rate]').forEach((btn) => btn.addEventListener('click', () => {
+      if ($('gstRate')) $('gstRate').value = btn.dataset.gstRate;
+      updateGstCalc();
+    }));
+    ['gstAmount','gstRate','gstMode','gstType'].forEach((id) => $(id)?.addEventListener('input', updateGstCalc));
+    updateGstCalc();
+
+    function updateMarginCalc() {
+      const r = calculateMarketplaceMargin({
+        sellingPrice: $('mpSp')?.value,
+        costPrice: $('mpCp')?.value,
+        referralPct: $('mpRef')?.value,
+        closingFee: $('mpClose')?.value,
+        shippingFee: $('mpShip')?.value,
+        packagingFee: $('mpPack')?.value,
+        gstOnFeesPct: $('mpFeeGst')?.value,
+        productGstPct: $('mpProdGst')?.value,
+      });
+      if ($('mpResultsGrid')) {
+        $('mpResultsGrid').innerHTML =
+          statCard('Net Profit per Order', `₹${r.netProfit.toFixed(2)}`, true) +
+          statCard('Profit Margin / ROI', `${r.marginPct}% / ${r.roiPct}%`) +
+          statCard('Bank Settlement', `₹${r.bankSettlement.toFixed(2)}`) +
+          statCard('Total Fees + Tax', `₹${r.totalDeductions.toFixed(2)}`);
+      }
+    }
+    document.querySelectorAll('[data-mp]').forEach((btn) => btn.addEventListener('click', () => {
+      const p = MARKETPLACE_PRESETS[btn.dataset.mp];
+      if (!p) return;
+      $('mpRef').value = p.referralPct;
+      $('mpClose').value = p.closingFee;
+      $('mpShip').value = p.shippingFee;
+      $('mpFeeGst').value = p.gstOnFeesPct;
+      updateMarginCalc();
+    }));
+    ['mpSp','mpCp','mpRef','mpClose','mpShip','mpPack','mpFeeGst','mpProdGst'].forEach((id) => $(id)?.addEventListener('input', updateMarginCalc));
+    updateMarginCalc();
+
+    function updateVolCalc() {
+      const r = calculateVolumetricWeight({
+        lengthCm: $('volL')?.value,
+        widthCm: $('volW')?.value,
+        heightCm: $('volH')?.value,
+        deadWeightKg: $('volDead')?.value,
+        divisor: $('volDiv')?.value,
+        boxes: $('volBoxes')?.value,
+      });
+      if ($('volResultsGrid')) {
+        $('volResultsGrid').innerHTML =
+          statCard('Chargeable Weight', `${r.chargeableKg} kg`, true) +
+          statCard('0.5 kg Billing Slab', `${r.roundedSlabKg.toFixed(1)} kg`) +
+          statCard('Total Volumetric Weight', `${r.totalVolKg} kg`) +
+          statCard('Billed On', r.billingBasis === 'volumetric' ? 'Volumetric Weight' : 'Actual Dead Weight');
+      }
+    }
+    ['volL','volW','volH','volDead','volDiv','volBoxes'].forEach((id) => $(id)?.addEventListener('input', updateVolCalc));
+    updateVolCalc();
+
+    const UNIT_LISTS = {
+      length: ['cm', 'm', 'mm', 'in', 'ft', 'yd', 'km', 'mi'],
+      weight: ['kg', 'g', 'mg', 'lb', 'oz', 'ton'],
+      data: ['KB', 'MB', 'GB', 'TB', 'B'],
+      temperature: ['C', 'F', 'K'],
+    };
+    function populateUnitSelects() {
+      const cat = $('unitCat')?.value || 'length';
+      const opts = UNIT_LISTS[cat] || ['cm', 'in'];
+      $('unitFrom').innerHTML = opts.map((u) => `<option value="${u}">${u}</option>`).join('');
+      $('unitTo').innerHTML = opts.map((u, i) => `<option value="${u}"${i === 1 ? ' selected' : ''}>${u}</option>`).join('');
+      updateUnitCalc();
+    }
+    function updateUnitCalc() {
+      const val = Number($('unitVal')?.value) || 0;
+      const cat = $('unitCat')?.value || 'length';
+      const from = $('unitFrom')?.value;
+      const to = $('unitTo')?.value;
+      const out = convertUnitValue(val, cat, from, to);
+      if ($('unitOutput')) $('unitOutput').textContent = `${out} ${to}`;
+    }
+    $('unitCat')?.addEventListener('change', populateUnitSelects);
+    ['unitVal','unitFrom','unitTo'].forEach((id) => $(id)?.addEventListener('input', updateUnitCalc));
+    populateUnitSelects();
+
+    function updatePctCalc() {
+      const a = Number($('pctA')?.value) || 0;
+      const b = Number($('pctB')?.value) || 0;
+      const part = round2((a / 100) * b);
+      const added = round2(b + part);
+      const sub = round2(b - part);
+      const ratio = b !== 0 ? round2((a / b) * 100) : 0;
+      if ($('pctResultsGrid')) {
+        $('pctResultsGrid').innerHTML =
+          statCard(`${a}% of ${b}`, String(part), true) +
+          statCard(`${b} + ${a}%`, String(added)) +
+          statCard(`${b} - ${a}%`, String(sub)) +
+          statCard(`${a} is % of ${b}`, `${ratio}%`);
+      }
+    }
+    ['pctA','pctB'].forEach((id) => $(id)?.addEventListener('input', updatePctCalc));
+    updatePctCalc();
+
+    // =========================================================================
+    // 3. RESUME / BIO-DATA PDF BUILDER
+    // =========================================================================
+    const DRAFT_KEY = 'ops_ws_resume_draft_v1';
+    function collectResume() {
+      const expStr = $('resExpTitle')?.value || '';
+      const [title, ...rest] = expStr.split(' - ');
+      const eduStr = $('resEdu')?.value || '';
+      const [degree, ...eduRest] = eduStr.split(' - ');
+      return {
+        template: $('resTemplate')?.value || 'executive',
+        fullName: $('resName')?.value || '',
+        role: $('resRole')?.value || '',
+        email: $('resEmail')?.value || '',
+        phone: $('resPhone')?.value || '',
+        location: $('resLocation')?.value || '',
+        summary: $('resSummary')?.value || '',
+        experience: [{ title: title || '', company: rest.join(' - '), period: $('resExpPeriod')?.value || '', highlights: $('resExpBullets')?.value || '' }],
+        education: [{ degree: degree || '', school: eduRest.join(' - '), year: $('resEduYear')?.value || '' }],
+        skills: $('resSkills')?.value || '',
+        languages: $('resLang')?.value || '',
+      };
+    }
+
+    function renderResumePreview() {
+      const r = collectResume();
+      const el = $('resPaperPreview');
+      if (!el) return;
+      const isExec = r.template === 'executive';
+      const bullets = (r.experience[0]?.highlights || '').split(/\n+/).filter(Boolean);
+      el.innerHTML =
+        (isExec
+          ? `<div class="bz-paper-head" style="border-bottom-color:#16B9D4;"><div><strong style="font-size:18px;">${escapeHtml(r.fullName)}</strong><div style="color:#16B9D4;font-weight:700;margin-top:2px;">${escapeHtml(r.role)}</div><div style="opacity:.82;font-size:11px;margin-top:5px;">${escapeHtml([r.email, r.phone, r.location].filter(Boolean).join(' · '))}</div></div></div>`
+          : `<div style="padding:18px 20px 10px;border-bottom:2px solid #171B35;"><strong style="font-size:18px;">${escapeHtml(r.fullName)}</strong><div style="color:#6258E8;font-weight:700;">${escapeHtml(r.role)}</div><div style="color:#475072;font-size:11px;margin-top:4px;">${escapeHtml([r.email, r.phone, r.location].filter(Boolean).join(' · '))}</div></div>`) +
+        `<div class="bz-paper-body" style="display:flex;flex-direction:column;gap:12px;">` +
+          `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;margin-bottom:4px;">SUMMARY</div><p style="margin:0;line-height:1.5;">${escapeHtml(r.summary)}</p></div>` +
+          `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;margin-bottom:4px;">EXPERIENCE</div>` +
+            `<div style="display:flex;justify-content:space-between;font-weight:700;"><span>${escapeHtml(r.experience[0].title)}${r.experience[0].company ? ' — ' + escapeHtml(r.experience[0].company) : ''}</span><span style="color:#475072;">${escapeHtml(r.experience[0].period)}</span></div>` +
+            `<ul style="margin:5px 0 0 16px;padding:0;line-height:1.5;color:#20243A;">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul></div>` +
+          `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;margin-bottom:4px;">EDUCATION</div>` +
+            `<div style="display:flex;justify-content:space-between;"><strong>${escapeHtml(r.education[0].degree)}${r.education[0].school ? ' — ' + escapeHtml(r.education[0].school) : ''}</strong><span>${escapeHtml(r.education[0].year)}</span></div></div>` +
+          `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;margin-bottom:4px;">SKILLS</div><div>${escapeHtml(r.skills)}</div></div>` +
+          (r.languages ? `<div><div style="font-size:10.5px;font-weight:800;color:#6258E8;margin-bottom:4px;">LANGUAGES</div><div>${escapeHtml(r.languages)}</div></div>` : '') +
+        `</div>`;
+    }
+
+    ['resTemplate','resName','resRole','resEmail','resPhone','resLocation','resSummary','resExpTitle','resExpPeriod','resExpBullets','resEdu','resEduYear','resSkills','resLang'].forEach((id) => {
+      $(id)?.addEventListener('input', renderResumePreview);
+      $(id)?.addEventListener('change', renderResumePreview);
+    });
+    $('resSaveDraftBtn')?.addEventListener('click', () => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(collectResume()));
+        if ($('resStatus')) $('resStatus').textContent = 'Draft saved locally in your browser.';
+      } catch { /* noop */ }
+    });
+    $('resDownloadPdfBtn')?.addEventListener('click', async () => {
+      const status = $('resStatus');
+      if (status) status.textContent = 'Building A4 Resume PDF...';
+      try {
+        const pdfLib = await loadPdfLib();
+        const r = collectResume();
+        const bytes = await generateResumePdfBytes(pdfLib, r);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(r.fullName || 'resume').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_resume.pdf`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (status) status.textContent = `Downloaded ${a.download} (${(bytes.length / 1024).toFixed(1)} KB)`;
+      } catch (err) {
+        if (status) status.textContent = `PDF error: ${err.message}`;
+      }
+    });
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (saved && saved.fullName) {
+        $('resTemplate').value = saved.template || 'executive';
+        $('resName').value = saved.fullName;
+        $('resRole').value = saved.role || '';
+        $('resEmail').value = saved.email || '';
+        $('resPhone').value = saved.phone || '';
+        $('resLocation').value = saved.location || '';
+        $('resSummary').value = saved.summary || '';
+        $('resSkills').value = saved.skills || '';
+        $('resLang').value = saved.languages || '';
+      }
+    } catch { /* noop */ }
+    renderResumePreview();
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

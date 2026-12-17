@@ -199,7 +199,16 @@
           </div>
 
           <div style="border-top:1px solid var(--border);padding-top:16px;">
-            <h3 class="panel-title" style="margin-bottom:10px;">2. Enter Content Details</h3>
+            <div class="action-row-spread" style="margin-bottom:10px;">
+              <h3 class="panel-title" style="margin:0;">2. Enter Content Details</h3>
+              <div id="qrQuickTemplates" class="preset-strip" aria-label="One-click QR sample templates">
+                <span class="suite-quick-label">1-Click Fill:</span>
+                <button type="button" class="quick-jump-btn" data-qr-tpl="url">Website + Frame</button>
+                <button type="button" class="quick-jump-btn" data-qr-tpl="wifi">Guest Wi-Fi</button>
+                <button type="button" class="quick-jump-btn" data-qr-tpl="upi">India UPI Pay</button>
+                <button type="button" class="quick-jump-btn" data-qr-tpl="vcard">Business Card</button>
+              </div>
+            </div>
             <div id="qrFieldsContainer" class="form-grid"></div>
           </div>
 
@@ -1036,6 +1045,55 @@
       if (!qbtn) return;
       setStudioView('create', 'qrTab');
       selectQrType(qbtn.dataset.quickQr);
+    });
+
+    // 1-Click QR Quick-Start Sample Templates (QRCode Monkey / Uniqode pattern)
+    const QR_SAMPLE_TEMPLATES = {
+      url: {
+        type: 'url',
+        values: { url: 'https://opsworkspace.local/tools' },
+        frame: 'bottom-bar',
+        frameText: 'VISIT WEBSITE',
+        label: 'Website + CTA Frame sample loaded',
+      },
+      wifi: {
+        type: 'wifi',
+        values: { ssid: 'Studio-Guest-5G', encryption: 'WPA', password: 'Guest@2026', hidden: false },
+        frame: 'card-frame',
+        frameText: 'SCAN FOR WI-FI',
+        label: 'Guest Wi-Fi sample loaded',
+      },
+      upi: {
+        type: 'payment',
+        values: { standard: 'upi', payeeId: 'opsstudio@upi', payeeName: 'Ops Workspace Studio', amount: '499.00', bic: '', note: 'Invoice #1042' },
+        frame: 'top-bottom',
+        frameText: 'SCAN & PAY UPI',
+        label: 'India UPI Payment QR sample loaded',
+      },
+      vcard: {
+        type: 'business',
+        values: { company: 'Ops Workspace', department: 'Operations Hub', contactName: 'Aarav Sharma', role: 'Operations Lead', workPhone: '+911122334455', mobilePhone: '+919876543210', email: 'ops@workspace.local', website: 'https://opsworkspace.local', address: 'Plot 14, Tech Park' },
+        frame: 'bottom-bar',
+        frameText: 'SAVE CONTACT',
+        label: 'Business Card vCard sample loaded',
+      },
+    };
+    $('qrQuickTemplates')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-qr-tpl]');
+      if (!btn) return;
+      const tpl = QR_SAMPLE_TEMPLATES[btn.dataset.qrTpl];
+      if (!tpl) return;
+      qrFormValues[tpl.type] = { ...(qrFormValues[tpl.type] || {}), ...tpl.values };
+      if ($('qrFrameStyle')) $('qrFrameStyle').value = tpl.frame;
+      if ($('qrFrameText')) $('qrFrameText').value = tpl.frameText;
+      selectQrType(tpl.type);
+      const stage = $('qrPreviewStage');
+      if (stage) {
+        stage.classList.remove('ow-pulse-pop');
+        void stage.offsetWidth;
+        stage.classList.add('ow-pulse-pop');
+      }
+      window.__owToast?.(tpl.label, 'success');
     });
 
     // Prominent Global Studio Search (QR types, Barcode formats, Bulk, Scan, Design & Print)
@@ -2317,6 +2375,7 @@
     </div>
   </div>
 
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/theme.js"></script>
 </body>
 </html>

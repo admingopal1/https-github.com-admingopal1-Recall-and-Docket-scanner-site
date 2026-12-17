@@ -332,7 +332,7 @@
           <button id="imgCompareCloseBtn" type="button" class="btn btn-sm">Close Compare</button>
         </div>
         <div class="compare-box">
-          <div class="compare-inner" id="imgCompareInner">
+          <div class="compare-inner ow-scrub-ready" id="imgCompareInner" title="Drag left or right to compare before and after">
             <img id="imgCmpBefore" alt="Original image">
             <div id="imgCmpAfterWrap" class="compare-after-wrap" style="width:50%;">
               <img id="imgCmpAfter" alt="Converted image">
@@ -1168,7 +1168,31 @@
       $('imgComparePanel').classList.remove('hidden');
       $('imgComparePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    $('imgCmpSlider').addEventListener('input', () => { $('imgCmpAfterWrap').style.width = $('imgCmpSlider').value + '%'; });
+    const syncImgComparePct = (pct) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      $('imgCmpSlider').value = String(clamped);
+      $('imgCmpAfterWrap').style.width = `${clamped}%`;
+    };
+    $('imgCmpSlider').addEventListener('input', () => syncImgComparePct(Number($('imgCmpSlider').value)));
+    (() => {
+      const box = $('imgCompareInner');
+      if (!box) return;
+      let draggingCmp = false;
+      const updateFromPtr = (e) => {
+        const r = box.getBoundingClientRect();
+        if (!r.width) return;
+        syncImgComparePct(((e.clientX - r.left) / r.width) * 100);
+      };
+      box.addEventListener('pointerdown', (e) => {
+        draggingCmp = true;
+        try { box.setPointerCapture?.(e.pointerId); } catch {}
+        updateFromPtr(e);
+      });
+      box.addEventListener('pointermove', (e) => { if (draggingCmp) updateFromPtr(e); });
+      const endCmp = () => { draggingCmp = false; };
+      box.addEventListener('pointerup', endCmp);
+      box.addEventListener('pointercancel', endCmp);
+    })();
     $('imgCompareCloseBtn').addEventListener('click', () => $('imgComparePanel').classList.add('hidden'));
 
     function renderImgQueue() {
@@ -1926,6 +1950,7 @@
     </div>
   </div>
 
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/theme.js"></script>
 </body>
 </html>

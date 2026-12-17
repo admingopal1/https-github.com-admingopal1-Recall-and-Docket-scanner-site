@@ -1,0 +1,2129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bulk PDF Fixer &amp; Missing Extension Repair — Ops Workspace</title>
+  <meta name="description" content="Batch-verify hundreds or thousands of files locally in your browser: detect true %PDF- headers, restore missing .pdf extensions, exclude fake PDFs, and export zero-compression ZIPs." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/bulk-pdf-fixer.html" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#171B35" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ops Workspace" />
+  <meta property="og:title" content="Bulk PDF Fixer &amp; Missing Extension Repair — Ops Workspace" />
+  <meta property="og:description" content="100% client-side PDF signature scanner, extension recovery, deep structural verification, and fast zero-compression bulk ZIP packaging." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/bulk-pdf-fixer.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Bulk PDF Fixer — Browser-Local PDF Recovery &amp; Validation" />
+  <meta name="twitter:description" content="Restore missing .pdf extensions, filter fake PDFs using real header &amp; structure checks, and download organized ZIPs without uploading a single byte." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Bulk PDF Fixer — Ops Workspace",
+    "url": "https://recall-segrigate-new.ai.studio/bulk-pdf-fixer.html",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web Browser",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": [
+      "Detect true %PDF- headers within the first 1024 bytes",
+      "Automatically restore missing or wrong .pdf file extensions",
+      "Reject zero-byte and fake .pdf files containing non-PDF data",
+      "Structural PDF validation and optional repair",
+      "High-speed STORE-mode bulk ZIP download preserving original bytes"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does Bulk PDF Fixer know if an extensionless file is a real PDF?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It inspects raw bytes in the first 1024 bytes for the %PDF- header signature, verifies xref and %%EOF structure, and optionally runs a deep parser check rather than trusting the filename."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Bulk PDF Fixer modify or re-compress my original PDF contents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Original PDF bytes are preserved identically when fixing extensions or creating STORE-mode ZIP archives unless you manually trigger structural repair on a damaged file."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my PDFs uploaded to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Header scanning, deep structural verification, preview rendering, CSV reporting, and ZIP creation all run 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .bf-page {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .bf-hero {
+      background: linear-gradient(135deg, #171B35 0%, #151827 56%, #232152 100%);
+      color: #FFFFFF;
+      padding: 24px 0 22px;
+      border-bottom: 1px solid rgba(230, 232, 240, 0.12);
+    }
+    .bf-hero-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .bf-crumb {
+      font-size: 12.5px;
+      color: #A4ACC4;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .bf-crumb a {
+      color: #16B9D4;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .bf-crumb a:hover { text-decoration: underline; }
+    .bf-hero h1 {
+      margin: 0;
+      font-size: clamp(22px, 2.6vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+    }
+    .bf-hero-sub {
+      margin: 8px 0 0;
+      max-width: 68ch;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #D6DBF0;
+    }
+    .bf-privacy-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #9EE8F5;
+      background: rgba(22, 185, 212, 0.12);
+      border: 1px solid rgba(22, 185, 212, 0.30);
+      border-radius: 10px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+
+    /* Dashboard Metrics Strip */
+    .bf-kpis {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .bf-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      box-shadow: var(--ow-shadow-sm);
+    }
+    .bf-kpi-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+    .bf-kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bf-kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bf-kpi[data-tone="success"] .bf-kpi-val { color: var(--mus-success); }
+    .bf-kpi[data-tone="indigo"] .bf-kpi-val { color: var(--accent-text); }
+    .bf-kpi[data-tone="warn"] .bf-kpi-val { color: var(--mus-warning); }
+    .bf-kpi[data-tone="error"] .bf-kpi-val { color: var(--mus-error); }
+
+    /* Main Card & Upload Area */
+    .bf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--ow-shadow-sm);
+      min-width: 0;
+    }
+    .bf-dropzone {
+      border: 2px dashed rgba(98, 88, 232, 0.42);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(98, 88, 232, 0.045) 0%, rgba(22, 185, 212, 0.025) 100%);
+      padding: 26px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .bf-dropzone:hover,
+    .bf-dropzone:focus-visible {
+      border-color: var(--mus-indigo);
+      background: rgba(98, 88, 232, 0.08);
+      outline: none;
+    }
+    .bf-dropzone.is-over {
+      border-color: var(--mus-cyan);
+      background: rgba(22, 185, 212, 0.12);
+      transform: scale(1.005);
+    }
+    .bf-drop-ico {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(98, 88, 232, 0.12);
+      color: var(--accent-text);
+    }
+    .bf-drop-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+    .bf-drop-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 62ch;
+      margin: 0;
+    }
+    .bf-drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Buttons & Form Inputs */
+    .bf-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+    }
+    .bf-btn:hover:not(:disabled) {
+      border-color: var(--mus-indigo);
+      background: var(--surface-lavender);
+      color: var(--accent-text);
+    }
+    .bf-btn:active:not(:disabled) { transform: translateY(1px); }
+    .bf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .bf-btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .bf-btn-primary {
+      background: linear-gradient(135deg, var(--mus-indigo), #4F45D9);
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+    .bf-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #574CE4, #4339CC);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+    .bf-btn-cyan {
+      background: var(--mus-cyan);
+      border-color: transparent;
+      color: #0E1528;
+    }
+    .bf-btn-cyan:hover:not(:disabled) {
+      background: #14A8C1;
+      color: #0E1528;
+      border-color: transparent;
+    }
+    .bf-btn-danger {
+      color: var(--mus-error);
+      border-color: rgba(220, 38, 38, 0.30);
+    }
+    .bf-btn-danger:hover:not(:disabled) {
+      background: var(--mus-error-soft);
+      border-color: var(--mus-error);
+      color: var(--mus-error);
+    }
+    .bf-input, .bf-select {
+      min-height: 38px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      min-width: 0;
+    }
+    .bf-input:focus, .bf-select:focus {
+      outline: 2px solid rgba(98, 88, 232, 0.35);
+      border-color: var(--mus-indigo);
+    }
+
+    /* Batch Toolbar & Naming Panel */
+    .bf-controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .bf-ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .bf-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .bf-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .bf-toggle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--mus-indigo);
+      cursor: pointer;
+    }
+    .bf-naming-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .bf-token-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .bf-token-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .bf-token-btn:hover { border-color: var(--mus-indigo); color: var(--accent-text); }
+
+    /* Progress Bar */
+    .bf-progress-wrap {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bf-progress-wrap[hidden] { display: none; }
+    .bf-progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .bf-progress-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bf-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mus-indigo), var(--mus-cyan));
+      transition: width 140ms linear;
+    }
+
+    /* Export Bar */
+    .bf-export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--ow-shadow-sm);
+    }
+
+    /* Filter Bar & Data Table */
+    .bf-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .bf-filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .bf-filter-tab {
+      min-height: 34px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: all var(--dur-fast) var(--ease);
+    }
+    .bf-filter-tab:hover { border-color: var(--mus-indigo); color: var(--text); }
+    .bf-filter-tab.is-active {
+      background: var(--mus-indigo);
+      border-color: var(--mus-indigo);
+      color: #FFFFFF;
+    }
+
+    .bf-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 620px;
+      background: var(--surface);
+    }
+    .bf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 820px;
+    }
+    .bf-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .bf-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 110ms ease;
+    }
+    .bf-table tbody tr:hover {
+      background: rgba(98, 88, 232, 0.035);
+    }
+    .bf-table tbody td {
+      padding: 10px 11px;
+      vertical-align: top;
+      color: var(--text);
+    }
+    .bf-file-primary {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .bf-file-target {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mus-success);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .bf-file-reason {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      max-width: 38ch;
+    }
+    .bf-mono-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+
+    /* Accessible Icon + Text Status Indicator (never color-only, zero decorative bloat) */
+    .bf-status-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .bf-status-label.is-verified { color: var(--mus-success); }
+    .bf-status-label.is-corrected { color: var(--accent-text); }
+    .bf-status-label.is-suspicious { color: var(--mus-warning); }
+    .bf-status-label.is-invalid { color: var(--mus-error); }
+    .bf-status-label.is-pending { color: var(--text-muted); }
+
+    .bf-row-actions {
+      display: flex;
+      gap: 5px;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+    }
+
+    /* Error Log Drawer & Empty State */
+    .bf-empty {
+      padding: 44px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .bf-empty strong { font-size: 15px; color: var(--text); }
+    .bf-empty p { margin: 0; font-size: 13px; max-width: 52ch; }
+
+    .bf-pager {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bf-log-box {
+      margin-top: 10px;
+      max-height: 240px;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Guide & FAQ Footer Cards */
+    .bf-info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .bf-info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .bf-info-card h2, .bf-info-card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .bf-info-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Modals (Preview + Confirm Clear) */
+    .bf-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(14, 17, 30, 0.72);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .bf-modal-backdrop[hidden] { display: none !important; }
+    .bf-modal {
+      width: min(880px, 100%);
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--ow-shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .bf-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bf-modal-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bf-modal-body {
+      padding: 14px 16px;
+      overflow: auto;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .bf-preview-canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: var(--ow-shadow-md);
+      background: #FFFFFF;
+    }
+
+    /* Mobile Card Stack Transformation */
+    @media (max-width: 1100px) {
+      .bf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .bf-controls-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .bf-page { padding: 14px 12px 84px; }
+      .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bf-info-grid { grid-template-columns: minmax(0, 1fr); }
+      .bf-privacy-line { white-space: normal; }
+      .bf-table-wrap { border: 0; background: transparent; max-height: none; overflow: visible; }
+      .bf-table { min-width: 0; display: block; }
+      .bf-table thead { display: none; }
+      .bf-table tbody { display: flex; flex-direction: column; gap: 10px; }
+      .bf-table tbody tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 6px 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .bf-table tbody td {
+        padding: 0;
+        border: 0;
+      }
+      .bf-td-check { grid-row: 1; grid-column: 1; align-self: center; }
+      .bf-td-name { grid-row: 1; grid-column: 2; }
+      .bf-td-status { grid-row: 2; grid-column: 1 / -1; }
+      .bf-td-meta { grid-row: 3; grid-column: 1 / -1; }
+      .bf-td-reason { grid-row: 4; grid-column: 1 / -1; }
+      .bf-td-actions {
+        grid-row: 5;
+        grid-column: 1 / -1;
+        padding-top: 6px !important;
+        border-top: 1px solid var(--border) !important;
+      }
+      .bf-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+      .bf-row-actions .bf-btn-sm { min-height: 40px; padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/pdf-tools.html">PDF Studio</a>
+        <a href="/file-lab.html">File Lab</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+        <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/tools.html">All Tools</a>
+      <a href="/pdf-tools.html">PDF Studio</a>
+      <a href="/file-lab.html">File Lab</a>
+      <a href="/login.html">Sign In</a>
+    </nav>
+  </header>
+
+  <section class="bf-hero">
+    <div class="bf-hero-inner">
+      <div>
+        <div class="bf-crumb">
+          <a href="/">Home</a> / <a href="/pdf-tools.html">PDF Studio</a> / <span>Bulk PDF Fixer</span>
+        </div>
+        <h1>Bulk PDF Fixer &amp; Missing Extension Repair</h1>
+        <p class="bf-hero-sub">Scan hundreds or thousands of files in seconds. Detects real <code>%PDF-</code> headers in the first 1024 bytes, restores missing or wrong <code>.pdf</code> extensions, excludes fake or 0-byte files, and packages clean zero-compression ZIP archives without altering your original PDF bytes.</p>
+      </div>
+      <div class="bf-privacy-line">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>100% Browser-Local · Zero File Uploads</span>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="bf-page">
+    <!-- Dashboard KPI Strip -->
+    <section class="bf-kpis" aria-label="Batch summary dashboard">
+      <div class="bf-kpi">
+        <span class="bf-kpi-lbl">Files Loaded</span>
+        <span class="bf-kpi-val" id="kpiTotal">0</span>
+        <span class="bf-kpi-sub" id="kpiSelectedSub">0 selected</span>
+      </div>
+      <div class="bf-kpi" data-tone="indigo">
+        <span class="bf-kpi-lbl">Extensions Fixed</span>
+        <span class="bf-kpi-val" id="kpiCorrected">0</span>
+        <span class="bf-kpi-sub">Missing / wrong ext</span>
+      </div>
+      <div class="bf-kpi" data-tone="success">
+        <span class="bf-kpi-lbl">Verified PDFs</span>
+        <span class="bf-kpi-val" id="kpiVerified">0</span>
+        <span class="bf-kpi-sub">Valid &amp; already .pdf</span>
+      </div>
+      <div class="bf-kpi" data-tone="warn">
+        <span class="bf-kpi-lbl">Suspicious / Corrupted</span>
+        <span class="bf-kpi-val" id="kpiSuspicious">0</span>
+        <span class="bf-kpi-sub">Structural warnings</span>
+      </div>
+      <div class="bf-kpi" data-tone="error">
+        <span class="bf-kpi-lbl">Excluded Invalid</span>
+        <span class="bf-kpi-val" id="kpiInvalid">0</span>
+        <span class="bf-kpi-sub">Fake / empty / non-PDF</span>
+      </div>
+      <div class="bf-kpi">
+        <span class="bf-kpi-lbl">Storage &amp; Est. ZIP</span>
+        <span class="bf-kpi-val" id="kpiBytes">0 B</span>
+        <span class="bf-kpi-sub" id="kpiZipStatus">Est. ZIP: 0 B</span>
+      </div>
+    </section>
+
+    <!-- Upload + Batch Controls Card -->
+    <section class="bf-card" aria-label="Upload and processing controls">
+      <div class="bf-dropzone" id="bfDropzone" data-dropzone="bulk-pdf-fixer" tabindex="0" role="button" aria-label="Drop files or folders here, or select files to scan">
+        <div class="bf-drop-ico" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+        </div>
+        <h2 class="bf-drop-title">Drop files or folders anywhere here</h2>
+        <p class="bf-drop-sub">Supports files without extensions (e.g. <code>invoice_01</code>), misnamed PDFs (<code>doc.txt</code>, <code>scan.bin</code>), mixed archives, and 1,000+ file batches.</p>
+        <div class="bf-drop-actions">
+          <label class="bf-btn bf-btn-primary">
+            <span>Select Files</span>
+            <input type="file" id="bfFileInput" multiple hidden />
+          </label>
+          <label class="bf-btn">
+            <span>+ Select Folder</span>
+            <input type="file" id="bfFolderInput" webkitdirectory multiple hidden />
+          </label>
+          <button type="button" class="bf-btn" id="bfSampleBtn">Load Sample Mix (6 files)</button>
+        </div>
+      </div>
+
+      <div class="bf-controls-grid">
+        <div class="bf-ctrl-group">
+          <div class="bf-row">
+            <button type="button" class="bf-btn bf-btn-primary" id="bfStartBtn" disabled>Start Validation</button>
+            <button type="button" class="bf-btn" id="bfPauseBtn" hidden>Pause</button>
+            <button type="button" class="bf-btn bf-btn-danger" id="bfCancelBtn" hidden>Cancel</button>
+            <button type="button" class="bf-btn" id="bfRetryBtn" hidden>Retry Failed</button>
+            <button type="button" class="bf-btn bf-btn-danger" id="bfClearBtn" disabled>Clear Batch</button>
+          </div>
+          <div class="bf-row">
+            <label class="bf-toggle" title="Validates page count &amp; xref object graph using pdf-lib when file size fits device memory">
+              <input type="checkbox" id="bfDeepCheckChk" checked />
+              <span>Deep PDF structure check (≤ 35 MB/file)</span>
+            </label>
+            <label class="bf-toggle" title="Prevents adding the exact same file name + size + modified timestamp twice">
+              <input type="checkbox" id="bfDedupeDropChk" checked />
+              <span>Skip duplicate files on add</span>
+            </label>
+            <label class="bf-toggle" title="Automatically splits huge ZIP downloads into multiple 250 MB ZIP parts to avoid browser memory errors">
+              <input type="checkbox" id="bfSplitZipChk" checked />
+              <span>Auto-split ZIP &gt; 250 MB</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="bf-ctrl-group">
+          <div class="bf-naming-box">
+            <label class="bf-toggle" style="flex:0 0 auto;">
+              <input type="checkbox" id="bfPreserveNameChk" checked />
+              <span>Preserve original filenames</span>
+            </label>
+            <input type="text" id="bfPatternInput" class="bf-input" style="flex:1;min-width:160px;" value="fixed_{index}_{name}" aria-label="Custom output naming pattern" disabled />
+            <select id="bfPadSelect" class="bf-select" aria-label="Sequence number padding" disabled>
+              <option value="2">01..99</option>
+              <option value="3" selected>001..999</option>
+              <option value="4">0001..9999</option>
+            </select>
+          </div>
+          <div class="bf-token-row">
+            <span>Tokens:</span>
+            <button type="button" class="bf-token-btn" data-insert-token="{name}">{name}</button>
+            <button type="button" class="bf-token-btn" data-insert-token="{index}">{index}</button>
+            <button type="button" class="bf-token-btn" data-insert-token="{origExt}">{origExt}</button>
+            <button type="button" class="bf-token-btn" data-insert-token="{pages}">{pages}</button>
+            <span id="bfNamePreviewLbl" style="margin-left:auto;font-family:var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview: invoice_01.pdf</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bf-progress-wrap" id="bfProgressWrap" hidden role="status" aria-live="polite">
+        <div class="bf-progress-head">
+          <span id="bfProgressLabel">Inspecting files...</span>
+          <span id="bfProgressPct">0%</span>
+        </div>
+        <div class="bf-progress-track">
+          <div class="bf-progress-fill" id="bfProgressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Export Bar -->
+    <section class="bf-export-bar" aria-label="ZIP and report downloads">
+      <div class="bf-row">
+        <button type="button" class="bf-btn bf-btn-primary" id="bfZipAllValidBtn" disabled>Download All Valid PDFs (.zip)</button>
+        <button type="button" class="bf-btn bf-btn-cyan" id="bfZipCorrectedBtn" disabled>Only Fixed Extensions (.zip)</button>
+        <button type="button" class="bf-btn" id="bfZipVerifiedBtn" disabled>Verified Only (.zip)</button>
+        <button type="button" class="bf-btn" id="bfZipSelectedBtn" disabled>Selected (.zip)</button>
+      </div>
+      <div class="bf-row">
+        <button type="button" class="bf-btn" id="bfCsvBtn" disabled>Download CSV Report</button>
+        <button type="button" class="bf-btn" id="bfToggleLogBtn">Diagnostic Log (<span id="bfLogCount">0</span>)</button>
+      </div>
+    </section>
+
+    <!-- Results Table & Filters Card -->
+    <section class="bf-card" aria-label="Scanned files table">
+      <div class="bf-filter-bar">
+        <div class="bf-filter-tabs" id="bfFilterTabs" role="tablist" aria-label="Filter files by validation result">
+          <button type="button" class="bf-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All (<span data-cnt="all">0</span>)</button>
+          <button type="button" class="bf-filter-tab" data-filter="corrected" role="tab" aria-selected="false">Fixed Extension (<span data-cnt="corrected">0</span>)</button>
+          <button type="button" class="bf-filter-tab" data-filter="verified" role="tab" aria-selected="false">Already Correct (<span data-cnt="verified">0</span>)</button>
+          <button type="button" class="bf-filter-tab" data-filter="pdf" role="tab" aria-selected="false">All Valid PDFs (<span data-cnt="pdf">0</span>)</button>
+          <button type="button" class="bf-filter-tab" data-filter="suspicious" role="tab" aria-selected="false">Suspicious (<span data-cnt="suspicious">0</span>)</button>
+          <button type="button" class="bf-filter-tab" data-filter="invalid" role="tab" aria-selected="false">Invalid (<span data-cnt="invalid">0</span>)</button>
+        </div>
+
+        <div class="bf-row">
+          <input type="search" id="bfSearchInput" class="bf-input" style="min-width:210px;" placeholder="Search filenames or errors..." aria-label="Search files by filename or error" />
+          <select id="bfSortSelect" class="bf-select" aria-label="Sort files">
+            <option value="order-asc">Sort: Added Order</option>
+            <option value="name-asc">Filename (A → Z)</option>
+            <option value="name-desc">Filename (Z → A)</option>
+            <option value="size-desc">Size (Largest)</option>
+            <option value="size-asc">Size (Smallest)</option>
+            <option value="status-asc">Status Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bf-row" style="justify-content:space-between;margin-bottom:10px;">
+        <div class="bf-row">
+          <button type="button" class="bf-btn bf-btn-sm" id="bfSelectAllBtn" disabled>Select Visible</button>
+          <button type="button" class="bf-btn bf-btn-sm" id="bfDeselectAllBtn" disabled>Deselect All</button>
+        </div>
+        <span id="bfShownMeta" style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums;">No files loaded</span>
+      </div>
+
+      <div id="bfTableMount" class="bf-table-wrap">
+        <div class="bf-empty" id="bfEmptyState">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+          <strong>Ready to recover missing PDF extensions &amp; verify PDFs</strong>
+          <p>Drop files, select an entire folder, or click <strong>Load Sample Mix</strong> above to test extensionless PDFs, wrong extensions, fake PDFs, and broken headers.</p>
+        </div>
+        <table class="bf-table" id="bfTable" hidden>
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" id="bfHeaderChk" aria-label="Toggle select all visible rows" /></th>
+              <th>Original → Output Filename</th>
+              <th>Validation Status</th>
+              <th>Version · Pages · Size</th>
+              <th>Diagnostic Summary</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bfTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="bf-pager" id="bfPager" hidden>
+        <span id="bfPagerInfo"></span>
+        <div class="bf-row">
+          <button type="button" class="bf-btn bf-btn-sm" id="bfShowMoreBtn">Show More (+100)</button>
+          <button type="button" class="bf-btn bf-btn-sm" id="bfShowAllRowsBtn">Show All Matching</button>
+        </div>
+      </div>
+
+      <div id="bfLogDrawer" hidden>
+        <div class="bf-log-box" id="bfLogBox" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Honest How-It-Works + Limitations + Links -->
+    <section class="bf-info-grid" aria-label="Technical overview and privacy architecture">
+      <article class="bf-info-card">
+        <h2>1. True Signature &amp; Deep Validation</h2>
+        <p>Unlike filename-only renamers, Bulk PDF Fixer reads the first 1024 bytes for genuine <code>%PDF-</code> signatures, verifies xref &amp; trailing <code>%%EOF</code> markers, rejects fake <code>.pdf</code> files hiding PNG/ZIP/HTML data, and runs deep <code>pdf-lib</code> page-tree verification on files within memory limits.</p>
+      </article>
+      <article class="bf-info-card">
+        <h3>2. Zero Re-Encoding, STORE-Mode ZIP</h3>
+        <p>Fixing a missing or wrong extension preserves every byte of your PDF untouched. Bulk downloads pack archives with zero-compression <code>STORE</code> mode so already-compressed PDFs bundle rapidly with far less RAM—and huge batches auto-split cleanly into numbered ZIP parts.</p>
+      </article>
+      <article class="bf-info-card">
+        <h3>3. Privacy &amp; Browser Memory Limits</h3>
+        <p>Everything stays on your device. Very large batches (1,000–5,000+ files) scan header/tail slices smoothly, while full deep-parsing and massive multi-gigabyte ZIP exports remain bounded by your browser's available RAM. For single-file manual editing, open <a href="/pdf-tools.html" style="color:var(--accent-text);font-weight:700;">PDF Studio Pro</a>.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="pub-footer">
+    <div class="pub-container">
+      <div class="pub-footer-grid">
+        <div class="pub-footer-col">
+          <h3>Ops Workspace</h3>
+          <p>Free browser-local tools for PDF recovery, document editing, QR barcodes, data spreadsheets, and file conversion.</p>
+        </div>
+        <div class="pub-footer-col">
+          <h3>PDF &amp; File Studios</h3>
+          <ul>
+            <li><a href="/bulk-pdf-fixer.html">Bulk PDF Fixer</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio Pro</a></li>
+            <li><a href="/file-lab.html">Universal File Lab &amp; DNA</a></li>
+            <li><a href="/file-converter.html">Universal File Converter</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Guides &amp; Support</h3>
+          <ul>
+            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
+            <li><a href="/tools.html">All Free Tools</a></li>
+            <li><a href="/faq.html">FAQ</a></li>
+            <li><a href="/contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Privacy &amp; Legal</h3>
+          <ul>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>Ops Workspace &copy; 2026. All rights reserved.</span>
+        <span>All PDF verification, extension fixes, and ZIP exports execute 100% locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- PDF Preview Modal -->
+  <div class="bf-modal-backdrop" id="bfPreviewModal" hidden>
+    <div class="bf-modal" role="dialog" aria-modal="true" aria-labelledby="bfPreviewTitle">
+      <div class="bf-modal-head">
+        <h2 id="bfPreviewTitle">PDF Preview</h2>
+        <div class="bf-row">
+          <button type="button" class="bf-btn bf-btn-sm" id="bfPrevPageBtn">Prev</button>
+          <span id="bfPreviewPageMeta" style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;">Page 1/1</span>
+          <button type="button" class="bf-btn bf-btn-sm" id="bfNextPageBtn">Next</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-btn-primary" id="bfPreviewDlBtn">Download .pdf</button>
+          <button type="button" class="bf-btn bf-btn-sm" id="bfPreviewCloseBtn" aria-label="Close preview">&times;</button>
+        </div>
+      </div>
+      <div class="bf-modal-body" id="bfPreviewBody">
+        <div id="bfPreviewMsg" style="font-size:13px;font-weight:600;color:var(--text-secondary);"></div>
+        <canvas id="bfPreviewCanvas" class="bf-preview-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Batch Confirmation Modal -->
+  <div class="bf-modal-backdrop" id="bfConfirmModal" hidden>
+    <div class="bf-modal" role="dialog" aria-modal="true" aria-labelledby="bfConfirmTitle" style="max-width:440px;">
+      <div class="bf-modal-head">
+        <h2 id="bfConfirmTitle">Clear Loaded Batch?</h2>
+        <button type="button" class="bf-btn bf-btn-sm" id="bfConfirmXBtn" aria-label="Close confirmation">&times;</button>
+      </div>
+      <div class="bf-modal-body" style="align-items:stretch;">
+        <p id="bfConfirmText" style="margin:0;font-size:13.5px;line-height:1.5;color:var(--text);"></p>
+        <div class="bf-row" style="justify-content:flex-end;margin-top:8px;">
+          <button type="button" class="bf-btn" id="bfConfirmCancelBtn">Keep Files</button>
+          <button type="button" class="bf-btn bf-btn-danger" id="bfConfirmOkBtn">Clear All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      var btn = document.getElementById('pubMenuBtn');
+      var nav = document.getElementById('pubMobileNav');
+      if (btn && nav) {
+        btn.addEventListener('click', function(){
+          var open = nav.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import {
+      FIXER_STATUS,
+      HEAD_SLICE_BYTES,
+      TAIL_SLICE_BYTES,
+      DEFAULT_DEEP_PARSE_MAX_BYTES,
+      inspectPdfSlices,
+      verifyPdfDeepWithPdfLib,
+      buildFileFingerprint,
+      computeDashboardStats,
+      recomputeBatchOutputNames,
+      filterAndSortFixerItems,
+      selectItemsForExport,
+      buildStoreZipParts,
+      buildFixerCsvReport,
+      BulkPdfQueueController,
+      formatCustomPdfFilename,
+    } from '/tools/bulk-pdf-fixer-engine.js';
+    import {
+      escHtml,
+      formatBytes,
+      downloadBlob,
+      downloadText,
+      getJSZip,
+      getDeviceMemoryLimitMb,
+    } from '/tools/tool-common.js';
+    import { showToast } from '/tools/ow-ui.js';
+    import { recordRecentTool } from '/tools/tool-registry.js';
+    import { repairPdfBuffer } from '/tools/pdf/pdf-optimization-engine.js';
+    import '/theme.js';
+
+    recordRecentTool('bulk-pdf-fixer');
+
+    const $ = (id) => document.getElementById(id);
+
+    const STATUS_META = {
+      [FIXER_STATUS.CORRECTED]: {
+        cls: 'is-corrected',
+        label: 'Extension Fixed',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>',
+      },
+      [FIXER_STATUS.VERIFIED]: {
+        cls: 'is-verified',
+        label: 'Verified PDF',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
+      },
+      [FIXER_STATUS.SUSPICIOUS]: {
+        cls: 'is-suspicious',
+        label: 'Suspicious PDF',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      },
+      [FIXER_STATUS.INVALID]: {
+        cls: 'is-invalid',
+        label: 'Excluded Invalid',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+      },
+      [FIXER_STATUS.SCANNING]: {
+        cls: 'is-pending',
+        label: 'Scanning...',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>',
+      },
+      [FIXER_STATUS.PENDING]: {
+        cls: 'is-pending',
+        label: 'Queued',
+        ico: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>',
+      },
+    };
+
+    const state = {
+      items: [],
+      seenFingerprints: new Set(),
+      seq: 1,
+      filter: 'all',
+      search: '',
+      sortBy: 'order',
+      sortDir: 'asc',
+      visibleLimit: 100,
+      logs: [],
+      zipBusy: false,
+      zipStatusText: '',
+      controller: new BulkPdfQueueController({
+        concurrency: Math.max(2, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 3)),
+      }),
+      preview: {
+        item: null,
+        pdfDoc: null,
+        pageNum: 1,
+        numPages: 0,
+        objectUrl: null,
+      },
+    };
+
+    // Lazy cached PDF engines (pdf-lib + pdf.js)
+    let _pdfLibPromise = null;
+    let _pdfJsPromise = null;
+
+    async function getPdfLib() {
+      if (!_pdfLibPromise) {
+        _pdfLibPromise = import('/vendor/pdf-lib.esm.min.js').then((m) => (m.PDFDocument ? m : (m.default || m)));
+      }
+      return _pdfLibPromise;
+    }
+
+    async function getPdfJs() {
+      if (!_pdfJsPromise) {
+        _pdfJsPromise = import('/vendor/pdf.min.mjs').then((lib) => {
+          if (lib?.GlobalWorkerOptions) {
+            lib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+          }
+          return lib;
+        });
+      }
+      return _pdfJsPromise;
+    }
+
+    // Optional off-thread inspection Worker with instant automatic main-thread fallback
+    let _worker = null;
+    let _workerReqId = 1;
+    const _workerPending = new Map();
+
+    function getInspectorWorker() {
+      if (_worker !== null) return _worker || null;
+      if (typeof Worker === 'undefined') {
+        _worker = false;
+        return null;
+      }
+      try {
+        const w = new Worker('/tools/bulk-pdf-fixer-worker.js');
+        w.onmessage = (ev) => {
+          const msg = ev.data || {};
+          const entry = _workerPending.get(msg.id);
+          if (!entry) return;
+          _workerPending.delete(msg.id);
+          if (msg.ok) entry.resolve(msg.result);
+          else entry.reject(new Error(msg.error || 'Worker inspection error'));
+        };
+        w.onerror = () => {
+          _worker = false;
+          for (const [, p] of _workerPending) p.reject(new Error('Worker stopped'));
+          _workerPending.clear();
+        };
+        _worker = w;
+        return w;
+      } catch {
+        _worker = false;
+        return null;
+      }
+    }
+
+    async function inspectSlicesOffThread(headBytes, tailBytes, totalSize, originalName) {
+      const w = getInspectorWorker();
+      if (!w) return inspectPdfSlices(headBytes, tailBytes, totalSize, originalName);
+      const id = _workerReqId++;
+      const headCopy = headBytes.slice().buffer;
+      const tailCopy = tailBytes.slice().buffer;
+      return new Promise((resolve) => {
+        _workerPending.set(id, {
+          resolve,
+          reject: () => resolve(inspectPdfSlices(headBytes, tailBytes, totalSize, originalName)),
+        });
+        try {
+          w.postMessage(
+            { type: 'inspect', id, headBuf: headCopy, tailBuf: tailCopy, size: totalSize, originalName },
+            [headCopy, tailCopy]
+          );
+        } catch {
+          _workerPending.delete(id);
+          resolve(inspectPdfSlices(headBytes, tailBytes, totalSize, originalName));
+        }
+      });
+    }
+
+    function addLog(level, msg) {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      state.logs.unshift({ ts, level, msg });
+      if (state.logs.length > 600) state.logs.length = 600;
+      $('bfLogCount').textContent = String(state.logs.length);
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const drawer = $('bfLogDrawer');
+      const box = $('bfLogBox');
+      if (!drawer || !box || drawer.hidden) return;
+      if (!state.logs.length) {
+        box.textContent = 'No diagnostic messages logged yet.';
+        return;
+      }
+      box.innerHTML = state.logs
+        .map((l) => `<div><strong>[${escHtml(l.ts)}] ${escHtml(l.level.toUpperCase())}:</strong> ${escHtml(l.msg)}</div>`)
+        .join('');
+    }
+
+    function getNamingOptions() {
+      return {
+        preserveOriginal: Boolean($('bfPreserveNameChk')?.checked),
+        pattern: ($('bfPatternInput')?.value || '{name}').trim() || '{name}',
+        padWidth: Number($('bfPadSelect')?.value || 3),
+      };
+    }
+
+    function updateNamingPreview() {
+      const opts = getNamingOptions();
+      const firstPdf = state.items.find((it) => it.status === FIXER_STATUS.CORRECTED || it.status === FIXER_STATUS.VERIFIED)
+        || { originalName: 'invoice_01', pdfVersion: '1.7', pageCount: 3, status: FIXER_STATUS.CORRECTED };
+      $('bfNamePreviewLbl').textContent = `Preview: ${formatCustomPdfFilename(firstPdf, opts, 1)}`;
+    }
+
+    function reapplyOutputNamesAndRender() {
+      state.items = recomputeBatchOutputNames(state.items, getNamingOptions());
+      updateNamingPreview();
+      renderAll();
+    }
+
+    async function readItemBytes(item) {
+      if (item.repairedBytes) return item.repairedBytes;
+      if (item.bytes) return item.bytes;
+      if (item.file && typeof item.file.arrayBuffer === 'function') {
+        return new Uint8Array(await item.file.arrayBuffer());
+      }
+      return null;
+    }
+
+    async function inspectSingleItem(item, _idx, { signal }) {
+      item.status = FIXER_STATUS.SCANNING;
+      item.errorFlag = false;
+      item.errorMessage = '';
+
+      const size = Number(item.size || item.file?.size || item.bytes?.byteLength || 0);
+      let headBytes;
+      let tailBytes;
+
+      if (item.file && typeof item.file.slice === 'function') {
+        const headSlice = item.file.slice(0, Math.min(HEAD_SLICE_BYTES, size));
+        headBytes = new Uint8Array(await headSlice.arrayBuffer());
+        const tailStart = Math.max(0, size - TAIL_SLICE_BYTES);
+        if (tailStart === 0 && size <= HEAD_SLICE_BYTES) {
+          tailBytes = headBytes;
+        } else {
+          tailBytes = new Uint8Array(await item.file.slice(tailStart, size).arrayBuffer());
+        }
+      } else if (item.bytes) {
+        headBytes = item.bytes.subarray(0, Math.min(HEAD_SLICE_BYTES, size));
+        tailBytes = item.bytes.subarray(Math.max(0, size - TAIL_SLICE_BYTES));
+      } else {
+        headBytes = new Uint8Array(0);
+        tailBytes = new Uint8Array(0);
+      }
+
+      if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+
+      let inspection = await inspectSlicesOffThread(headBytes, tailBytes, size, item.originalName);
+
+      // Deep validation pass ONLY when %PDF- signature exists, not disabled, and size within device-safe cap
+      const wantDeep = Boolean($('bfDeepCheckChk')?.checked);
+      const maxDeepBytes = Math.min(DEFAULT_DEEP_PARSE_MAX_BYTES, getDeviceMemoryLimitMb(150) * 1024 * 1024 * 0.4);
+      if (wantDeep && inspection.isPdfSignature && size > 0 && size <= maxDeepBytes && !signal?.aborted) {
+        try {
+          const pdfLib = await getPdfLib();
+          const fullBytes = await readItemBytes(item);
+          if (fullBytes && !signal?.aborted) {
+            inspection = await verifyPdfDeepWithPdfLib(pdfLib, fullBytes, inspection);
+          }
+        } catch (deepErr) {
+          inspection.warnings = [...(inspection.warnings || []), `Deep check skipped: ${deepErr?.message || 'Memory limit'}`];
+        }
+      } else if (wantDeep && inspection.isPdfSignature && size > maxDeepBytes) {
+        inspection.warnings = [...(inspection.warnings || []), `Deep parse skipped (> ${formatBytes(maxDeepBytes)} browser cap); validated via slices.`];
+        inspection.reason += ` (Deep DOM check skipped above ${formatBytes(maxDeepBytes)} to protect browser memory.)`;
+      }
+
+      Object.assign(item, {
+        status: inspection.status,
+        code: inspection.code,
+        isPdfSignature: inspection.isPdfSignature,
+        pdfVersion: inspection.pdfVersion,
+        headerOffset: inspection.headerOffset,
+        hasEofMarker: inspection.hasEofMarker,
+        detectedActualType: inspection.detectedActualType,
+        extensionIssue: inspection.extensionIssue,
+        suggestedPdfName: inspection.suggestedPdfName,
+        reason: inspection.reason,
+        warnings: inspection.warnings || [],
+        deepChecked: Boolean(inspection.deepChecked),
+        pageCount: inspection.pageCount ?? null,
+        encrypted: Boolean(inspection.encrypted),
+        repairable: Boolean(inspection.repairable),
+      });
+
+      if (item.status === FIXER_STATUS.INVALID || item.status === FIXER_STATUS.SUSPICIOUS) {
+        addLog(item.status === FIXER_STATUS.INVALID ? 'warn' : 'info', `${item.originalName}: ${item.reason}`);
+      }
+      return item;
+    }
+
+    let _renderQueued = false;
+    function scheduleRender() {
+      if (_renderQueued) return;
+      _renderQueued = true;
+      requestAnimationFrame(() => {
+        _renderQueued = false;
+        renderAll();
+      });
+    }
+
+    async function startBatchValidation({ onlyIncomplete = false } = {}) {
+      if (state.controller.running || !state.items.length) return;
+      const pWrap = $('bfProgressWrap');
+      pWrap.hidden = false;
+      $('bfPauseBtn').hidden = false;
+      $('bfCancelBtn').hidden = false;
+      $('bfPauseBtn').textContent = 'Pause';
+      $('bfStartBtn').disabled = true;
+
+      let lastCount = 0;
+      try {
+        const res = await state.controller.run(
+          state.items,
+          inspectSingleItem,
+          {
+            onlyIncomplete,
+            onProgress({ processed, total, percent, item }) {
+              $('bfProgressLabel').textContent = `Inspecting ${processed} of ${total} (${item.originalName})...`;
+              $('bfProgressPct').textContent = `${percent}%`;
+              $('bfProgressFill').style.width = `${percent}%`;
+              if (processed - lastCount >= 5 || processed === total) {
+                lastCount = processed;
+                scheduleRender();
+              }
+            },
+          }
+        );
+
+        state.items = recomputeBatchOutputNames(state.items, getNamingOptions());
+        renderAll();
+        updateNamingPreview();
+
+        const stats = computeDashboardStats(state.items);
+        if (res.aborted) {
+          addLog('warn', `Batch inspection cancelled (${res.completed} completed, ${res.cancelled} remaining).`);
+          showToast(`Validation paused/cancelled after ${res.completed} files`, 'warning');
+        } else {
+          $('bfProgressLabel').textContent = `Complete: ${stats.exportableCount} valid PDF(s) ready`;
+          $('bfProgressPct').textContent = '100%';
+          $('bfProgressFill').style.width = '100%';
+          addLog(
+            'info',
+            `Scan complete: ${stats.correctedCount} extension fixes, ${stats.verifiedCount} verified PDFs, ${stats.suspiciousCount} suspicious, ${stats.invalidCount} excluded.`
+          );
+          showToast(`Scanned ${res.total} file(s): ${stats.exportableCount} valid PDFs ready`, stats.invalidCount || stats.suspiciousCount ? 'info' : 'success');
+        }
+      } catch (err) {
+        addLog('error', err?.message || 'Batch scan failed.');
+        showToast(err?.message || 'Batch scan failed', 'error');
+      } finally {
+        $('bfPauseBtn').hidden = true;
+        $('bfCancelBtn').hidden = true;
+        setTimeout(() => {
+          if (!state.controller.running && !state.zipBusy) $('bfProgressWrap').hidden = true;
+        }, 700);
+        renderAll();
+      }
+    }
+
+    function addLoadedRecords(rawRecords) {
+      const dedupe = Boolean($('bfDedupeDropChk')?.checked);
+      let addedCount = 0;
+      let skippedDupes = 0;
+
+      for (const rec of rawRecords) {
+        const fp = rec.fingerprint || buildFileFingerprint(rec.file || rec);
+        if (dedupe && state.seenFingerprints.has(fp)) {
+          skippedDupes++;
+          continue;
+        }
+        state.seenFingerprints.add(fp);
+        state.items.push({
+          id: `bf_${state.seq}`,
+          orderIndex: state.seq++,
+          fingerprint: fp,
+          originalName: rec.originalName || rec.file?.name || 'unnamed',
+          size: Number(rec.size ?? rec.file?.size ?? rec.bytes?.byteLength ?? 0),
+          file: rec.file || null,
+          bytes: rec.bytes || null,
+          repairedBytes: null,
+          selected: true,
+          status: FIXER_STATUS.PENDING,
+          code: 'PENDING',
+          pdfVersion: null,
+          pageCount: null,
+          encrypted: false,
+          repairable: false,
+          deepChecked: false,
+          extensionIssue: '',
+          detectedActualType: '',
+          outputName: '',
+          reason: 'Queued for signature and structure verification.',
+          warnings: [],
+          errorFlag: false,
+        });
+        addedCount++;
+      }
+
+      if (skippedDupes > 0) {
+        addLog('info', `Skipped ${skippedDupes} duplicate file(s) already present in batch.`);
+        showToast(`Added ${addedCount} file(s); skipped ${skippedDupes} duplicate(s)`, 'info');
+      } else if (addedCount > 0) {
+        addLog('info', `Added ${addedCount} file(s) to queue.`);
+      }
+
+      renderAll();
+      if (addedCount > 0 && !state.controller.running) {
+        startBatchValidation({ onlyIncomplete: true });
+      }
+    }
+
+    // Recursive folder reader for drag-and-drop directory entries (capped cleanly to protect browser tabs)
+    async function extractDroppedFiles(dataTransfer) {
+      const items = Array.from(dataTransfer?.items || []);
+      const supportsEntry = items.some((it) => typeof it.webkitGetAsEntry === 'function');
+      if (!supportsEntry) {
+        return Array.from(dataTransfer?.files || []).map((file) => ({ file, originalName: file.name }));
+      }
+
+      const collected = [];
+      const MAX_ENTRIES = 6000;
+
+      async function walkEntry(entry, prefix = '') {
+        if (!entry || collected.length >= MAX_ENTRIES) return;
+        if (entry.isFile) {
+          const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+          if (file) {
+            collected.push({
+              file,
+              originalName: file.name,
+              fingerprint: `${prefix}${file.name}::${file.size}::${file.lastModified}`,
+            });
+          }
+          return;
+        }
+        if (entry.isDirectory) {
+          const reader = entry.createReader();
+          const readBatch = () => new Promise((resolve) => reader.readEntries(resolve, () => resolve([])));
+          while (collected.length < MAX_ENTRIES) {
+            const batch = await readBatch();
+            if (!batch || !batch.length) break;
+            for (const child of batch) {
+              await walkEntry(child, `${prefix}${entry.name}/`);
+              if (collected.length >= MAX_ENTRIES) break;
+            }
+          }
+        }
+      }
+
+      const roots = items.map((it) => it.webkitGetAsEntry()).filter(Boolean);
+      for (const root of roots) {
+        await walkEntry(root);
+      }
+      return collected;
+    }
+
+    function renderAll() {
+      const stats = computeDashboardStats(state.items);
+      $('kpiTotal').textContent = stats.totalFiles.toLocaleString();
+      $('kpiSelectedSub').textContent = `${stats.selectedCount.toLocaleString()} selected`;
+      $('kpiCorrected').textContent = stats.correctedCount.toLocaleString();
+      $('kpiVerified').textContent = stats.verifiedCount.toLocaleString();
+      $('kpiSuspicious').textContent = stats.suspiciousCount.toLocaleString();
+      $('kpiInvalid').textContent = stats.invalidCount.toLocaleString();
+      $('kpiBytes').textContent = formatBytes(stats.totalBytes);
+      $('kpiZipStatus').textContent = state.zipStatusText || `Est. ZIP: ${formatBytes(stats.estimatedZipBytes)}`;
+
+      // Filter tab counters
+      const cntMap = {
+        all: stats.totalFiles,
+        corrected: stats.correctedCount,
+        verified: stats.verifiedCount,
+        pdf: stats.exportableCount,
+        suspicious: stats.suspiciousCount,
+        invalid: stats.invalidCount,
+      };
+      document.querySelectorAll('#bfFilterTabs [data-cnt]').forEach((el) => {
+        el.textContent = String(cntMap[el.dataset.cnt] ?? 0);
+      });
+
+      const filtered = filterAndSortFixerItems(state.items, {
+        search: state.search,
+        filter: state.filter,
+        sortBy: state.sortBy,
+        sortDir: state.sortDir,
+      });
+
+      const hasAny = state.items.length > 0;
+      const hasFailed = state.items.some((it) => it.errorFlag || it.status === FIXER_STATUS.PENDING);
+      $('bfStartBtn').disabled = state.controller.running || !hasAny;
+      $('bfRetryBtn').hidden = state.controller.running || !hasFailed;
+      $('bfClearBtn').disabled = state.controller.running || !hasAny;
+      $('bfSelectAllBtn').disabled = filtered.length === 0;
+      $('bfDeselectAllBtn').disabled = stats.selectedCount === 0;
+
+      const selectedExportCount = selectItemsForExport(state.items, 'selected').length;
+      $('bfZipAllValidBtn').disabled = state.zipBusy || stats.exportableCount === 0;
+      $('bfZipCorrectedBtn').disabled = state.zipBusy || stats.correctedCount === 0;
+      $('bfZipVerifiedBtn').disabled = state.zipBusy || stats.verifiedCount === 0;
+      $('bfZipSelectedBtn').disabled = state.zipBusy || selectedExportCount === 0;
+      $('bfCsvBtn').disabled = !hasAny;
+
+      const table = $('bfTable');
+      const empty = $('bfEmptyState');
+      const tbody = $('bfTbody');
+      const pager = $('bfPager');
+
+      if (!filtered.length) {
+        table.hidden = true;
+        empty.hidden = false;
+        pager.hidden = true;
+        if (hasAny) {
+          empty.querySelector('strong').textContent = 'No files match the active search or filter';
+          empty.querySelector('p').textContent = 'Clear the search box or switch tabs above to inspect all loaded files.';
+          $('bfShownMeta').textContent = `0 matching of ${state.items.length.toLocaleString()} total`;
+        } else {
+          empty.querySelector('strong').textContent = 'Ready to recover missing PDF extensions & verify PDFs';
+          empty.querySelector('p').innerHTML = 'Drop files, select an entire folder, or click <strong>Load Sample Mix</strong> above to test extensionless PDFs, wrong extensions, fake PDFs, and broken headers.';
+          $('bfShownMeta').textContent = 'No files loaded';
+        }
+        return;
+      }
+
+      empty.hidden = true;
+      table.hidden = false;
+
+      const slice = filtered.slice(0, state.visibleLimit);
+      $('bfShownMeta').textContent = `Showing ${slice.length.toLocaleString()} of ${filtered.length.toLocaleString()} matching (${state.items.length.toLocaleString()} total)`;
+      const allVisibleSelected = slice.every((it) => it.selected);
+      if ($('bfHeaderChk')) $('bfHeaderChk').checked = allVisibleSelected;
+
+      tbody.innerHTML = slice.map((item) => {
+        const meta = STATUS_META[item.status] || STATUS_META[FIXER_STATUS.PENDING];
+        const canDownloadPdf = item.status === FIXER_STATUS.VERIFIED || item.status === FIXER_STATUS.CORRECTED || Boolean(item.repairedBytes);
+        const canPreview = item.status === FIXER_STATUS.VERIFIED || item.status === FIXER_STATUS.CORRECTED || item.status === FIXER_STATUS.SUSPICIOUS;
+        const canRepair = item.status === FIXER_STATUS.SUSPICIOUS && item.isPdfSignature && !item.repairedBytes;
+
+        const targetLine = item.repairedBytes
+          ? `<div class="bf-file-target">&rarr; ${escHtml(item.outputName || item.suggestedPdfName)} (repaired copy ready)</div>`
+          : item.status === FIXER_STATUS.CORRECTED
+            ? `<div class="bf-file-target">&rarr; ${escHtml(item.outputName)}</div>`
+            : item.status === FIXER_STATUS.VERIFIED && item.outputName && item.outputName !== item.originalName
+              ? `<div class="bf-file-target">&rarr; ${escHtml(item.outputName)}</div>`
+              : '';
+
+        const verStr = item.pdfVersion ? `v${item.pdfVersion}` : '—';
+        const pgStr = item.pageCount != null ? `${item.pageCount}p` : '—';
+        const encTag = item.encrypted ? ' · Enc' : '';
+
+        return (
+          `<tr data-row-id="${escHtml(item.id)}">` +
+            `<td class="bf-td-check"><input type="checkbox" data-act="toggle" ${item.selected ? 'checked' : ''} aria-label="Select ${escHtml(item.originalName)}" /></td>` +
+            `<td class="bf-td-name"><div class="bf-file-primary">${escHtml(item.originalName)}</div>${targetLine}</td>` +
+            `<td class="bf-td-status"><span class="bf-status-label ${meta.cls}">${meta.ico}<span>${escHtml(meta.label)}</span></span></td>` +
+            `<td class="bf-td-meta bf-mono-cell">${escHtml(verStr)} &middot; ${escHtml(pgStr)}${escHtml(encTag)} &middot; ${escHtml(formatBytes(item.size))}</td>` +
+            `<td class="bf-td-reason"><div class="bf-file-reason">${escHtml(item.reason)}</div></td>` +
+            `<td class="bf-td-actions"><div class="bf-row-actions">` +
+              (canPreview ? `<button type="button" class="bf-btn bf-btn-sm" data-act="preview">Preview</button>` : '') +
+              (canDownloadPdf ? `<button type="button" class="bf-btn bf-btn-sm bf-btn-primary" data-act="dl">Download</button>` : '') +
+              (canRepair ? `<button type="button" class="bf-btn bf-btn-sm" data-act="repair" title="Attempt structural xref rebuild into a repaired PDF copy">Repair</button>` : '') +
+              `<button type="button" class="bf-btn bf-btn-sm bf-btn-danger" data-act="remove" aria-label="Remove ${escHtml(item.originalName)}">&times;</button>` +
+            `</div></td>` +
+          `</tr>`
+        );
+      }).join('');
+
+      if (filtered.length > slice.length) {
+        pager.hidden = false;
+        $('bfPagerInfo').textContent = `${filtered.length - slice.length} additional matching file(s) hidden for fast scrolling.`;
+      } else {
+        pager.hidden = true;
+      }
+    }
+
+    // Preview Modal Logic (uses PDF.js + safely cleans up canvas/memory on close)
+    async function openPdfPreview(item) {
+      const modal = $('bfPreviewModal');
+      const title = $('bfPreviewTitle');
+      const msg = $('bfPreviewMsg');
+      const canvas = $('bfPreviewCanvas');
+
+      closePdfPreview(true);
+      state.preview.item = item;
+      title.textContent = item.outputName || item.suggestedPdfName || item.originalName;
+      msg.textContent = 'Loading local PDF preview...';
+      canvas.hidden = true;
+      modal.hidden = false;
+
+      try {
+        const [pdfJs, bytes] = await Promise.all([getPdfJs(), readItemBytes(item)]);
+        if (!bytes) throw new Error('Unable to read file bytes for preview.');
+        const doc = await pdfJs.getDocument({ data: bytes.slice() }).promise;
+        state.preview.pdfDoc = doc;
+        state.preview.numPages = doc.numPages;
+        state.preview.pageNum = 1;
+        await renderPreviewPage(1);
+      } catch (err) {
+        msg.textContent = `Preview failed: ${err?.message || 'Unable to parse PDF pages visually.'}`;
+        $('bfPreviewPageMeta').textContent = 'Unavailable';
+        $('bfPrevPageBtn').disabled = true;
+        $('bfNextPageBtn').disabled = true;
+      }
+    }
+
+    async function renderPreviewPage(pageNum) {
+      const doc = state.preview.pdfDoc;
+      if (!doc) return;
+      const canvas = $('bfPreviewCanvas');
+      const msg = $('bfPreviewMsg');
+      const p = Math.max(1, Math.min(doc.numPages, pageNum));
+      state.preview.pageNum = p;
+
+      const page = await doc.getPage(p);
+      const viewport = page.getViewport({ scale: 1.35 });
+      const ctx = canvas.getContext('2d');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.hidden = false;
+      msg.textContent = '';
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      $('bfPreviewPageMeta').textContent = `Page ${p} / ${doc.numPages}`;
+      $('bfPrevPageBtn').disabled = p <= 1;
+      $('bfNextPageBtn').disabled = p >= doc.numPages;
+    }
+
+    function closePdfPreview(keepHiddenState = false) {
+      const canvas = $('bfPreviewCanvas');
+      if (canvas) {
+        try {
+          canvas.width = 0;
+          canvas.height = 0;
+        } catch {}
+      }
+      if (state.preview.pdfDoc && typeof state.preview.pdfDoc.destroy === 'function') {
+        try { state.preview.pdfDoc.destroy(); } catch {}
+      }
+      if (state.preview.objectUrl) {
+        try { URL.revokeObjectURL(state.preview.objectUrl); } catch {}
+      }
+      state.preview = { item: null, pdfDoc: null, pageNum: 1, numPages: 0, objectUrl: null };
+      if (!keepHiddenState) $('bfPreviewModal').hidden = true;
+    }
+
+    async function handleIndividualDownload(item) {
+      const bytes = await readItemBytes(item);
+      if (!bytes) {
+        showToast('Could not read file bytes', 'error');
+        return;
+      }
+      const name = item.outputName || item.suggestedPdfName || `${item.originalName}.pdf`;
+      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), name);
+      addLog('info', `Downloaded individual PDF: ${name} (${formatBytes(bytes.byteLength)}).`);
+    }
+
+    async function handleRepairItem(item) {
+      try {
+        const [pdfLib, raw] = await Promise.all([getPdfLib(), readItemBytes(item)]);
+        if (!raw) throw new Error('Unable to read original bytes.');
+        const res = await repairPdfBuffer(pdfLib, raw);
+        item.repairedBytes = res.bytes;
+        item.pageCount = res.pageCount;
+        item.status = item.extensionIssue === 'ok' ? FIXER_STATUS.VERIFIED : FIXER_STATUS.CORRECTED;
+        item.reason = `Rebuilt cleanly (${res.pageCount} page(s), ${formatBytes(res.repairedSize)}).`;
+        reapplyOutputNamesAndRender();
+        showToast(`Repaired ${item.originalName} (${res.pageCount} pages)`, 'success');
+      } catch (err) {
+        addLog('error', `Repair failed for ${item.originalName}: ${err?.message || 'Corrupted document.'}`);
+        showToast(`Repair failed: ${err?.message || 'Unable to recover pages'}`, 'error');
+      }
+    }
+
+    async function runZipExport(mode) {
+      const targets = selectItemsForExport(state.items, mode);
+      if (!targets.length) {
+        showToast('No matching valid PDFs available for this download mode', 'warning');
+        return;
+      }
+
+      const labelMap = {
+        all_valid: 'fixed-and-verified-pdfs',
+        corrected_only: 'corrected-extension-pdfs',
+        verified_only: 'verified-pdfs',
+        selected: 'selected-pdfs',
+      };
+
+      state.zipBusy = true;
+      state.zipStatusText = 'Preparing ZIP...';
+      $('bfProgressWrap').hidden = false;
+      $('bfProgressLabel').textContent = `Packing ${targets.length} PDF(s) into STORE ZIP...`;
+      $('bfProgressPct').textContent = '0%';
+      $('bfProgressFill').style.width = '0%';
+      renderAll();
+
+      try {
+        const JSZip = await getJSZip();
+        const splitLarge = Boolean($('bfSplitZipChk')?.checked);
+        const res = await buildStoreZipParts(targets, JSZip, {
+          baseZipName: labelMap[mode] || 'fixed-pdfs',
+          maxPartBytes: getDeviceMemoryLimitMb(250) * 1024 * 1024,
+          splitLarge,
+          getBytes: readItemBytes,
+          onProgress({ partIndex, totalParts, packedCount, totalCount, percent, currentName }) {
+            const partNote = totalParts > 1 ? `Part ${partIndex}/${totalParts} · ` : '';
+            $('bfProgressLabel').textContent = `${partNote}Packing ${packedCount}/${totalCount}${currentName ? `: ${currentName}` : ''}`;
+            $('bfProgressPct').textContent = `${percent}%`;
+            $('bfProgressFill').style.width = `${percent}%`;
+            state.zipStatusText = `ZIP ${percent}%`;
+          },
+        });
+
+        for (let i = 0; i < res.parts.length; i++) {
+          const part = res.parts[i];
+          downloadBlob(part.data, part.filename);
+          addLog('info', `Exported ${part.filename} (${part.entryCount} PDFs, ${formatBytes(part.zipBytes)} STORE ZIP).`);
+          if (i < res.parts.length - 1) {
+            await new Promise((r) => setTimeout(r, 350));
+          }
+        }
+
+        state.zipStatusText = res.totalParts > 1
+          ? `Downloaded ${res.totalParts} ZIP parts (${res.totalEntries} PDFs)`
+          : `Downloaded ${res.totalEntries} PDF(s) in ZIP`;
+        showToast(state.zipStatusText, 'success');
+      } catch (err) {
+        state.zipStatusText = 'ZIP export failed';
+        addLog('error', `ZIP export failed: ${err?.message || 'Memory or archive error.'}`);
+        showToast(err?.message || 'ZIP export failed', 'error');
+      } finally {
+        state.zipBusy = false;
+        renderAll();
+        setTimeout(() => {
+          if (!state.controller.running && !state.zipBusy) $('bfProgressWrap').hidden = true;
+        }, 900);
+      }
+    }
+
+    async function loadSampleTestBatch() {
+      const pdfLib = await getPdfLib();
+      const makeRealPdfBytes = async (text) => {
+        const d = await pdfLib.PDFDocument.create();
+        const f = await d.embedFont(pdfLib.StandardFonts.Helvetica);
+        const p = d.addPage([420, 260]);
+        p.drawText(text, { x: 28, y: 180, size: 16, font: f });
+        p.drawText('Ops Workspace Sample Verification Document', { x: 28, y: 145, size: 11, font: f });
+        return await d.save();
+      };
+
+      const [b1, b2, b3] = await Promise.all([
+        makeRealPdfBytes('Extensionless Invoice #1042'),
+        makeRealPdfBytes('Misnamed Label TXT -> PDF'),
+        makeRealPdfBytes('Already Valid Contract PDF'),
+      ]);
+
+      const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+      const emptyZero = new Uint8Array(0);
+      const truncatedPdf = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n');
+
+      addLoadedRecords([
+        { originalName: 'invoice_1042', bytes: b1, size: b1.byteLength },
+        { originalName: 'shipping_label.txt', bytes: b2, size: b2.byteLength },
+        { originalName: 'signed_contract.pdf', bytes: b3, size: b3.byteLength },
+        { originalName: 'fake_document.pdf', bytes: fakePng, size: fakePng.byteLength },
+        { originalName: 'corrupt_empty.pdf', bytes: emptyZero, size: 0 },
+        { originalName: 'truncated_scan', bytes: truncatedPdf, size: truncatedPdf.byteLength },
+      ]);
+    }
+
+    // Event Wiring
+    const dz = $('bfDropzone');
+    const fileInput = $('bfFileInput');
+    const folderInput = $('bfFolderInput');
+
+    ['dragenter', 'dragover'].forEach((ev) => {
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.add('is-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('is-over');
+      });
+    });
+    dz.addEventListener('drop', async (e) => {
+      const recs = await extractDroppedFiles(e.dataTransfer);
+      if (recs.length) addLoadedRecords(recs);
+    });
+    dz.addEventListener('click', (e) => {
+      if (e.target.closest('label, button, input')) return;
+      fileInput.click();
+    });
+    dz.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      const list = Array.from(fileInput.files || []).map((file) => ({ file, originalName: file.name }));
+      fileInput.value = '';
+      if (list.length) addLoadedRecords(list);
+    });
+
+    folderInput.addEventListener('change', () => {
+      const list = Array.from(folderInput.files || []).map((file) => ({ file, originalName: file.name }));
+      folderInput.value = '';
+      if (list.length) addLoadedRecords(list);
+    });
+
+    $('bfSampleBtn').addEventListener('click', () => {
+      loadSampleTestBatch().catch((err) => showToast(err.message || 'Sample load failed', 'error'));
+    });
+
+    $('bfStartBtn').addEventListener('click', () => startBatchValidation({ onlyIncomplete: false }));
+    $('bfRetryBtn').addEventListener('click', () => startBatchValidation({ onlyIncomplete: true }));
+    $('bfPauseBtn').addEventListener('click', () => {
+      if (state.controller.paused) {
+        state.controller.resume();
+        $('bfPauseBtn').textContent = 'Pause';
+        showToast('Resumed batch validation', 'info');
+      } else {
+        state.controller.pause();
+        $('bfPauseBtn').textContent = 'Resume';
+        showToast('Paused batch validation', 'info');
+      }
+    });
+    $('bfCancelBtn').addEventListener('click', () => {
+      state.controller.cancel();
+    });
+
+    // Clear Batch with confirmation for batches >= 25 or processed results
+    function performClearBatch() {
+      closePdfPreview();
+      state.items = [];
+      state.seenFingerprints.clear();
+      state.logs = [];
+      state.visibleLimit = 100;
+      state.zipStatusText = '';
+      $('bfLogCount').textContent = '0';
+      renderLogs();
+      renderAll();
+      updateNamingPreview();
+      showToast('Batch cleared', 'info');
+    }
+
+    $('bfClearBtn').addEventListener('click', () => {
+      if (state.controller.running || !state.items.length) return;
+      if (state.items.length >= 25 || state.items.some((i) => i.status === FIXER_STATUS.CORRECTED || i.status === FIXER_STATUS.VERIFIED)) {
+        $('bfConfirmText').textContent = `Clear all ${state.items.length.toLocaleString()} loaded file(s) from the workspace? Your original files on disk remain untouched.`;
+        $('bfConfirmModal').hidden = false;
+        $('bfConfirmOkBtn').focus();
+      } else {
+        performClearBatch();
+      }
+    });
+
+    $('bfConfirmCancelBtn').addEventListener('click', () => { $('bfConfirmModal').hidden = true; });
+    $('bfConfirmXBtn').addEventListener('click', () => { $('bfConfirmModal').hidden = true; });
+    $('bfConfirmOkBtn').addEventListener('click', () => {
+      $('bfConfirmModal').hidden = true;
+      performClearBatch();
+    });
+
+    // Naming Pattern controls
+    const syncNamingInputs = () => {
+      const preserve = Boolean($('bfPreserveNameChk').checked);
+      $('bfPatternInput').disabled = preserve;
+      $('bfPadSelect').disabled = preserve;
+      reapplyOutputNamesAndRender();
+    };
+    $('bfPreserveNameChk').addEventListener('change', syncNamingInputs);
+    $('bfPatternInput').addEventListener('input', reapplyOutputNamesAndRender);
+    $('bfPadSelect').addEventListener('change', reapplyOutputNamesAndRender);
+
+    document.querySelectorAll('[data-insert-token]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if ($('bfPreserveNameChk').checked) {
+          $('bfPreserveNameChk').checked = false;
+          syncNamingInputs();
+        }
+        const inp = $('bfPatternInput');
+        inp.value = `${inp.value}${btn.dataset.insertToken}`;
+        reapplyOutputNamesAndRender();
+        inp.focus();
+      });
+    });
+
+    // Filter, Search & Sort
+    $('bfFilterTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-filter]');
+      if (!tab) return;
+      state.filter = tab.dataset.filter;
+      state.visibleLimit = 100;
+      document.querySelectorAll('#bfFilterTabs [data-filter]').forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderAll();
+    });
+
+    $('bfSearchInput').addEventListener('input', (e) => {
+      state.search = e.target.value || '';
+      state.visibleLimit = 100;
+      renderAll();
+    });
+
+    $('bfSortSelect').addEventListener('change', (e) => {
+      const [col, dir] = String(e.target.value || 'order-asc').split('-');
+      state.sortBy = col;
+      state.sortDir = dir;
+      renderAll();
+    });
+
+    // Selection buttons
+    $('bfSelectAllBtn').addEventListener('click', () => {
+      const filtered = filterAndSortFixerItems(state.items, {
+        search: state.search,
+        filter: state.filter,
+        sortBy: state.sortBy,
+        sortDir: state.sortDir,
+      });
+      filtered.forEach((it) => { it.selected = true; });
+      renderAll();
+    });
+
+    $('bfDeselectAllBtn').addEventListener('click', () => {
+      state.items.forEach((it) => { it.selected = false; });
+      renderAll();
+    });
+
+    $('bfHeaderChk').addEventListener('change', (e) => {
+      const checked = Boolean(e.target.checked);
+      const filtered = filterAndSortFixerItems(state.items, {
+        search: state.search,
+        filter: state.filter,
+        sortBy: state.sortBy,
+        sortDir: state.sortDir,
+      });
+      filtered.slice(0, state.visibleLimit).forEach((it) => { it.selected = checked; });
+      renderAll();
+    });
+
+    // Row actions delegation
+    $('bfTbody').addEventListener('click', async (e) => {
+      const row = e.target.closest('tr[data-row-id]');
+      if (!row) return;
+      const item = state.items.find((it) => it.id === row.dataset.rowId);
+      if (!item) return;
+
+      const actEl = e.target.closest('[data-act]');
+      if (!actEl) return;
+      const act = actEl.dataset.act;
+
+      if (act === 'toggle') {
+        item.selected = Boolean(actEl.checked);
+        renderAll();
+      } else if (act === 'preview') {
+        openPdfPreview(item);
+      } else if (act === 'dl') {
+        await handleIndividualDownload(item);
+      } else if (act === 'repair') {
+        await handleRepairItem(item);
+      } else if (act === 'remove') {
+        if (state.controller.running) {
+          showToast('Pause or finish scan before removing rows', 'warning');
+          return;
+        }
+        state.seenFingerprints.delete(item.fingerprint);
+        state.items = state.items.filter((it) => it.id !== item.id);
+        reapplyOutputNamesAndRender();
+      }
+    });
+
+    // Pagination for huge 1,000–5,000 batches
+    $('bfShowMoreBtn').addEventListener('click', () => {
+      state.visibleLimit += 100;
+      renderAll();
+    });
+    $('bfShowAllRowsBtn').addEventListener('click', () => {
+      state.visibleLimit = state.items.length + 1000;
+      renderAll();
+    });
+
+    // Exports & CSV & Logs
+    $('bfZipAllValidBtn').addEventListener('click', () => runZipExport('all_valid'));
+    $('bfZipCorrectedBtn').addEventListener('click', () => runZipExport('corrected_only'));
+    $('bfZipVerifiedBtn').addEventListener('click', () => runZipExport('verified_only'));
+    $('bfZipSelectedBtn').addEventListener('click', () => runZipExport('selected'));
+
+    $('bfCsvBtn').addEventListener('click', () => {
+      const csv = buildFixerCsvReport(state.items);
+      downloadText(csv, `bulk-pdf-fixer-report-${state.items.length}-files.csv`, 'text/csv;charset=utf-8');
+      addLog('info', `Downloaded CSV report (${state.items.length} rows).`);
+    });
+
+    $('bfToggleLogBtn').addEventListener('click', () => {
+      const drawer = $('bfLogDrawer');
+      drawer.hidden = !drawer.hidden;
+      if (!drawer.hidden) renderLogs();
+    });
+
+    // Preview Modal Controls
+    $('bfPreviewCloseBtn').addEventListener('click', () => closePdfPreview());
+    $('bfPreviewModal').addEventListener('click', (e) => {
+      if (e.target === $('bfPreviewModal')) closePdfPreview();
+    });
+    $('bfConfirmModal').addEventListener('click', (e) => {
+      if (e.target === $('bfConfirmModal')) $('bfConfirmModal').hidden = true;
+    });
+    $('bfPrevPageBtn').addEventListener('click', () => renderPreviewPage(state.preview.pageNum - 1));
+    $('bfNextPageBtn').addEventListener('click', () => renderPreviewPage(state.preview.pageNum + 1));
+    $('bfPreviewDlBtn').addEventListener('click', () => {
+      if (state.preview.item) handleIndividualDownload(state.preview.item);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('bfPreviewModal').hidden) closePdfPreview();
+        if (!$('bfConfirmModal').hidden) $('bfConfirmModal').hidden = true;
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      closePdfPreview();
+      if (state.controller.running) state.controller.cancel();
+    });
+
+    updateNamingPreview();
+    renderAll();
+  </script>
+</body>
+</html>

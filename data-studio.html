@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spreadsheet, CSV Cleaner, Pivot & Chart Studio — Ops Workspace</title>
+  <meta name="description" content="Open, edit, deduplicate, clean, pivot, chart, and export Excel (.xlsx), CSV, TSV, JSON, and A4 PDF reports 100% locally in your browser." />
+  <link rel="canonical" href="https://recall-segrigate-new.ai.studio/data-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Spreadsheet, CSV Cleaner & Chart Studio — Ops Workspace" />
+  <meta property="og:description" content="Browser-local Excel/CSV grid editor, 1-click deduplicator & cleaner, Pivot Group-By analyzer, high-res PNG chart builder, and PDF table reports." />
+  <meta property="og:url" content="https://recall-segrigate-new.ai.studio/data-studio.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#171B35" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Ops Workspace Spreadsheet, Data Cleaner & Chart Studio",
+    "url": "https://recall-segrigate-new.ai.studio/data-studio.html",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "All",
+    "description": "Free browser-local Excel, CSV, and JSON spreadsheet editor, data deduplicator, pivot table builder, high-resolution chart creator, and PDF table exporter.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    .ds-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 26px 0 22px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .ds-hero-inner { max-width: 1260px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    .ds-hero h1 { font-size: clamp(23px, 2.8vw, 33px); font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.02em; }
+    .ds-hero p { margin: 6px 0 0; color: #D4D0EC; font-size: 14.5px; max-width: 64ch; }
+    .ds-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .ds-tab {
+      padding: 9px 16px; border-radius: 10px; border: 1px solid rgba(237,232,255,.22);
+      background: rgba(255,255,255,.06); color: #EEF0FF; font-weight: 700; font-size: 13.5px;
+      cursor: pointer; white-space: nowrap; transition: transform 140ms ease, background 140ms ease;
+    }
+    .ds-tab:hover { background: rgba(255,255,255,.14); }
+    .ds-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ds-wrap { max-width: 1260px; margin: 0 auto; padding: 22px 20px 56px; }
+    .ds-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; border-radius: 14px; background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1);
+      margin-bottom: 16px;
+    }
+    html[data-theme="dark"] .ds-topbar { background: #151827; border-color: rgba(237,232,255,.12); }
+    .ds-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ds-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border, #D9DDF0); background: var(--surface, #F6F7FB); color: var(--text, #171B35);
+      white-space: nowrap; transition: transform 120ms ease, border-color 140ms ease;
+    }
+    html[data-theme="dark"] .ds-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
+    .ds-btn:hover { border-color: #6258E8; }
+    .ds-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ds-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .ds-btn-coral { background: #FF6B6B; border-color: #FF6B6B; color: #fff; }
+    .ds-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .ds-kpis {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .ds-kpi {
+      padding: 13px 15px; border-radius: 12px; background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1);
+    }
+    html[data-theme="dark"] .ds-kpi { background: #151827; border-color: rgba(237,232,255,.12); }
+    .ds-kpi-lbl { font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; }
+    .ds-kpi-val { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; margin-top: 3px; display: block; }
+    .ds-card {
+      background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); border-radius: 14px;
+      padding: 18px; margin-bottom: 18px;
+    }
+    html[data-theme="dark"] .ds-card { background: #151827; border-color: rgba(237,232,255,.12); }
+    .ds-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .ds-card-head h2 { font-size: 16px; font-weight: 800; margin: 0; color: var(--text); }
+    .ds-input, .ds-select {
+      padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border, #D9DDF0);
+      background: var(--surface, #F6F7FB); color: var(--text, #171B35); font-size: 13px;
+    }
+    html[data-theme="dark"] .ds-input, html[data-theme="dark"] .ds-select { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
+    .ds-table-wrap {
+      overflow: auto; max-height: 460px; border: 1px solid var(--border, #E2E5F1); border-radius: 10px;
+    }
+    .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .ds-table th {
+      position: sticky; top: 0; z-index: 2; background: #171B35; color: #fff; text-align: left;
+      padding: 10px 12px; font-weight: 700; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    .ds-table th:hover { background: #1F254A; }
+    .ds-table td {
+      padding: 8px 12px; border-bottom: 1px solid var(--border, #ECEEF6); color: var(--text);
+      white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+    }
+    html[data-theme="dark"] .ds-table td { border-color: rgba(237,232,255,.09); }
+    .ds-table tbody tr:hover { background: rgba(98, 88, 232,.06); }
+    .ds-table td.is-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+    .ds-table td[contenteditable="true"]:focus { outline: 2px solid #6258E8; background: rgba(98, 88, 232,.09); overflow: visible; white-space: normal; }
+    .ds-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+    .ds-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ds-field { display: flex; flex-direction: column; gap: 5px; }
+    .ds-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .ds-status { font-size: 13px; font-weight: 600; color: #6258E8; min-height: 20px; }
+    html[data-theme="dark"] .ds-status { color: #16B9D4; }
+    .ds-chart-stage {
+      background: #FFFFFF; border-radius: 12px; border: 1px solid var(--border, #E2E5F1);
+      padding: 14px; display: flex; flex-direction: column; align-items: center;
+    }
+    html[data-theme="dark"] .ds-chart-stage { background: #171B35; border-color: rgba(237,232,255,.14); }
+    .ds-chart-stage canvas { width: 100%; max-width: 760px; height: auto; display: block; }
+    .ds-bar-track { width: 100%; height: 8px; border-radius: 4px; background: rgba(98, 88, 232,.14); overflow: hidden; min-width: 90px; }
+    .ds-bar-fill { height: 100%; background: linear-gradient(90deg, #6258E8, #16B9D4); border-radius: 4px; transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .ds-table th { box-shadow: 0 2px 6px rgba(14, 17, 30, 0.16); }
+    .ds-btn:active:not(:disabled), .ds-tab:active { transform: scale(0.975); }
+    .ds-input:focus, .ds-select:focus { outline: none; border-color: #6258E8; box-shadow: 0 0 0 3px rgba(98, 88, 232, 0.18); }
+    @media (max-width: 960px) {
+      .ds-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ds-grid-2 { grid-template-columns: 1fr; }
+      .ds-form-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .ds-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .ds-tab { flex: 0 0 auto; min-height: 42px; }
+    }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+        <a href="/guides/file-converter-guide.html">Guides</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="ds-hero">
+    <div class="ds-hero-inner">
+      <div>
+        <h1>Spreadsheet, CSV Cleaner &amp; Chart Studio</h1>
+        <p>Open Excel (.xlsx), CSV, TSV, or JSON files directly in your browser. Edit cells, deduplicate &amp; clean messy tables, run Pivot Group-By summaries, plot high-res PNG charts, and export A4 PDF reports.</p>
+        <div class="ds-tabs" role="tablist" aria-label="Data Studio modes">
+          <button type="button" class="ds-tab is-active" data-tab="sheet" role="tab" aria-selected="true">Spreadsheet &amp; Editor</button>
+          <button type="button" class="ds-tab" data-tab="cleaner" role="tab" aria-selected="false">Smart Data Cleaner</button>
+          <button type="button" class="ds-tab" data-tab="pivot" role="tab" aria-selected="false">Pivot &amp; Group-By</button>
+          <button type="button" class="ds-tab" data-tab="charts" role="tab" aria-selected="false">Chart Maker (PNG)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="ds-wrap">
+    <!-- Persistent File & Export Action Bar -->
+    <div class="ds-topbar">
+      <div class="ds-btn-row">
+        <label class="ds-btn ds-btn-primary" style="cursor:pointer;">
+          <span>Upload XLSX / CSV / JSON</span>
+          <input type="file" id="dsFileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden />
+        </label>
+        <select id="dsSampleSelect" class="ds-select" aria-label="Load sample dataset">
+          <option value="ecommerce-orders">Sample: E-Commerce Orders</option>
+          <option value="warehouse-inventory">Sample: Warehouse Inventory</option>
+        </select>
+        <button type="button" class="ds-btn" id="dsLoadSampleBtn">Load Sample</button>
+        <button type="button" class="ds-btn" id="dsUndoBtn" disabled>Undo</button>
+        <button type="button" class="ds-btn" id="dsRedoBtn" disabled>Redo</button>
+      </div>
+      <div class="ds-btn-row">
+        <button type="button" class="ds-btn ds-btn-aqua" id="dsExportXlsx">Export .XLSX</button>
+        <button type="button" class="ds-btn" id="dsExportCsv">Export .CSV</button>
+        <button type="button" class="ds-btn" id="dsExportJson">Export .JSON</button>
+        <button type="button" class="ds-btn" id="dsExportPdf">PDF Report</button>
+      </div>
+    </div>
+
+    <!-- Live Tabular KPI Strip -->
+    <div class="ds-kpis" aria-label="Dataset summary metrics">
+      <div class="ds-kpi"><span class="ds-kpi-lbl">Total Rows</span><span class="ds-kpi-val" id="kpiRows">0</span></div>
+      <div class="ds-kpi"><span class="ds-kpi-lbl">Columns</span><span class="ds-kpi-val" id="kpiCols">0</span></div>
+      <div class="ds-kpi"><span class="ds-kpi-lbl">Duplicate Rows</span><span class="ds-kpi-val" id="kpiDupes">0</span></div>
+      <div class="ds-kpi"><span class="ds-kpi-lbl">Empty Cells</span><span class="ds-kpi-val" id="kpiEmpty">0</span></div>
+      <div class="ds-kpi"><span class="ds-kpi-lbl" id="kpiSumLabel">Primary Sum</span><span class="ds-kpi-val" id="kpiSum">0</span></div>
+    </div>
+
+    <div class="ds-status" id="dsStatus" role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: SPREADSHEET & INLINE EDITOR -->
+    <section id="panel-sheet" class="ds-card">
+      <div class="ds-card-head">
+        <h2 id="dsDatasetTitle">Active Table — Click any cell to edit, click headers to sort</h2>
+        <div class="ds-btn-row">
+          <input type="search" id="dsSearchInput" class="ds-input" placeholder="Filter rows..." aria-label="Filter rows" style="min-width:210px;" />
+          <button type="button" class="ds-btn" id="dsAddRowBtn">+ Add Row</button>
+          <button type="button" class="ds-btn" id="dsQuickDedupeBtn">Quick Remove Duplicates</button>
+        </div>
+      </div>
+      <div class="ds-table-wrap">
+        <table class="ds-table" id="dsMainTable">
+          <thead id="dsTableHead"></thead>
+          <tbody id="dsTableBody"></tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 0;">Showing up to 250 rows in live preview for smooth scrolling · Exports and Pivot/Chart calculations always process 100% of rows locally.</p>
+    </section>
+
+    <!-- TAB 2: SMART DATA CLEANER -->
+    <section id="panel-cleaner" class="ds-card" hidden>
+      <div class="ds-card-head">
+        <h2>Smart Data Cleaner &amp; Normalizer</h2>
+        <span style="font-size:12.5px;color:var(--text-secondary);">Every action saves an Undo snapshot automatically</span>
+      </div>
+      <div class="ds-grid-2">
+        <div>
+          <div class="ds-form-grid">
+            <div class="ds-field">
+              <label for="clDedupeCol">Remove Duplicate Rows By</label>
+              <select id="clDedupeCol" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="clCaseCol">Text Casing Column</label>
+              <select id="clCaseCol" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="clCaseMode">Casing Transform</label>
+              <select id="clCaseMode" class="ds-select">
+                <option value="">No case change</option>
+                <option value="title">Title Case</option>
+                <option value="upper">UPPERCASE</option>
+                <option value="lower">lowercase</option>
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="clFindCol">Find &amp; Replace Scope</label>
+              <select id="clFindCol" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="clFindText">Find Text</label>
+              <input type="text" id="clFindText" class="ds-input" placeholder="e.g. RTO" />
+            </div>
+            <div class="ds-field">
+              <label for="clReplaceText">Replace With</label>
+              <input type="text" id="clReplaceText" class="ds-input" placeholder="e.g. Returned" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;margin:14px 0;">
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="clTrimSpaces" checked /> Trim &amp; collapse extra spaces
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="clRemoveEmpty" checked /> Drop completely empty rows
+            </label>
+          </div>
+          <div class="ds-btn-row">
+            <button type="button" class="ds-btn ds-btn-primary" id="clApplyBtn">Apply Cleaning Rules</button>
+            <button type="button" class="ds-btn" id="clBackToSheet">Inspect Cleaned Table</button>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--border);margin:18px 0;" />
+          <h3 style="font-size:14px;font-weight:800;margin:0 0 10px;">Column Split, Merge, Fill &amp; Normalize</h3>
+          <div class="ds-form-grid">
+            <div class="ds-field">
+              <label for="opColA">Primary Column</label>
+              <select id="opColA" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="opColB">Secondary Column (for Merge)</label>
+              <select id="opColB" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="opDelim">Delimiter / Fill Value</label>
+              <input type="text" id="opDelim" class="ds-input" value=" " placeholder="e.g. , or - or N/A" />
+            </div>
+            <div class="ds-field">
+              <label for="opNewName">Output Column Name (Merge)</label>
+              <input type="text" id="opNewName" class="ds-input" placeholder="e.g. Full Label" />
+            </div>
+          </div>
+          <div class="ds-btn-row" style="margin-top:12px;">
+            <button type="button" class="ds-btn" id="opSplitBtn">Split Column</button>
+            <button type="button" class="ds-btn" id="opMergeBtn">Merge Columns</button>
+            <button type="button" class="ds-btn" id="opFillBtn">Fill Blanks</button>
+            <button type="button" class="ds-btn" id="opNormDateBtn">Normalize Dates (ISO)</button>
+            <button type="button" class="ds-btn" id="opNormPhoneBtn">Normalize Phones</button>
+            <button type="button" class="ds-btn ds-btn-coral" id="opDropEmptyColsBtn">Drop Empty Columns</button>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px;font-weight:800;margin:0 0 10px;">Data Detective — Health &amp; Anomaly Alerts</h3>
+          <div id="clDetectiveAlerts" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+          <h3 style="font-size:14px;font-weight:800;margin:0 0 10px;">Column Health Profile</h3>
+          <div class="ds-table-wrap" style="max-height:280px;">
+            <table class="ds-table">
+              <thead><tr><th>Column</th><th>Type</th><th>Unique</th><th>Sum / Avg</th></tr></thead>
+              <tbody id="clProfileBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PIVOT & GROUP-BY ANALYZER -->
+    <section id="panel-pivot" class="ds-card" hidden>
+      <div class="ds-card-head">
+        <h2>Pivot &amp; Group-By Summary</h2>
+        <div class="ds-btn-row">
+          <button type="button" class="ds-btn ds-btn-aqua" id="pvOpenChartBtn">Plot Pivot as Chart →</button>
+          <button type="button" class="ds-btn" id="pvExportCsv">Export Pivot CSV</button>
+          <button type="button" class="ds-btn" id="pvExportPdf">Export Pivot PDF</button>
+        </div>
+      </div>
+      <div class="ds-btn-row" style="margin-bottom:14px;">
+        <div class="ds-field">
+          <label for="pvGroupCol">Group By Column</label>
+          <select id="pvGroupCol" class="ds-select"></select>
+        </div>
+        <div class="ds-field">
+          <label for="pvValueCol">Value Column</label>
+          <select id="pvValueCol" class="ds-select"></select>
+        </div>
+        <div class="ds-field">
+          <label for="pvAgg">Aggregation</label>
+          <select id="pvAgg" class="ds-select">
+            <option value="sum">Sum</option>
+            <option value="avg">Average</option>
+            <option value="count">Row Count</option>
+            <option value="max">Maximum</option>
+            <option value="min">Minimum</option>
+          </select>
+        </div>
+      </div>
+      <div class="ds-table-wrap">
+        <table class="ds-table">
+          <thead id="pvTableHead"></thead>
+          <tbody id="pvTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: INSTANT CHART MAKER -->
+    <section id="panel-charts" class="ds-card" hidden>
+      <div class="ds-card-head">
+        <h2>Instant Chart Builder (2× HiDPI PNG Export)</h2>
+        <button type="button" class="ds-btn ds-btn-primary" id="chDownloadPng">Download High-Res PNG</button>
+      </div>
+      <div class="ds-grid-2">
+        <div>
+          <div class="ds-form-grid">
+            <div class="ds-field">
+              <label for="chType">Chart Style</label>
+              <select id="chType" class="ds-select">
+                <option value="bar">Vertical Bar Chart</option>
+                <option value="hbar">Horizontal Bar Chart</option>
+                <option value="line">Trend Line Chart</option>
+                <option value="donut">Donut / Share Chart</option>
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="chPalette">Color Theme</label>
+              <select id="chPalette" class="ds-select">
+                <option value="brand">Ops Workspace (Violet / Aqua / Coral)</option>
+                <option value="ocean">Deep Navy &amp; Aqua</option>
+                <option value="sunset">Coral &amp; Violet Gradient</option>
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="chGroupCol">Category Axis (Group By)</label>
+              <select id="chGroupCol" class="ds-select"></select>
+            </div>
+            <div class="ds-field">
+              <label for="chValueCol">Numeric Metric</label>
+              <select id="chValueCol" class="ds-select"></select>
+            </div>
+            <div class="ds-field" style="grid-column:1 / -1;">
+              <label for="chTitle">Chart Title</label>
+              <input type="text" id="chTitle" class="ds-input" value="Order Value by Channel" />
+            </div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-top:12px;cursor:pointer;">
+            <input type="checkbox" id="chShowValues" checked /> Show numeric data labels on chart
+          </label>
+        </div>
+        <div class="ds-chart-stage">
+          <canvas id="dsChartCanvas" width="1280" height="720" aria-label="Generated data chart"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module">
+    import {
+      SAMPLE_DATASETS,
+      parseCsvTsvText,
+      parseJsonDataset,
+      serializeToCsv,
+      serializeToJsonObjects,
+      computeDatasetProfile,
+      cleanDataset,
+      filterAndSortRows,
+      computePivotSummary,
+      generateDataReportPdfBytes,
+      parseNumberLoose,
+      analyzeDataDetective,
+      splitColumnData,
+      mergeColumnsData,
+      removeEmptyColumnsData,
+      fillBlankValuesData,
+      normalizeDateIso,
+      normalizePhone,
+    } from '/tools/data-studio-engine.js';
+
+    let headers = [];
+    let rows = [];
+    let datasetName = 'E-Commerce Orders';
+    let undoStack = [];
+    let redoStack = [];
+    let sortCol = -1;
+    let sortDir = 'asc';
+    let currentPivot = null;
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (msg) => { $('dsStatus').textContent = msg; };
+
+    async function ensureXlsx() {
+      if (window.XLSX) return window.XLSX;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/vendor/xlsx.mini.min.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Failed to load local Excel engine'));
+        document.head.appendChild(s);
+      });
+      return window.XLSX;
+    }
+
+    async function loadPdfLib() {
+      return await import('/vendor/pdf-lib.esm.min.js');
+    }
+
+    function syncHistoryButtons() {
+      $('dsUndoBtn').disabled = undoStack.length === 0;
+      $('dsRedoBtn').disabled = redoStack.length === 0;
+    }
+
+    function pushUndo() {
+      undoStack.push({ headers: [...headers], rows: rows.map((r) => [...r]) });
+      if (undoStack.length > 20) undoStack.shift();
+      redoStack = [];
+      syncHistoryButtons();
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function populateSelectors(profile) {
+      const colOptions = headers.map((h) => `<option value="${h.replace(/"/g, '&quot;')}">${h}</option>`).join('');
+      const numCols = profile.columns.filter((c) => c.type === 'number');
+      const textCols = profile.columns.filter((c) => c.type === 'text');
+
+      $('clDedupeCol').innerHTML = `<option value="none">Keep all rows</option><option value="all" selected>Exact Full-Row Match</option>${colOptions}`;
+      $('clCaseCol').innerHTML = `<option value="all">All Text Columns</option>${colOptions}`;
+      $('clFindCol').innerHTML = `<option value="all">All Columns</option>${colOptions}`;
+      $('opColA').innerHTML = colOptions;
+      $('opColB').innerHTML = colOptions;
+      if (headers.length > 1) $('opColB').selectedIndex = 1;
+
+      const prevGroup = $('pvGroupCol').value;
+      const prevVal = $('pvValueCol').value;
+
+      $('pvGroupCol').innerHTML = colOptions;
+      $('pvValueCol').innerHTML = `<option value="">(Row Count Only)</option>${colOptions}`;
+      $('chGroupCol').innerHTML = colOptions;
+      $('chValueCol').innerHTML = `<option value="">(Row Count Only)</option>${colOptions}`;
+
+      const defaultGroup = headers.includes(prevGroup) ? prevGroup : (textCols[1]?.name || textCols[0]?.name || headers[0] || '');
+      const defaultVal = headers.includes(prevVal) ? prevVal : (numCols[numCols.length - 1]?.name || '');
+
+      $('pvGroupCol').value = defaultGroup;
+      $('pvValueCol').value = defaultVal;
+      $('chGroupCol').value = defaultGroup;
+      $('chValueCol').value = defaultVal;
+    }
+
+    function renderAll() {
+      const profile = computeDatasetProfile(headers, rows);
+      $('kpiRows').textContent = profile.rowCount.toLocaleString();
+      $('kpiCols').textContent = String(profile.colCount);
+      $('kpiDupes').textContent = String(profile.duplicateCount);
+      $('kpiEmpty').textContent = String(profile.emptyCells);
+
+      const primaryNum = profile.columns.slice().reverse().find((c) => c.type === 'number');
+      if (primaryNum) {
+        $('kpiSumLabel').textContent = `Sum (${primaryNum.name.slice(0, 18)})`;
+        $('kpiSum').textContent = primaryNum.sum.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      } else {
+        $('kpiSumLabel').textContent = 'Numeric Columns';
+        $('kpiSum').textContent = '0';
+      }
+
+      $('dsDatasetTitle').textContent = `${datasetName} — ${profile.rowCount} rows × ${profile.colCount} columns`;
+      populateSelectors(profile);
+      renderTable(profile);
+      renderProfileTable(profile);
+      renderPivot();
+      renderChart();
+    }
+
+    function renderTable(profile) {
+      const thead = $('dsTableHead');
+      const tbody = $('dsTableBody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+
+      const trHead = document.createElement('tr');
+      const thIdx = document.createElement('th');
+      thIdx.textContent = '#';
+      thIdx.style.width = '44px';
+      trHead.appendChild(thIdx);
+
+      headers.forEach((h, cIdx) => {
+        const th = document.createElement('th');
+        const arrow = sortCol === cIdx ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '';
+        th.textContent = `${h}${arrow}`;
+        th.addEventListener('click', () => {
+          if (sortCol === cIdx) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+          else { sortCol = cIdx; sortDir = 'asc'; }
+          renderTable(profile);
+        });
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+
+      const filtered = filterAndSortRows(headers, rows, {
+        query: $('dsSearchInput').value,
+        sortCol,
+        sortDir,
+      });
+
+      const slice = filtered.slice(0, 250);
+      const frag = document.createDocumentFragment();
+      for (const { row, originalIndex } of slice) {
+        const tr = document.createElement('tr');
+        const tdNum = document.createElement('td');
+        tdNum.textContent = String(originalIndex + 1);
+        tdNum.className = 'is-num';
+        tdNum.style.opacity = '0.6';
+        tr.appendChild(tdNum);
+
+        headers.forEach((_, cIdx) => {
+          const td = document.createElement('td');
+          const val = row[cIdx] ?? '';
+          td.textContent = String(val);
+          td.contentEditable = 'true';
+          if (profile.columns[cIdx]?.type === 'number') td.className = 'is-num';
+          td.addEventListener('blur', () => {
+            const nextVal = td.textContent ?? '';
+            if (String(rows[originalIndex][cIdx] ?? '') !== nextVal) {
+              pushUndo();
+              const parsed = parseNumberLoose(nextVal);
+              rows[originalIndex][cIdx] = !Number.isNaN(parsed) && profile.columns[cIdx]?.type === 'number' ? parsed : nextVal;
+              renderAll();
+              setStatus('Cell updated locally.');
+            }
+          });
+          tr.appendChild(td);
+        });
+        frag.appendChild(tr);
+      }
+      tbody.appendChild(frag);
+    }
+
+    function renderProfileTable(profile) {
+      const tbody = $('clProfileBody');
+      tbody.innerHTML = profile.columns.map((c) => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td>${c.type === 'number' ? 'Numeric' : 'Text'}</td>
+          <td class="is-num">${c.uniqueCount}</td>
+          <td class="is-num">${c.type === 'number' ? `${c.sum.toLocaleString()} / avg ${c.avg.toLocaleString()}` : `${c.nonEmpty} filled`}</td>
+        </tr>
+      `).join('');
+
+      const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const detective = analyzeDataDetective(headers, rows);
+      const alertHost = $('clDetectiveAlerts');
+      if (alertHost) {
+        const items = [];
+        if (detective.emptyColumns.length) {
+          items.push({ tone: '#FF6B6B', title: `${detective.emptyColumns.length} Completely Empty Column(s)`, detail: detective.emptyColumns.map(escHtml).join(', ') });
+        }
+        if (detective.outliers.length) {
+          const sample = detective.outliers.slice(0, 3).map((o) => `Row ${o.row} ${escHtml(o.column)}=${escHtml(o.value)}`).join(' · ');
+          items.push({ tone: '#6258E8', title: `${detective.outliers.length} Statistical IQR Outlier(s)`, detail: sample });
+        }
+        if (detective.invalidNumbers.length) {
+          const sample = detective.invalidNumbers.slice(0, 3).map((x) => `Row ${x.row} ${escHtml(x.column)}="${escHtml(x.value)}"`).join(' · ');
+          items.push({ tone: '#FF6B6B', title: `${detective.invalidNumbers.length} Invalid Number Cell(s)`, detail: sample });
+        }
+        if (detective.invalidDates.length) {
+          const sample = detective.invalidDates.slice(0, 3).map((x) => `Row ${x.row} ${escHtml(x.column)}="${escHtml(x.value)}"`).join(' · ');
+          items.push({ tone: '#FF6B6B', title: `${detective.invalidDates.length} Unparsed Date Cell(s)`, detail: sample });
+        }
+        if (detective.inconsistentSpacing > 0) {
+          items.push({ tone: '#16B9D4', title: `${detective.inconsistentSpacing} Cell(s) With Extra Whitespace`, detail: 'Use "Trim leading/trailing spaces" above to normalize.' });
+        }
+        const penalty = detective.emptyColumns.length * 10
+          + Math.min(25, detective.outliers.length * 4)
+          + Math.min(25, detective.invalidNumbers.length * 5)
+          + Math.min(20, detective.invalidDates.length * 5)
+          + (detective.inconsistentSpacing > 0 ? 5 : 0);
+        const healthScore = Math.max(0, 100 - penalty);
+        if (!items.length) {
+          alertHost.innerHTML = `<div style="padding:10px 12px;border-radius:10px;background:rgba(22, 185, 212,.14);border:1px solid rgba(22, 185, 212,.4);font-size:13px;font-weight:700;">Health Score ${healthScore}/100 — No statistical IQR outliers, invalid dates, or empty columns detected.</div>`;
+        } else {
+          alertHost.innerHTML = `<div style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">Health Score: <strong style="color:var(--text);font-family:var(--font-mono);">${healthScore}/100</strong></div>` +
+            items.slice(0, 6).map((it) =>
+              `<div style="padding:9px 11px;border-radius:10px;border:1px solid var(--border);border-left:4px solid ${it.tone};background:var(--surface);font-size:12.5px;">` +
+              `<strong>${it.title}</strong><div style="color:var(--text-secondary);margin-top:2px;">${it.detail}</div></div>`
+            ).join('');
+        }
+      }
+    }
+
+    function renderPivot() {
+      currentPivot = computePivotSummary(headers, rows, {
+        groupCol: $('pvGroupCol').value,
+        valueCol: $('pvValueCol').value,
+        agg: $('pvAgg').value,
+      });
+      $('pvTableHead').innerHTML = `<tr>${currentPivot.headers.map((h) => `<th>${h}</th>`).join('')}<th>Distribution</th></tr>`;
+      const maxVal = Math.max(1, ...currentPivot.chartValues.map((v) => Math.abs(v)));
+      $('pvTableBody').innerHTML = currentPivot.rows.map((r, idx) => {
+        const pct = Math.min(100, Math.round((Math.abs(currentPivot.chartValues[idx]) / maxVal) * 100));
+        return `<tr>
+          <td><strong>${r[0]}</strong></td>
+          <td class="is-num">${r[1]}</td>
+          <td class="is-num">${Number(r[2]).toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+          <td class="is-num">${r[3]}</td>
+          <td><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${pct}%"></div></div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const PALETTES = {
+      brand: ['#6258E8', '#16B9D4', '#FF6B6B', '#171B35', '#5B8DEF', '#F59E0B', '#A855F7', '#10B981'],
+      ocean: ['#171B35', '#2563EB', '#16B9D4', '#0EA5E9', '#6366F1', '#14B8A6', '#3B82F6', '#0284C7'],
+      sunset: ['#FF6B6B', '#6258E8', '#F97316', '#EC4899', '#8B5CF6', '#FB7185', '#F59E0B', '#6366F1'],
+    };
+
+    function renderChart() {
+      const canvas = $('dsChartCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+      const piv = computePivotSummary(headers, rows, {
+        groupCol: $('chGroupCol').value,
+        valueCol: $('chValueCol').value,
+        agg: $('chValueCol').value ? 'sum' : 'count',
+      });
+      const labels = piv.chartLabels.slice(0, 12);
+      const values = piv.chartValues.slice(0, 12);
+      const colors = PALETTES[$('chPalette').value] || PALETTES.brand;
+      const type = $('chType').value;
+      const showVals = $('chShowValues').checked;
+
+      ctx.fillStyle = isDark ? '#171B35' : '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header title
+      ctx.fillStyle = isDark ? '#FFFFFF' : '#171B35';
+      ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText($('chTitle').value || `${piv.metricLabel} by ${$('chGroupCol').value}`, 48, 62);
+      ctx.fillStyle = isDark ? '#B9B4D8' : '#58607A';
+      ctx.font = '500 18px "DM Sans", sans-serif';
+      ctx.fillText(`${piv.metricLabel} · ${rows.length} records · Generated locally in Ops Workspace`, 48, 92);
+
+      if (!labels.length) return;
+      const maxVal = Math.max(1, ...values.map((v) => Math.max(0, v)));
+
+      if (type === 'donut') {
+        const cx = W * 0.34;
+        const cy = H * 0.56;
+        const outerR = Math.min(W, H) * 0.31;
+        const innerR = outerR * 0.55;
+        const total = Math.max(1, values.reduce((a, b) => a + Math.max(0, b), 0));
+        let start = -Math.PI / 2;
+
+        values.forEach((val, i) => {
+          const slice = (Math.max(0, val) / total) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, outerR, start, start + slice);
+          ctx.closePath();
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fill();
+          start += slice;
+        });
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? '#171B35' : '#FFFFFF';
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#171B35';
+        ctx.font = '800 26px "JetBrains Mono", monospace';
+        ctx.fillText(total.toLocaleString(undefined, { maximumFractionDigits: 1 }), cx, cy + 6);
+        ctx.font = '600 14px "DM Sans", sans-serif';
+        ctx.fillStyle = isDark ? '#B9B4D8' : '#58607A';
+        ctx.fillText('TOTAL', cx, cy + 28);
+
+        // Legend on right
+        const lx = W * 0.64;
+        let ly = 165;
+        ctx.textAlign = 'left';
+        labels.forEach((lbl, i) => {
+          const pct = ((Math.max(0, values[i]) / total) * 100).toFixed(1);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fillRect(lx, ly - 14, 18, 18);
+          ctx.fillStyle = isDark ? '#EEF0FF' : '#171B35';
+          ctx.font = '600 18px "DM Sans", sans-serif';
+          ctx.fillText(`${lbl.slice(0, 20)}`, lx + 28, ly + 1);
+          ctx.fillStyle = isDark ? '#9BA1C4' : '#58607A';
+          ctx.font = '600 16px "JetBrains Mono", monospace';
+          ctx.fillText(`${values[i].toLocaleString()} (${pct}%)`, lx + 28, ly + 22);
+          ly += 52;
+        });
+        return;
+      }
+
+      const pad = { top: 135, right: 56, bottom: 92, left: type === 'hbar' ? 210 : 105 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      // Grid lines
+      ctx.strokeStyle = isDark ? 'rgba(237,232,255,0.12)' : 'rgba(21, 24, 39,0.09)';
+      ctx.lineWidth = 1.5;
+      for (let g = 0; g <= 4; g++) {
+        if (type === 'hbar') {
+          const gx = pad.left + (plotW * g) / 4;
+          ctx.beginPath(); ctx.moveTo(gx, pad.top); ctx.lineTo(gx, pad.top + plotH); ctx.stroke();
+        } else {
+          const gy = pad.top + plotH - (plotH * g) / 4;
+          ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left + plotW, gy); ctx.stroke();
+          ctx.fillStyle = isDark ? '#9BA1C4' : '#58607A';
+          ctx.font = '500 15px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(Math.round((maxVal * g) / 4).toLocaleString(), pad.left - 14, gy + 5);
+        }
+      }
+
+      if (type === 'hbar') {
+        const slot = plotH / labels.length;
+        const barH = Math.min(44, slot * 0.64);
+        labels.forEach((lbl, i) => {
+          const y = pad.top + i * slot + (slot - barH) / 2;
+          const bw = Math.max(4, (Math.max(0, values[i]) / maxVal) * plotW);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.roundRect(pad.left, y, bw, barH, 8);
+          ctx.fill();
+
+          ctx.fillStyle = isDark ? '#EEF0FF' : '#171B35';
+          ctx.font = '600 17px "DM Sans", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(lbl.slice(0, 18), pad.left - 14, y + barH / 2 + 6);
+
+          if (showVals) {
+            ctx.textAlign = 'left';
+            ctx.font = '700 16px "JetBrains Mono", monospace';
+            ctx.fillText(values[i].toLocaleString(), pad.left + bw + 10, y + barH / 2 + 6);
+          }
+        });
+      } else if (type === 'line') {
+        const stepX = labels.length > 1 ? plotW / (labels.length - 1) : plotW / 2;
+        const pts = values.map((v, i) => ({
+          x: pad.left + (labels.length > 1 ? i * stepX : plotW / 2),
+          y: pad.top + plotH - (Math.max(0, v) / maxVal) * plotH,
+        }));
+
+        // Soft area fill
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+        grad.addColorStop(0, 'rgba(98, 88, 232,0.32)');
+        grad.addColorStop(1, 'rgba(22, 185, 212,0.02)');
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pad.top + plotH);
+        pts.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = colors[0];
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+
+        pts.forEach((p, i) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = colors[1];
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = isDark ? '#EEF0FF' : '#171B35';
+          ctx.font = '600 15px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(labels[i].slice(0, 12), p.x, pad.top + plotH + 30);
+          if (showVals) {
+            ctx.font = '700 15px "JetBrains Mono", monospace';
+            ctx.fillText(values[i].toLocaleString(), p.x, p.y - 14);
+          }
+        });
+      } else {
+        // Vertical Bar Chart
+        const slot = plotW / labels.length;
+        const barW = Math.min(72, slot * 0.62);
+        labels.forEach((lbl, i) => {
+          const x = pad.left + i * slot + (slot - barW) / 2;
+          const bh = Math.max(4, (Math.max(0, values[i]) / maxVal) * plotH);
+          const y = pad.top + plotH - bh;
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, bh, [10, 10, 0, 0]);
+          ctx.fill();
+
+          ctx.fillStyle = isDark ? '#EEF0FF' : '#171B35';
+          ctx.font = '600 15px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl.slice(0, 12), x + barW / 2, pad.top + plotH + 30);
+          if (showVals) {
+            ctx.font = '700 15px "JetBrains Mono", monospace';
+            ctx.fillText(values[i].toLocaleString(), x + barW / 2, y - 10);
+          }
+        });
+      }
+    }
+
+    function switchTab(tabId) {
+      const valid = ['sheet', 'cleaner', 'pivot', 'charts'].includes(tabId) ? tabId : 'sheet';
+      document.querySelectorAll('.ds-tab').forEach((b) => {
+        const active = b.dataset.tab === valid;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      ['sheet', 'cleaner', 'pivot', 'charts'].forEach((id) => {
+        $(`panel-${id}`).hidden = id !== valid;
+      });
+      if (valid === 'pivot') renderPivot();
+      if (valid === 'charts') renderChart();
+    }
+
+    document.querySelectorAll('.ds-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function loadSample(key) {
+      const sample = SAMPLE_DATASETS[key] || SAMPLE_DATASETS['ecommerce-orders'];
+      undoStack = [];
+      redoStack = [];
+      syncHistoryButtons();
+      datasetName = sample.name;
+      headers = [...sample.headers];
+      rows = sample.rows.map((r) => [...r]);
+      sortCol = -1;
+      renderAll();
+      setStatus(`Loaded ${sample.name} (${rows.length} rows).`);
+    }
+
+    $('dsLoadSampleBtn').addEventListener('click', () => loadSample($('dsSampleSelect').value));
+    $('dsSearchInput').addEventListener('input', () => renderTable(computeDatasetProfile(headers, rows)));
+
+    $('dsAddRowBtn').addEventListener('click', () => {
+      pushUndo();
+      rows.unshift(headers.map(() => ''));
+      renderAll();
+      setStatus('Inserted a blank row at top — click any cell to edit.');
+    });
+
+    $('dsUndoBtn').addEventListener('click', () => {
+      if (!undoStack.length) return;
+      redoStack.push({ headers: [...headers], rows: rows.map((r) => [...r]) });
+      const snap = undoStack.pop();
+      headers = snap.headers;
+      rows = snap.rows;
+      syncHistoryButtons();
+      renderAll();
+      setStatus('Reverted last change.');
+    });
+
+    $('dsRedoBtn').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      undoStack.push({ headers: [...headers], rows: rows.map((r) => [...r]) });
+      const snap = redoStack.pop();
+      headers = snap.headers;
+      rows = snap.rows;
+      syncHistoryButtons();
+      renderAll();
+      setStatus('Restored undone change.');
+    });
+
+    $('dsQuickDedupeBtn').addEventListener('click', () => {
+      pushUndo();
+      const res = cleanDataset(headers, rows, { trimWhitespace: true, removeEmptyRows: true, dedupeBy: 'all' });
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(`Cleaned table: removed ${res.stats.removedDuplicates} duplicate row(s), ${res.stats.removedEmpty} empty row(s), and trimmed ${res.stats.trimmedCells} cell(s).`);
+    });
+
+    $('clApplyBtn').addEventListener('click', () => {
+      pushUndo();
+      const res = cleanDataset(headers, rows, {
+        trimWhitespace: $('clTrimSpaces').checked,
+        removeEmptyRows: $('clRemoveEmpty').checked,
+        dedupeBy: $('clDedupeCol').value,
+        caseColumn: $('clCaseCol').value,
+        caseMode: $('clCaseMode').value,
+        findColumn: $('clFindCol').value,
+        findText: $('clFindText').value,
+        replaceText: $('clReplaceText').value,
+      });
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(`Cleaning complete: -${res.stats.removedDuplicates} dupes, -${res.stats.removedEmpty} empty, ${res.stats.trimmedCells} trimmed, ${res.stats.replacedCells} replaced.`);
+    });
+
+    $('clBackToSheet').addEventListener('click', () => switchTab('sheet'));
+
+    $('opSplitBtn').addEventListener('click', () => {
+      const col = $('opColA').value;
+      const delim = $('opDelim').value || ' ';
+      pushUndo();
+      const res = splitColumnData(headers, rows, { columnName: col, delimiter: delim });
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(`Split column "${col}" on "${delim}" into two new columns.`);
+    });
+
+    $('opMergeBtn').addEventListener('click', () => {
+      const colA = $('opColA').value;
+      const colB = $('opColB').value;
+      const sep = $('opDelim').value;
+      const name = $('opNewName').value.trim() || `${colA} + ${colB}`;
+      pushUndo();
+      const res = mergeColumnsData(headers, rows, { colA, colB, separator: sep, newName: name });
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(`Merged "${colA}" and "${colB}" into "${name}".`);
+    });
+
+    $('opFillBtn').addEventListener('click', () => {
+      const col = $('opColA').value;
+      const fillVal = $('opDelim').value.trim() || 'N/A';
+      pushUndo();
+      const res = fillBlankValuesData(headers, rows, { columnName: col, fillValue: fillVal });
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(`Filled ${res.filled} blank cell(s) in "${col}" with "${fillVal}".`);
+    });
+
+    $('opNormDateBtn').addEventListener('click', () => {
+      const col = $('opColA').value;
+      const idx = headers.indexOf(col);
+      if (idx < 0) return;
+      pushUndo();
+      let changed = 0;
+      rows = rows.map((r) => {
+        const next = [...r];
+        const iso = normalizeDateIso(next[idx]);
+        if (iso && iso !== String(next[idx])) { next[idx] = iso; changed++; }
+        return next;
+      });
+      renderAll();
+      setStatus(`Normalized ${changed} date value(s) in "${col}" to ISO YYYY-MM-DD.`);
+    });
+
+    $('opNormPhoneBtn').addEventListener('click', () => {
+      const col = $('opColA').value;
+      const idx = headers.indexOf(col);
+      if (idx < 0) return;
+      pushUndo();
+      let changed = 0;
+      rows = rows.map((r) => {
+        const next = [...r];
+        const norm = normalizePhone(next[idx]);
+        if (norm && norm !== String(next[idx])) { next[idx] = norm; changed++; }
+        return next;
+      });
+      renderAll();
+      setStatus(`Normalized ${changed} phone number(s) in "${col}".`);
+    });
+
+    $('opDropEmptyColsBtn').addEventListener('click', () => {
+      pushUndo();
+      const res = removeEmptyColumnsData(headers, rows);
+      headers = res.headers;
+      rows = res.rows;
+      renderAll();
+      setStatus(res.removedColumns > 0 ? `Dropped ${res.removedColumns} completely empty column(s).` : 'No completely empty columns found.');
+    });
+    ['pvGroupCol', 'pvValueCol', 'pvAgg'].forEach((id) => $(id).addEventListener('change', renderPivot));
+    ['chType', 'chPalette', 'chGroupCol', 'chValueCol', 'chShowValues'].forEach((id) => $(id).addEventListener('change', renderChart));
+    $('chTitle').addEventListener('input', renderChart);
+
+    $('pvOpenChartBtn').addEventListener('click', () => {
+      $('chGroupCol').value = $('pvGroupCol').value;
+      $('chValueCol').value = $('pvValueCol').value;
+      $('chTitle').value = `${$('pvValueCol').value || 'Count'} by ${$('pvGroupCol').value}`;
+      switchTab('charts');
+    });
+
+    $('dsFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        setStatus(`Reading ${file.name} locally...`);
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          const XLSX = await ensureXlsx();
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          if (!aoa.length) throw new Error('Spreadsheet is empty.');
+          pushUndo();
+          headers = aoa[0].map((h, i) => String(h ?? '').trim() || `Column ${i + 1}`);
+          rows = aoa.slice(1).map((r) => headers.map((_, i) => (r[i] !== undefined ? r[i] : '')));
+        } else if (lower.endsWith('.json')) {
+          const text = await file.text();
+          const parsed = parseJsonDataset(text);
+          pushUndo();
+          headers = parsed.headers;
+          rows = parsed.rows;
+        } else {
+          const text = await file.text();
+          const parsed = parseCsvTsvText(text);
+          if (!parsed.headers.length) throw new Error('No columns detected.');
+          pushUndo();
+          headers = parsed.headers;
+          rows = parsed.rows;
+        }
+        datasetName = file.name;
+        sortCol = -1;
+        renderAll();
+        setStatus(`Loaded ${file.name} (${rows.length} rows × ${headers.length} columns).`);
+      } catch (err) {
+        setStatus(`Error: ${err.message}`);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('dsExportCsv').addEventListener('click', () => {
+      const csv = serializeToCsv(headers, rows);
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${datasetName.replace(/\.[^.]+$/, '')}-clean.csv`);
+      setStatus('Downloaded cleaned CSV.');
+    });
+
+    $('dsExportJson').addEventListener('click', () => {
+      const json = JSON.stringify(serializeToJsonObjects(headers, rows), null, 2);
+      downloadBlob(new Blob([json], { type: 'application/json' }), `${datasetName.replace(/\.[^.]+$/, '')}-clean.json`);
+      setStatus('Downloaded JSON export.');
+    });
+
+    $('dsExportXlsx').addEventListener('click', async () => {
+      try {
+        const XLSX = await ensureXlsx();
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        XLSX.utils.book_append_sheet(wb, ws, 'Data');
+        const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${datasetName.replace(/\.[^.]+$/, '')}-clean.xlsx`);
+        setStatus('Downloaded Excel (.xlsx) workbook.');
+      } catch (err) {
+        setStatus(`Excel export error: ${err.message}`);
+      }
+    });
+
+    $('dsExportPdf').addEventListener('click', async () => {
+      try {
+        setStatus('Generating vector A4 PDF table report...');
+        const pdfLib = await loadPdfLib();
+        const bytes = await generateDataReportPdfBytes(pdfLib, {
+          title: datasetName,
+          headers,
+          rows,
+          summaryLines: [`Rows: ${rows.length}`, `Columns: ${headers.length}`, `Duplicates: ${$('kpiDupes').textContent}`],
+        });
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${datasetName.replace(/\.[^.]+$/, '')}-report.pdf`);
+        setStatus('Downloaded vector PDF report.');
+      } catch (err) {
+        setStatus(`PDF export error: ${err.message}`);
+      }
+    });
+
+    $('pvExportCsv').addEventListener('click', () => {
+      if (!currentPivot) return;
+      const csv = serializeToCsv(currentPivot.headers, currentPivot.rows);
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'pivot-summary.csv');
+      setStatus('Downloaded Pivot CSV.');
+    });
+
+    $('pvExportPdf').addEventListener('click', async () => {
+      if (!currentPivot) return;
+      const pdfLib = await loadPdfLib();
+      const bytes = await generateDataReportPdfBytes(pdfLib, {
+        title: `Pivot Summary: ${$('pvGroupCol').value}`,
+        headers: currentPivot.headers,
+        rows: currentPivot.rows,
+      });
+      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'pivot-summary.pdf');
+      setStatus('Downloaded Pivot PDF report.');
+    });
+
+    $('chDownloadPng').addEventListener('click', () => {
+      $('dsChartCanvas').toBlob((blob) => {
+        if (!blob) return;
+        downloadBlob(blob, 'ops-workspace-chart.png');
+        setStatus('Downloaded 2× HiDPI PNG chart.');
+      }, 'image/png');
+    });
+
+    // Deep-link support (?tool=sheet|cleaner|pivot|charts)
+    const params = new URLSearchParams(window.location.search);
+    loadSample('ecommerce-orders');
+    const requested = params.get('tool');
+    if (requested) switchTab(requested);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Workstation OS &amp; Mission Control — Ops Workspace</title>
+  <meta name="description" content="Desktop-class browser workstation with movable multi-window studios, snap layouts, multi-tab taskbar, Mission Control dashboard, shared job queue, and 90 browser-local tools." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    :root {
+      --os-bg: #F3F5FA;
+      --os-surface: #FFFFFF;
+      --os-panel: #F8FAFD;
+      --os-navy: #171B35;
+      --os-indigo: #181E3B;
+      --os-cyan: #16B9D4;
+      --os-violet: #6258E8;
+      --os-border: rgba(21, 24, 39, 0.12);
+      --os-text: #171B35;
+      --os-muted: #525B7A;
+    }
+    html[data-theme="dark"], html.dark {
+      --os-bg: #0B0F21;
+      --os-surface: #131932;
+      --os-panel: #181F3D;
+      --os-border: rgba(255, 255, 255, 0.12);
+      --os-text: #F4F6FD;
+      --os-muted: #A6B0D1;
+    }
+    body.os-body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--os-bg);
+      color: var(--os-text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .os-topbar {
+      height: 54px;
+      background: var(--os-navy);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 18px;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+    .os-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      color: #FFFFFF;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .os-brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #6258E8, #16B9D4);
+      display: inline-block;
+    }
+    .os-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .os-tabs-bar::-webkit-scrollbar { display: none; }
+    .os-tab-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: #E2E7FA;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .os-tab-btn:hover { background: rgba(255,255,255,0.12); }
+    .os-tab-btn.is-active {
+      background: #6258E8;
+      border-color: #6258E8;
+      color: #FFFFFF;
+    }
+    .os-tab-close {
+      font-size: 13px;
+      opacity: 0.78;
+      padding: 0 2px;
+    }
+    .os-tab-close:hover { opacity: 1; }
+    .os-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .os-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 150ms ease;
+    }
+    .os-btn:hover { background: rgba(255,255,255,0.16); }
+    .os-btn-primary {
+      background: #6258E8;
+      border-color: #6258E8;
+    }
+    .os-btn-primary:hover { background: #6744F5; }
+    .os-workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .os-sidebar {
+      width: 248px;
+      background: var(--os-surface);
+      border-right: 1px solid var(--os-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding: 14px 12px;
+      gap: 14px;
+      transition: width 180ms ease;
+    }
+    body.is-focus .os-sidebar { display: none; }
+    .os-side-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--os-muted);
+      padding: 0 8px 6px;
+      letter-spacing: 0.04em;
+    }
+    .os-app-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--os-text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .os-app-item:hover {
+      background: var(--os-panel);
+      border-color: var(--os-border);
+    }
+    .os-app-meta {
+      font-size: 11px;
+      color: var(--os-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .os-desktop {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      padding: 20px;
+      background: var(--os-bg);
+    }
+    .os-mc-grid {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .os-mc-header {
+      grid-column: span 12;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--os-border);
+    }
+    .os-mc-header h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .os-mc-header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--os-muted);
+    }
+    .os-card {
+      background: var(--os-surface);
+      border: 1px solid var(--os-border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .os-card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .os-kpi-strip {
+      grid-column: span 12;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .os-kpi {
+      background: var(--os-surface);
+      border: 1px solid var(--os-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .os-kpi-label { font-size: 12px; color: var(--os-muted); display: block; margin-bottom: 4px; }
+    .os-kpi-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .os-launcher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .os-tile {
+      padding: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--os-border);
+      background: var(--os-panel);
+      text-align: left;
+      cursor: pointer;
+      color: var(--os-text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 140ms ease, border-color 140ms ease;
+    }
+    .os-tile:hover {
+      transform: translateY(-2px);
+      border-color: #6258E8;
+    }
+    .os-tile strong { font-size: 13.5px; }
+    .os-tile span { font-size: 12px; color: var(--os-muted); }
+    .os-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .os-table th {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--os-border);
+      color: var(--os-muted);
+      font-weight: 700;
+    }
+    .os-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--os-border);
+    }
+    .os-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .os-window-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .os-win {
+      position: absolute;
+      pointer-events: auto;
+      background: var(--os-surface);
+      border: 1px solid var(--os-border);
+      border-radius: 12px;
+      box-shadow: 0 18px 48px rgba(11, 15, 33, 0.28);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 360px;
+      min-height: 260px;
+    }
+    .os-win.is-focused {
+      border-color: #6258E8;
+      box-shadow: 0 22px 56px rgba(11, 15, 33, 0.36);
+    }
+    .os-win.is-minimized { display: none; }
+    .os-win-head {
+      height: 40px;
+      background: var(--os-indigo);
+      color: #FFFFFF;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: move;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .os-win-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .os-win-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .os-win-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .os-win-btn:hover { background: rgba(255,255,255,0.18); }
+    .os-win-body {
+      flex: 1;
+      position: relative;
+      background: #FFFFFF;
+    }
+    .os-win-body iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .os-win-resize {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      background: linear-gradient(135deg, transparent 50%, rgba(98, 88, 232, 0.6) 50%);
+    }
+    .os-dock {
+      height: 46px;
+      background: var(--os-surface);
+      border-top: 1px solid var(--os-border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 35;
+    }
+    .os-dock-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .os-dock-btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--os-border);
+      background: var(--os-panel);
+      color: var(--os-text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .os-dock-btn:hover { border-color: #6258E8; }
+    .os-inline-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--os-border);
+      background: var(--os-panel);
+      color: var(--os-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .os-inline-btn:hover { border-color: #6258E8; }
+    .os-inline-btn-primary {
+      background: #6258E8;
+      border-color: #6258E8;
+      color: #FFFFFF;
+    }
+    .os-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 33, 0.56);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 10vh;
+      z-index: 90;
+    }
+    .os-modal-backdrop.is-open { display: flex; }
+    .os-modal {
+      width: min(620px, 92vw);
+      background: var(--os-surface);
+      border: 1px solid var(--os-border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+    }
+    .os-modal-search {
+      width: 100%;
+      padding: 15px 18px;
+      border: 0;
+      border-bottom: 1px solid var(--os-border);
+      background: transparent;
+      color: var(--os-text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+    .os-modal-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    @media (max-width: 980px) {
+      .os-sidebar { display: none; }
+      .os-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .os-span-7, .os-span-5, .os-span-6 { grid-column: span 12 !important; }
+    }
+  </style>
+</head>
+<body class="os-body">
+  <header class="os-topbar">
+    <div class="ow-brand-group">
+      <button type="button" class="ow-back-btn" id="osBackBtn" data-ow-back="1" aria-label="Back" title="Back (Alt+Left)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span data-ow-back-label>Back</span>
+      </button>
+      <a href="/" class="os-brand">
+        <span class="os-brand-mark" aria-hidden="true"></span>
+        <span>Ops Workstation OS</span>
+      </a>
+    </div>
+
+    <div class="os-tabs-bar" id="osTabsBar" role="tablist" aria-label="Open workspace windows">
+      <button type="button" class="os-tab-btn is-active" id="osTabMission" role="tab" aria-selected="true">Mission Control</button>
+    </div>
+
+    <div class="os-actions">
+      <button type="button" class="os-btn" id="osLauncherBtn" title="Open Application Launcher (Alt+Space)">Launcher</button>
+      <button type="button" class="os-btn" id="osSplitBtn" title="Snap open windows side-by-side (Alt+2)">Split View</button>
+      <button type="button" class="os-btn" id="osFocusBtn" title="Toggle Focus Mode (Alt+F)">Focus</button>
+      <button type="button" class="os-btn" id="osThemeBtn" title="Toggle Light/Dark theme">Theme</button>
+      <a href="/tools.html" class="os-btn os-btn-primary">All 90 Tools</a>
+    </div>
+  </header>
+
+  <div class="os-workspace">
+    <aside class="os-sidebar" aria-label="Workstation applications">
+      <div>
+        <div class="os-side-group-title">Mission Control</div>
+        <button type="button" class="os-app-item" data-action="mission">
+          <span>Mission Control Dashboard</span>
+          <span class="os-app-meta">Home</span>
+        </button>
+        <button type="button" class="os-app-item" data-action="launcher">
+          <span>Command Search</span>
+          <span class="os-app-meta">Alt+Space</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="os-side-group-title">Infinity X Core Studios</div>
+        <button type="button" class="os-app-item" data-launch="/file-lab.html" data-title="Universal File Lab & DNA"><span>File Lab &amp; DNA</span><span class="os-app-meta">Lab</span></button>
+        <button type="button" class="os-app-item" data-launch="/compare-studio.html" data-title="Reality Compare Studio"><span>Reality Compare</span><span class="os-app-meta">Diff</span></button>
+        <button type="button" class="os-app-item" data-launch="/database-studio.html" data-title="SQL Database & Data Fusion"><span>Database &amp; SQL Studio</span><span class="os-app-meta">SQL</span></button>
+        <button type="button" class="os-app-item" data-launch="/automation-studio.html" data-title="Automation, Digital Twin & Process Mining"><span>Automation &amp; Twin</span><span class="os-app-meta">Flow</span></button>
+        <button type="button" class="os-app-item" data-launch="/app-builder.html" data-title="No-Code App & Website Builder"><span>App &amp; Web Builder</span><span class="os-app-meta">Build</span></button>
+        <button type="button" class="os-app-item" data-launch="/knowledge-vault.html" data-title="Knowledge Vault, Graph & Approvals"><span>Knowledge Vault</span><span class="os-app-meta">Vault</span></button>
+      </div>
+
+      <div>
+        <div class="os-side-group-title">Production Studios</div>
+        <button type="button" class="os-app-item" data-launch="/pdf-tools.html" data-title="PDF Studio Pro"><span>PDF Studio Pro</span><span class="os-app-meta">PDF</span></button>
+        <button type="button" class="os-app-item" data-launch="/data-studio.html" data-title="Spreadsheet & Data Detective"><span>Data Detective &amp; Charts</span><span class="os-app-meta">CSV</span></button>
+        <button type="button" class="os-app-item" data-launch="/creative-studio.html" data-title="Creative & Smart Print Factory"><span>Creative &amp; Print Factory</span><span class="os-app-meta">Print</span></button>
+        <button type="button" class="os-app-item" data-launch="/shipping-studio.html" data-title="Shipping Label Cropper"><span>Shipping Label Cropper</span><span class="os-app-meta">4x6</span></button>
+        <button type="button" class="os-app-item" data-launch="/qr-tools.html" data-title="QR & Barcode Studio"><span>QR &amp; Barcode Studio</span><span class="os-app-meta">QR</span></button>
+        <button type="button" class="os-app-item" data-launch="/image-studio.html" data-title="Image Studio (Target KB)"><span>Image Studio</span><span class="os-app-meta">IMG</span></button>
+        <button type="button" class="os-app-item" data-launch="/media-studio.html" data-title="Media, Passport & Recorders"><span>Media &amp; Audio Studio</span><span class="os-app-meta">AV</span></button>
+        <button type="button" class="os-app-item" data-launch="/file-converter.html" data-title="Universal File Converter"><span>File Converter</span><span class="os-app-meta">Conv</span></button>
+        <button type="button" class="os-app-item" data-launch="/utility-tools.html" data-title="Developer & Security Utilities"><span>Dev &amp; Security Suite</span><span class="os-app-meta">Dev</span></button>
+        <button type="button" class="os-app-item" data-launch="/business-tools.html" data-title="Business & GST Studio"><span>Business &amp; GST Studio</span><span class="os-app-meta">GST</span></button>
+      </div>
+
+      <div>
+        <div class="os-side-group-title">Team Operations</div>
+        <a class="os-app-item" href="/operations-hub.html" style="text-decoration:none;"><span>Operations Hub</span><span class="os-app-meta">Link</span></a>
+        <a class="os-app-item" href="/login.html" style="text-decoration:none;"><span>Team Sign In</span><span class="os-app-meta">Auth</span></a>
+      </div>
+    </aside>
+
+    <main class="os-desktop" id="osDesktop">
+      <div class="os-mc-grid" id="osMissionView">
+        <div class="os-mc-header">
+          <div>
+            <h1>Mission Control — Universal Digital Workstation</h1>
+            <p>Open multiple studios simultaneously in movable, resizable desktop windows. Every file, SQL query, and encryption key stays strictly on your device.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="os-inline-btn os-inline-btn-primary" id="mcOpenPairBtn">Launch Split Workspace (SQL + Automation)</button>
+            <button type="button" class="os-inline-btn" id="mcExportDataBtn">Export Local Data JSON</button>
+            <button type="button" class="os-inline-btn" id="mcClearDataBtn">Reset Local Preferences</button>
+          </div>
+        </div>
+
+        <div class="os-kpi-strip">
+          <div class="os-kpi">
+            <span class="os-kpi-label">Registered Active Tools</span>
+            <span class="os-kpi-val" id="kpiTotalTools">90</span>
+          </div>
+          <div class="os-kpi">
+            <span class="os-kpi-label">Open Desktop Windows</span>
+            <span class="os-kpi-val" id="kpiOpenWindows">0</span>
+          </div>
+          <div class="os-kpi">
+            <span class="os-kpi-label">Shared Queue Jobs</span>
+            <span class="os-kpi-val" id="kpiJobsCount">0</span>
+          </div>
+          <div class="os-kpi">
+            <span class="os-kpi-label">Processing Mode</span>
+            <span class="os-kpi-val" id="kpiOnlineMode">Local</span>
+          </div>
+        </div>
+
+        <section class="os-card os-span-7" style="grid-column: span 7;">
+          <h2>
+            <span>Quick Launch Workstation Studios</span>
+            <span style="font-size:12px;color:var(--os-muted);font-weight:500;">Opens inside desktop windows</span>
+          </h2>
+          <div class="os-launcher-grid" id="mcLauncherGrid"></div>
+        </section>
+
+        <section class="os-card os-span-5" style="grid-column: span 5;">
+          <h2>
+            <span>Shared Job Queue &amp; Recovery</span>
+            <button type="button" class="os-inline-btn" id="mcDemoJobBtn">Run Self-Check Job</button>
+          </h2>
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--os-muted);">Tracks queued, running, cancelled, and retried browser-local jobs across the platform engine.</p>
+          <div style="overflow-x:auto;">
+            <table class="os-table">
+              <thead><tr><th>Task</th><th>Status</th><th>Progress</th></tr></thead>
+              <tbody id="mcJobBody">
+                <tr><td colspan="3" style="color:var(--os-muted);">No jobs queued yet. Click "Run Self-Check Job" to verify queue progress &amp; cancellation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="os-card os-span-6" style="grid-column: span 6;">
+          <h2>
+            <span>Device Capabilities &amp; Local Security</span>
+            <span style="font-size:12px;color:var(--os-muted);font-weight:500;">Detected at runtime</span>
+          </h2>
+          <table class="os-table">
+            <thead><tr><th>Browser Capability</th><th>Status</th></tr></thead>
+            <tbody id="mcCapBody"></tbody>
+          </table>
+        </section>
+
+        <section class="os-card os-span-6" style="grid-column: span 6;">
+          <h2>
+            <span>Workspace Activity History</span>
+            <button type="button" class="os-inline-btn" id="mcClearHistBtn">Clear Log</button>
+          </h2>
+          <div style="max-height:240px;overflow-y:auto;">
+            <table class="os-table">
+              <thead><tr><th>Studio</th><th>Action</th><th>Time</th></tr></thead>
+              <tbody id="mcHistBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="os-window-layer" id="osWindowLayer" aria-label="Application windows"></div>
+    </main>
+  </div>
+
+  <footer class="os-dock" aria-label="Window snap layouts and dock">
+    <div class="os-dock-group">
+      <span style="font-size:12px;font-weight:700;color:var(--os-muted);">Snap Layouts:</span>
+      <button type="button" class="os-dock-btn" data-snap="single">Maximize Active</button>
+      <button type="button" class="os-dock-btn" data-snap="split">Side-by-Side (2)</button>
+      <button type="button" class="os-dock-btn" data-snap="quad">Quad Grid (4)</button>
+      <button type="button" class="os-dock-btn" data-snap="cascade">Cascade</button>
+      <button type="button" class="os-dock-btn" data-snap="minimize-all">Show Mission Control</button>
+    </div>
+    <div class="os-dock-group">
+      <span class="os-mono" style="font-size:11.5px;color:var(--os-muted);" id="osClock"></span>
+      <a href="/" class="os-dock-btn" style="text-decoration:none;">Exit to Public Home</a>
+    </div>
+  </footer>
+
+  <div class="os-modal-backdrop" id="osLauncherModal" role="dialog" aria-modal="true" aria-label="Application Launcher">
+    <div class="os-modal">
+      <input type="search" class="os-modal-search" id="osLauncherInput" placeholder="Search 90 tools &amp; studios to launch in a window..." />
+      <div class="os-modal-list" id="osLauncherList"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { TOOL_REGISTRY, searchTools } from '/tools/tool-registry.js';
+    import {
+      NAV_BACK_FLAG_KEY,
+      getPageFriendlyLabel,
+      readNavTrail,
+      writeNavTrail,
+      recordPageVisit,
+      resolveBackNavigation,
+    } from '/tools/navigation-history.js';
+    import {
+      detectPlatformCapabilities,
+      sharedJobQueue,
+      getHistoryEvents,
+      recordHistoryEvent,
+      clearHistoryEvents,
+      exportUserWorkspaceData,
+      clearAllUserWorkspaceData,
+      triggerSafeDownload,
+      encryptTextAesGcm,
+      decryptTextAesGcm,
+      getWorkspaceSettings,
+      saveWorkspaceSettings,
+    } from '/tools/platform-engine.js';
+
+    const $ = (id) => document.getElementById(id);
+    const ALLOWED_STUDIO_PREFIXES = [
+      '/file-lab.html', '/compare-studio.html', '/database-studio.html', '/automation-studio.html',
+      '/app-builder.html', '/knowledge-vault.html', '/pdf-tools.html', '/data-studio.html',
+      '/creative-studio.html', '/shipping-studio.html', '/qr-tools.html', '/image-studio.html',
+      '/media-studio.html', '/file-converter.html', '/utility-tools.html', '/business-tools.html',
+      '/pipelines.html', '/tools.html',
+    ];
+
+    const QUICK_TILES = [
+      { title: 'SQL Database & Fusion', desc: 'Local SQL queries, JOINs, visual query builder & stats', url: '/database-studio.html' },
+      { title: 'Automation & Digital Twin', desc: 'IF/ELSE pipelines, What-If simulator & Process Mining', url: '/automation-studio.html' },
+      { title: 'App & Website Builder', desc: 'No-code apps, safe formulas & sandboxed HTML builder', url: '/app-builder.html' },
+      { title: 'Knowledge Vault & Graph', desc: 'Notes, [[WikiLink]] graph, Kanban approvals & AES lock', url: '/knowledge-vault.html' },
+      { title: 'Universal File Lab & DNA', desc: 'Magic bytes, SHA-256/512, sandbox inspector & snapshots', url: '/file-lab.html' },
+      { title: 'Reality Compare Studio', desc: 'Text, JSON, CSV/Excel, Image pixel & PDF side-by-side diff', url: '/compare-studio.html' },
+      { title: 'Creative & Print Factory', desc: 'Canvas designer + multi-up A4/thermal label PDFs', url: '/creative-studio.html' },
+      { title: 'PDF Studio Pro', desc: 'Edit text, merge, split, OCR, redact, sign & Office convert', url: '/pdf-tools.html' },
+    ];
+
+    const windows = new Map();
+    let zCounter = 25;
+    let activeWinId = null;
+
+    function isSafeInternalUrl(url) {
+      const clean = String(url || '').split('?')[0];
+      return ALLOWED_STUDIO_PREFIXES.includes(clean);
+    }
+
+    function updateClock() {
+      $('osClock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    function renderQuickTiles() {
+      const host = $('mcLauncherGrid');
+      host.innerHTML = '';
+      QUICK_TILES.forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'os-tile';
+        const strong = document.createElement('strong');
+        strong.textContent = t.title;
+        const span = document.createElement('span');
+        span.textContent = t.desc;
+        btn.append(strong, span);
+        btn.addEventListener('click', () => openStudioWindow(t.url, t.title));
+        host.appendChild(btn);
+      });
+    }
+
+    function renderCapabilities() {
+      const caps = detectPlatformCapabilities();
+      const rows = [
+        ['WebCrypto AES-256-GCM / SHA-256', caps.webCrypto ? 'Supported' : 'Unavailable'],
+        ['IndexedDB Local Storage', caps.indexedDB ? 'Supported' : 'Unavailable'],
+        ['Web Workers & WebAssembly', caps.webWorkers && caps.webAssembly ? 'Supported' : 'Partial'],
+        ['Service Worker Offline PWA', caps.serviceWorker ? 'Supported' : 'Unavailable'],
+        ['Hardware Threads / RAM', `${caps.hardwareConcurrency || '?'} cores · ${caps.deviceMemoryGb ? caps.deviceMemoryGb + ' GB' : 'Browser managed'}`],
+        ['Network Connectivity', caps.online ? 'Online (Tools work offline)' : 'Offline Ready'],
+      ];
+      $('kpiOnlineMode').textContent = caps.online ? 'Local · Online' : 'Offline Mode';
+      const tbody = $('mcCapBody');
+      tbody.innerHTML = '';
+      rows.forEach(([k, v]) => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = k;
+        const td2 = document.createElement('td'); td2.textContent = v; td2.className = 'os-mono';
+        tr.append(td1, td2);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderHistory() {
+      const list = getHistoryEvents();
+      const tbody = $('mcHistBody');
+      tbody.innerHTML = '';
+      if (!list.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.style.color = 'var(--os-muted)';
+        td.textContent = 'No recent workspace actions recorded yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      list.slice(0, 15).forEach((ev) => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = ev.studio;
+        const td2 = document.createElement('td'); td2.textContent = ev.action;
+        const td3 = document.createElement('td'); td3.className = 'os-mono'; td3.textContent = new Date(ev.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        tr.append(td1, td2, td3);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderJobQueue(jobs) {
+      $('kpiJobsCount').textContent = String(jobs.length);
+      const tbody = $('mcJobBody');
+      tbody.innerHTML = '';
+      if (!jobs.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.style.color = 'var(--os-muted)';
+        td.textContent = 'No jobs queued yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      jobs.slice(-8).reverse().forEach((j) => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = j.name;
+        const td2 = document.createElement('td'); td2.className = 'os-mono'; td2.textContent = j.status;
+        const td3 = document.createElement('td'); td3.className = 'os-mono'; td3.textContent = `${j.progress}%`;
+        tr.append(td1, td2, td3);
+        tbody.appendChild(tr);
+      });
+    }
+    sharedJobQueue.subscribe((jobs) => {
+      renderJobQueue(jobs);
+      renderHistory();
+    });
+
+    function showMissionControl() {
+      windows.forEach((w) => w.el.classList.add('is-minimized'));
+      activeWinId = null;
+      syncTabs();
+    }
+
+    function syncTabs() {
+      const bar = $('osTabsBar');
+      bar.innerHTML = '';
+      const mcBtn = document.createElement('button');
+      mcBtn.type = 'button';
+      mcBtn.id = 'osTabMission';
+      mcBtn.className = `os-tab-btn ${activeWinId === null ? 'is-active' : ''}`;
+      mcBtn.textContent = 'Mission Control';
+      mcBtn.addEventListener('click', showMissionControl);
+      bar.appendChild(mcBtn);
+
+      windows.forEach((w, id) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = `os-tab-btn ${activeWinId === id && !w.el.classList.contains('is-minimized') ? 'is-active' : ''}`;
+        const label = document.createElement('span');
+        label.textContent = w.title;
+        const close = document.createElement('span');
+        close.className = 'os-tab-close';
+        close.textContent = '×';
+        close.title = 'Close window';
+        close.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeWindow(id);
+        });
+        tab.append(label, close);
+        tab.addEventListener('click', () => focusWindow(id));
+        bar.appendChild(tab);
+      });
+      $('kpiOpenWindows').textContent = String(windows.size);
+    }
+
+    function focusWindow(id) {
+      const win = windows.get(id);
+      if (!win) return;
+      win.el.classList.remove('is-minimized');
+      windows.forEach((w) => w.el.classList.remove('is-focused'));
+      win.el.classList.add('is-focused');
+      win.el.style.zIndex = String(++zCounter);
+      activeWinId = id;
+      syncTabs();
+    }
+
+    function closeWindow(id) {
+      const win = windows.get(id);
+      if (!win) return;
+      win.el.remove();
+      windows.delete(id);
+      activeWinId = windows.size ? Array.from(windows.keys())[windows.size - 1] : null;
+      if (activeWinId) focusWindow(activeWinId);
+      else syncTabs();
+    }
+
+    function makeDraggableAndResizable(winEl, headEl, resizeEl, id) {
+      headEl.style.touchAction = 'none';
+      resizeEl.style.touchAction = 'none';
+      headEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        e.preventDefault();
+        focusWindow(id);
+        try { headEl.setPointerCapture?.(e.pointerId); } catch {}
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origLeft = winEl.offsetLeft;
+        const origTop = winEl.offsetTop;
+        const iframe = winEl.querySelector('iframe');
+        if (iframe) iframe.style.pointerEvents = 'none';
+        const onMove = (ev) => {
+          winEl.style.left = `${Math.max(0, origLeft + (ev.clientX - startX))}px`;
+          winEl.style.top = `${Math.max(0, origTop + (ev.clientY - startY))}px`;
+        };
+        const onUp = () => {
+          if (iframe) iframe.style.pointerEvents = 'auto';
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+
+      resizeEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        focusWindow(id);
+        try { resizeEl.setPointerCapture?.(e.pointerId); } catch {}
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origW = winEl.offsetWidth;
+        const origH = winEl.offsetHeight;
+        const iframe = winEl.querySelector('iframe');
+        if (iframe) iframe.style.pointerEvents = 'none';
+        const onMove = (ev) => {
+          winEl.style.width = `${Math.max(320, origW + (ev.clientX - startX))}px`;
+          winEl.style.height = `${Math.max(260, origH + (ev.clientY - startY))}px`;
+        };
+        const onUp = () => {
+          if (iframe) iframe.style.pointerEvents = 'auto';
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    function openStudioWindow(url, title) {
+      if (!isSafeInternalUrl(url)) return;
+      for (const [existingId, w] of windows.entries()) {
+        if (w.url === url) {
+          focusWindow(existingId);
+          return existingId;
+        }
+      }
+      const desk = $('osDesktop');
+      const offset = (windows.size % 5) * 28;
+      const wWidth = Math.min(Math.max(760, desk.clientWidth - 96), desk.clientWidth - 28);
+      const wHeight = Math.min(Math.max(520, desk.clientHeight - 72), desk.clientHeight - 24);
+      const id = `win_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+
+      const el = document.createElement('section');
+      el.className = 'os-win is-focused';
+      el.style.left = `${14 + offset}px`;
+      el.style.top = `${12 + offset}px`;
+      el.style.width = `${wWidth}px`;
+      el.style.height = `${wHeight}px`;
+      el.style.zIndex = String(++zCounter);
+
+      const head = document.createElement('div');
+      head.className = 'os-win-head';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'os-win-title';
+      titleEl.textContent = title;
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'os-win-controls';
+      const popBtn = document.createElement('button');
+      popBtn.type = 'button'; popBtn.className = 'os-win-btn'; popBtn.textContent = 'Full Tab';
+      popBtn.addEventListener('click', () => { window.location.href = url; });
+      const maxBtn = document.createElement('button');
+      maxBtn.type = 'button'; maxBtn.className = 'os-win-btn'; maxBtn.textContent = 'Max';
+      maxBtn.addEventListener('click', () => {
+        el.style.left = '6px'; el.style.top = '6px';
+        el.style.width = `${desk.clientWidth - 12}px`;
+        el.style.height = `${desk.clientHeight - 12}px`;
+      });
+      const minBtn = document.createElement('button');
+      minBtn.type = 'button'; minBtn.className = 'os-win-btn'; minBtn.textContent = 'Min';
+      minBtn.addEventListener('click', () => {
+        el.classList.add('is-minimized');
+        activeWinId = null;
+        syncTabs();
+      });
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button'; closeBtn.className = 'os-win-btn'; closeBtn.textContent = 'Close';
+      closeBtn.addEventListener('click', () => closeWindow(id));
+
+      ctrls.append(popBtn, maxBtn, minBtn, closeBtn);
+      head.append(titleEl, ctrls);
+
+      const body = document.createElement('div');
+      body.className = 'os-win-body';
+      const iframe = document.createElement('iframe');
+      iframe.src = url;
+      iframe.title = title;
+      body.appendChild(iframe);
+
+      const resize = document.createElement('div');
+      resize.className = 'os-win-resize';
+      el.append(head, body, resize);
+      el.addEventListener('pointerdown', () => focusWindow(id));
+
+      $('osWindowLayer').appendChild(el);
+      makeDraggableAndResizable(el, head, resize, id);
+      windows.set(id, { id, url, title, el });
+      focusWindow(id);
+      recordHistoryEvent({ studio: 'Workstation OS', action: `Opened ${title}`, detail: url });
+      renderHistory();
+      return id;
+    }
+
+    function applySnapLayout(mode) {
+      const desk = $('osDesktop');
+      const W = Math.max(600, desk.clientWidth - 16);
+      const H = Math.max(400, desk.clientHeight - 16);
+      const list = Array.from(windows.values());
+      if (mode === 'minimize-all') {
+        list.forEach((w) => w.el.classList.add('is-minimized'));
+        activeWinId = null;
+        syncTabs();
+        return;
+      }
+      if (!list.length) return;
+      list.forEach((w) => w.el.classList.remove('is-minimized'));
+      if (mode === 'single') {
+        const target = windows.get(activeWinId) || list[list.length - 1];
+        target.el.style.left = '8px'; target.el.style.top = '8px';
+        target.el.style.width = `${W}px`; target.el.style.height = `${H}px`;
+        focusWindow(target.id);
+      } else if (mode === 'split') {
+        const pair = list.slice(-2);
+        const halfW = Math.floor((W - 10) / 2);
+        pair.forEach((w, idx) => {
+          w.el.style.left = `${8 + idx * (halfW + 10)}px`;
+          w.el.style.top = '8px';
+          w.el.style.width = `${halfW}px`;
+          w.el.style.height = `${H}px`;
+        });
+      } else if (mode === 'quad') {
+        const quad = list.slice(-4);
+        const halfW = Math.floor((W - 10) / 2);
+        const halfH = Math.floor((H - 10) / 2);
+        quad.forEach((w, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          w.el.style.left = `${8 + col * (halfW + 10)}px`;
+          w.el.style.top = `${8 + row * (halfH + 10)}px`;
+          w.el.style.width = `${halfW}px`;
+          w.el.style.height = `${halfH}px`;
+        });
+      } else if (mode === 'cascade') {
+        list.forEach((w, idx) => {
+          w.el.style.left = `${16 + idx * 32}px`;
+          w.el.style.top = `${16 + idx * 28}px`;
+          w.el.style.width = `${Math.max(520, W - 140)}px`;
+          w.el.style.height = `${Math.max(380, H - 100)}px`;
+        });
+      }
+    }
+
+    function openLauncher() {
+      $('osLauncherModal').classList.add('is-open');
+      $('osLauncherInput').value = '';
+      renderLauncherResults('');
+      setTimeout(() => $('osLauncherInput').focus(), 20);
+    }
+
+    function closeLauncher() {
+      $('osLauncherModal').classList.remove('is-open');
+    }
+
+    function renderLauncherResults(query) {
+      const results = query.trim() ? searchTools(query).slice(0, 18) : TOOL_REGISTRY.slice(0, 18);
+      const host = $('osLauncherList');
+      host.innerHTML = '';
+      results.forEach((tool) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'os-app-item';
+        const left = document.createElement('span');
+        left.textContent = tool.name;
+        const right = document.createElement('span');
+        right.className = 'os-app-meta';
+        right.textContent = tool.studioLabel || tool.category;
+        btn.append(left, right);
+        btn.addEventListener('click', () => {
+          closeLauncher();
+          if (isSafeInternalUrl(tool.href)) openStudioWindow(tool.href, tool.name);
+          else window.location.href = tool.href;
+        });
+        host.appendChild(btn);
+      });
+    }
+
+    // Bind UI events
+    document.querySelectorAll('[data-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => openStudioWindow(btn.dataset.launch, btn.dataset.title));
+    });
+    document.querySelectorAll('[data-action="mission"]').forEach((btn) => {
+      btn.addEventListener('click', () => applySnapLayout('minimize-all'));
+    });
+    document.querySelectorAll('[data-action="launcher"]').forEach((btn) => {
+      btn.addEventListener('click', openLauncher);
+    });
+    document.querySelectorAll('[data-snap]').forEach((btn) => {
+      btn.addEventListener('click', () => applySnapLayout(btn.dataset.snap));
+    });
+
+    $('osLauncherBtn').addEventListener('click', openLauncher);
+    $('osLauncherModal').addEventListener('click', (e) => { if (e.target === $('osLauncherModal')) closeLauncher(); });
+    $('osLauncherInput').addEventListener('input', (e) => renderLauncherResults(e.target.value));
+    $('osSplitBtn').addEventListener('click', () => {
+      if (windows.size < 2) {
+        openStudioWindow('/database-studio.html', 'SQL Database & Data Fusion');
+        openStudioWindow('/automation-studio.html', 'Automation & Digital Twin');
+      }
+      applySnapLayout('split');
+    });
+    $('mcOpenPairBtn').addEventListener('click', () => {
+      openStudioWindow('/database-studio.html', 'SQL Database & Data Fusion');
+      openStudioWindow('/automation-studio.html', 'Automation & Digital Twin');
+      setTimeout(() => applySnapLayout('split'), 60);
+    });
+    $('osFocusBtn').addEventListener('click', () => {
+      const next = !document.body.classList.contains('is-focus');
+      document.body.classList.toggle('is-focus', next);
+      saveWorkspaceSettings({ focusMode: next });
+    });
+    $('osThemeBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark' || html.classList.contains('dark');
+      const next = isDark ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      html.classList.toggle('dark', next === 'dark');
+      try { localStorage.setItem('theme', next); } catch { /* ignore */ }
+    });
+    $('mcExportDataBtn').addEventListener('click', () => {
+      const payload = exportUserWorkspaceData();
+      triggerSafeDownload(JSON.stringify(payload, null, 2), 'ops-workspace-local-data.json', 'application/json');
+      recordHistoryEvent({ studio: 'Workstation OS', action: 'Exported local preferences JSON' });
+      renderHistory();
+    });
+    $('mcClearDataBtn').addEventListener('click', () => {
+      clearAllUserWorkspaceData();
+      renderHistory();
+    });
+    $('mcClearHistBtn').addEventListener('click', () => {
+      clearHistoryEvents();
+      renderHistory();
+    });
+    $('mcDemoJobBtn').addEventListener('click', () => {
+      sharedJobQueue.enqueue({
+        name: 'Local WebCrypto AES-256-GCM & Integrity Self-Check',
+        studio: 'Platform Engine',
+        maxRetries: 1,
+        run: async ({ setProgress }) => {
+          setProgress(25);
+          const env = await encryptTextAesGcm('Ops Workspace Infinity X Verified', 'self-check-pass');
+          setProgress(70);
+          const plain = await decryptTextAesGcm(env, 'self-check-pass');
+          if (plain !== 'Ops Workspace Infinity X Verified') throw new Error('Round-trip mismatch');
+          setProgress(100);
+          return true;
+        },
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.altKey && e.code === 'Space') || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        openLauncher();
+      } else if (e.key === 'Escape') {
+        closeLauncher();
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        $('osBackBtn')?.click();
+      } else if (e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        $('osFocusBtn').click();
+      } else if (e.altKey && e.key === '2') {
+        e.preventDefault();
+        applySnapLayout('split');
+      } else if (e.altKey && e.key === '4') {
+        e.preventDefault();
+        applySnapLayout('quad');
+      }
+    });
+
+    const settings = getWorkspaceSettings();
+    if (settings.focusMode) document.body.classList.add('is-focus');
+    $('kpiTotalTools').textContent = String(TOOL_REGISTRY.length);
+    renderQuickTiles();
+    renderCapabilities();
+    renderHistory();
+
+    // Track route trail & wire Workstation Smart Back button
+    (function initWorkstationBack() {
+      const btn = $('osBackBtn');
+      if (!btn) return;
+      let isBack = false;
+      try {
+        isBack = window.sessionStorage.getItem(NAV_BACK_FLAG_KEY) === '1';
+        window.sessionStorage.removeItem(NAV_BACK_FLAG_KEY);
+      } catch {}
+      const curUrl = `${window.location.pathname || '/workstation.html'}${window.location.search || ''}`;
+      const trail = recordPageVisit(readNavTrail(window.sessionStorage), { url: curUrl, label: getPageFriendlyLabel(curUrl) }, { isBackNavigation: isBack });
+      writeNavTrail(window.sessionStorage, trail);
+      const backRes = resolveBackNavigation(trail, { currentUrl: curUrl, referrerUrl: document.referrer, origin: window.location.origin });
+      if (backRes) {
+        btn.setAttribute('aria-label', `Back to ${backRes.label}`);
+        btn.setAttribute('title', `Back to ${backRes.label} (Alt+←)`);
+      }
+      btn.addEventListener('click', () => {
+        if (activeWinId && windows.has(activeWinId)) {
+          showMissionControl();
+          return;
+        }
+        const res = resolveBackNavigation(readNavTrail(window.sessionStorage), { currentUrl: curUrl, referrerUrl: document.referrer, origin: window.location.origin });
+        if (!res) return;
+        try {
+          writeNavTrail(window.sessionStorage, res.nextTrail);
+          window.sessionStorage.setItem(NAV_BACK_FLAG_KEY, '1');
+        } catch {}
+        window.location.href = res.targetUrl;
+      });
+    })();
+
+    // Auto-launch requested studio via ?open=/studio.html
+    const openParam = new URLSearchParams(window.location.search).get('open');
+    if (openParam && isSafeInternalUrl(openParam)) {
+      const match = TOOL_REGISTRY.find((t) => t.href.startsWith(openParam));
+      openStudioWindow(openParam, match ? match.name : 'Studio Window');
+    }
+  </script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>

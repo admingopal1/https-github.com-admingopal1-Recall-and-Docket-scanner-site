@@ -665,4 +665,2200 @@ test('Tools Registry: unique IDs, real existing routes, dynamic counts, and zero
   assert.match(convHtml, /URLSearchParams\(window\.location\.search\)/);
 });
 
+// ============================================================================
+// PART 7 TESTS: TARGET-SIZE IMAGE STUDIO, TEXT/SECURITY/DEV SUITE & FAVORITES
+// ============================================================================
+test('Image Studio Engine: target KB parsing, alpha detection, crop ratios, filters, binary-search compression, downscale & undo/redo', async () => {
+  const {
+    PHOTO_PRESETS,
+    CROP_RATIOS,
+    createDefaultEditState,
+    parseTargetBytes,
+    formatBytes,
+    hasAlphaChannel,
+    computeCropRect,
+    buildFilterCss,
+    optimizeToTargetSize,
+    createHistoryStack,
+  } = await import('../tools/image-studio-engine.js');
+
+  assert.ok(PHOTO_PRESETS.length >= 8);
+  assert.ok(CROP_RATIOS.length >= 6);
+  assert.equal(parseTargetBytes(100, 'KB').bytes, 102400);
+  assert.equal(parseTargetBytes(1.5, 'MB').bytes, Math.round(1.5 * 1024 * 1024));
+  assert.equal(parseTargetBytes(-5, 'KB').ok, false);
+  assert.match(formatBytes(153600), /150\.0 KB/);
+
+  // Transparency detection
+  assert.equal(hasAlphaChannel(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255])), false);
+  assert.equal(hasAlphaChannel(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 128])), true);
+
+  // Aspect crop math
+  const sq = computeCropRect(1600, 900, '1:1');
+  assert.equal(sq.sw, 900);
+  assert.equal(sq.sh, 900);
+  assert.equal(sq.sx, 350);
+
+  // CSS filter builder (delta sliders around 0)
+  const state = { ...createDefaultEditState(), brightness: 20, contrast: 10, grayscale: 25 };
+  const css = buildFilterCss(state);
+  assert.match(css, /brightness\(120%\)/);
+  assert.match(css, /contrast\(111%\)/);
+  assert.match(css, /grayscale\(25%\)/);
+
+  // Binary search target-KB hit without downscale
+  const mockEncode = async ({ quality, scale }) => {
+    const w = Math.round(1000 * scale);
+    const h = Math.round(1000 * scale);
+    const simulatedBytes = Math.round(((w * h) / 5) * (0.2 + 0.8 * quality));
+    return { bytes: simulatedBytes, width: w, height: h };
+  };
+  const hit = await optimizeToTargetSize(mockEncode, 100000, {
+    mimeType: 'image/webp',
+    mode: 'balanced',
+    origWidth: 1000,
+    origHeight: 1000,
+    allowDownscale: true,
+  });
+  assert.equal(hit.hitTarget, true);
+  assert.ok(hit.result.bytes <= 105000, `Expected <= 105000 bytes, got ${hit.result.bytes}`);
+  assert.equal(hit.downscaled, false);
+
+  // Controlled downscale required when quality floor alone isn't small enough
+  const downscaled = await optimizeToTargetSize(mockEncode, 25000, {
+    mimeType: 'image/webp',
+    mode: 'quality',
+    origWidth: 1000,
+    origHeight: 1000,
+    allowDownscale: true,
+  });
+  assert.equal(downscaled.hitTarget, true);
+  assert.ok(downscaled.result.bytes <= 26250);
+  assert.equal(downscaled.downscaled, true, 'Expected controlled downscale to reach strict target');
+
+  // Honest fallback when downscaling is disabled and target is impossible above quality floor
+  const impossible = await optimizeToTargetSize(mockEncode, 1000, {
+    mimeType: 'image/webp',
+    mode: 'quality',
+    origWidth: 1000,
+    origHeight: 1000,
+    allowDownscale: false,
+  });
+  assert.equal(impossible.hitTarget, false);
+
+  // Undo / Redo history stack
+  const hist = createHistoryStack({ brightness: 100 });
+  assert.equal(hist.canUndo(), false);
+  hist.push({ brightness: 120 });
+  hist.push({ brightness: 140 });
+  assert.equal(hist.canUndo(), true);
+  assert.equal(hist.undo().brightness, 120);
+  assert.equal(hist.canRedo(), true);
+  assert.equal(hist.redo().brightness, 140);
+});
+
+test('Utility Logic Suite: JSON, Text/Case, LCS Diff, Password/Passphrase, SHA-256, Base64/JWT, WCAG Contrast, UUID & Timestamp', async () => {
+  const {
+    formatJsonText,
+    analyzeText,
+    transformText,
+    computeLineDiff,
+    generatePassword,
+    generatePassphrase,
+    computeHashes,
+    encodeBase64Utf8,
+    decodeBase64Utf8,
+    decodeJwtLocal,
+    parseHexColor,
+    rgbToHsl,
+    computeWcagContrast,
+    generateUuidV4,
+    parseTimestampInput,
+  } = await import('../tools/utility-logic.js');
+
+  // JSON format, sortKeys, minify, error detection
+  const pretty = formatJsonText('{"b":1,"a":2}', { indent: 2, sortKeys: true });
+  assert.equal(pretty.ok, true);
+  assert.ok(pretty.output.indexOf('"a"') < pretty.output.indexOf('"b"'));
+  assert.equal(formatJsonText('{"a": 1}', { minify: true }).output, '{"a":1}');
+  assert.equal(formatJsonText('{bad json}').ok, false);
+
+  // Text analyzer & transforms
+  const stats = analyzeText('Hello world! Ops Workspace is fast.\nSecond line.');
+  assert.equal(stats.words, 8);
+  assert.equal(stats.lines, 2);
+  assert.equal(transformText('hello world_test', 'camel'), 'helloWorldTest');
+  assert.equal(transformText('Hello World', 'kebab'), 'hello-world');
+  assert.equal(transformText('b\na\na\nc', 'dedupe-lines'), 'b\na\nc');
+
+  // LCS Line Diff
+  const diff = computeLineDiff('alpha\nbeta\ngamma', 'alpha\nbeta-edited\ngamma\ndelta');
+  assert.equal(diff.added, 2);
+  assert.equal(diff.removed, 1);
+  assert.equal(diff.unchanged, 2);
+
+  // Cryptographic password & passphrase
+  const pw = generatePassword({ length: 20, upper: true, lower: true, numbers: true, symbols: true });
+  assert.equal(pw.value.length, 20);
+  assert.ok(pw.entropyBits > 100);
+  const pp = generatePassphrase({ words: 4, separator: '-', capitalize: true, includeNumber: true });
+  assert.equal(pp.value.split('-').length, 4);
+
+  // Web Crypto SHA-256 known vector for "hello"
+  const hashes = await computeHashes('hello');
+  assert.equal(hashes['SHA-256'], '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+
+  // UTF-8 Base64 round-trip & local JWT decode
+  const utf8Sample = 'Ops Workspace ✓ नमस्ते';
+  assert.equal(decodeBase64Utf8(encodeBase64Utf8(utf8Sample)), utf8Sample);
+  const fakeHeader = encodeBase64Utf8(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const fakePayload = encodeBase64Utf8(JSON.stringify({ sub: 'ops-1', role: 'viewer', exp: 4102444800 })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const decodedJwt = decodeJwtLocal(`${fakeHeader}.${fakePayload}.sig123`);
+  assert.equal(decodedJwt.ok, true);
+  assert.equal(decodedJwt.payload.sub, 'ops-1');
+  assert.match(decodedJwt.expiryStatus, /Active until/);
+
+  // Color & WCAG Contrast (Midnight Navy #11152B on Warm Cream #F7F5F0 must pass AAA!)
+  assert.deepEqual(parseHexColor('#7957FF'), { hex: '#7957FF', r: 121, g: 87, b: 255 });
+  assert.ok(rgbToHsl(121, 87, 255).h >= 240);
+  const wcag = computeWcagContrast('#11152B', '#F7F5F0');
+  assert.ok(wcag && wcag.ratio > 14, `Expected high contrast ratio > 14, got ${wcag?.ratio}`);
+  assert.equal(wcag.aaNormal, true);
+  assert.equal(wcag.aaaNormal, true);
+
+  // UUID v4 & Timestamp converter
+  const uuid = generateUuidV4();
+  assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const ts = parseTimestampInput('1700000000');
+  assert.equal(ts.ok, true);
+  assert.equal(ts.seconds, 1700000000);
+  assert.equal(ts.iso, '2023-11-14T22:13:20.000Z');
+});
+
+test('Registry Favorites API, 44-tool catalog search rankings, and new studio pages wiring', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    TOOL_CATEGORIES,
+    TOOL_REGISTRY,
+    searchTools,
+    getFavoriteToolIds,
+    getFavoriteTools,
+    toggleFavoriteTool,
+    clearFavoriteTools,
+  } = await import('../tools/tool-registry.js');
+
+  assert.equal(TOOL_CATEGORIES.length, 6);
+  assert.ok(TOOL_REGISTRY.length >= 44, `Expected at least 44 tools, got ${TOOL_REGISTRY.length}`);
+
+  // New search query rankings
+  assert.equal(searchTools('compress image')[0]?.id, 'image-target-compress');
+  assert.equal(searchTools('format json')[0]?.id, 'dev-json');
+  assert.equal(searchTools('password generator')[0]?.id, 'dev-password');
+  assert.equal(searchTools('text diff')[0]?.id, 'dev-text-diff');
+
+  // Favorites storage persistence
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  assert.deepEqual(getFavoriteToolIds(fakeStorage), []);
+  assert.equal(toggleFavoriteTool('nonexistent-id', fakeStorage).favorited, false);
+  assert.equal(toggleFavoriteTool('image-target-compress', fakeStorage).favorited, true);
+  assert.equal(toggleFavoriteTool('dev-json', fakeStorage).favorited, true);
+  assert.deepEqual(getFavoriteToolIds(fakeStorage), ['dev-json', 'image-target-compress']);
+  assert.equal(getFavoriteTools(fakeStorage).length, 2);
+  assert.equal(toggleFavoriteTool('dev-json', fakeStorage).favorited, false);
+  assert.deepEqual(getFavoriteToolIds(fakeStorage), ['image-target-compress']);
+  clearFavoriteTools(fakeStorage);
+  assert.deepEqual(getFavoriteToolIds(fakeStorage), []);
+
+  // Verify new studio pages & ow-ui.js wiring + ad-free compliance
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  for (const page of ['home.html', 'tools.html', 'image-studio.html', 'utility-tools.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /\/tools\/ow-ui\.js/, `${page} must load /tools/ow-ui.js`);
+    assert.match(html, /<script\s+type="module"\s+src="\/theme\.js"><\/script>/i, `${page} must load /theme.js`);
+  }
+  for (const studio of ['image-studio.html', 'utility-tools.html']) {
+    const html = fs.readFileSync(path.join(root, studio), 'utf8');
+    assert.doesNotMatch(html, /adsbygoogle|adsense-config/i, `${studio} workspace must remain ad-free`);
+    assert.match(html, /rel="canonical"/i, `${studio} must declare a canonical URL`);
+  }
+});
+
+// ============================================================================
+// PART 8 TESTS: BUSINESS/GST, PASSPORT/MEDIA, PIPELINES, SMART DROP, i18n, PWA & SEO
+// ============================================================================
+test('Business & GST Engine: Invoice totals, UPI URI, GST, Marketplace Profit, Volumetric Weight, Units & Vector PDFs', async () => {
+  const {
+    MARKETPLACE_PRESETS,
+    calculateInvoiceTotals,
+    buildInvoiceUpiUri,
+    calculateGst,
+    calculateMarketplaceMargin,
+    calculateVolumetricWeight,
+    convertUnitValue,
+    generateInvoicePdfBytes,
+    generateResumePdfBytes,
+  } = await import('../tools/business-logic.js');
+
+  assert.ok(MARKETPLACE_PRESETS.amazon && MARKETPLACE_PRESETS.flipkart && MARKETPLACE_PRESETS.meesho);
+
+  // Intra-state GST invoice (CGST + SGST)
+  const intra = calculateInvoiceTotals({
+    items: [
+      { description: 'Thermal Label Roll', hsn: '4821', qty: 2, rate: 500, gstRate: 18 },
+      { description: 'Packing Tape', hsn: '3919', qty: 5, rate: 100, gstRate: 12 },
+    ],
+    taxMode: 'intra',
+    discountAmt: 100,
+    shippingAmt: 50,
+  });
+  assert.equal(intra.subtotal, 1500);
+  assert.equal(intra.totalTax, 240);
+  assert.equal(intra.cgst, 120);
+  assert.equal(intra.sgst, 120);
+  assert.equal(intra.igst, 0);
+  assert.equal(intra.grandTotal, 1690);
+
+  // Inter-state GST invoice (IGST)
+  const inter = calculateInvoiceTotals({
+    items: [{ description: 'Barcode Scanner', qty: 1, rate: 2000, gstRate: 18 }],
+    taxMode: 'inter',
+  });
+  assert.equal(inter.igst, 360);
+  assert.equal(inter.cgst, 0);
+  assert.equal(inter.grandTotal, 2360);
+
+  // UPI payment URI
+  const upi = buildInvoiceUpiUri({ upiId: 'ops@upi', payeeName: 'Ops Logistics', amount: 1690, invoiceNumber: 'INV-101' });
+  assert.match(upi, /^upi:\/\/pay\?/);
+  assert.match(upi, /pa=ops%40upi/);
+  assert.match(upi, /am=1690\.00/);
+  assert.equal(buildInvoiceUpiUri({ upiId: 'invalid-vpa' }), '');
+
+  // GST Calculator (exclusive & inclusive)
+  const excl = calculateGst({ amount: 1000, gstRate: 18, mode: 'exclusive', taxType: 'intra' });
+  assert.equal(excl.baseAmount, 1000);
+  assert.equal(excl.gstAmount, 180);
+  assert.equal(excl.cgst, 90);
+  assert.equal(excl.totalAmount, 1180);
+  const incl = calculateGst({ amount: 1180, gstRate: 18, mode: 'inclusive', taxType: 'inter' });
+  assert.equal(incl.baseAmount, 1000);
+  assert.equal(incl.igst, 180);
+
+  // Marketplace Profit & Settlement
+  const margin = calculateMarketplaceMargin({
+    sellingPrice: 1000,
+    costPrice: 400,
+    ...MARKETPLACE_PRESETS.amazon,
+    packagingFee: 20,
+    productGstPct: 12,
+  });
+  assert.equal(margin.referralFee, 120);
+  assert.equal(margin.marketplaceFees, 210);
+  assert.ok(margin.bankSettlement > 700 && margin.bankSettlement < 800);
+  assert.ok(margin.netProfit > 0);
+  assert.ok(margin.roiPct > 0);
+
+  // Volumetric Weight & 0.5 kg courier slab
+  const vol = calculateVolumetricWeight({ lengthCm: 40, widthCm: 30, heightCm: 20, deadWeightKg: 2.0, divisor: 5000, boxes: 2 });
+  assert.equal(vol.singleVolKg, 4.8);
+  assert.equal(vol.totalVolKg, 9.6);
+  assert.equal(vol.billingBasis, 'volumetric');
+  assert.equal(vol.roundedSlabKg, 10);
+
+  // Unit conversions
+  assert.equal(convertUnitValue(100, 'length', 'cm', 'm'), 1);
+  assert.equal(convertUnitValue(1, 'weight', 'kg', 'g'), 1000);
+  assert.equal(convertUnitValue(1, 'data', 'MB', 'KB'), 1024);
+  assert.equal(convertUnitValue(0, 'temperature', 'C', 'F'), 32);
+  assert.equal(convertUnitValue(212, 'temperature', 'F', 'C'), 100);
+
+  // Vector GST Invoice PDF & Resume PDF generation
+  const invPdf = await generateInvoicePdfBytes(pdfLib, {
+    docType: 'TAX INVOICE',
+    invoiceNumber: 'INV-2026-01',
+    invoiceDate: '2026-12-12',
+    sellerName: 'Ops Logistics Pvt Ltd',
+    sellerGstin: '27ABCDE1234F1Z5',
+    buyerName: 'Apex Retail',
+    items: [{ description: 'Thermal Labels ₹', hsn: '4821', qty: 2, rate: 500, gstRate: 18 }],
+    taxMode: 'intra',
+    notes: 'Thank you for your business.',
+  });
+  assert.ok(invPdf instanceof Uint8Array && invPdf.length > 1000);
+  assert.equal(Buffer.from(invPdf.slice(0, 5)).toString('ascii'), '%PDF-');
+
+  for (const template of ['executive', 'minimal']) {
+    const resPdf = await generateResumePdfBytes(pdfLib, {
+      template,
+      fullName: 'Aarav Sharma',
+      role: 'Operations Manager',
+      email: 'aarav@example.com',
+      phone: '+91 98765 43210',
+      summary: 'Led warehouse & dispatch automation.',
+      experience: [{ title: 'Ops Lead', company: 'SwiftShip', period: '2023-2026', highlights: 'Reduced TAT by 30%\nManaged 40 staff' }],
+      education: [{ degree: 'MBA Operations', school: 'Mumbai University', year: '2022' }],
+      skills: 'WMS, Inventory Control, Excel, GST Compliance',
+    });
+    assert.ok(resPdf instanceof Uint8Array && resPdf.length > 1000);
+    assert.equal(Buffer.from(resPdf.slice(0, 5)).toString('ascii'), '%PDF-');
+  }
+});
+
+test('Passport Photo & Media Engine: Presets, 300-DPI Print Sheet Grid, Border-Seeded Background Cleanup & WAV Encoder', async () => {
+  const {
+    PASSPORT_PRESETS,
+    computeSheetGridLayout,
+    replaceConnectedBackgroundRgba,
+    encodeMonoWav,
+  } = await import('../tools/passport-logic.js');
+
+  assert.ok(PASSPORT_PRESETS.length >= 6);
+  const grid4x6 = computeSheetGridLayout('4x6', 'in-passport', 300);
+  assert.ok(grid4x6.count >= 6, `Expected >=6 India passport photos on 4x6 sheet, got ${grid4x6.count}`);
+  assert.equal(grid4x6.cells.length, grid4x6.count);
+  const gridA4 = computeSheetGridLayout('a4', 'in-passport', 300);
+  assert.ok(gridA4.count >= 24, `Expected >=24 India passport photos on A4 sheet, got ${gridA4.count}`);
+
+  // Border-seeded BFS background cleanup: 10x10 gray backdrop (200,200,200) with dark subject (30,30,30) in center 4x4
+  const w = 10, h = 10;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const isCenter = x >= 3 && x <= 6 && y >= 3 && y <= 6;
+      rgba[idx] = isCenter ? 30 : 200;
+      rgba[idx + 1] = isCenter ? 30 : 200;
+      rgba[idx + 2] = isCenter ? 30 : 200;
+      rgba[idx + 3] = 255;
+    }
+  }
+  const cleaned = replaceConnectedBackgroundRgba(rgba, w, h, { bgHex: '#2563EB', tolerance: 35, feather: 10 });
+  // Corner pixel (0,0) replaced with Royal Blue (#2563EB = 37,99,235)
+  assert.equal(cleaned[0], 37);
+  assert.equal(cleaned[1], 99);
+  assert.equal(cleaned[2], 235);
+  // Center subject pixel (5,5) untouched
+  const cIdx = (5 * w + 5) * 4;
+  assert.equal(cleaned[cIdx], 30);
+  assert.equal(cleaned[cIdx + 1], 30);
+  assert.equal(cleaned[cIdx + 2], 30);
+
+  // Mono 16-bit WAV encoding
+  const samples = new Float32Array([0, 0.5, -0.5, 1, -1]);
+  const wav = encodeMonoWav(samples, 44100);
+  assert.equal(wav.length, 44 + samples.length * 2);
+  assert.equal(Buffer.from(wav.slice(0, 4)).toString('ascii'), 'RIFF');
+  assert.equal(Buffer.from(wav.slice(8, 12)).toString('ascii'), 'WAVE');
+});
+
+test('Multi-Step File Pipelines Engine: End-to-end mixed Image + PDF merge, page numbers, watermark, metadata scrub & password lock', async () => {
+  const {
+    PIPELINE_PRESETS,
+    runFilePipeline,
+    loadSavedPipelines,
+    saveCustomPipeline,
+  } = await import('../tools/pipeline-engine.js');
+
+  assert.ok(PIPELINE_PRESETS.length >= 3);
+
+  // Create a 1-page sample PDF and a valid 1x1 PNG buffer
+  const sampleDoc = await pdfLib.PDFDocument.create();
+  sampleDoc.addPage([595, 842]);
+  sampleDoc.setAuthor('Leaky Author');
+  const samplePdfBytes = await sampleDoc.save();
+
+  const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const pngBytes = new Uint8Array(Buffer.from(pngBase64, 'base64'));
+
+  const result = await runFilePipeline(
+    pdfLib,
+    [
+      { name: 'proof.png', type: 'image', bytes: pngBytes, mimeType: 'image/png' },
+      { name: 'invoice.pdf', type: 'pdf', bytes: samplePdfBytes },
+    ],
+    {
+      compressImages: false,
+      pageSize: 'A4',
+      addPageNumbers: true,
+      addWatermark: true,
+      watermarkText: 'DISPATCHED',
+      stripMetadata: true,
+      protectPdf: true,
+      password: 'ops-secret-123',
+    }
+  );
+
+  assert.ok(result.bytes instanceof Uint8Array && result.bytes.length > 1000);
+  assert.equal(Buffer.from(result.bytes.slice(0, 5)).toString('ascii'), '%PDF-');
+  assert.ok(result.log.some((line) => /Merged successfully \(2 total pages\)/.test(line)));
+  assert.ok(result.log.some((line) => /Encrypting final PDF/.test(line)));
+
+  // Verify encrypted output unlocks cleanly with the configured password
+  const unlocked = await unlockPdfWithPassword(pdfLib, result.bytes, 'ops-secret-123');
+  const unlockedDoc = await pdfLib.PDFDocument.load(unlocked.bytes);
+  assert.equal(unlockedDoc.getPageCount(), 2);
+
+  // Custom pipeline preset storage
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  saveCustomPipeline({ name: 'My Dispatch Flow', config: { addWatermark: true } }, fakeStorage);
+  assert.equal(loadSavedPipelines(fakeStorage).length, 1);
+  assert.equal(loadSavedPipelines(fakeStorage)[0].name, 'My Dispatch Flow');
+});
+
+test('Smart Dropzone, English/Hindi i18n, 52-Tool Catalog, PWA Manifest/Icons/SW & SEO Structured Data', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { detectRecommendedToolsForFile } = await import('../tools/smart-drop.js');
+  const { getSavedLanguage, setLanguage, t } = await import('../tools/i18n.js');
+  const { TOOL_REGISTRY, searchTools } = await import('../tools/tool-registry.js');
+
+  // Smart Dropzone file detection
+  assert.equal(detectRecommendedToolsForFile({ name: 'report.pdf', type: 'application/pdf' }).tools[0]?.id, 'pdf-edit-text');
+  assert.equal(detectRecommendedToolsForFile({ name: 'selfie.jpg', type: 'image/jpeg' }).tools[0]?.id, 'image-target-compress');
+  assert.equal(detectRecommendedToolsForFile({ name: 'config.json', type: 'application/json' }).tools[0]?.id, 'dev-json');
+  assert.equal(detectRecommendedToolsForFile({ name: 'orders.csv', type: 'text/csv' }).tools[0]?.id, 'spreadsheet-editor');
+  assert.equal(detectRecommendedToolsForFile({ name: 'voice.mp3', type: 'audio/mpeg' }).tools[0]?.id, 'audio-converter');
+  assert.equal(detectRecommendedToolsForFile({ name: 'clip.mp4', type: 'video/mp4' }).tools[0]?.id, 'video-gif-converter');
+  assert.equal(detectRecommendedToolsForFile({ name: 'bundle.zip', type: 'application/zip' }).tools[0]?.id, 'archive-ebook');
+
+  // Hindi / English i18n engine
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  assert.equal(getSavedLanguage(fakeStorage), 'en');
+  assert.equal(setLanguage('hi', fakeStorage), 'hi');
+  assert.equal(getSavedLanguage(fakeStorage), 'hi');
+  assert.match(t('hero_title', 'hi'), /सही टूल चुनें/);
+  assert.match(t('hero_title', 'en'), /Find the Right Tool/);
+
+  // 52-tool registry & search accuracy for new studios
+  assert.ok(TOOL_REGISTRY.length >= 52, `Expected >= 52 active tools, got ${TOOL_REGISTRY.length}`);
+  assert.equal(searchTools('gst invoice')[0]?.id, 'gst-invoice');
+  assert.equal(searchTools('passport photo')[0]?.id, 'passport-photo');
+  assert.equal(searchTools('volumetric weight')[0]?.id, 'volumetric-weight');
+  assert.equal(searchTools('file pipeline')[0]?.id, 'file-pipelines');
+
+  // PWA Manifest, PNG Icons & Service Worker integrity
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.id, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.short_name && manifest.short_name.length <= 12, 'PWA short_name should be <= 12 chars');
+  assert.ok(manifest.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+
+  for (const iconFile of ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png']) {
+    const buf = fs.readFileSync(path.join(root, iconFile));
+    assert.deepEqual([...buf.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47], `${iconFile} must be a valid PNG`);
+  }
+
+  const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(swSrc, /firestore\.googleapis\.com/, 'sw.js must bypass Firebase/Firestore traffic');
+  assert.match(swSrc, /\/recall\.html/, 'sw.js must bypass authenticated private routes');
+
+  // Verify new studio pages, SEO JSON-LD, PWA links, and strict ad-free compliance
+  for (const studio of ['business-tools.html', 'media-studio.html', 'pipelines.html', 'data-studio.html', 'shipping-studio.html']) {
+    const html = fs.readFileSync(path.join(root, studio), 'utf8');
+    assert.match(html, /\/tools\/ow-ui\.js/, `${studio} must load /tools/ow-ui.js`);
+    assert.match(html, /<script\s+type="module"\s+src="\/theme\.js"><\/script>/i, `${studio} must load /theme.js`);
+    assert.match(html, /rel="manifest"/i, `${studio} must link manifest.webmanifest`);
+    assert.match(html, /rel="canonical"/i, `${studio} must declare a canonical URL`);
+    assert.match(html, /application\/ld\+json/i, `${studio} must include Schema.org JSON-LD`);
+    assert.doesNotMatch(html, /adsbygoogle|adsense-config/i, `${studio} must remain ad-free`);
+  }
+});
+
+// ============================================================================
+// PART 9 TESTS: SPREADSHEET & CHART STUDIO + E-COMMERCE SHIPPING LABEL CROPPER
+// ============================================================================
+test('Data Studio Engine: CSV/TSV/JSON parsing, profiling, deduplication, find/replace, pivot summary & vector PDF report', async () => {
+  const {
+    SAMPLE_DATASETS,
+    parseCsvTsvText,
+    parseJsonDataset,
+    serializeToCsv,
+    computeDatasetProfile,
+    cleanDataset,
+    filterAndSortRows,
+    computePivotSummary,
+    generateDataReportPdfBytes,
+  } = await import('../tools/data-studio-engine.js');
+
+  // Quoted CSV & semicolon parsing
+  const csvParsed = parseCsvTsvText('Name,City,Amount\n"Aarav, Jr.",Mumbai,1200\nNeha,Delhi,800\n');
+  assert.deepEqual(csvParsed.headers, ['Name', 'City', 'Amount']);
+  assert.equal(csvParsed.rows.length, 2);
+  assert.equal(csvParsed.rows[0][0], 'Aarav, Jr.');
+
+  const jsonParsed = parseJsonDataset(JSON.stringify([{ sku: 'A1', qty: 5 }, { sku: 'B2', qty: 10 }]));
+  assert.deepEqual(jsonParsed.headers, ['sku', 'qty']);
+  assert.equal(jsonParsed.rows.length, 2);
+
+  // Sample dataset profiling detects intentional duplicates
+  const sample = SAMPLE_DATASETS['ecommerce-orders'];
+  const profile = computeDatasetProfile(sample.headers, sample.rows);
+  assert.equal(profile.rowCount, sample.rows.length);
+  assert.equal(profile.duplicateCount, 2);
+
+  // Smart cleaning removes duplicates, trims spaces, and runs find/replace
+  const cleaned = cleanDataset(sample.headers, sample.rows, {
+    trimWhitespace: true,
+    removeEmptyRows: true,
+    dedupeBy: 'all',
+    findColumn: 'Status',
+    findText: 'RTO',
+    replaceText: 'Returned',
+  });
+  assert.equal(cleaned.stats.removedDuplicates, 2);
+  assert.ok(cleaned.stats.trimmedCells >= 1);
+  assert.equal(cleaned.stats.replacedCells, 1);
+  assert.equal(cleaned.rows.length, sample.rows.length - 2);
+
+  // Numeric sorting & filtering
+  const sorted = filterAndSortRows(cleaned.headers, cleaned.rows, { query: 'Amazon', sortCol: 6, sortDir: 'desc' });
+  assert.ok(sorted.length >= 3);
+  assert.ok(Number(sorted[0].row[6]) >= Number(sorted[sorted.length - 1].row[6]));
+
+  // Pivot Group-By summary
+  const pivot = computePivotSummary(cleaned.headers, cleaned.rows, {
+    groupCol: 'Channel',
+    valueCol: 'Order Value (INR)',
+    agg: 'sum',
+  });
+  assert.ok(pivot.rows.length >= 4);
+  assert.ok(pivot.total > 0);
+  assert.equal(pivot.chartLabels.length, pivot.chartValues.length);
+
+  // CSV serialization round-trip & vector PDF report
+  const outCsv = serializeToCsv(pivot.headers, pivot.rows);
+  assert.match(outCsv, /Channel,Count/);
+
+  const pdfBytes = await generateDataReportPdfBytes(pdfLib, {
+    title: 'Orders Summary Report',
+    headers: cleaned.headers,
+    rows: cleaned.rows,
+    summaryLines: ['Rows: 12'],
+  });
+  assert.ok(pdfBytes instanceof Uint8Array && pdfBytes.length > 1000);
+  assert.equal(Buffer.from(pdfBytes.slice(0, 5)).toString('ascii'), '%PDF-');
+});
+
+test('Shipping Label Cropper Engine: Presets, PDF coordinate math, vector 4x6 & 4-up A4 cropping, Courier/SKU picklist & 60-tool catalog', async () => {
+  const {
+    MARKETPLACE_LABEL_PRESETS,
+    computeCropBoxPt,
+    extractLabelMetadataFromText,
+    buildSkuPicklist,
+    serializePicklistCsv,
+    cropShippingLabelsPdf,
+    generateSampleMarketplaceLabelsPdf,
+  } = await import('../tools/shipping-label-engine.js');
+  const { TOOL_REGISTRY, searchTools } = await import('../tools/tool-registry.js');
+
+  assert.ok(MARKETPLACE_LABEL_PRESETS.meesho && MARKETPLACE_LABEL_PRESETS.flipkart && MARKETPLACE_LABEL_PRESETS.amazon);
+
+  const box = computeCropBoxPt(600, 800, { topPct: 10, bottomPct: 50, leftPct: 5, rightPct: 5 });
+  assert.equal(box.left, 30);
+  assert.equal(box.right, 570);
+  assert.equal(box.bottom, 400);
+  assert.equal(box.top, 720);
+  assert.equal(box.width, 540);
+  assert.equal(box.height, 320);
+
+  // Metadata extraction & SKU picklist aggregation
+  const m1 = extractLabelMetadataFromText('DELHIVERY PREPAID Order ID: OD-101 SKU: KURTA-NVY-M Qty: 2', 0);
+  const m2 = extractLabelMetadataFromText('Delhivery Order ID: OD-102 SKU: KURTA-NVY-M Qty: 1', 1);
+  const m3 = extractLabelMetadataFromText('Ekart COD Order ID: OD-103 SKU: SHOE-WHT-09 Qty: 1', 2);
+  assert.equal(m1.courier, 'Delhivery');
+  assert.equal(m1.sku, 'KURTA-NVY-M');
+  assert.equal(m1.qty, 2);
+
+  const picklist = buildSkuPicklist([m1, m2, m3]);
+  assert.equal(picklist.length, 2);
+  assert.equal(picklist[0].sku, 'KURTA-NVY-M');
+  assert.equal(picklist[0].totalQty, 3);
+  assert.match(serializePicklistCsv(picklist), /"KURTA-NVY-M","Delhivery",2,3/);
+
+  // End-to-end sample PDF -> Thermal 4x6 (4 pages) & 4-Up A4 (1 page) lossless vector cropping
+  const samplePdf = await generateSampleMarketplaceLabelsPdf(pdfLib, 'meesho');
+  assert.equal(Buffer.from(samplePdf.slice(0, 5)).toString('ascii'), '%PDF-');
+
+  const thermal = await cropShippingLabelsPdf(pdfLib, [samplePdf], {
+    ...MARKETPLACE_LABEL_PRESETS.meesho,
+    layout: 'thermal-4x6',
+    pageOrder: [3, 2, 1, 0],
+  });
+  assert.equal(thermal.inputPages, 4);
+  assert.equal(thermal.outputPages, 4);
+  const thermalDoc = await pdfLib.PDFDocument.load(thermal.bytes);
+  const p0Size = thermalDoc.getPage(0).getSize();
+  assert.equal(Math.round(p0Size.width), 288);
+  assert.equal(Math.round(p0Size.height), 432);
+
+  const fourUp = await cropShippingLabelsPdf(pdfLib, [samplePdf], {
+    ...MARKETPLACE_LABEL_PRESETS.meesho,
+    layout: 'a4-4up',
+    showCutGuides: true,
+  });
+  assert.equal(fourUp.inputPages, 4);
+  assert.equal(fourUp.outputPages, 1);
+
+  // 60-tool catalog & search rankings
+  assert.ok(TOOL_REGISTRY.length >= 60, `Expected >= 60 active tools, got ${TOOL_REGISTRY.length}`);
+  assert.equal(searchTools('flipkart label crop')[0]?.id, 'shipping-label-cropper');
+  assert.equal(searchTools('spreadsheet editor')[0]?.id, 'spreadsheet-editor');
+  assert.equal(searchTools('chart maker')[0]?.id, 'chart-maker-png');
+});
+
+// ============================================================================
+// PART 10 — PROJECT INFINITY ENGINES (FILE LAB, COMPARE, CREATIVE, DETECTIVE)
+// ============================================================================
+test('Universal File Lab & Forensic DNA Engine: Magic bytes, spoofing detection, hashes, duplicates, batch rename & ZIP bomb guard', async () => {
+  const {
+    sanitizeFilename,
+    detectFileSignature,
+    computeMd5Hex,
+    computeFileHashes,
+    verifyHashMatch,
+    findDuplicateGroups,
+    generateBatchRenamePlan,
+    inspectZipArchiveSafe,
+    buildForensicReport,
+  } = await import('../tools/file-lab-engine.js');
+
+  assert.equal(sanitizeFilename('../../evil<script>.pdf'), 'evil_script_.pdf');
+
+  // Magic-byte PDF detection vs spoofed extension (.jpg containing %PDF-)
+  const fakeJpgBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+  const sig = detectFileSignature(fakeJpgBytes, 'invoice.jpg', 'image/jpeg');
+  assert.equal(sig.verifiedSignature, 'PDF Document');
+  assert.equal(sig.extensionMismatch, true);
+
+  // Authentic PNG magic bytes
+  const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const pngSig = detectFileSignature(pngBytes, 'logo.png', 'image/png');
+  assert.equal(pngSig.verifiedSignature, 'PNG Image');
+  assert.equal(pngSig.extensionMismatch, false);
+
+  // RFC 1321 MD5 known vector ("abc" -> 900150983cd24fb0d6963f7d28e17f72) & SHA-256/512
+  const abcBytes = new TextEncoder().encode('abc');
+  assert.equal(computeMd5Hex(abcBytes), '900150983cd24fb0d6963f7d28e17f72');
+  const hashes = await computeFileHashes(abcBytes);
+  assert.equal(hashes.sha256, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(hashes.sha512.length, 128);
+  assert.equal(verifyHashMatch(hashes.sha256, hashes).matched, true);
+  assert.equal(verifyHashMatch('deadbeef', hashes).matched, false);
+
+  // Duplicate file grouping
+  const groups = findDuplicateGroups([
+    { name: 'a.txt', sha256: hashes.sha256, size: 3 },
+    { name: 'b.txt', sha256: hashes.sha256, size: 3 },
+    { name: 'c.txt', sha256: '0000', size: 1 },
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].files.length, 2);
+
+  // Batch rename plan
+  const plan = generateBatchRenamePlan([{ id: '1', name: 'photo 1.jpg' }, { id: '2', name: 'photo 2.jpg' }], {
+    prefix: 'OPS',
+    replaceFrom: ' ',
+    replaceTo: '-',
+    startIndex: 1,
+    padWidth: 3,
+  });
+  assert.equal(plan[0].newName, 'OPS_photo-1_001.jpg');
+  assert.equal(plan[1].newName, 'OPS_photo-2_002.jpg');
+
+  // ZIP path traversal & safe inspection
+  const { default: JSZip } = await import('jszip');
+  const zip = new JSZip();
+  zip.file('notes/readme.txt', 'hello ops');
+  zip.file('../traversal.txt', 'blocked');
+  const zipBytes = await zip.generateAsync({ type: 'uint8array' });
+  const loadedZip = await JSZip.loadAsync(zipBytes);
+  const inspected = inspectZipArchiveSafe(loadedZip);
+  assert.ok(inspected.warnings.some((w) => /traversal/i.test(w)));
+  assert.equal(inspected.entries.some((e) => e.name === 'notes/readme.txt'), true);
+
+  const report = buildForensicReport({ name: 'invoice.jpg', size: 8, signature: sig, sha256: hashes.sha256, sha512: hashes.sha512, md5: hashes.md5 });
+  assert.equal(report.verifiedFacts.sha256, hashes.sha256);
+  assert.equal(report.verifiedFacts.fileName, 'invoice.jpg');
+  assert.equal(report.inferredAttributes.fileExtension, 'jpg');
+});
+
+test('Reality Compare Studio Engine: Text LCS, JSON structural diff, CSV/Excel cell diff & RGBA pixel diff', async () => {
+  const {
+    diffTextLines,
+    diffJsonStructures,
+    diffSpreadsheetTables,
+    diffImagePixels,
+    buildComparisonReport,
+  } = await import('../tools/compare-engine.js');
+
+  const tDiff = diffTextLines('line1\nline2\nline3', 'line1\nline2-edited\nline3\nline4');
+  assert.ok(tDiff.summary.added >= 2);
+  assert.ok(tDiff.summary.removed >= 1);
+  assert.ok(tDiff.summary.unchanged >= 2);
+
+  const jDiffs = diffJsonStructures(
+    { sku: 'A1', price: 100, meta: { stock: 5 } },
+    { sku: 'A1', price: 120, meta: { stock: 5, tag: 'new' } }
+  );
+  assert.equal(jDiffs.filter((d) => d.type === 'modified').length, 1);
+  assert.equal(jDiffs.filter((d) => d.type === 'added').length, 1);
+  assert.equal(jDiffs.filter((d) => d.type === 'removed').length, 0);
+
+  const sDiff = diffSpreadsheetTables(
+    [['SKU', 'Qty'], ['A1', '10'], ['B2', '5']],
+    [['SKU', 'Qty'], ['A1', '12'], ['B2', '5'], ['C3', '1']]
+  );
+  assert.ok(sDiff.summary.modifiedCells >= 1);
+  assert.ok(sDiff.summary.addedRows >= 1);
+
+  // RGBA pixel diff (2x2 image, 1 changed pixel -> 25%)
+  const a = new Uint8ClampedArray([
+    10, 10, 10, 255, 20, 20, 20, 255,
+    30, 30, 30, 255, 40, 40, 40, 255,
+  ]);
+  const b = new Uint8ClampedArray([
+    10, 10, 10, 255, 250, 20, 20, 255,
+    30, 30, 30, 255, 40, 40, 40, 255,
+  ]);
+  const pDiff = diffImagePixels(a, b, 2, 2, { threshold: 16 });
+  assert.equal(pDiff.changedPixels, 1);
+  assert.equal(pDiff.diffPercent, 25);
+
+  const rep = buildComparisonReport({ mode: 'json', leftName: 'a.json', rightName: 'b.json', summary: { total: jDiffs.length }, details: jDiffs });
+  assert.equal(rep.mode, 'json');
+  assert.ok(/deterministic/i.test(rep.comparisonBasis));
+});
+
+test('Creative Asset Factory & Smart Print Factory Engine: 9 templates, SVG export, mm-to-pt grid & multi-page PDF', async () => {
+  const {
+    CREATIVE_TEMPLATES,
+    exportLayersToSvg,
+    computePrintGridLayout,
+    generateSequentialPrintRecords,
+    generatePrintSheetPdfBytes,
+  } = await import('../tools/creative-studio-engine.js');
+
+  assert.ok(Object.keys(CREATIVE_TEMPLATES).length >= 9);
+  const firstTpl = CREATIVE_TEMPLATES['business-card'];
+  const svg = exportLayersToSvg({
+    width: firstTpl.width,
+    height: firstTpl.height,
+    background: firstTpl.background,
+    layers: firstTpl.layers,
+  });
+  assert.match(svg, /^<svg\s/);
+  assert.match(svg, /<\/svg>$/);
+
+  const grid = computePrintGridLayout({ pageSize: 'A4', labelWidthMm: 90, labelHeightMm: 50, marginMm: 10, gapXMm: 4, gapYMm: 4 });
+  assert.equal(grid.cols, 2);
+  assert.equal(grid.rows, 5);
+  assert.equal(grid.perPage, 10);
+
+  const records = generateSequentialPrintRecords({ prefix: 'AST-', start: 1, count: 12, pad: 4, title: 'Laptop' });
+  assert.equal(records.length, 12);
+  assert.equal(records[0].code, 'AST-0001');
+
+  const sheetBytes = await generatePrintSheetPdfBytes(pdfLib, {
+    layout: grid,
+    records,
+    showBorder: true,
+    showCropMarks: true,
+  });
+  assert.equal(Buffer.from(sheetBytes.slice(0, 5)).toString('ascii'), '%PDF-');
+  const loadedSheet = await pdfLib.PDFDocument.load(sheetBytes);
+  assert.equal(loadedSheet.getPageCount(), 2);
+});
+
+test('Data Detective, Dev Utilities (Regex/XML/HTML/SVG), CSV->PDF Labels Workflow & 72-tool catalog', async () => {
+  const {
+    normalizeDateIso,
+    normalizePhone,
+    analyzeDataDetective,
+    splitColumnData,
+    mergeColumnsData,
+    removeEmptyColumnsData,
+    fillBlankValuesData,
+  } = await import('../tools/data-studio-engine.js');
+  const {
+    testRegexPattern,
+    formatXmlString,
+    encodeHtmlEntities,
+    decodeHtmlEntities,
+    optimizeSvgMarkup,
+  } = await import('../tools/utility-logic.js');
+  const { runCsvToLabelsWorkflow } = await import('../tools/pipeline-engine.js');
+  const { TOOL_REGISTRY, searchTools } = await import('../tools/tool-registry.js');
+
+  assert.equal(normalizeDateIso('12/05/2026'), '2026-05-12');
+  assert.equal(normalizePhone('+91 (98765) 43210'), '+91 98765 43210');
+
+  const h = ['Name', 'Price', 'EmptyCol'];
+  const r = [
+    ['Alpha One', 100, ''],
+    ['Beta Two', 105, ''],
+    ['Gamma Three', 102, ''],
+    ['Delta Four', 98, ''],
+    ['', 9999, ''],
+  ];
+  const det = analyzeDataDetective(h, r);
+  assert.ok(det.emptyColumns.includes('EmptyCol'));
+  assert.ok(det.outliers.some((o) => o.column === 'Price'));
+
+  const noEmpty = removeEmptyColumnsData(h, r);
+  assert.deepEqual(noEmpty.headers, ['Name', 'Price']);
+  assert.equal(noEmpty.removedColumns, 1);
+  const filled = fillBlankValuesData(noEmpty.headers, noEmpty.rows, { columnName: 'Name', fillValue: 'Unknown' });
+  assert.equal(filled.filled, 1);
+  const split = splitColumnData(filled.headers, filled.rows, { columnName: 'Name', delimiter: ' ' });
+  assert.equal(split.headers.length, 4);
+  const merged = mergeColumnsData(split.headers, split.rows, { colA: split.headers[2], colB: split.headers[3], separator: '-', newName: 'Combined' });
+  assert.ok(merged.headers.includes('Combined'));
+
+  // Dev utilities
+  const rx = testRegexPattern('([A-Z]{3}-\\d{3})', 'g', 'Order ABC-123 and XYZ-789');
+  assert.equal(rx.ok, true);
+  assert.equal(rx.count, 2);
+  const xmlPretty = formatXmlString('<a><b>1</b></a>', { minify: false });
+  assert.equal(xmlPretty.ok, true);
+  assert.match(xmlPretty.output, /\n/);
+  assert.equal(decodeHtmlEntities(encodeHtmlEntities('<div title="a&b">')), '<div title="a&b">');
+  const svgOpt = optimizeSvgMarkup('<!-- note --><svg xmlns="http://www.w3.org/2000/svg"><metadata>x</metadata><rect width="10" height="10"/></svg>');
+  assert.equal(svgOpt.ok, true);
+  assert.ok(svgOpt.savedBytes > 0);
+
+  // CSV -> Multi-Up PDF Labels workflow + AbortSignal
+  const csvSample = 'SKU,Title,Bin\nSKU-1,Box,A1\nSKU-1,Box,A1\nSKU-2,Tape,B2';
+  const wf = await runCsvToLabelsWorkflow(pdfLib, csvSample, { dedupe: true, cols: 2, rows: 5 });
+  assert.equal(wf.labelCount, 2);
+  assert.equal(wf.removedDuplicates, 1);
+  assert.equal(Buffer.from(wf.bytes.slice(0, 5)).toString('ascii'), '%PDF-');
+
+  const ac = new AbortController();
+  ac.abort();
+  await assert.rejects(() => runCsvToLabelsWorkflow(pdfLib, csvSample, { signal: ac.signal }), /cancel/i);
+
+  // 72-tool catalog verification
+  assert.ok(TOOL_REGISTRY.length >= 72, `Expected >= 72 active tools, got ${TOOL_REGISTRY.length}`);
+  assert.equal(searchTools('file dna scan')[0]?.id, 'file-dna-scanner');
+  assert.equal(searchTools('reality compare')[0]?.id, 'reality-compare');
+  assert.equal(searchTools('design business card')[0]?.id, 'creative-asset-factory');
+  assert.equal(searchTools('regex tester')[0]?.id, 'dev-regex');
+});
+
+// ============================================================================
+// PART 11 — PROJECT INFINITY X ENGINES (PLATFORM, SQL, AUTOMATION, BUILDER, VAULT)
+// ============================================================================
+test('Universal Platform Engine: JobQueue progress/retry/cancel, upload & output validators, WebCrypto AES-256-GCM', async () => {
+  const {
+    JobQueue,
+    detectPlatformCapabilities,
+    validateUploadFile,
+    verifyOutputBytes,
+    encryptTextAesGcm,
+    decryptTextAesGcm,
+    sha256HexString,
+  } = await import('../tools/platform-engine.js');
+
+  const caps = detectPlatformCapabilities();
+  assert.equal(typeof caps.webCrypto, 'boolean');
+
+  // Upload & output verification
+  assert.equal(validateUploadFile({ name: 'orders.csv', size: 2048 }, { maxSizeMb: 5, allowedExtensions: ['csv'] }).ok, true);
+  assert.equal(validateUploadFile({ name: 'script.exe', size: 100 }, { allowedExtensions: ['csv'] }).ok, false);
+  assert.equal(validateUploadFile({ name: 'huge.csv', size: 10 * 1024 * 1024 }, { maxSizeMb: 1 }).ok, false);
+  assert.equal(verifyOutputBytes(new TextEncoder().encode('%PDF-1.7 test'), { expectedPrefix: '%PDF-' }).ok, true);
+  assert.equal(verifyOutputBytes(new Uint8Array([1, 2, 3]), { expectedPrefix: '%PDF-' }).ok, false);
+
+  // JobQueue retry recovery + progress reporting
+  const queue = new JobQueue({ concurrency: 1 });
+  let tries = 0;
+  const retriedJob = queue.enqueue({
+    name: 'Transient Retry Job',
+    studio: 'Test',
+    maxRetries: 2,
+    run: async ({ setProgress }) => {
+      tries++;
+      setProgress(50);
+      if (tries === 1) throw new Error('Transient hiccup');
+      setProgress(100);
+      return 'ok-recovered';
+    },
+  });
+  const res = await retriedJob.promise;
+  assert.equal(res, 'ok-recovered');
+  assert.equal(tries, 2);
+
+  // JobQueue cancellation
+  const slowJob = queue.enqueue({
+    name: 'Cancellable Job',
+    studio: 'Test',
+    run: async ({ signal }) => new Promise((resolve, reject) => {
+      const t = setTimeout(() => resolve('done'), 5000);
+      signal.addEventListener('abort', () => {
+        clearTimeout(t);
+        reject(new Error('Aborted'));
+      });
+    }),
+  });
+  assert.equal(queue.cancel(slowJob.id), true);
+  await assert.rejects(() => slowJob.promise, /cancel|abort/i);
+
+  // WebCrypto AES-256-GCM round-trip + wrong passphrase rejection + SHA-256
+  const envelope = await encryptTextAesGcm('Confidential Ops SOP #42', 'strong-passphrase-2026');
+  assert.equal(envelope.alg, 'AES-256-GCM/PBKDF2-SHA256');
+  assert.equal(await decryptTextAesGcm(envelope, 'strong-passphrase-2026'), 'Confidential Ops SOP #42');
+  await assert.rejects(() => decryptTextAesGcm(envelope, 'wrong-passphrase'), /passphrase|decrypt/i);
+  assert.equal(await sha256HexString('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+
+test('Local SQL Database Engine & Data Fusion: SELECT/JOIN/WHERE/GROUP BY/DDL/DML, 4-mode Fusion & Statistical Quality', async () => {
+  const {
+    getSampleDatabaseTables,
+    executeSqlQuery,
+    fuseDatasets,
+    computeTableStatistics,
+  } = await import('../tools/database-engine.js');
+
+  const tables = getSampleDatabaseTables();
+  assert.ok(tables.orders && tables.inventory_skus);
+
+  // INNER JOIN + ORDER BY + LIMIT
+  const joined = executeSqlQuery(
+    tables,
+    `SELECT orders.order_id, orders.sku, inventory_skus.product_name, orders.amount
+     FROM orders
+     INNER JOIN inventory_skus ON orders.sku = inventory_skus.sku
+     ORDER BY orders.amount DESC
+     LIMIT 3`
+  );
+  assert.equal(joined.type, 'SELECT');
+  assert.equal(joined.rows.length, 3);
+  assert.ok(Number(joined.rows[0][3]) >= Number(joined.rows[2][3]));
+
+  // GROUP BY with COUNT, SUM, AVG
+  const grouped = executeSqlQuery(
+    tables,
+    `SELECT courier, COUNT(*) AS cnt, SUM(amount) AS rev, AVG(amount) AS avg_amt
+     FROM orders
+     GROUP BY courier
+     ORDER BY rev DESC`
+  );
+  assert.ok(grouped.rows.length >= 2);
+  assert.ok(Number(grouped.rows[0][2]) > 0);
+
+  // DDL + DML lifecycle: CREATE TABLE -> INSERT -> SELECT WHERE -> DELETE -> DROP
+  executeSqlQuery(tables, 'CREATE TABLE temp_notes (id, label, score)');
+  executeSqlQuery(tables, "INSERT INTO temp_notes (id, label, score) VALUES (1, 'Alpha', 95)");
+  executeSqlQuery(tables, "INSERT INTO temp_notes (id, label, score) VALUES (2, 'Beta', 40)");
+  const high = executeSqlQuery(tables, 'SELECT label FROM temp_notes WHERE score > 50');
+  assert.deepEqual(high.rows, [['Alpha']]);
+  executeSqlQuery(tables, 'DELETE FROM temp_notes WHERE score < 50');
+  assert.equal(tables.temp_notes.rows.length, 1);
+  executeSqlQuery(tables, 'DROP TABLE temp_notes');
+  assert.equal(tables.temp_notes, undefined);
+
+  // Data Fusion (inner, left, full, union)
+  const leftFus = fuseDatasets(tables.orders, tables.inventory_skus, { mode: 'left', leftKey: 'sku', rightKey: 'sku' });
+  assert.equal(leftFus.totalRows, tables.orders.rows.length);
+  assert.ok(leftFus.matchedCount >= 1);
+
+  const unionFus = fuseDatasets(
+    { name: 'a', columns: ['sku', 'qty'], rows: [['S1', 2]] },
+    { name: 'b', columns: ['sku', 'qty'], rows: [['S2', 5]] },
+    { mode: 'union' }
+  );
+  assert.equal(unionFus.totalRows, 2);
+
+  // Statistical quality report
+  const stats = computeTableStatistics(tables.orders.columns, tables.orders.rows);
+  assert.equal(stats.rowCount, tables.orders.rows.length);
+  const amtCol = stats.columns.find((c) => c.column === 'amount');
+  assert.equal(amtCol.type, 'numeric');
+  assert.ok(Number(amtCol.mean) > 0 && Number(amtCol.stdDev) >= 0);
+});
+
+test('Automation Engine, Digital Twin What-If Simulator & Process Mining Event Log Analyzer', async () => {
+  const {
+    SAMPLE_AUTOMATION_CSV,
+    SAMPLE_EVENT_LOG_CSV,
+    WORKFLOW_TEMPLATES,
+    executeVisualWorkflow,
+    runDigitalTwinSimulation,
+    analyzeProcessMiningLog,
+  } = await import('../tools/automation-engine.js');
+
+  assert.ok(WORKFLOW_TEMPLATES.length >= 2);
+  const wf = await executeVisualWorkflow({
+    csvText: SAMPLE_AUTOMATION_CSV,
+    nodes: WORKFLOW_TEMPLATES[0].nodes,
+    pdfLib,
+  });
+  assert.ok(wf.headers.includes('DispatchTier'));
+  assert.ok(wf.ruleStats.matched >= 1 && wf.ruleStats.unmatched >= 1);
+  assert.equal(wf.qualityReport.passed, true);
+  assert.ok(wf.pdfBytes instanceof Uint8Array && wf.pdfBytes.length > 500);
+  assert.equal(Buffer.from(wf.pdfBytes.slice(0, 5)).toString('ascii'), '%PDF-');
+
+  // Quality gate failure path
+  await assert.rejects(() => executeVisualWorkflow({
+    csvText: SAMPLE_AUTOMATION_CSV,
+    nodes: [{ id: 'qg', type: 'quality_gate', config: { minRows: 999, maxMissingPct: 1 } }],
+  }), /Quality Gate blocked/i);
+
+  // Digital Twin deterministic capacity simulation
+  const twin = runDigitalTwinSimulation({
+    dailyOrders: 1600,
+    shiftHours: 8,
+    printers: 2,
+    packStations: 2,
+    scanGates: 2,
+    avgPackSec: 60,
+    avgScanSec: 12,
+    errorRatePct: 5,
+  });
+  assert.ok(twin.systemThroughputPerHour > 0);
+  assert.ok(twin.backlogAtCutoff > 0);
+  assert.ok(twin.bottleneckUtilizationPct > 100);
+  assert.equal(twin.bottleneckStage, 'Pick & Pack');
+
+  // Process Mining event log analysis
+  const mining = analyzeProcessMiningLog(SAMPLE_EVENT_LOG_CSV);
+  assert.ok(mining.caseCount >= 3);
+  assert.ok(mining.eventCount >= 10);
+  assert.ok(mining.transitions.length >= 3);
+  assert.ok(mining.reworkLoops >= 1, 'Expected sample event log to contain at least one rework loop');
+});
+
+test('App Builder Engine: Zero-eval Safe Formula Parser, Sandboxed Website Builder + A11y Audit & SSRF Webhook Guard', async () => {
+  const {
+    evaluateSafeFormula,
+    NOCODE_APP_TEMPLATES,
+    buildStaticWebsiteHtml,
+    auditHtmlAccessibility,
+    validateSafeWebhookUrl,
+  } = await import('../tools/app-builder-engine.js');
+
+  assert.ok(NOCODE_APP_TEMPLATES.length >= 3);
+
+  // Pure recursive-descent formula evaluation
+  assert.equal(evaluateSafeFormula('ROUND((price * qty) * 1.18, 2)', { price: 100, qty: 3 }), 354);
+  assert.equal(evaluateSafeFormula('IF(total >= 1000, "VIP", "Standard")', { total: 1500 }), 'VIP');
+  assert.equal(evaluateSafeFormula('IF(total >= 1000, "VIP", "Standard")', { total: 400 }), 'Standard');
+  assert.equal(evaluateSafeFormula('CONCAT(UPPER("ops"), "-", MIN(12, 4, 9))'), 'OPS-4');
+  assert.equal(evaluateSafeFormula('ABS(-25) + MAX(1, 7, 3)'), 32);
+
+  // Malicious / unsupported syntax rejected cleanly
+  assert.throws(() => evaluateSafeFormula('process.exit(1)'));
+  assert.throws(() => evaluateSafeFormula('alert(1)'));
+
+  // Website Builder HTML & 100% accessibility score
+  const html = buildStaticWebsiteHtml({
+    brand: 'Ops Dispatch Portal',
+    accent: '#7957FF',
+    darkHero: true,
+    sections: [
+      { type: 'hero', title: 'Track Local Dispatches', subtitle: 'Browser-local page generated cleanly.', ctaText: 'Open Tools' },
+      { type: 'features', title: 'Highlights', items: [{ title: 'Fast', body: 'Zero server latency.' }] },
+    ],
+  });
+  assert.match(html, /<!DOCTYPE html>/i);
+  assert.match(html, /<main>/i);
+  const a11y = auditHtmlAccessibility(html);
+  assert.equal(a11y.scorePct, 100);
+
+  // SSRF / Private IP Webhook URL Guard
+  assert.equal(validateSafeWebhookUrl('https://hooks.example.com/dispatch').ok, true);
+  assert.equal(validateSafeWebhookUrl('http://localhost:3000/admin').ok, false);
+  assert.equal(validateSafeWebhookUrl('http://127.0.0.1:8080/internal').ok, false);
+  assert.equal(validateSafeWebhookUrl('http://169.254.169.254/latest/meta-data/').ok, false);
+  assert.equal(validateSafeWebhookUrl('http://10.0.0.5/secret').ok, false);
+  assert.equal(validateSafeWebhookUrl('http://192.168.1.1/router').ok, false);
+  assert.equal(validateSafeWebhookUrl('javascript:alert(1)').ok, false);
+});
+
+test('Knowledge Vault Engine (WikiLink Graph, Search, SHA-256 Audit Chain) & 90-Tool Infinity X Catalog', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    getSeedKnowledgeNotes,
+    getSeedProjectTasks,
+    buildDocumentRelationshipGraph,
+    searchKnowledgeWorkspace,
+    appendAuditEntry,
+    verifyAuditChain,
+  } = await import('../tools/knowledge-engine.js');
+  const { TOOL_REGISTRY, searchTools } = await import('../tools/tool-registry.js');
+
+  const notes = getSeedKnowledgeNotes();
+  const tasks = getSeedProjectTasks();
+  const graph = buildDocumentRelationshipGraph(notes);
+  assert.equal(graph.nodes.length, notes.length);
+  assert.ok(graph.edges.some((e) => e.kind === 'wikilink'), 'Expected [[WikiLink]] graph edges');
+
+  const hit = searchKnowledgeWorkspace(notes, tasks, 'dispatch');
+  assert.ok(hit.notes.length >= 1);
+
+  // Hash-chained tamper-evident audit log
+  let log = [];
+  log = await appendAuditEntry(log, { actorRole: 'Admin', action: 'Note Created', target: 'SOP-1' });
+  log = await appendAuditEntry(log, { actorRole: 'Reviewer', action: 'Task Approved', target: 'Task-2' });
+  assert.equal((await verifyAuditChain(log)).valid, true);
+
+  // Tampering breaks hash chain verification
+  const tampered = log.map((e, i) => (i === 0 ? { ...e, action: 'Tampered Action' } : e));
+  const check = await verifyAuditChain(tampered);
+  assert.equal(check.valid, false);
+  assert.equal(check.brokenIndex, 0);
+
+  // 90-tool catalog & new Infinity X studios verification
+  assert.ok(TOOL_REGISTRY.length >= 90, `Expected >= 90 active tools, got ${TOOL_REGISTRY.length}`);
+  assert.equal(searchTools('workstation os')[0]?.id, 'workstation-os');
+  assert.equal(searchTools('local sql database')[0]?.id, 'local-sql-database');
+  assert.equal(searchTools('digital twin')[0]?.id, 'digital-twin-simulator');
+  assert.equal(searchTools('knowledge vault')[0]?.id, 'knowledge-research-vault');
+
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  for (const page of ['workstation.html', 'database-studio.html', 'automation-studio.html', 'app-builder.html', 'knowledge-vault.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /rel="manifest"/i, `${page} must include PWA manifest`);
+    assert.doesNotMatch(html, /adsbygoogle|adsense-config/i, `${page} must stay ad-free`);
+  }
+});
+
+test('Modern Utility Studio Design System Tokens, Dark Theme & Natural-Language Search Queries', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { searchTools, getToolFormatsLabel } = await import('../tools/tool-registry.js');
+
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const publicCss = fs.readFileSync(path.join(root, 'assets/public.css'), 'utf8');
+  const toolsCss = fs.readFileSync(path.join(root, 'assets/tools.css'), 'utf8');
+  const homeHtml = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
+  const toolsHtml = fs.readFileSync(path.join(root, 'tools.html'), 'utf8');
+
+  // Verify exact Modern Utility Studio palette tokens
+  for (const hex of ['#151827', '#171B35', '#6258E8', '#8875FF', '#16B9D4', '#F6F7FB', '#FFFFFF', '#171A2B', '#687087', '#E6E8F0']) {
+    assert.ok(publicCss.includes(hex), `public.css missing Modern Utility Studio token ${hex}`);
+    assert.ok(toolsCss.includes(hex), `tools.css missing Modern Utility Studio token ${hex}`);
+  }
+  assert.ok(publicCss.includes('html[data-theme="dark"]'), 'public.css must define intentional dark theme');
+  assert.ok(publicCss.includes('prefers-reduced-motion'), 'public.css must respect prefers-reduced-motion');
+
+  // Verify natural-language example queries return the exact top tool
+  assert.equal(searchTools('Reduce PDF size')[0]?.id, 'pdf-compress');
+  assert.equal(searchTools('Remove Excel duplicates')[0]?.id, 'csv-data-cleaner');
+  assert.equal(searchTools('Create barcode labels')[0]?.id, 'bulk-labels');
+  assert.equal(searchTools('Convert image to PDF')[0]?.id, 'images-to-pdf');
+  assert.ok(getToolFormatsLabel(searchTools('Reduce PDF size')[0]).includes('PDF'));
+
+  // Verify upgraded Homepage & Directory controls
+  assert.ok(homeHtml.includes('homeDomainTabs'), 'home.html must render progressive domain explorer tabs');
+  assert.ok(homeHtml.includes('homeStudioToggleBtn'), 'home.html must include studios progressive disclosure toggle');
+  assert.ok(homeHtml.includes('data-hero-hint="Reduce PDF size"'), 'home.html must include clickable hero search hints');
+  assert.ok(toolsHtml.includes('dirSortSelect'), 'tools.html must include directory sort dropdown');
+  assert.ok(toolsHtml.includes('mus-empty-illustration'), 'tools.html must include illustrated empty state');
+});
+
+test('Touch-Drag Engine, File Handoff, Screenshot Markup & Privacy Blur Engine, and Visual Touch Crop', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { reorderArray } = await import('../tools/touch-drag.js');
+  const { matchesAcceptFilter, buildHandoffUrl } = await import('../tools/file-handoff.js');
+  const {
+    createMarkupState,
+    createMarkupItem,
+    commitMarkupSnapshot,
+    undoMarkup,
+    redoMarkup,
+    hitTestMarkup,
+    translateMarkupItem,
+    applyPixelateMosaic,
+  } = await import('../tools/markup-engine.js');
+  const { computeCropRect } = await import('../tools/image-studio-engine.js');
+  const { searchTools } = await import('../tools/tool-registry.js');
+
+  // 1. Touch-drag array reorder helper
+  assert.deepEqual(reorderArray(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(reorderArray(['a', 'b', 'c', 'd'], 3, 1), ['a', 'd', 'b', 'c']);
+  assert.deepEqual(reorderArray(['a', 'b'], 1, 1), ['a', 'b']);
+  assert.deepEqual(reorderArray(['a', 'b'], -1, 5), ['a', 'b']);
+
+  // 2. File handoff URL & accept filter
+  assert.equal(buildHandoffUrl('/image-studio.html?tool=compress'), '/image-studio.html?tool=compress&handoff=1');
+  assert.equal(buildHandoffUrl('/markup-studio.html'), '/markup-studio.html?handoff=1');
+  assert.equal(matchesAcceptFilter({ name: 'shot.png', type: 'image/png' }, 'image/*'), true);
+  assert.equal(matchesAcceptFilter({ name: 'doc.pdf', type: 'application/pdf' }, 'image/*'), false);
+  assert.equal(matchesAcceptFilter({ name: 'doc.pdf', type: 'application/pdf' }, '.pdf,application/pdf'), true);
+
+  // 3. Screenshot Markup & Privacy Blur engine (state, undo/redo, hit-test, drag translate, pixelate mosaic)
+  const st = createMarkupState();
+  const arrow = createMarkupItem('arrow', { x1: 20, y1: 30, x2: 120, y2: 30, color: '#DC2626' });
+  const step1 = createMarkupItem('step', { x: 200, y: 150, stepNum: 1, r: 18 });
+  const blurBox = createMarkupItem('blur', { x: 10, y: 10, w: 60, h: 40, blurStrength: 8 });
+  st.items.push(arrow, step1, blurBox);
+  commitMarkupSnapshot(st);
+  assert.equal(st.nextStepNum, 2);
+  assert.equal(hitTestMarkup(st.items, 200, 150)?.id, step1.id);
+  assert.equal(hitTestMarkup(st.items, 100, 30)?.id, arrow.id);
+  assert.equal(hitTestMarkup(st.items, 40, 30)?.id, blurBox.id);
+
+  translateMarkupItem(step1, 25, -10);
+  assert.equal(step1.x, 225);
+  assert.equal(step1.y, 140);
+
+  // Undo & Redo
+  assert.equal(undoMarkup(st), true);
+  assert.equal(st.items.length, 0);
+  assert.equal(redoMarkup(st), true);
+  assert.equal(st.items.length, 3);
+
+  // Pixelate mosaic averages a 4x4 high-contrast block cleanly
+  const rgba = new Uint8ClampedArray(8 * 8 * 4);
+  for (let i = 0; i < 8 * 8; i++) {
+    const val = i % 2 === 0 ? 200 : 40;
+    rgba[i * 4] = val;
+    rgba[i * 4 + 1] = val;
+    rgba[i * 4 + 2] = val;
+    rgba[i * 4 + 3] = 255;
+  }
+  applyPixelateMosaic(rgba, 8, 8, { x: 0, y: 0, w: 4, h: 4 }, 4);
+  assert.equal(rgba[0], 120, 'Top-left 4x4 block should average to 120');
+  assert.equal(rgba[4], 120, 'Neighbor inside pixelated 4x4 block must match block average');
+
+  // 4. Image Studio normalized custom visual touch crop
+  const crop = computeCropRect(1000, 800, 'original', { x: 0.1, y: 0.25, w: 0.5, h: 0.5 });
+  assert.deepEqual(crop, { sx: 100, sy: 200, sw: 500, sh: 400 });
+
+  // 5. Registry discovery & Markup Studio page hygiene
+  assert.equal(searchTools('blur screenshot')[0]?.id, 'markup-studio');
+  assert.equal(searchTools('annotate image')[0]?.id, 'markup-studio');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const markupHtml = fs.readFileSync(path.join(root, 'markup-studio.html'), 'utf8');
+  assert.match(markupHtml, /rel="manifest"/i, 'markup-studio.html must include PWA manifest');
+  assert.doesNotMatch(markupHtml, /adsbygoogle|adsense-config/i, 'markup-studio.html must stay ad-free');
+});
+
+test('Site-Wide Touch-Drag Physics, Kanban Board Drag, Snap Guides, Split-Curtain Compare & Viewport Drop Overlay', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    computeDragTilt,
+    enableTouchBoard,
+    announceDragStatus,
+  } = await import('../tools/touch-drag.js');
+
+  // 1. Velocity tilt physics (deadzone + clamped -4..+4 degrees)
+  assert.equal(computeDragTilt(0), 0);
+  assert.equal(computeDragTilt(0.2), 0);
+  assert.equal(computeDragTilt(NaN), 0);
+  assert.ok(computeDragTilt(10) > 0 && computeDragTilt(10) <= 4);
+  assert.equal(computeDragTilt(200), 4);
+  assert.equal(computeDragTilt(-200), -4);
+  assert.equal(typeof enableTouchBoard, 'function');
+  assert.equal(typeof announceDragStatus, 'function');
+
+  // 2. Verify studio upgrades wired cleanly across all target pages
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const creativeHtml = fs.readFileSync(path.join(root, 'creative-studio.html'), 'utf8');
+  assert.ok(creativeHtml.includes('enableTouchSortable'), 'creative-studio.html must wire layer touch-drag sorting');
+  assert.ok(creativeHtml.includes('snapGuides'), 'creative-studio.html must implement magnetic center snap guides');
+  assert.ok(creativeHtml.includes('touch-action: none'), 'creative-studio.html canvas must set touch-action: none');
+
+  const vaultHtml = fs.readFileSync(path.join(root, 'knowledge-vault.html'), 'utf8');
+  assert.ok(vaultHtml.includes('enableTouchBoard'), 'knowledge-vault.html must wire cross-column Kanban touch drag');
+  assert.ok(vaultHtml.includes('dataset.stage'), 'knowledge-vault.html columns must expose stage dataset');
+  assert.ok(vaultHtml.includes('dataset.taskId'), 'knowledge-vault.html cards must expose taskId dataset');
+
+  const builderHtml = fs.readFileSync(path.join(root, 'app-builder.html'), 'utf8');
+  assert.ok(builderHtml.includes('wbSectionList'), 'app-builder.html must render reorderable section list');
+  assert.ok(builderHtml.includes('enableTouchSortable'), 'app-builder.html must wire touch-drag section reordering');
+
+  const compareHtml = fs.readFileSync(path.join(root, 'compare-studio.html'), 'utf8');
+  assert.ok(compareHtml.includes('rcSplitStage'), 'compare-studio.html must render Squoosh split-curtain stage');
+  assert.ok(compareHtml.includes('clipPath'), 'compare-studio.html split curtain must use clipPath');
+
+  const converterHtml = fs.readFileSync(path.join(root, 'file-converter.html'), 'utf8');
+  assert.ok(converterHtml.includes('ow-scrub-ready'), 'file-converter.html must support direct-touch compare scrubbing');
+
+  const pdfHtml = fs.readFileSync(path.join(root, 'pdf-tools.html'), 'utf8');
+  assert.ok(pdfHtml.includes("enableTouchSortable($('img2pdfList')"), 'pdf-tools.html must wire Images-to-PDF touch-drag reorder');
+  assert.ok(!pdfHtml.includes("$('img2pdfInput')"), 'pdf-tools.html must use img2pdfFileInput for incoming image handoff');
+
+  const owUiJs = fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8');
+  assert.ok(owUiJs.includes('owViewportDropOverlay'), 'ow-ui.js must mount global viewport file-drop overlay');
+  assert.ok(owUiJs.includes('initTactileTouchFeedback'), 'ow-ui.js must include subtle coarse-pointer touch haptic feedback');
+});
+
+test('Express Photo Studio Engine: BG Remover, Auto Enhance, Sharpen, Duotone, Interactive Layers & Studio Wiring', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    PHOTO_PRESETS,
+    SOCIAL_CANVAS_PRESETS,
+    BG_GRADIENT_PRESETS,
+    TEXT_STYLE_TEMPLATES,
+    STICKER_SHAPES,
+    createDefaultEditState,
+    createImageLayer,
+    hitTestImageLayer,
+    snapLayerPosition,
+    removeBackgroundRgba,
+    computeAutoEnhanceAdjustments,
+    applySharpenRgba,
+    applyDuotoneRgba,
+  } = await import('../tools/image-studio-engine.js');
+
+  assert.ok(PHOTO_PRESETS.length >= 14, `Expected >= 14 photo presets, got ${PHOTO_PRESETS.length}`);
+  assert.ok(SOCIAL_CANVAS_PRESETS.length >= 8);
+  assert.ok(BG_GRADIENT_PRESETS.length >= 8);
+  assert.ok(TEXT_STYLE_TEMPLATES.length >= 8);
+  assert.ok(STICKER_SHAPES.length >= 8);
+
+  const def = createDefaultEditState();
+  assert.equal(def.bgRemove.enabled, false);
+  assert.equal(def.backdrop.type, 'none');
+  assert.deepEqual(def.layers, []);
+
+  // 1. Smart Background Remover (edge-flood protects dark center subject while removing uniform light border)
+  const w = 12, h = 12;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const isSubject = x >= 4 && x <= 7 && y >= 4 && y <= 7;
+      rgba[idx] = isSubject ? 35 : 240;
+      rgba[idx + 1] = isSubject ? 40 : 242;
+      rgba[idx + 2] = isSubject ? 90 : 248;
+      rgba[idx + 3] = 255;
+    }
+  }
+  const cut = removeBackgroundRgba(rgba, w, h, { mode: 'edge-flood', tolerance: 30, feather: 2 });
+  assert.equal(cut.rgba[3], 0, 'Corner background pixel must become transparent');
+  assert.equal(cut.rgba[(5 * w + 5) * 4 + 3], 255, 'Center subject pixel must remain opaque');
+  assert.ok(cut.removedPercent > 50, `Expected >50% background removed, got ${cut.removedPercent}%`);
+
+  // 2. Auto Enhance proposes positive exposure boost on a dark, low-contrast buffer
+  const darkBuf = new Uint8ClampedArray(16 * 4);
+  for (let i = 0; i < darkBuf.length; i += 4) {
+    darkBuf[i] = 45; darkBuf[i + 1] = 48; darkBuf[i + 2] = 52; darkBuf[i + 3] = 255;
+  }
+  const auto = computeAutoEnhanceAdjustments(darkBuf);
+  assert.ok(auto.exposure > 0, `Expected positive exposure boost for dark image, got ${auto.exposure}`);
+  assert.ok(auto.contrast > 0, `Expected positive contrast boost for flat image, got ${auto.contrast}`);
+
+  // 3. 3x3 Sharpen & Duotone grading
+  const sharp = applySharpenRgba(rgba, w, h, 60);
+  assert.equal(sharp.length, rgba.length);
+  const duo = applyDuotoneRgba(rgba, '#171B35', '#16B9D4', 100);
+  assert.ok(duo[2] > duo[0], 'Duotone cyan highlight should boost blue channel on bright pixels');
+
+  // 4. Layer creation, hit-testing & magnetic center snapping
+  const l1 = createImageLayer('text', { text: 'HELLO', x: 0.5, y: 0.5, fontSize: 60 });
+  const l2 = createImageLayer('shape', { shapeType: 'starburst', x: 0.8, y: 0.2, w: 0.2, h: 0.2 });
+  const hitText = hitTestImageLayer([l1, l2], 500, 500, 1000, 1000);
+  assert.equal(hitText?.layer?.id, l1.id);
+  const hitShape = hitTestImageLayer([l1, l2], 800, 200, 1000, 1000);
+  assert.equal(hitShape?.layer?.id, l2.id);
+  const snapped = snapLayerPosition(0.506, 0.495);
+  assert.equal(snapped.x, 0.5);
+  assert.equal(snapped.y, 0.5);
+  assert.equal(snapped.snapX, 0.5);
+  assert.equal(snapped.snapY, 0.5);
+
+  // 5. Verify image-studio.html Express Studio UI wiring
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const html = fs.readFileSync(path.join(root, 'image-studio.html'), 'utf8');
+  assert.ok(html.includes('id="expressRail"'), 'image-studio.html must include vertical Express tool rail');
+  assert.ok(html.includes('id="qaRemoveBgBtn"'), 'image-studio.html must include 1-click Remove BG quick action');
+  assert.ok(html.includes('id="expressLayerList"'), 'image-studio.html must include touch-sortable layer list');
+  assert.ok(html.includes('enableTouchSortable($(\'expressLayerList\')'), 'image-studio.html must wire enableTouchSortable on layers');
+  assert.ok(html.includes('id="runCompressBtn"'), 'image-studio.html must preserve Target-KB Compressor');
+  assert.ok(html.includes('id="runBatchBtn"'), 'image-studio.html must preserve Batch Target Compressor');
+  assert.ok(html.includes('.ex-rail-btn { width: auto; flex: 0 0 auto;'), 'image-studio.html must size mobile Express rail buttons cleanly');
+});
+
+test('Benchmarked Cross-Studio UX, Motion, Shortcuts HUD & Universal Shell Integration', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const owUi = await import('../tools/ow-ui.js');
+  assert.equal(typeof owUi.openShortcutsModal, 'function', 'ow-ui.js must export openShortcutsModal');
+  assert.equal(typeof owUi.closeShortcutsModal, 'function', 'ow-ui.js must export closeShortcutsModal');
+  assert.equal(typeof owUi.initSmoothTabTransitions, 'function', 'ow-ui.js must export initSmoothTabTransitions');
+  assert.equal(typeof owUi.copyTextWithFeedback, 'function', 'ow-ui.js must export copyTextWithFeedback');
+
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const owSrc = fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8');
+  assert.ok(owSrc.includes('.suite-topbar-action'), 'ow-ui.js must mount Studios/Cmd+K buttons into .suite-topbar-action');
+  assert.ok(owSrc.includes('/image-studio.html?tool=editor'), 'ow-ui.js drawer must link directly to Express Photo Studio');
+
+  // Core flagship studios now load universal ow-ui.js with zero ad scripts
+  for (const page of ['pdf-tools.html', 'qr-tools.html', 'file-converter.html']) {
+    const src = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.ok(src.includes('/tools/ow-ui.js'), `${page} must load /tools/ow-ui.js`);
+    assert.ok(!src.includes('adsbygoogle'), `${page} must remain 100% ad-free`);
+  }
+
+  // Self-contained ow-ui overlay styles exist in tools.css for PDF/QR/Converter studios
+  const toolsCss = fs.readFileSync(path.join(root, 'assets/tools.css'), 'utf8');
+  assert.ok(toolsCss.includes('.ow-cmdk-modal') && toolsCss.includes('.ow-kbd-modal') && toolsCss.includes('.ow-pane-enter'), 'tools.css must style ow-ui.js overlays and smooth pane transitions');
+
+  // Utility Studio upgrades: sample loaders, password strength bar, JSON download, live SVG preview
+  const utHtml = fs.readFileSync(path.join(root, 'utility-tools.html'), 'utf8');
+  assert.ok(utHtml.includes('id="jsonSampleBtn"') && utHtml.includes('id="jsonDownloadBtn"'), 'utility-tools.html must have JSON sample & download');
+  assert.ok(utHtml.includes('id="passStrengthBar"'), 'utility-tools.html must include 4-segment password strength bar');
+  assert.ok(utHtml.includes('id="svgPreviewImg"'), 'utility-tools.html must include sandboxed live SVG preview');
+  assert.ok(utHtml.includes('id="diffSwapBtn"') && utHtml.includes('id="encSampleJwtBtn"'), 'utility-tools.html must include diff swap and sample JWT loader');
+
+  // QR Studio 1-click quick templates
+  const qrHtml = fs.readFileSync(path.join(root, 'qr-tools.html'), 'utf8');
+  assert.ok(qrHtml.includes('id="qrQuickTemplates"') && qrHtml.includes('data-qr-tpl="upi"'), 'qr-tools.html must include 1-click QR sample templates');
+
+  // Database Studio Ctrl+Enter SQL shortcut & Automation visual flow connector
+  const dbHtml = fs.readFileSync(path.join(root, 'database-studio.html'), 'utf8');
+  assert.ok(dbHtml.includes("e.key === 'Enter'") && dbHtml.includes('Ctrl+↵'), 'database-studio.html must support Ctrl+Enter SQL execution');
+  const auHtml = fs.readFileSync(path.join(root, 'automation-studio.html'), 'utf8');
+  assert.ok(auHtml.includes('.au-flow-list::before'), 'automation-studio.html must render connected vertical pipeline lines');
+});
+
+test('PDF24-Parity Browser-Local PDF Engines (Overlay, Interleave, Cut 2-Up, Even/Odd Split, Page Sizes, Color Modes & Workflows)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    PAGE_SIZE_PRESETS,
+    splitPdfBuffer,
+    resizePdfPages,
+    interleavePdfBuffers,
+    overlayPdfBuffers,
+    cutPdfPagesInHalf,
+    transformRgbaColorMode,
+    WORKFLOW_STEP_CATALOG,
+    executeWorkflowOnPdf,
+  } = await import('../tools/pdf-logic.js');
+
+  // Helper to create an N-page test PDF with distinct page text
+  const makeTestPdf = async (pages, size = [595.28, 841.89]) => {
+    const doc = await pdfLib.PDFDocument.create();
+    const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+    for (const label of pages) {
+      const p = doc.addPage(size);
+      if (label) p.drawText(label, { x: 40, y: size[1] - 60, size: 16, font });
+    }
+    return await doc.save();
+  };
+
+  // 1. Expanded PAGE_SIZE_PRESETS & custom mm/landscape resizePdfPages
+  for (const key of ['A3', 'A4', 'A5', 'A6', 'B5', 'Letter', 'Legal', 'Tabloid']) {
+    assert.ok(Array.isArray(PAGE_SIZE_PRESETS[key]) && PAGE_SIZE_PRESETS[key].length === 2, `Missing preset ${key}`);
+  }
+  const sample2 = await makeTestPdf(['Page One', 'Page Two']);
+  const resizedA5Land = await resizePdfPages(pdfLib, sample2, 'A5', { orientation: 'landscape', margin: 18 });
+  const a5Doc = await pdfLib.PDFDocument.load(resizedA5Land.bytes);
+  const a5Size = a5Doc.getPage(0).getSize();
+  assert.ok(a5Size.width > a5Size.height && Math.abs(a5Size.width - 595.28) < 2, 'A5 landscape width should match 595.28pt');
+
+  const resizedCustom = await resizePdfPages(pdfLib, sample2, 'custom', { customWidthPt: 400, customHeightPt: 300, margin: 10 });
+  const customDoc = await pdfLib.PDFDocument.load(resizedCustom.bytes);
+  const cSize = customDoc.getPage(0).getSize();
+  assert.equal(Math.round(cSize.width), 400);
+  assert.equal(Math.round(cSize.height), 300);
+
+  // 2. Split Even & Odd + Split in Half (Bisect)
+  const sample5 = await makeTestPdf(['P1', 'P2', 'P3', 'P4', 'P5']);
+  const evenOdd = await splitPdfBuffer(pdfLib, sample5, 'evenOdd', '');
+  assert.equal(evenOdd.length, 2);
+  assert.equal(evenOdd[0].label, 'odd_pages');
+  assert.equal(evenOdd[0].pageCount, 3);
+  assert.equal(evenOdd[1].label, 'even_pages');
+  assert.equal(evenOdd[1].pageCount, 2);
+
+  const halves = await splitPdfBuffer(pdfLib, sample5, 'halve', '');
+  assert.equal(halves.length, 2);
+  assert.equal(halves[0].pageCount, 3);
+  assert.equal(halves[1].pageCount, 2);
+
+  // 3. Alternate & Mix (Interleave) with reverseSecond
+  const oddPdf = await makeTestPdf(['Front 1', 'Front 3']);
+  const evenPdf = await makeTestPdf(['Back 4', 'Back 2']);
+  const mixed = await interleavePdfBuffers(pdfLib, oddPdf, evenPdf, { reverseSecond: true });
+  assert.equal(mixed.pageCount, 4);
+  assert.equal(mixed.primaryPages, 2);
+  assert.equal(mixed.secondaryPages, 2);
+
+  // 4. Vector Overlay / Letterhead PDF
+  const letterhead = await makeTestPdf(['COMPANY LETTERHEAD']);
+  const overlaid = await overlayPdfBuffers(pdfLib, sample2, letterhead, { position: 'underlay', repeatMode: 'repeat', opacity: 0.85 });
+  assert.equal(overlaid.pageCount, 2);
+  assert.equal(overlaid.position, 'underlay');
+  const ovDoc = await pdfLib.PDFDocument.load(overlaid.bytes);
+  assert.equal(ovDoc.getPageCount(), 2);
+
+  // 5. Cut 2-Up / Double-Page Spreads in Half (Vertical & Horizontal)
+  const spreadPdf = await makeTestPdf(['Spread 1', 'Spread 2'], [1000, 600]);
+  const cutV = await cutPdfPagesInHalf(pdfLib, spreadPdf, { direction: 'vertical', order: 'ltr' });
+  assert.equal(cutV.sourcePages, 2);
+  assert.equal(cutV.pageCount, 4);
+  const cutVDoc = await pdfLib.PDFDocument.load(cutV.bytes);
+  assert.equal(Math.round(cutVDoc.getPage(0).getSize().width), 500);
+  assert.equal(Math.round(cutVDoc.getPage(0).getSize().height), 600);
+
+  const cutH = await cutPdfPagesInHalf(pdfLib, spreadPdf, { direction: 'horizontal', order: 'rtl' });
+  assert.equal(cutH.pageCount, 4);
+  const cutHDoc = await pdfLib.PDFDocument.load(cutH.bytes);
+  assert.equal(Math.round(cutHDoc.getPage(0).getSize().height), 300);
+
+  // 6. Color Mode Pixel Engine (Grayscale, B&W, Invert, Sepia)
+  const pxGray = new Uint8ClampedArray([255, 0, 0, 255]);
+  transformRgbaColorMode(pxGray, { mode: 'grayscale' });
+  assert.equal(pxGray[0], pxGray[1]);
+  assert.equal(pxGray[1], pxGray[2]);
+  assert.ok(pxGray[0] > 60 && pxGray[0] < 90, 'Pure red luminance should be ~76');
+
+  const pxBw = new Uint8ClampedArray([20, 20, 20, 255, 220, 220, 220, 255]);
+  transformRgbaColorMode(pxBw, { mode: 'bw', threshold: 172 });
+  assert.deepEqual(Array.from(pxBw), [0, 0, 0, 255, 255, 255, 255, 255]);
+
+  const pxInv = new Uint8ClampedArray([255, 240, 10, 255]);
+  transformRgbaColorMode(pxInv, { mode: 'invert' });
+  assert.deepEqual(Array.from(pxInv), [0, 15, 245, 255]);
+
+  const pxSep = new Uint8ClampedArray([120, 120, 120, 255]);
+  transformRgbaColorMode(pxSep, { mode: 'sepia' });
+  assert.ok(pxSep[0] > pxSep[1] && pxSep[1] > pxSep[2], 'Sepia should shift warm R > G > B');
+
+  // 7. Workflow steps: flatten_pdf and remove_blank
+  assert.ok(WORKFLOW_STEP_CATALOG.some((s) => s.type === 'flatten_pdf'));
+  assert.ok(WORKFLOW_STEP_CATALOG.some((s) => s.type === 'remove_blank'));
+  const withBlank = await makeTestPdf(['Real Content', '', 'More Content']);
+  const wfRes = await executeWorkflowOnPdf(pdfLib, withBlank, [
+    { type: 'remove_blank', config: {} },
+    { type: 'flatten_pdf', config: {} },
+  ]);
+  assert.equal(wfRes.pageCount, 2, 'Workflow remove_blank should remove empty page 2');
+
+  // 8. Verify pdf-tools.html & tool-registry.js expose all PDF24-parity panels & icons
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const pdfHtml = fs.readFileSync(path.join(root, 'pdf-tools.html'), 'utf8');
+  assert.ok(pdfHtml.includes('id="panel-pdf24pro"'), 'pdf-tools.html must include panel-pdf24pro');
+  assert.ok(pdfHtml.includes('PDF_CAT_ICONS') && pdfHtml.includes('pdf-catalog-icon'), 'pdf-tools.html must render SVG icons on catalog cards');
+  assert.ok(pdfHtml.includes('value="evenOdd"') && pdfHtml.includes('value="halve"'), 'pdf-tools.html split dropdown must include evenOdd & halve');
+  const regSrc = fs.readFileSync(path.join(root, 'tools/tool-registry.js'), 'utf8');
+  assert.ok(regSrc.includes('pdf-overlay-letterhead') && regSrc.includes('pdf-grayscale-bw') && regSrc.includes('pdf-flatten'), 'tool-registry.js must register new PDF24-parity tools');
+});
+
+test('JavaScript Studio Engine: lexer, syntax validator, beautifier, minifier, outline explorer & sandbox UI wiring', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    tokenizeJavaScript,
+    validateJavaScriptSyntax,
+    formatJavaScript,
+    minifyJavaScript,
+    inspectJavaScriptStructure,
+  } = await import('../tools/utility-logic.js');
+
+  // 1. Lexer accurately preserves strings, template literals with nested expressions, regex literals & comments
+  const tricky = [
+    '// keep comment',
+    'const rx = /abc\\/def/gi;',
+    'const ratio = 10 / 2;',
+    'const msg = `total=${JSON.stringify({ ok: true })} /* not comment */`;',
+    'const fn = (a, b = -1) => a + b;',
+  ].join('\n');
+  const lex = tokenizeJavaScript(tricky);
+  assert.equal(lex.error, null);
+  assert.ok(lex.tokens.some((t) => t.type === 'regex' && t.value === '/abc\\/def/gi'));
+  assert.ok(lex.tokens.some((t) => t.type === 'templateHead'));
+
+  // 2. Validator passes clean JS + ESM and catches bracket mismatches & unterminated strings with line/col
+  assert.equal(validateJavaScriptSyntax(tricky).ok, true);
+  assert.equal(validateJavaScriptSyntax('export async function load(x) { return await Promise.resolve(x + 1); }').ok, true);
+  const badBrace = validateJavaScriptSyntax('function broken() {\n  return [1, 2;\n}');
+  assert.equal(badBrace.ok, false);
+  assert.ok(badBrace.line >= 1);
+  const badString = validateJavaScriptSyntax('const s = "unterminated');
+  assert.equal(badString.ok, false);
+  assert.equal(badString.line, 1);
+
+  // 3. Beautifier / Formatter expands compressed code cleanly without corrupting regexes, templates, or +/- spacing
+  const compact = 'function calcTax(amt,qty){if(amt<=0){return -1;}const sum=amt+qty;const rx=/[a-z]+/i;return{sum,ok:rx.test("hi")};}';
+  const formatted = formatJavaScript(compact, { indentSize: 2 });
+  assert.equal(formatted.ok, true);
+  assert.match(formatted.output, /function calcTax\(amt, qty\) \{/);
+  assert.match(formatted.output, /if \(amt <= 0\) \{/);
+  assert.match(formatted.output, /return -1;/);
+  assert.match(formatted.output, /const sum = amt \+ qty;/);
+  assert.match(formatted.output, /\/\[a-z\]\+\/i/);
+
+  // 4. Minifier strips comments & extra whitespace safely while preserving ASI boundaries and reporting byte savings
+  const verbose = `
+    // header comment
+    const alpha = 10
+    const beta = 20
+    /* block comment */
+    function combine(x, y) {
+      return x + y;
+    }
+    const total = combine(alpha, beta);
+  `;
+  const minified = minifyJavaScript(verbose);
+  assert.equal(minified.ok, true);
+  assert.ok(minified.afterBytes < minified.beforeBytes);
+  assert.ok(minified.savedPercent > 20);
+  assert.doesNotMatch(minified.output, /header comment|block comment/);
+  assert.equal(validateJavaScriptSyntax(minified.output).ok, true, 'Minified JS must remain syntactically valid');
+
+  // 5. Structure Outline Extractor detects imports, classes, functions, arrows, and top-level bindings
+  const structured = `
+    import { helper } from './helper.js';
+    class ManifestEngine extends BaseEngine {
+      run() { return 1; }
+    }
+    export async function processBatch(items) {
+      return items.length;
+    }
+    const formatRow = async (r) => r;
+    const MAX_ROWS = 500;
+  `;
+  const outline = inspectJavaScriptStructure(structured);
+  assert.equal(outline.ok, true);
+  assert.ok(outline.items.some((i) => i.kind === 'import' && i.name === './helper.js'));
+  assert.ok(outline.items.some((i) => i.kind === 'class' && i.name === 'ManifestEngine'));
+  assert.ok(outline.items.some((i) => i.kind === 'async function' && i.name === 'processBatch()'));
+  assert.ok(outline.items.some((i) => i.kind === 'async arrow' && i.name === 'formatRow()'));
+  assert.ok(outline.items.some((i) => i.kind === 'variable' && i.name === 'MAX_ROWS'));
+
+  // 6. Verify utility-tools.html & tool-registry.js wire JS Viewer & Worker Sandbox safely
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const utilHtml = fs.readFileSync(path.join(root, 'utility-tools.html'), 'utf8');
+  assert.ok(utilHtml.includes('data-tool="js"') && utilHtml.includes('data-pane="js"'), 'utility-tools.html must expose JS tab and pane');
+  assert.ok(utilHtml.includes('new Worker(') && utilHtml.includes('activeJsWorker.terminate()'), 'JS sandbox must execute inside terminable Web Worker');
+  assert.ok(utilHtml.includes('self.importScripts') && utilHtml.includes('self.fetch'), 'JS sandbox Worker must guard against network calls');
+
+  const { searchTools } = await import('../tools/tool-registry.js');
+  assert.equal(searchTools('javascript viewer')[0]?.id, 'dev-js-viewer');
+  assert.equal(searchTools('js beautifier')[0]?.id, 'dev-js-viewer');
+});
+
+test('Notepad++ Online Studio: multi-language highlighter, regex find/replace, line comments, outline, markdown sanitizer, AES-GCM locker & wiring', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    NOTEPAD_LANGUAGES,
+    detectLanguageFromFilename,
+    detectLanguageFromContent,
+    highlightCodeToHtml,
+    findMatchesInText,
+    replaceInText,
+    toggleLineComments,
+    extractFoldableBlocks,
+    applyTextLineTransform,
+    sanitizePreviewMarkdownHtml,
+    encryptLockerPayload,
+    decryptLockerPayload,
+  } = await import('../tools/notepad-engine.js');
+
+  assert.ok(NOTEPAD_LANGUAGES.length >= 20);
+  assert.equal(detectLanguageFromFilename('script.ts'), 'typescript');
+  assert.equal(detectLanguageFromFilename('schema.sql'), 'sql');
+  assert.equal(detectLanguageFromFilename('notes.md'), 'markdown');
+  assert.equal(detectLanguageFromFilename('unknown.xyz'), 'plaintext');
+
+  assert.equal(detectLanguageFromContent('<!doctype html><html><body>Hi</body></html>'), 'html');
+  assert.equal(detectLanguageFromContent('{"ok": true, "count": 3}'), 'json');
+  assert.equal(detectLanguageFromContent('SELECT id, sku FROM orders WHERE qty > 1;'), 'sql');
+  assert.equal(detectLanguageFromContent('def greet(name):\n    return name'), 'python');
+
+  // HTML-safe syntax highlighting across languages
+  const jsHtml = highlightCodeToHtml('const x = "<script>alert(1)</script>"; // note\nconst n = 42;', 'javascript');
+  assert.ok(!jsHtml.includes('<script>alert(1)'), 'Raw HTML tags inside strings must be escaped');
+  assert.ok(jsHtml.includes('np-tok-kw') && jsHtml.includes('np-tok-str') && jsHtml.includes('np-tok-cmt') && jsHtml.includes('np-tok-num'));
+
+  const jsonHtml = highlightCodeToHtml('{"key": "val", "flag": true, "n": 9}', 'json');
+  assert.ok(jsonHtml.includes('np-tok-key') && jsonHtml.includes('np-tok-str') && jsonHtml.includes('np-tok-kw') && jsonHtml.includes('np-tok-num'));
+
+  const pyHtml = highlightCodeToHtml('# hello\ndef f(x):\n    return True', 'python');
+  assert.ok(pyHtml.includes('np-tok-cmt') && pyHtml.includes('np-tok-kw'));
+
+  const htmlTok = highlightCodeToHtml('<!-- tip --><div class="box">Hi</div>', 'html');
+  assert.ok(htmlTok.includes('np-tok-cmt') && htmlTok.includes('np-tok-tag') && htmlTok.includes('np-tok-key') && htmlTok.includes('np-tok-str'));
+
+  // Regex, Whole Word, and Zero-Length Match Guard in Find & Replace
+  const found = findMatchesInText('cat scatter CAT Cat', 'cat', { caseSensitive: false, wholeWord: true });
+  assert.equal(found.ok, true);
+  assert.equal(found.count, 3);
+  const zeroLen = findMatchesInText('ab', '^', { useRegex: true });
+  assert.equal(zeroLen.ok, true);
+  assert.equal(zeroLen.count, 1);
+  const badRegex = findMatchesInText('abc', '[unclosed', { useRegex: true });
+  assert.equal(badRegex.ok, false);
+
+  const rep = replaceInText('foo_1 foo_2', 'foo_(\\d+)', 'bar_$1', { useRegex: true, replaceAll: true });
+  assert.equal(rep.ok, true);
+  assert.equal(rep.replaceCount, 2);
+  assert.equal(rep.output, 'bar_1 bar_2');
+
+  // Line comments toggle & Python/brace foldable blocks
+  const commented = toggleLineComments('const a = 1;\nconst b = 2;', 0, 20, 'javascript');
+  assert.equal(commented, '// const a = 1;\n// const b = 2;');
+  assert.equal(toggleLineComments(commented, 0, commented.length, 'javascript'), 'const a = 1;\nconst b = 2;');
+
+  const blocks = extractFoldableBlocks('function outer() {\n  if (true) {\n    return 1;\n  }\n}', 'javascript');
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].startLine, 1);
+  assert.equal(blocks[0].endLine, 5);
+
+  // Line transforms + Markdown XSS sanitization
+  assert.equal(applyTextLineTransform('b\na\nb', 'dedupe'), 'b\na');
+  assert.equal(applyTextLineTransform('b\na', 'sort-asc'), 'a\nb');
+  const sanitized = sanitizePreviewMarkdownHtml('<p>Safe</p><script>evil()</script><a href="javascript:alert(1)" onclick="steal()">Link</a>');
+  assert.ok(sanitized.includes('<p>Safe</p>'));
+  assert.ok(!sanitized.includes('<script>') && !sanitized.includes('onclick') && !sanitized.includes('javascript:'));
+
+  // PBKDF2 + AES-256-GCM Private Locker round-trip & wrong-PIN check
+  const sealed = await encryptLockerPayload('2026-pin', JSON.stringify([{ title: 'secret.txt', content: 'vault-data' }]));
+  const opened = await decryptLockerPayload('2026-pin', sealed);
+  assert.match(opened, /vault-data/);
+  await assert.rejects(() => decryptLockerPayload('wrong-pin', sealed), /PIN|locker/i);
+
+  // Verify studio wiring in build.js, sw.js, tool-registry.js, ow-ui.js, and notepad-studio.html
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const notepadHtml = fs.readFileSync(path.join(root, 'notepad-studio.html'), 'utf8');
+  assert.ok(notepadHtml.includes('id="npTextarea"') && notepadHtml.includes('id="npHighlightCode"'));
+  assert.ok(notepadHtml.includes('sandbox="allow-scripts"') && notepadHtml.includes('npLockerModal'));
+  assert.ok(fs.readFileSync(path.join(root, 'build.js'), 'utf8').includes("'notepad-studio.html'"));
+  assert.ok(fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("'/notepad-studio.html'"));
+  assert.ok(fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8').includes("'/notepad-studio.html'"));
+
+  const { searchTools } = await import('../tools/tool-registry.js');
+  assert.equal(searchTools('notepad++')[0]?.id, 'notepad-plus-editor');
+});
+
+test('Bulk PDF Fixer Engine: Header/Deep detection, Extension Recovery, Fake-PDF exclusion, 1200-file Queue, STORE ZIP & Wiring', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { default: JSZip } = await import('jszip');
+  const {
+    FIXER_STATUS,
+    HEAD_SLICE_BYTES,
+    TAIL_SLICE_BYTES,
+    inspectPdfSlices,
+    verifyPdfDeepWithPdfLib,
+    sanitizePdfFilename,
+    sanitizeZipPath,
+    recomputeBatchOutputNames,
+    selectItemsForExport,
+    buildStoreZipParts,
+    buildFixerCsvReport,
+    computeDashboardStats,
+    filterAndSortFixerItems,
+    BulkPdfQueueController,
+  } = await import('../tools/bulk-pdf-fixer-engine.js');
+
+  const makeValidPdf = async (label = 'Bulk Test Page') => {
+    const doc = await pdfLib.PDFDocument.create();
+    const font = await doc.embedFont(pdfLib.StandardFonts.Helvetica);
+    const page = doc.addPage([400, 240]);
+    page.drawText(label, { x: 24, y: 160, size: 14, font });
+    return await doc.save();
+  };
+
+  const validBytesA = await makeValidPdf('Invoice 1042');
+  const validBytesB = await makeValidPdf('Shipping Label');
+  const validBytesC = await makeValidPdf('Contract Copy');
+
+  // 1. Extensionless real PDF -> corrected (.pdf appended), original bytes untouched
+  const resNoExt = await verifyPdfDeepWithPdfLib(
+    pdfLib,
+    validBytesA,
+    inspectPdfSlices(
+      validBytesA.subarray(0, HEAD_SLICE_BYTES),
+      validBytesA.subarray(Math.max(0, validBytesA.length - TAIL_SLICE_BYTES)),
+      validBytesA.length,
+      'invoice_1042'
+    )
+  );
+  assert.equal(resNoExt.status, FIXER_STATUS.CORRECTED);
+  assert.equal(resNoExt.suggestedPdfName, 'invoice_1042.pdf');
+  assert.equal(resNoExt.pageCount, 1);
+
+  // 2. Wrong extension real PDF -> corrected (.txt / .jpg -> .pdf)
+  const resWrongExt = await verifyPdfDeepWithPdfLib(
+    pdfLib,
+    validBytesB,
+    inspectPdfSlices(validBytesB, validBytesB, validBytesB.length, 'label.txt')
+  );
+  assert.equal(resWrongExt.status, FIXER_STATUS.CORRECTED);
+  assert.equal(resWrongExt.suggestedPdfName, 'label.pdf');
+
+  // 3. Valid .pdf -> verified
+  const resValidExt = await verifyPdfDeepWithPdfLib(
+    pdfLib,
+    validBytesC,
+    inspectPdfSlices(validBytesC, validBytesC, validBytesC.length, 'contract.pdf')
+  );
+  assert.equal(resValidExt.status, FIXER_STATUS.VERIFIED);
+  assert.equal(resValidExt.suggestedPdfName, 'contract.pdf');
+
+  // 4. Fake .pdf hiding PNG, HTML, or ZIP -> invalid (NEVER repaired/verified by filename!)
+  const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+  const resFakePng = inspectPdfSlices(fakePng, fakePng, fakePng.length, 'fake_image.pdf');
+  assert.equal(resFakePng.status, FIXER_STATUS.INVALID);
+  assert.match(resFakePng.detectedActualType, /PNG Image/i);
+  assert.equal(resFakePng.suggestedPdfName, null);
+
+  const fakeHtml = new TextEncoder().encode('<!DOCTYPE html><html><body>404 Not Found</body></html>');
+  const resFakeHtml = inspectPdfSlices(fakeHtml, fakeHtml, fakeHtml.length, 'download.pdf');
+  assert.equal(resFakeHtml.status, FIXER_STATUS.INVALID);
+  assert.match(resFakeHtml.detectedActualType, /HTML Web Page/i);
+
+  // 5. 0-byte file -> invalid
+  const emptyRes = inspectPdfSlices(new Uint8Array(0), new Uint8Array(0), 0, 'empty.pdf');
+  assert.equal(emptyRes.status, FIXER_STATUS.INVALID);
+  assert.equal(emptyRes.code, 'EMPTY_FILE');
+
+  // 6. %PDF- signature within first 1024 bytes but truncated/broken structure -> suspicious (NOT verified!)
+  const truncatedPdf = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n');
+  const suspSlice = inspectPdfSlices(truncatedPdf, truncatedPdf, truncatedPdf.length, 'broken.pdf');
+  assert.equal(suspSlice.status, FIXER_STATUS.SUSPICIOUS);
+  const suspDeep = await verifyPdfDeepWithPdfLib(pdfLib, truncatedPdf, suspSlice);
+  assert.equal(suspDeep.status, FIXER_STATUS.SUSPICIOUS);
+
+  // 7. Duplicate collision resolution (case-insensitive) & path traversal sanitization
+  assert.equal(sanitizePdfFilename('..\\..\\evil<name>.pdf'), 'evil_name_.pdf');
+  assert.equal(sanitizeZipPath('../outside/report.pdf'), 'outside/report.pdf');
+
+  let items = [
+    { id: '1', orderIndex: 1, originalName: 'dup', status: FIXER_STATUS.CORRECTED, size: validBytesA.length, bytes: validBytesA, selected: true, pdfVersion: '1.7', pageCount: 1 },
+    { id: '2', orderIndex: 2, originalName: 'dup.pdf', status: FIXER_STATUS.VERIFIED, size: validBytesB.length, bytes: validBytesB, selected: true, pdfVersion: '1.7', pageCount: 1 },
+    { id: '3', orderIndex: 3, originalName: 'DUP.txt', status: FIXER_STATUS.CORRECTED, size: validBytesC.length, bytes: validBytesC, selected: true, pdfVersion: '1.7', pageCount: 1 },
+    { id: '4', orderIndex: 4, originalName: 'fake.pdf', status: FIXER_STATUS.INVALID, size: fakePng.length, bytes: fakePng, selected: true },
+  ];
+  items = recomputeBatchOutputNames(items, { preserveOriginal: true });
+  assert.equal(items[0].outputName, 'dup.pdf');
+  assert.equal(items[1].outputName, 'dup_2.pdf');
+  assert.equal(items[2].outputName, 'DUP_3.pdf');
+  assert.equal(items[3].outputName, '');
+
+  // Custom rename template
+  const customNamed = recomputeBatchOutputNames(items, { preserveOriginal: false, pattern: 'clean_{index}_{name}_{pages}p', padWidth: 2 });
+  assert.equal(customNamed[0].outputName, 'clean_01_dup_1p.pdf');
+
+  // Filter, sort & dashboard stats
+  const stats = computeDashboardStats(items);
+  assert.equal(stats.totalFiles, 4);
+  assert.equal(stats.correctedCount, 2);
+  assert.equal(stats.verifiedCount, 1);
+  assert.equal(stats.invalidCount, 1);
+  assert.equal(stats.exportableCount, 3);
+  assert.equal(filterAndSortFixerItems(items, { filter: 'corrected', search: 'DUP' }).length, 2);
+
+  // 8. Zero-compression STORE ZIP creation, byte-for-byte identity & automatic multi-part splitting
+  const validOnly = selectItemsForExport(items, 'all_valid');
+  assert.equal(validOnly.length, 3);
+  const zipRes = await buildStoreZipParts(validOnly, JSZip, {
+    baseZipName: 'fixed-pdfs',
+    outputType: 'uint8array',
+    splitLarge: true,
+    maxPartBytes: 10 * 1024 * 1024,
+  });
+  assert.equal(zipRes.totalParts, 1);
+  assert.equal(zipRes.totalEntries, 3);
+  const parsedZip = await JSZip.loadAsync(zipRes.parts[0].data);
+  const extractedA = await parsedZip.file('dup.pdf').async('uint8array');
+  assert.deepEqual(extractedA, validBytesA, 'Original PDF bytes must remain 100% identical inside ZIP');
+
+  // Multi-part splitting threshold test (min clamp is 1MB -> test single chunk behavior + custom CSV report)
+  const csv = buildFixerCsvReport([
+    { ...items[0], reason: '=SUM(A1)', encrypted: false, deepChecked: true },
+    { ...items[3], reason: 'Not a PDF', encrypted: false, deepChecked: false },
+  ]);
+  assert.match(csv, /"dup\.pdf"/);
+  assert.match(csv, /"'=SUM\(A1\)"/, 'CSV export must neutralize formula injection');
+
+  // 9. Controlled-concurrency Queue Controller on 1,200 files + cancellation check
+  const controller = new BulkPdfQueueController({ concurrency: 4 });
+  const largeBatch = Array.from({ length: 1200 }, (_, i) => ({
+    id: `m_${i}`,
+    status: FIXER_STATUS.PENDING,
+    originalName: `doc_${i}`,
+    size: validBytesA.length,
+    bytes: validBytesA,
+  }));
+  const batchSummary = await controller.run(largeBatch, async (it) => {
+    const sliceRes = inspectPdfSlices(it.bytes, it.bytes, it.size, it.originalName);
+    it.status = sliceRes.status;
+    return it;
+  });
+  assert.equal(batchSummary.completed, 1200);
+  assert.equal(batchSummary.failed, 0);
+  assert.equal(largeBatch[1199].status, FIXER_STATUS.CORRECTED);
+
+  // 10. Site-wide wiring verification
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const pageHtml = fs.readFileSync(path.join(root, 'bulk-pdf-fixer.html'), 'utf8');
+  assert.ok(pageHtml.includes('/tools/bulk-pdf-fixer-engine.js') && pageHtml.includes('/tools/bulk-pdf-fixer-worker.js'));
+  assert.ok(fs.readFileSync(path.join(root, 'build.js'), 'utf8').includes("'bulk-pdf-fixer.html'"));
+  assert.ok(fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("'/bulk-pdf-fixer.html'"));
+  assert.ok(fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8').includes('/bulk-pdf-fixer.html'));
+  assert.ok(fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8').includes('/bulk-pdf-fixer.html'));
+  assert.ok(fs.readFileSync(path.join(root, 'pdf-tools.html'), 'utf8').includes('/bulk-pdf-fixer.html'));
+  const { searchTools } = await import('../tools/tool-registry.js');
+  assert.equal(searchTools('fix missing pdf extension')[0]?.id, 'bulk-pdf-fixer');
+  assert.equal(searchTools('bulk pdf fixer')[0]?.id, 'bulk-pdf-fixer');
+});
+
+test('Universal Smart Back Navigation engine and site-wide Back button wiring work cleanly', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    NAV_TRAIL_KEY,
+    NAV_BACK_FLAG_KEY,
+    normalizePathname,
+    isHomePathname,
+    isSafeInternalUrl,
+    toRelativeInternalUrl,
+    getPageFriendlyLabel,
+    readNavTrail,
+    writeNavTrail,
+    recordPageVisit,
+    resolveBackNavigation,
+    FeatureHistoryStack,
+  } = await import('../tools/navigation-history.js');
+
+  // 1. Path normalization & safety checks
+  assert.equal(normalizePathname('/home.html'), '/');
+  assert.equal(normalizePathname('/tools.html/'), '/tools.html');
+  assert.equal(isHomePathname('/'), true);
+  assert.equal(isHomePathname('/home.html'), true);
+  assert.equal(isHomePathname('/tools.html'), false);
+
+  assert.equal(isSafeInternalUrl('/utility-tools.html?tool=regex', 'https://example.com'), true);
+  assert.equal(isSafeInternalUrl('https://example.com/pdf-tools.html', 'https://example.com'), true);
+  assert.equal(isSafeInternalUrl('https://evil.example/phish', 'https://example.com'), false);
+  assert.equal(isSafeInternalUrl('javascript:alert(1)', 'https://example.com'), false);
+  assert.equal(isSafeInternalUrl('data:text/html,<script>', 'https://example.com'), false);
+  assert.equal(isSafeInternalUrl('vbscript:msgbox(1)', 'https://example.com'), false);
+  assert.equal(toRelativeInternalUrl('https://example.com/home.html?x=1', 'https://example.com'), '/?x=1');
+
+  // 2. Friendly labels & trail management without A <-> B loops
+  assert.equal(getPageFriendlyLabel('/bulk-pdf-fixer.html'), 'Bulk PDF Fixer');
+  assert.equal(getPageFriendlyLabel('/pdf-tools.html'), 'PDF Studio');
+
+  let trail = [];
+  trail = recordPageVisit(trail, { url: '/' });
+  trail = recordPageVisit(trail, { url: '/tools.html' });
+  trail = recordPageVisit(trail, { url: '/utility-tools.html' });
+  // Reloading same page must not duplicate trail tail
+  trail = recordPageVisit(trail, { url: '/utility-tools.html' });
+  assert.equal(trail.length, 3);
+
+  const backFromUtility = resolveBackNavigation(trail, { currentUrl: '/utility-tools.html' });
+  assert.equal(backFromUtility?.targetUrl, '/tools.html');
+  assert.equal(backFromUtility?.source, 'trail');
+  assert.equal(backFromUtility?.nextTrail.length, 2);
+
+  // If in-studio tab switched URL query (?tool=json) via replaceState, Back still exits cleanly to /tools.html
+  const backAfterReplaceState = resolveBackNavigation(trail, { currentUrl: '/utility-tools.html?tool=json' });
+  assert.equal(backAfterReplaceState?.targetUrl, '/tools.html');
+
+  // Returning with isBackNavigation trims forward history cleanly
+  const trimmed = recordPageVisit(trail, { url: '/tools.html' }, { isBackNavigation: true });
+  assert.deepEqual(trimmed.map((e) => e.url), ['/', '/tools.html']);
+  const backFromTools = resolveBackNavigation(trimmed, { currentUrl: '/tools.html' });
+  assert.equal(backFromTools?.targetUrl, '/');
+
+  // 3. Same-origin referrer fallback & hierarchy fallbacks on direct open
+  const refBack = resolveBackNavigation([], {
+    currentUrl: '/image-studio.html',
+    referrerUrl: 'https://ops.test/operations-hub.html',
+    origin: 'https://ops.test',
+  });
+  assert.equal(refBack?.targetUrl, '/operations-hub.html');
+  assert.equal(refBack?.source, 'referrer');
+
+  // Cross-origin referrer must NOT be trusted for Back navigation
+  const crossRefBack = resolveBackNavigation([], {
+    currentUrl: '/image-studio.html',
+    referrerUrl: 'https://external-search.test/result',
+    origin: 'https://ops.test',
+  });
+  assert.equal(crossRefBack?.targetUrl, '/tools.html');
+  assert.equal(crossRefBack?.source, 'parent');
+
+  assert.equal(resolveBackNavigation([], { currentUrl: '/bulk-pdf-fixer.html' })?.targetUrl, '/pdf-tools.html');
+  assert.equal(resolveBackNavigation([], { currentUrl: '/guides/pdf-tools-guide.html' })?.targetUrl, '/tools.html');
+  assert.equal(resolveBackNavigation([], { currentUrl: '/workstation.html' })?.targetUrl, '/');
+  assert.equal(resolveBackNavigation([], { currentUrl: '/about.html' })?.targetUrl, '/');
+  assert.equal(resolveBackNavigation([], { currentUrl: '/' }), null);
+
+  // SessionStorage helper round-trip & sanitization
+  const memMap = new Map();
+  const mockStorage = {
+    getItem: (k) => (memMap.has(k) ? memMap.get(k) : null),
+    setItem: (k, v) => memMap.set(k, String(v)),
+  };
+  writeNavTrail(mockStorage, [
+    { url: '/tools.html', label: 'All Tools' },
+    { url: 'javascript:alert(1)', label: 'Bad' },
+  ]);
+  const stored = readNavTrail(mockStorage);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].url, '/tools.html');
+  assert.ok(NAV_TRAIL_KEY && NAV_BACK_FLAG_KEY);
+
+  // 4. FeatureHistoryStack for in-studio tab & sub-feature stepping
+  const stack = new FeatureHistoryStack(5);
+  stack.push({ key: 'json', label: 'JSON Formatter' });
+  stack.push({ key: 'json', label: 'JSON Formatter' }); // dedupe consecutive identical keys
+  assert.equal(stack.size, 1);
+  stack.push({ key: 'regex', label: 'Regex Tester' });
+  stack.push({ key: 'js', label: 'JavaScript Runner' });
+  assert.equal(stack.pop()?.key, 'js');
+  assert.equal(stack.pop()?.key, 'regex');
+  assert.equal(stack.pop()?.key, 'json');
+  assert.equal(stack.pop(), null);
+
+  // 5. Site-wide wiring verification across studios, CSS, i18n, Workstation OS, and info/guide pages
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const owUiCode = fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8');
+  assert.match(owUiCode, /export\s+function\s+pushFeatureBackStep/);
+  assert.match(owUiCode, /export\s+function\s+goBackSmart/);
+  assert.ok(owUiCode.includes('ow-back-btn') && owUiCode.includes('ow-dock-back'));
+
+  const i18nModule = await import('../tools/i18n.js');
+  assert.ok(i18nModule.t('nav_back', 'en').toLowerCase().includes('back'));
+  assert.ok(i18nModule.t('nav_back', 'hi').length > 0);
+
+  for (const cssRel of ['assets/public.css', 'assets/tools.css']) {
+    const css = fs.readFileSync(path.join(root, cssRel), 'utf8');
+    assert.ok(css.includes('.ow-brand-group'), `${cssRel} missing .ow-brand-group`);
+    assert.ok(css.includes('.ow-back-btn'), `${cssRel} missing .ow-back-btn`);
+    assert.ok(css.includes('.ow-mobile-dock.has-back'), `${cssRel} missing .ow-mobile-dock.has-back`);
+    assert.ok(css.includes('.ow-dock-back[hidden]'), `${cssRel} missing .ow-dock-back[hidden]`);
+  }
+
+  const workstationHtml = fs.readFileSync(path.join(root, 'workstation.html'), 'utf8');
+  assert.ok(
+    workstationHtml.includes('id="osBackBtn"') &&
+      (workstationHtml.includes('/tools/navigation-history.js') || workstationHtml.includes('./tools/navigation-history.js'))
+  );
+
+  const pagesWithOwUi = [
+    'tools.html',
+    'operations-hub.html',
+    'pdf-tools.html',
+    'bulk-pdf-fixer.html',
+    'image-studio.html',
+    'utility-tools.html',
+    'notepad-studio.html',
+    'qr-tools.html',
+    'file-converter.html',
+    'business-tools.html',
+    'data-studio.html',
+    'database-studio.html',
+    'automation-studio.html',
+    'app-builder.html',
+    'creative-studio.html',
+    'media-studio.html',
+    'markup-studio.html',
+    'knowledge-vault.html',
+    'file-lab.html',
+    'compare-studio.html',
+    'shipping-studio.html',
+    'pipelines.html',
+    'about.html',
+    'faq.html',
+    'contact.html',
+    'privacy.html',
+    'terms.html',
+    'guides/pdf-tools-guide.html',
+    'guides/file-converter-guide.html',
+    'guides/qr-barcode-guide.html',
+    'guides/docket-scanning.html',
+    'guides/recall-segregation.html',
+    'guides/warehouse-barcode-errors.html',
+  ];
+  for (const rel of pagesWithOwUi) {
+    const html = fs.readFileSync(path.join(root, rel), 'utf8');
+    assert.ok(html.includes('/tools/ow-ui.js') || html.includes('./tools/ow-ui.js'), `${rel} must load ow-ui.js for Back button & shell UX`);
+  }
+
+  // 6. Box Handover & Box Segregation page renames
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('<span>Box Handover</span>'));
+  assert.ok(indexHtml.includes('<span>Box Segregation</span>'));
+  assert.ok(indexHtml.includes('dashboardPage: "Box Handover"'));
+  assert.ok(indexHtml.includes('segregation: "Box Segregation"'));
+  assert.ok(!indexHtml.includes('<span>Dashboard</span>'));
+  assert.ok(!indexHtml.includes('Recall Segregation'));
+
+  const recallHtml = fs.readFileSync(path.join(root, 'recall.html'), 'utf8');
+  assert.ok(recallHtml.includes('<title>Box Segregation — Ops Workspace</title>'));
+  assert.ok(recallHtml.includes('<h1>Box Segregation</h1>'));
+  assert.ok(recallHtml.includes('<span>Back to Box Handover</span>'));
+  assert.ok(!recallHtml.includes('Recall Segregation'));
+});
+
+test('Directory Page Views (Grid/List/Grouped) & Cross-Studio View Transitions', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+
+  const toolsHtml = fs.readFileSync(path.join(root, 'tools.html'), 'utf8');
+  assert.ok(toolsHtml.includes('id="dirViewSwitcher"'), 'tools.html missing #dirViewSwitcher');
+  assert.ok(toolsHtml.includes('data-view="grid"'), 'tools.html missing grid view trigger');
+  assert.ok(toolsHtml.includes('data-view="list"'), 'tools.html missing list view trigger');
+  assert.ok(toolsHtml.includes('data-view="grouped"'), 'tools.html missing grouped view trigger');
+  assert.ok(toolsHtml.includes('id="dirViewStage"'), 'tools.html missing #dirViewStage');
+  assert.ok(toolsHtml.includes('id="dirGroupedSections"'), 'tools.html missing #dirGroupedSections');
+  assert.ok(toolsHtml.includes('ow_tools_view_v1'), 'tools.html missing view persistence key');
+  assert.ok(toolsHtml.includes('function renderGroupedSections'), 'tools.html missing renderGroupedSections');
+  assert.ok(toolsHtml.includes('function runViewTransition'), 'tools.html missing runViewTransition');
+
+  const owUiJs = fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8');
+  assert.match(owUiJs, /export\s+function\s+startSafeViewTransition/, 'ow-ui.js missing startSafeViewTransition');
+  assert.ok(owUiJs.includes('__owStartViewTransition'), 'ow-ui.js missing window.__owStartViewTransition');
+  assert.ok(owUiJs.includes('ow-nav-progress'), 'ow-ui.js missing top navigation progress bar');
+  assert.ok(owUiJs.includes('initNavigationTransitions'), 'ow-ui.js missing initNavigationTransitions');
+
+  const publicCss = fs.readFileSync(path.join(root, 'assets/public.css'), 'utf8');
+  for (const selector of [
+    '@view-transition',
+    '.ow-nav-progress',
+    '.ow-view-switcher',
+    '.ow-view-btn',
+    '.ow-dir-view-stage',
+    '.tw-grid.is-list-view',
+    '.tw-grouped-sections',
+    '.tw-grouped-jump',
+    '.tw-cat-section-head',
+  ]) {
+    assert.ok(publicCss.includes(selector), `assets/public.css missing ${selector}`);
+  }
+
+  const toolsCss = fs.readFileSync(path.join(root, 'assets/tools.css'), 'utf8');
+  for (const selector of ['@view-transition', '.ow-nav-progress', 'prefers-reduced-motion: reduce']) {
+    assert.ok(toolsCss.includes(selector), `assets/tools.css missing ${selector}`);
+  }
+
+  const homeHtml = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
+  assert.ok(homeHtml.includes('__owStartViewTransition'), 'home.html missing __owStartViewTransition');
+});
 

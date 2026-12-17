@@ -1,8 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0F172A"/>
-  <rect x="4" y="4" width="56" height="56" rx="12" stroke="#1E293B" stroke-width="2"/>
-  <path d="M18 24.5L32 16.5L46 24.5V39.5L32 47.5L18 39.5V24.5Z" stroke="#60A5FA" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M18 24.5L32 32.5L46 24.5" stroke="#93C5FD" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M32 32.5V47.5" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M25 20.5L39 28.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="musBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171B35"/>
+      <stop offset="100%" stop-color="#151827"/>
+    </linearGradient>
+    <linearGradient id="musAccent" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6258E8"/>
+      <stop offset="55%" stop-color="#8875FF"/>
+      <stop offset="100%" stop-color="#16B9D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#musBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <path d="M18 24.5L32 16.5L46 24.5V39.5L32 47.5L18 39.5V24.5Z" stroke="url(#musAccent)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 24.5L32 32.5L46 24.5" stroke="#8875FF" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M32 32.5V47.5" stroke="#16B9D4" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32.5" r="2.75" fill="#FFFFFF"/>
 </svg>

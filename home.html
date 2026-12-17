@@ -17,6 +17,13 @@
   <meta name="twitter:title" content="Ops Workspace — Free Online PDF, QR, Barcode &amp; File Tools" />
   <meta name="twitter:description" content="Free online tools for PDFs, QR codes, barcodes, files, and everyday productivity." />
   <meta name="twitter:image" content="https://recall-segrigate-new.ai.studio/assets/images/warehouse-dispatch-hero.jpg" />
+  <meta name="theme-color" content="#171B35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OpsWorkspace" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -49,6 +56,27 @@
           "price": "0",
           "priceCurrency": "USD"
         }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are Ops Workspace free tools processed locally without file uploads?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. All 90 free tools—including Universal Workstation OS, SQL Database & Data Fusion, Automation Studio, PDF editing, shipping label cropping, spreadsheet analytics, target-KB image compression, passport photos, GST invoices, calculators, QR/barcodes, and file pipelines—run 100% locally in your browser."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I install Ops Workspace as an offline app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Ops Workspace is an installable Progressive Web App (PWA) so you can add it to your desktop or phone home screen and run cached tools offline."
+            }
+          }
+        ]
       }
     ]
   }
@@ -61,13 +89,13 @@
     <div class="pub-header-inner">
       <a href="/" class="pub-brand">Ops Workspace</a>
       <nav class="pub-nav" aria-label="Primary navigation">
-        <a href="/" aria-current="page">Home</a>
-        <a href="/tools.html">All Tools</a>
-        <a href="/operations-hub.html">Operations Hub</a>
-        <a href="/guides/pdf-tools-guide.html">Guides</a>
+        <a href="/" aria-current="page" data-i18n="nav_home">Home</a>
+        <a href="/tools.html" data-i18n="nav_all_tools">All Tools</a>
+        <a href="/workstation.html">Workstation OS</a>
+        <a href="/operations-hub.html" data-i18n="nav_ops_hub">Operations Hub</a>
       </nav>
       <div style="display:flex;align-items:center;gap:10px;">
-        <a href="/login.html" class="pub-cta">Sign In</a>
+        <a href="/login.html" class="pub-cta" data-i18n="nav_sign_in">Sign In</a>
         <button type="button" class="pub-menu-btn" id="pubMenuBtn" aria-expanded="false" aria-controls="pubMobileNav" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
@@ -76,6 +104,7 @@
     <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="Mobile navigation">
       <a href="/">Home</a>
       <a href="/tools.html">All Tools</a>
+      <a href="/workstation.html">Workstation OS</a>
       <a href="/operations-hub.html">Operations Hub</a>
       <a href="/guides/pdf-tools-guide.html">Guides</a>
       <a href="/faq.html">FAQ</a>
@@ -86,61 +115,14 @@
   </header>
 
   <main id="main-content" class="pub-main">
-    <!-- Official Ops Workspace Midnight Navy Hero + Glassmorphism Search + Quick Category Bar -->
+    <!-- Modern Utility Studio Hero: Focused Search, Quick Hints & Category Navigation -->
     <section class="tw-hero" aria-label="Find a tool">
-      <div class="ow-hero-backdrop" aria-hidden="true">
-        <span class="ow-orb ow-orb-violet"></span>
-        <span class="ow-orb ow-orb-aqua"></span>
-        <span class="ow-orb ow-orb-coral"></span>
-      </div>
-
-      <!-- Subtle Floating Glassmorphism Tool Illustrations (Desktop flanks, zero overlap) -->
-      <div class="ow-hero-floats" aria-hidden="true">
-        <div class="ow-float-card ow-float-pdf">
-          <span class="ow-float-card-ico is-coral">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          </span>
-          <span class="ow-float-card-text">
-            <strong>PDF Studio</strong>
-            <span>Edit · Merge · Split</span>
-          </span>
-        </div>
-
-        <div class="ow-float-card ow-float-convert">
-          <span class="ow-float-card-ico is-aqua">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          </span>
-          <span class="ow-float-card-text">
-            <strong>File Converter</strong>
-            <span>CSV · JSON · WebP</span>
-          </span>
-        </div>
-
-        <div class="ow-float-card ow-float-qr">
-          <span class="ow-float-card-ico is-aqua">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>
-          </span>
-          <span class="ow-float-card-text">
-            <strong>QR &amp; Barcode</strong>
-            <span>QR · Code128 · Labels</span>
-          </span>
-        </div>
-
-        <div class="ow-float-card ow-float-image">
-          <span class="ow-float-card-ico is-violet">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-          </span>
-          <span class="ow-float-card-text">
-            <strong>Image Tools</strong>
-            <span>Resize · Compress</span>
-          </span>
-        </div>
-      </div>
+      <div class="ow-hero-backdrop" aria-hidden="true"></div>
 
       <div class="pub-container">
         <div class="tw-hero-inner">
-          <h1 class="tw-hero-title">Find the Right Tool. Get Work Done.</h1>
-          <p class="tw-hero-sub">Free online tools for PDFs, QR codes, barcodes, files and everyday productivity.</p>
+          <h1 class="tw-hero-title" data-i18n="hero_title">Find the Right Tool. Get Work Done.</h1>
+          <p class="tw-hero-sub" data-i18n="hero_sub">Free browser-local studios for PDFs, spreadsheets, images, GST invoices, barcodes, and everyday file productivity.</p>
 
           <div class="tw-search-wrap" id="homeSearchWrap">
             <div class="tw-search-box" role="search">
@@ -152,6 +134,7 @@
                 id="homeToolSearch"
                 class="tw-search-input"
                 placeholder="What do you want to do? Search tools..."
+                data-i18n-placeholder="hero_search_placeholder"
                 autocomplete="off"
                 spellcheck="false"
                 aria-label="Search free online tools"
@@ -159,7 +142,7 @@
                 aria-controls="homeSearchDropdown"
                 aria-expanded="false"
               />
-              <kbd class="tw-search-kbd" id="homeSearchKbd" aria-hidden="true">/</kbd>
+              <button type="button" class="tw-search-kbd" id="homeSearchKbd" data-open-cmdk aria-label="Open quick launcher (Ctrl+K or Cmd+K)" title="Quick launcher (Ctrl+K / Cmd+K)">⌘K</button>
               <button type="button" class="tw-search-clear" id="homeSearchClear" hidden aria-label="Clear search">Clear</button>
             </div>
 
@@ -169,19 +152,45 @@
             </div>
           </div>
 
+          <div class="mus-search-hints" aria-label="Example searches">
+            <span>Try:</span>
+            <button type="button" class="mus-search-hint-btn" data-hero-hint="Reduce PDF size">Reduce PDF size</button>
+            <button type="button" class="mus-search-hint-btn" data-hero-hint="Remove Excel duplicates">Remove Excel duplicates</button>
+            <button type="button" class="mus-search-hint-btn" data-hero-hint="Create barcode labels">Create barcode labels</button>
+            <button type="button" class="mus-search-hint-btn" data-hero-hint="Convert image to PDF">Convert image to PDF</button>
+          </div>
+
           <nav class="tw-quick-cats" id="homeQuickCats" aria-label="Quick tool categories">
-            <a class="tw-quick-cat" data-accent="pdf" href="/tools.html?category=pdf">PDF &amp; Documents</a>
+            <a class="tw-quick-cat" data-accent="pdf" href="/tools.html?category=pdf">PDF &amp; Docs</a>
             <a class="tw-quick-cat" data-accent="qr" href="/tools.html?category=qr-barcode">QR &amp; Barcode</a>
-            <a class="tw-quick-cat" data-accent="image" href="/tools.html?category=image">Image Tools</a>
+            <a class="tw-quick-cat" data-accent="image" href="/tools.html?category=image">Image Studio</a>
             <a class="tw-quick-cat" data-accent="convert" href="/tools.html?category=file-conversion">File Converter</a>
-            <a class="tw-quick-cat" data-accent="prod" href="/tools.html?category=productivity">Productivity Tools</a>
+            <a class="tw-quick-cat" data-accent="dev" href="/tools.html?category=text-dev">Text &amp; Dev</a>
+            <a class="tw-quick-cat" data-accent="prod" href="/tools.html?category=productivity">Productivity</a>
           </nav>
+
+          <button type="button" class="ow-drop-bar" id="homeSmartDropBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span data-i18n="hero_drop_cta">Drop any file, browse, or press Ctrl+V to auto-match tools</span>
+          </button>
+          <input type="file" id="homeSmartDropInput" hidden />
         </div>
       </div>
     </section>
 
-    <!-- Lightweight Browser-Local Recently Used Bar (hidden until first tool opened) -->
+    <!-- Universal Smart File Dropzone Recommendations Tray -->
     <div class="pub-container">
+      <section class="ow-smart-result" id="homeSmartResult" aria-label="Recommended tools for your file" hidden></section>
+    </div>
+
+    <!-- Lightweight Browser-Local Pinned Favorites & Recently Used Bars -->
+    <div class="pub-container">
+      <section class="tw-recent-wrap" id="homeFavWrap" aria-label="Saved favorite tools" hidden>
+        <div class="tw-fav-bar">
+          <div class="tw-recent-left" id="homeFavList"></div>
+          <button type="button" class="tw-recent-clear" id="homeFavClear">Clear saved</button>
+        </div>
+      </section>
       <section class="tw-recent-wrap" id="homeRecentWrap" aria-label="Recently used tools" hidden>
         <div class="tw-recent-bar">
           <div class="tw-recent-left" id="homeRecentList"></div>
@@ -195,10 +204,10 @@
       <div class="pub-container">
         <div class="tw-sec-head">
           <div>
-            <h2 id="popular-tools-heading" class="tw-sec-title">Popular Tools</h2>
-            <p class="tw-sec-sub">Open any tool directly in your browser—no account required.</p>
+            <h2 id="popular-tools-heading" class="tw-sec-title" data-i18n="sec_popular_title">Popular Tools</h2>
+            <p class="tw-sec-sub" data-i18n="sec_popular_sub">Open any tool directly in your browser—no account required.</p>
           </div>
-          <a href="/tools.html" class="tw-sec-link">View all <span id="homeTotalToolCount">34</span> tools &rarr;</a>
+          <a href="/tools.html" class="tw-sec-link">View all <span id="homeTotalToolCount">90</span> tools &rarr;</a>
         </div>
 
         <div class="tw-grid" id="homePopularGrid">
@@ -206,57 +215,230 @@
           <a class="tw-card is-featured" href="/pdf-tools.html?tool=edit_existing_text" data-tool-id="pdf-edit-text" data-accent="pdf" style="--card-idx:0">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">Aa</span><span class="tw-card-tag" data-tag="New">New</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Edit PDF Text</h3><p class="tw-card-desc">Click existing text on a PDF page to rewrite, replace, restyle, or delete in-place.</p></div>
-            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+            <div class="tw-card-foot"><span class="mus-card-meta-line">PDF &middot; Local</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
           <a class="tw-card is-featured" href="/pdf-tools.html?tool=merge" data-tool-id="pdf-merge" data-accent="pdf" style="--card-idx:1">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">PDF</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Merge PDF</h3><p class="tw-card-desc">Combine multiple PDF documents into a single file in your chosen page order.</p></div>
-            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+            <div class="tw-card-foot"><span class="mus-card-meta-line">PDF &middot; Local</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
           <a class="tw-card" href="/pdf-tools.html?tool=compress" data-tool-id="pdf-compress" data-accent="pdf" style="--card-idx:2">
             <div class="tw-card-top"><span class="tw-ico" data-accent="pdf" aria-hidden="true">KB</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">Compress PDF</h3><p class="tw-card-desc">Reduce PDF file size with lossless, image-only, or target-KB optimization.</p></div>
-            <div class="tw-card-foot"><span class="tw-card-studio">PDF Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+            <div class="tw-card-foot"><span class="mus-card-meta-line">PDF &middot; Local</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
           <a class="tw-card" href="/qr-tools.html?section=create&kind=qrTab" data-tool-id="qr-generator" data-accent="qr" style="--card-idx:3">
             <div class="tw-card-top"><span class="tw-ico" data-accent="qr" aria-hidden="true">QR</span><span class="tw-card-tag">Popular</span></div>
             <div class="tw-card-body"><h3 class="tw-card-title">QR Code Generator</h3><p class="tw-card-desc">Create URL, Wi-Fi, vCard, UPI, SMS, and text QR codes with PNG/SVG export.</p></div>
-            <div class="tw-card-foot"><span class="tw-card-studio">QR &amp; Barcode Studio</span><span class="tw-card-open">Open &rarr;</span></div>
+            <div class="tw-card-foot"><span class="mus-card-meta-line">QR &middot; PNG &middot; SVG</span><span class="tw-card-open">Open &rarr;</span></div>
           </a>
         </div>
       </div>
     </section>
 
-    <!-- Browse by Category (dynamically computed real counts) -->
-    <section class="tw-section tw-section-alt" aria-labelledby="browse-categories-heading">
+    <!-- Progressive Category Explorer (6 Curated Domains, Clean Tabbed Discovery) -->
+    <section class="tw-section tw-section-alt ow-reveal" aria-labelledby="explore-domains-heading">
       <div class="pub-container">
         <div class="tw-sec-head">
           <div>
-            <h2 id="browse-categories-heading" class="tw-sec-title">Browse by Category</h2>
-            <p class="tw-sec-sub">Every category lists only active, working tools available right now.</p>
+            <h2 id="explore-domains-heading" class="tw-sec-title" data-i18n="sec_categories_title">Browse by Category</h2>
+            <p class="tw-sec-sub" data-i18n="sec_categories_sub">Switch domains to explore focused, active tools without clutter.</p>
           </div>
-          <a href="/tools.html" class="tw-sec-link">Open full directory &rarr;</a>
+          <a href="/tools.html" class="tw-sec-link" data-i18n="sec_open_dir">Open full directory &rarr;</a>
         </div>
 
-        <div class="tw-cat-grid" id="homeCategoryGrid"></div>
+        <div class="mus-domain-tabs" id="homeDomainTabs" role="tablist" aria-label="Tool domain categories"></div>
+        <div class="tw-grid" id="homeDomainGrid" role="tabpanel"></div>
+        <div class="mus-domain-foot" id="homeDomainFoot"></div>
       </div>
     </section>
 
-    <!-- Compact Trust & Separation Strip -->
-    <section class="tw-section" aria-label="Privacy and platform overview">
+    <!-- Flagship Power Studios Spotlight (6 Primary Visible + Progressive Disclosure for All 12) -->
+    <section class="tw-section ow-reveal" aria-labelledby="flagship-studios-heading">
+      <div class="pub-container">
+        <div class="tw-sec-head">
+          <div>
+            <h2 id="flagship-studios-heading" class="tw-sec-title" data-i18n="sec_flagship_title">Flagship Power Studios</h2>
+            <p class="tw-sec-sub" data-i18n="sec_flagship_sub">Full multi-tool workspaces built for documents, spreadsheets, automation, and e-commerce.</p>
+          </div>
+          <a href="/workstation.html" class="tw-sec-link">Open Workstation OS &rarr;</a>
+        </div>
+
+        <div class="ow-studio-grid" id="homeStudioGrid">
+          <a href="/pdf-tools.html" class="ow-studio-card" data-accent="pdf">
+            <div class="ow-studio-meta">Edit Text &middot; OCR &middot; Redact &middot; Sign</div>
+            <h3>PDF Studio Pro</h3>
+            <p>Edit existing PDF text directly on the page, merge, split, compress to target KB, run local OCR, sign, and convert Office files.</p>
+            <span class="ow-studio-go">Launch PDF Studio &rarr;</span>
+          </a>
+          <a href="/data-studio.html" class="ow-studio-card" data-accent="dev">
+            <div class="ow-studio-meta">Data Detective &middot; Pivot &middot; Charts</div>
+            <h3>Spreadsheet &amp; Data Studio</h3>
+            <p>Open &amp; edit Excel (.xlsx) or CSV grids, remove duplicates, detect outliers, build Pivot summaries, and export 2&times; PNG charts.</p>
+            <span class="ow-studio-go">Launch Data Studio &rarr;</span>
+          </a>
+          <a href="/shipping-studio.html" class="ow-studio-card" data-accent="qr">
+            <div class="ow-studio-meta">E-Commerce &middot; Vector Thermal PDF</div>
+            <h3>Shipping Label Cropper</h3>
+            <p>Auto-crop Flipkart, Meesho, Amazon &amp; JioMart A4 PDFs into 4&times;6 thermal rolls or 4-up A4 sheets with SKU sorting &amp; picklists.</p>
+            <span class="ow-studio-go">Launch Shipping Studio &rarr;</span>
+          </a>
+          <a href="/business-tools.html" class="ow-studio-card" data-accent="prod">
+            <div class="ow-studio-meta">Billing &middot; Margin &middot; Resume PDF</div>
+            <h3>Business &amp; GST Studio</h3>
+            <p>Generate GST tax invoices &amp; packing slips with live UPI payment QR, calculate marketplace profit &amp; courier weight, or build A4 resumes.</p>
+            <span class="ow-studio-go">Launch Business Studio &rarr;</span>
+          </a>
+          <a href="/workstation.html" class="ow-studio-card" data-accent="dev">
+            <div class="ow-studio-meta">Multi-Window OS &middot; Snap Layouts</div>
+            <h3>Universal Workstation OS</h3>
+            <p>Launch multiple studios side-by-side inside movable, resizable desktop windows with snap layouts, shared Job Queue, and Focus Mode.</p>
+            <span class="ow-studio-go">Launch Workstation OS &rarr;</span>
+          </a>
+          <a href="/database-studio.html" class="ow-studio-card" data-accent="qr">
+            <div class="ow-studio-meta">Local SQL &middot; Data Fusion &middot; Stats</div>
+            <h3>SQL Database &amp; Data Fusion</h3>
+            <p>Run SELECT, JOIN, WHERE, and GROUP BY queries over CSV, Excel, and JSON tables in IndexedDB, fuse datasets, and export reports.</p>
+            <span class="ow-studio-go">Launch Database Studio &rarr;</span>
+          </a>
+
+          <!-- Additional 6 Specialized Studios (revealed on click via progressive disclosure) -->
+          <a href="/automation-studio.html" class="ow-studio-card is-extra" data-accent="convert" hidden>
+            <div class="ow-studio-meta">IF/ELSE Rules &middot; Digital Twin &middot; Mining</div>
+            <h3>Automation &amp; Digital Twin</h3>
+            <p>Chain CSV cleanup, conditional routing, Quality Gates &amp; PDF label ZIPs—or simulate warehouse throughput and mine event logs.</p>
+            <span class="ow-studio-go">Launch Automation Studio &rarr;</span>
+          </a>
+          <a href="/app-builder.html" class="ow-studio-card is-extra" data-accent="prod" hidden>
+            <div class="ow-studio-meta">No-Code Apps &middot; Safe Formulas</div>
+            <h3>App &amp; Website Builder</h3>
+            <p>Build interactive calculators with safe formulas, compose responsive web pages inside an isolated sandbox, and validate webhooks.</p>
+            <span class="ow-studio-go">Launch App Builder &rarr;</span>
+          </a>
+          <a href="/knowledge-vault.html" class="ow-studio-card is-extra" data-accent="pdf" hidden>
+            <div class="ow-studio-meta">WikiLink Graph &middot; AES-256-GCM</div>
+            <h3>Knowledge Vault &amp; Audit</h3>
+            <p>Organize SOPs with local AES-256-GCM encryption, visualize [[WikiLink]] graphs, run approval boards, and verify SHA-256 audit chains.</p>
+            <span class="ow-studio-go">Launch Knowledge Vault &rarr;</span>
+          </a>
+          <a href="/file-lab.html" class="ow-studio-card is-extra" data-accent="dev" hidden>
+            <div class="ow-studio-meta">File DNA &middot; Inspector &middot; Snapshots</div>
+            <h3>Universal File Lab &amp; DNA</h3>
+            <p>Inspect any file or folder locally, detect magic-byte spoofing &amp; SHA-256/512/MD5 hashes, batch-rename to ZIP, and save snapshots.</p>
+            <span class="ow-studio-go">Launch File Lab &rarr;</span>
+          </a>
+          <a href="/compare-studio.html" class="ow-studio-card is-extra" data-accent="pdf" hidden>
+            <div class="ow-studio-meta">Text &middot; DOCX &middot; JSON &middot; Sheet &middot; PDF</div>
+            <h3>Reality Compare Studio</h3>
+            <p>Compare documents, structured JSON, CSV/Excel cells, pixel heatmaps, and PDF pages side-by-side with downloadable audit reports.</p>
+            <span class="ow-studio-go">Launch Reality Compare &rarr;</span>
+          </a>
+          <a href="/creative-studio.html" class="ow-studio-card is-extra" data-accent="image" hidden>
+            <div class="ow-studio-meta">Canvas Designer &middot; Print Sheets</div>
+            <h3>Creative &amp; Smart Print Factory</h3>
+            <p>Design business cards, ID badges, certificates &amp; QR posters on a drag-and-drop canvas, or generate multi-up A4/thermal label PDFs.</p>
+            <span class="ow-studio-go">Launch Creative Factory &rarr;</span>
+          </a>
+          <a href="/markup-studio.html" class="ow-studio-card is-extra" data-accent="image" hidden>
+            <div class="ow-studio-meta">Touch Annotate &middot; Privacy Blur</div>
+            <h3>Screenshot Markup &amp; Blur Studio</h3>
+            <p>Paste or drop screenshots to draw arrows, numbered steps, highlights, text callouts, and permanent pixelate blur with touch or mouse.</p>
+            <span class="ow-studio-go">Launch Markup Studio &rarr;</span>
+          </a>
+        </div>
+
+        <div class="mus-studio-toggle-wrap">
+          <button type="button" class="mus-studio-toggle-btn" id="homeStudioToggleBtn" aria-expanded="false">
+            <span>Show all 13 Power Studios</span>
+            <span aria-hidden="true">&darr;</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Suggested Multi-Step Workflows -->
+    <section class="tw-section tw-section-alt ow-reveal" aria-labelledby="workflows-heading">
+      <div class="pub-container">
+        <div class="tw-sec-head">
+          <div>
+            <h2 id="workflows-heading" class="tw-sec-title">Suggested Workflows</h2>
+            <p class="tw-sec-sub">Practical, multi-step tasks you can complete start-to-finish locally in one studio.</p>
+          </div>
+          <a href="/pipelines.html" class="tw-sec-link">Open File Pipelines &rarr;</a>
+        </div>
+
+        <div class="mus-workflow-grid">
+          <a href="/shipping-studio.html" class="mus-workflow-card">
+            <span class="mus-workflow-steps">A4 Labels &rarr; 4&times;6 Thermal + Picklist</span>
+            <h3>E-Commerce Dispatch Pack</h3>
+            <p>Auto-crop marketplace shipping PDFs, sort by SKU or courier, and export print-ready thermal rolls with a picklist CSV.</p>
+            <span class="mus-workflow-cta">Start workflow &rarr;</span>
+          </a>
+          <a href="/pdf-tools.html?tool=compress" class="mus-workflow-card">
+            <span class="mus-workflow-steps">Edit &rarr; Redact &rarr; Target KB PDF</span>
+            <h3>Prepare Client-Ready PDFs</h3>
+            <p>Fix typos directly in existing text, permanently redact sensitive rows, and compress to an exact KB target before sharing.</p>
+            <span class="mus-workflow-cta">Start workflow &rarr;</span>
+          </a>
+          <a href="/data-studio.html" class="mus-workflow-card">
+            <span class="mus-workflow-steps">XLSX/CSV &rarr; Dedupe &rarr; Pivot &amp; PNG</span>
+            <h3>Clean &amp; Chart Spreadsheets</h3>
+            <p>Remove duplicate Excel rows, flag data anomalies, summarize by group in a live Pivot table, and download crisp charts.</p>
+            <span class="mus-workflow-cta">Start workflow &rarr;</span>
+          </a>
+          <a href="/image-studio.html?tool=compress" class="mus-workflow-card">
+            <span class="mus-workflow-steps">Batch Images &rarr; Target KB &rarr; ZIP</span>
+            <h3>Optimize Product &amp; Portal Photos</h3>
+            <p>Resize, watermark, and shrink batches of JPG, PNG, or WebP photos to exact 50KB–200KB upload limits with visual preview.</p>
+            <span class="mus-workflow-cta">Start workflow &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy, Speed & Browser-Local Processing Proof -->
+    <section class="tw-section ow-reveal" aria-label="Privacy and platform overview">
       <div class="pub-container">
         <div class="tw-trust-strip">
           <div class="tw-trust-item">
-            <strong>Processed Locally in Your Browser</strong>
-            <span>PDFs, images, barcodes, and files stay on your device—never uploaded to external servers.</span>
+            <strong>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mus-indigo)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span data-i18n="trust_local_title">Processed Locally in Your Browser</span>
+            </strong>
+            <span data-i18n="trust_local_desc">PDFs, spreadsheets, photos, invoices, and barcodes stay on your device—never uploaded to external servers.</span>
           </div>
           <div class="tw-trust-item">
-            <strong>Instant Access, Zero Clutter</strong>
-            <span>Launch any free utility directly without creating an account or filling out forms.</span>
+            <strong>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mus-cyan)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span data-i18n="trust_fast_title">Instant Access, Keyboard-First</span>
+            </strong>
+            <span data-i18n="trust_fast_desc">Launch any utility directly, press / to filter, or press Ctrl+K / ⌘K to jump across all tools in milliseconds.</span>
           </div>
           <div class="tw-trust-item">
-            <strong>Need Operations Hub?</strong>
+            <strong>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mus-violet)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span data-i18n="trust_ops_title">Need Operations Hub?</span>
+            </strong>
             <span>Explore structured e-commerce workflows in <a href="/operations-hub.html">Operations Hub</a> or <a href="/login.html">Sign In</a> to your team workspace.</span>
+          </div>
+        </div>
+
+        <div class="tw-metrics-bar" aria-label="Platform capabilities summary">
+          <div class="tw-metric-cell">
+            <span class="tw-metric-val" id="homeMetricTools">90</span>
+            <span class="tw-metric-lbl" data-i18n="metric_tools">Active Free Tools</span>
+          </div>
+          <div class="tw-metric-cell">
+            <span class="tw-metric-val" id="homeMetricCats">6</span>
+            <span class="tw-metric-lbl" data-i18n="metric_studios">Core Tool Categories</span>
+          </div>
+          <div class="tw-metric-cell">
+            <span class="tw-metric-val">100%</span>
+            <span class="tw-metric-lbl" data-i18n="metric_client">Client-Side Processing</span>
+          </div>
+          <div class="tw-metric-cell">
+            <span class="tw-metric-val">0</span>
+            <span class="tw-metric-lbl" data-i18n="metric_uploads">Uploads or Accounts Needed</span>
           </div>
         </div>
       </div>
@@ -273,36 +455,45 @@
       <div class="pub-footer-grid">
         <div class="pub-footer-col">
           <h3>Ops Workspace</h3>
-          <p>Free browser-local tools for PDFs, QR codes, barcodes, images, and file conversion—plus Operations Hub for e-commerce teams.</p>
+          <p>Free browser-local tools for PDFs, photos, spreadsheets, QR codes, barcodes, and file conversion—plus Operations Hub for e-commerce teams.</p>
         </div>
         <div class="pub-footer-col">
-          <h3>Popular Tools</h3>
+          <h3>Core Studios</h3>
           <ul>
-            <li><a href="/tools.html">All Free Tools</a></li>
-            <li><a href="/pdf-tools.html?tool=edit_existing_text">Edit PDF Text</a></li>
-            <li><a href="/pdf-tools.html">PDF Studio</a></li>
+            <li><a href="/tools.html">All Free Tools Directory</a></li>
+            <li><a href="/pdf-tools.html">PDF Studio Pro</a></li>
+            <li><a href="/data-studio.html">Spreadsheet &amp; Data Studio</a></li>
+            <li><a href="/image-studio.html">Image &amp; Photo Studio</a></li>
             <li><a href="/qr-tools.html">QR &amp; Barcode Studio</a></li>
             <li><a href="/file-converter.html">Universal File Converter</a></li>
+            <li><a href="/business-tools.html">GST Invoice &amp; Business Studio</a></li>
+            <li><a href="/shipping-studio.html">Shipping Label Cropper</a></li>
           </ul>
         </div>
         <div class="pub-footer-col">
-          <h3>Platform &amp; Guides</h3>
+          <h3>Power Workspaces</h3>
+          <ul>
+            <li><a href="/workstation.html">Universal Workstation OS</a></li>
+            <li><a href="/database-studio.html">SQL Database &amp; Data Fusion</a></li>
+            <li><a href="/automation-studio.html">Automation &amp; Digital Twin</a></li>
+            <li><a href="/file-lab.html">Universal File Lab &amp; DNA</a></li>
+            <li><a href="/compare-studio.html">Reality Compare Studio</a></li>
+            <li><a href="/creative-studio.html">Creative &amp; Print Factory</a></li>
+            <li><a href="/knowledge-vault.html">Knowledge Vault &amp; Audit</a></li>
+            <li><a href="/app-builder.html">App &amp; Website Builder</a></li>
+          </ul>
+        </div>
+        <div class="pub-footer-col">
+          <h3>Platform &amp; Access</h3>
           <ul>
             <li><a href="/operations-hub.html">Operations Hub</a></li>
-            <li><a href="/guides/pdf-tools-guide.html">PDF Tools Guide</a></li>
-            <li><a href="/guides/qr-barcode-guide.html">QR &amp; Barcode Guide</a></li>
-            <li><a href="/guides/file-converter-guide.html">File Converter Guide</a></li>
+            <li><a href="/guides/pdf-tools-guide.html">PDF &amp; Tool Guides</a></li>
             <li><a href="/faq.html">FAQ</a></li>
-          </ul>
-        </div>
-        <div class="pub-footer-col">
-          <h3>Company &amp; Access</h3>
-          <ul>
-            <li><a href="/login.html">Workspace Sign In</a></li>
             <li><a href="/about.html">About</a></li>
             <li><a href="/contact.html">Contact</a></li>
             <li><a href="/privacy.html">Privacy Policy</a></li>
             <li><a href="/terms.html">Terms</a></li>
+            <li><a href="/login.html">Workspace Sign In</a></li>
           </ul>
         </div>
       </div>
@@ -335,18 +526,27 @@
       getRecentTools,
       recordRecentTool,
       clearRecentTools,
+      getFavoriteToolIds,
+      getFavoriteTools,
+      toggleFavoriteTool,
+      clearFavoriteTools,
       getToolIconSvg,
+      getToolFormatsLabel,
       escapeHtml,
     } from '/tools/tool-registry.js';
 
     const $ = (id) => document.getElementById(id);
 
-    // 1. Dynamic tool count
+    // 1. Dynamic tool & category counts
+    const categories = getCategoriesWithCounts();
     const totalEl = $('homeTotalToolCount');
     if (totalEl) totalEl.textContent = String(TOOL_REGISTRY.length);
+    const metricTools = $('homeMetricTools');
+    if (metricTools) metricTools.textContent = String(TOOL_REGISTRY.length);
+    const metricCats = $('homeMetricCats');
+    if (metricCats) metricCats.textContent = String(categories.length);
 
     // 2. Render Quick Category Shortcuts directly below Search
-    const categories = getCategoriesWithCounts();
     const quickCatsEl = $('homeQuickCats');
     if (quickCatsEl) {
       quickCatsEl.innerHTML = categories.map((cat) => (
@@ -358,26 +558,35 @@
       )).join('');
     }
 
-    // 3. Render Popular Tools Bento Grid (2 featured marquee cards + 8 standard bento cards = balanced 4-col rows)
-    function renderToolCard(tool, idx) {
+    // 3. Shared Card Renderer (Zero-pill unboxed metadata: formats · category)
+    function renderToolCard(tool, idx, favSet, allowFeatured = false) {
       const cat = getCategoryById(tool.category);
       const accent = cat ? cat.accent : 'pdf';
-      const featuredClass = idx < 2 ? ' is-featured' : '';
+      const featuredClass = allowFeatured && idx < 2 ? ' is-featured' : '';
+      const isFav = favSet.has(tool.id);
       const tagHtml = tool.badge
         ? `<span class="tw-card-tag" data-tag="${escapeHtml(tool.badge)}">${escapeHtml(tool.badge)}</span>`
         : '';
+      const formats = getToolFormatsLabel(tool);
+      const catName = cat ? cat.shortName : '';
+      const metaLine = catName ? `${formats} · ${catName}` : formats;
       return (
         `<a class="tw-card${featuredClass}" href="${escapeHtml(tool.href)}" data-tool-id="${escapeHtml(tool.id)}" data-accent="${escapeHtml(accent)}" style="--card-idx:${idx}">` +
           `<div class="tw-card-top">` +
             `<span class="tw-ico" data-accent="${escapeHtml(accent)}">${getToolIconSvg(tool.icon)}</span>` +
-            tagHtml +
+            `<span class="tw-card-actions">` +
+              tagHtml +
+              `<button type="button" class="tw-fav-btn${isFav ? ' is-fav' : ''}" data-fav-toggle="${escapeHtml(tool.id)}" aria-pressed="${isFav ? 'true' : 'false'}" aria-label="${isFav ? 'Remove' : 'Save'} ${escapeHtml(tool.name)} from favorites" title="${isFav ? 'Saved to favorites' : 'Save tool to favorites'}">` +
+                getToolIconSvg('star') +
+              `</button>` +
+            `</span>` +
           `</div>` +
           `<div class="tw-card-body">` +
             `<h3 class="tw-card-title">${escapeHtml(tool.name)}</h3>` +
             `<p class="tw-card-desc">${escapeHtml(tool.shortDesc)}</p>` +
           `</div>` +
           `<div class="tw-card-foot">` +
-            `<span class="tw-card-studio">${escapeHtml(cat ? cat.shortName : tool.studioLabel)}</span>` +
+            `<span class="mus-card-meta-line">${escapeHtml(metaLine)}</span>` +
             `<span class="tw-card-open">Open &rarr;</span>` +
           `</div>` +
         `</a>`
@@ -385,36 +594,161 @@
     }
 
     const popGridEl = $('homePopularGrid');
-    if (popGridEl) {
-      popGridEl.innerHTML = getPopularTools(10).map((t, idx) => renderToolCard(t, idx)).join('');
+    function renderPopularGrid() {
+      if (!popGridEl) return;
+      const favSet = new Set(getFavoriteToolIds());
+      popGridEl.innerHTML = getPopularTools(10).map((t, idx) => renderToolCard(t, idx, favSet, true)).join('');
+    }
+    renderPopularGrid();
+
+    // 4. Progressive Domain Explorer Tabs (6 focused domains, clean progressive disclosure)
+    const DOMAIN_TABS = [
+      {
+        id: 'featured',
+        label: 'Featured Productivity',
+        browseHref: '/tools.html',
+        browseLabel: 'Browse all tools',
+        getTools: () => getPopularTools(8),
+      },
+      {
+        id: 'pdf',
+        label: 'PDF & Documents',
+        browseHref: '/tools.html?category=pdf',
+        browseLabel: 'Browse all PDF & Document tools',
+        getTools: () => TOOL_REGISTRY.filter((t) => t.category === 'pdf').slice(0, 8),
+      },
+      {
+        id: 'image',
+        label: 'Image & Media',
+        browseHref: '/tools.html?category=image',
+        browseLabel: 'Browse all Image & Media tools',
+        getTools: () => TOOL_REGISTRY.filter((t) => t.category === 'image' || t.id === 'audio-converter' || t.id === 'video-gif-converter').slice(0, 8),
+      },
+      {
+        id: 'business',
+        label: 'Business & Office',
+        browseHref: '/tools.html?category=productivity',
+        browseLabel: 'Browse all Business & Productivity tools',
+        getTools: () => TOOL_REGISTRY.filter((t) => t.category === 'productivity' || t.category === 'qr-barcode').slice(0, 8),
+      },
+      {
+        id: 'dev',
+        label: 'Developer & Data',
+        browseHref: '/tools.html?category=text-dev',
+        browseLabel: 'Browse all Developer & Data tools',
+        getTools: () => TOOL_REGISTRY.filter((t) => t.category === 'text-dev' || t.id === 'data-converter').slice(0, 8),
+      },
+      {
+        id: 'everyday',
+        label: 'Student & Everyday',
+        browseHref: '/tools.html?category=file-conversion',
+        browseLabel: 'Browse all File Conversion tools',
+        getTools: () => TOOL_REGISTRY.filter((t) => t.category === 'file-conversion' || t.id === 'passport-photo' || t.id === 'pdf-ocr').slice(0, 8),
+      },
+    ];
+
+    let activeDomainId = 'featured';
+    const domainTabsEl = $('homeDomainTabs');
+    const domainGridEl = $('homeDomainGrid');
+    const domainFootEl = $('homeDomainFoot');
+
+    function renderDomainExplorer() {
+      if (!domainTabsEl || !domainGridEl || !domainFootEl) return;
+      const favSet = new Set(getFavoriteToolIds());
+      domainTabsEl.innerHTML = DOMAIN_TABS.map((d) => {
+        const selected = d.id === activeDomainId;
+        const count = d.getTools().length;
+        return (
+          `<button type="button" role="tab" class="mus-domain-tab" data-domain="${escapeHtml(d.id)}" aria-selected="${selected ? 'true' : 'false'}">` +
+            `<span>${escapeHtml(d.label)}</span>` +
+            `<span class="mus-domain-count">${count}</span>` +
+          `</button>`
+        );
+      }).join('');
+
+      const activeDomain = DOMAIN_TABS.find((d) => d.id === activeDomainId) || DOMAIN_TABS[0];
+      const tools = activeDomain.getTools();
+      domainGridEl.innerHTML = tools.map((t, idx) => renderToolCard(t, idx, favSet, false)).join('');
+      domainFootEl.innerHTML =
+        `<span>Showing ${tools.length} highlighted tools in <strong>${escapeHtml(activeDomain.label)}</strong></span>` +
+        `<a href="${escapeHtml(activeDomain.browseHref)}" class="tw-sec-link">${escapeHtml(activeDomain.browseLabel)} &rarr;</a>`;
+    }
+    renderDomainExplorer();
+
+    function runHomeTransition(fn) {
+      if (typeof window.__owStartViewTransition === 'function') {
+        window.__owStartViewTransition(fn);
+      } else {
+        fn();
+      }
     }
 
-    // 4. Render Browse by Category Asymmetric Bento Grid (5 categories = 2+1 / 1+1+1 balanced rows)
-    const catGridEl = $('homeCategoryGrid');
-    if (catGridEl) {
-      catGridEl.innerHTML = categories.map((cat, idx) => (
-        `<article class="tw-cat-card${idx === 0 ? ' is-wide' : ''}" data-accent="${escapeHtml(cat.accent)}">` +
-          `<div class="tw-cat-card-head">` +
-            `<span class="tw-ico" data-accent="${escapeHtml(cat.accent)}">${getToolIconSvg(cat.icon)}</span>` +
-            `<div>` +
-              `<h3 class="tw-cat-card-title">${escapeHtml(cat.name)}</h3>` +
-              `<span class="tw-cat-card-count">${cat.count} ${cat.count === 1 ? 'tool' : 'tools'}</span>` +
-            `</div>` +
-          `</div>` +
-          `<p class="tw-cat-card-desc">${escapeHtml(cat.description)}</p>` +
-          `<ul class="tw-cat-examples">` +
-            cat.examples.map((t) =>
-              `<li><a href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">${escapeHtml(t.name)} &rarr;</a></li>`
-            ).join('') +
-          `</ul>` +
-          `<a class="tw-cat-browse" href="/tools.html?category=${encodeURIComponent(cat.id)}">` +
-            `<span>Browse ${escapeHtml(cat.shortName)}</span><span aria-hidden="true">&rarr;</span>` +
-          `</a>` +
-        `</article>`
-      )).join('');
+    domainTabsEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-domain]');
+      if (!btn) return;
+      const nextDomain = btn.dataset.domain || 'featured';
+      if (nextDomain === activeDomainId) return;
+      activeDomainId = nextDomain;
+      runHomeTransition(() => {
+        renderDomainExplorer();
+        if (domainGridEl) {
+          domainGridEl.classList.remove('ow-pane-enter');
+          void domainGridEl.offsetWidth;
+          domainGridEl.classList.add('ow-pane-enter');
+        }
+      });
+    });
+
+    // 5. Flagship Studios Progressive Disclosure Toggle
+    const studioToggleBtn = $('homeStudioToggleBtn');
+    const studioGrid = $('homeStudioGrid');
+    if (studioToggleBtn && studioGrid) {
+      studioToggleBtn.addEventListener('click', () => {
+        const expanded = studioToggleBtn.getAttribute('aria-expanded') === 'true';
+        const next = !expanded;
+        runHomeTransition(() => {
+          studioToggleBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+          studioGrid.querySelectorAll('.ow-studio-card.is-extra').forEach((card) => {
+            card.hidden = !next;
+            if (next) {
+              card.classList.remove('ow-pane-enter');
+              void card.offsetWidth;
+              card.classList.add('ow-pane-enter');
+            }
+          });
+          studioToggleBtn.innerHTML = next
+            ? '<span>Show fewer Power Studios</span><span aria-hidden="true">&uarr;</span>'
+            : '<span>Show all 13 Power Studios</span><span aria-hidden="true">&darr;</span>';
+        });
+      });
     }
 
-    // 5. Lightweight Recently Used Bar (localStorage tool IDs only)
+    // 6. Lightweight Pinned Favorites & Recently Used Bars
+    function renderFavorites() {
+      const wrap = $('homeFavWrap');
+      const list = $('homeFavList');
+      if (!wrap || !list) return;
+      const items = getFavoriteTools();
+      if (!items.length) {
+        wrap.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      wrap.hidden = false;
+      list.innerHTML = `<span class="tw-fav-label">Saved Tools</span>` + items.map((t) =>
+        `<a class="tw-recent-link" href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">${escapeHtml(t.name)}</a>`
+      ).join('');
+    }
+    renderFavorites();
+
+    $('homeFavClear')?.addEventListener('click', () => {
+      clearFavoriteTools();
+      renderFavorites();
+      renderPopularGrid();
+      renderDomainExplorer();
+      window.dispatchEvent(new CustomEvent('ow:favorites-changed'));
+    });
+
     function renderRecents() {
       const wrap = $('homeRecentWrap');
       const list = $('homeRecentList');
@@ -437,15 +771,29 @@
       renderRecents();
     });
 
-    // Record tool clicks in localStorage so returning visitors get 1-click quick access
+    // Favorite toggle + Recent tool recording
     document.addEventListener('click', (e) => {
+      const favBtn = e.target.closest('[data-fav-toggle]');
+      if (favBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = favBtn.dataset.favToggle;
+        const { favorited } = toggleFavoriteTool(id);
+        document.querySelectorAll(`[data-fav-toggle="${CSS.escape(id)}"]`).forEach((btn) => {
+          btn.classList.toggle('is-fav', favorited);
+          btn.setAttribute('aria-pressed', favorited ? 'true' : 'false');
+        });
+        renderFavorites();
+        window.dispatchEvent(new CustomEvent('ow:favorites-changed'));
+        return;
+      }
       const link = e.target.closest('a[data-tool-id]');
       if (link && link.dataset.toolId) {
         recordRecentTool(link.dataset.toolId);
       }
     });
 
-    // 6. Instant Search with Live Clickable Dropdown & Keyboard Navigation
+    // 7. Instant Search with Live Dropdown, Example Hints & Keyboard Navigation
     const searchInput = $('homeToolSearch');
     const searchWrap = $('homeSearchWrap');
     const searchDropdown = $('homeSearchDropdown');
@@ -493,7 +841,7 @@
       activeIndex = matches.length ? 0 : -1;
 
       if (!matches.length) {
-        searchList.innerHTML = `<li class="tw-search-empty">No tools found for <strong>&ldquo;${escapeHtml(q)}&rdquo;</strong>. Try &ldquo;merge pdf&rdquo;, &ldquo;qr code&rdquo;, &ldquo;barcode&rdquo;, or &ldquo;resize image&rdquo;.</li>`;
+        searchList.innerHTML = `<li class="tw-search-empty">No tools found for <strong>&ldquo;${escapeHtml(q)}&rdquo;</strong>. Try &ldquo;Reduce PDF size&rdquo;, &ldquo;Remove Excel duplicates&rdquo;, or &ldquo;Create barcode labels&rdquo;.</li>`;
         searchFoot.innerHTML = `<span>0 matching tools</span><a href="/tools.html">Browse all ${TOOL_REGISTRY.length} tools &rarr;</a>`;
       } else {
         searchList.innerHTML = matches.map((t, i) => {
@@ -504,7 +852,7 @@
               `<a class="tw-search-item${i === 0 ? ' is-active' : ''}" href="${escapeHtml(t.href)}" data-tool-id="${escapeHtml(t.id)}">` +
                 `<span class="tw-ico tw-ico-sm" data-accent="${escapeHtml(accent)}">${getToolIconSvg(t.icon)}</span>` +
                 `<span class="tw-search-item-body">` +
-                  `<span class="tw-search-item-title">${escapeHtml(t.name)} <span class="tw-search-item-cat">&middot; ${escapeHtml(cat ? cat.shortName : '')}</span></span>` +
+                  `<span class="tw-search-item-title">${escapeHtml(t.name)} <span class="tw-search-item-cat">&middot; ${escapeHtml(getToolFormatsLabel(t))}</span></span>` +
                   `<span class="tw-search-item-desc">${escapeHtml(t.shortDesc)}</span>` +
                 `</span>` +
                 `<span class="tw-search-item-go">Open &rarr;</span>` +
@@ -524,6 +872,16 @@
     searchInput?.addEventListener('input', updateSearch);
     searchInput?.addEventListener('focus', () => {
       if (searchInput.value.trim()) updateSearch();
+    });
+
+    // Clickable hero search hint links
+    document.querySelectorAll('[data-hero-hint]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!searchInput) return;
+        searchInput.value = btn.dataset.heroHint || '';
+        updateSearch();
+        searchInput.focus();
+      });
     });
 
     searchInput?.addEventListener('keydown', (e) => {
@@ -569,7 +927,9 @@
     });
 
     document.addEventListener('click', (e) => {
-      if (searchWrap && !searchWrap.contains(e.target)) closeDropdown();
+      if (searchWrap && !searchWrap.contains(e.target) && !e.target.closest('[data-hero-hint]')) {
+        closeDropdown();
+      }
     });
 
     // Press "/" outside inputs to jump straight into tool search
@@ -580,7 +940,16 @@
       e.preventDefault();
       searchInput?.focus();
     });
+
+    import('/tools/smart-drop.js').then(({ initSmartDropzone }) => {
+      initSmartDropzone({
+        triggerBtnId: 'homeSmartDropBtn',
+        fileInputId: 'homeSmartDropInput',
+        resultPanelId: 'homeSmartResult',
+      });
+    });
   </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/theme.js"></script>
   <script type="module" src="/adsense-config.js"></script>
 </body>

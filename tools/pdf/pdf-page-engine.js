@@ -4,9 +4,14 @@
 import { parsePageRanges, toWinAnsiSafe } from './pdf-shared.js';
 
 export const PAGE_SIZE_PRESETS = {
+  A3: [841.89, 1190.55],
   A4: [595.28, 841.89],
+  A5: [419.53, 595.28],
+  A6: [297.64, 419.53],
+  B5: [498.9, 708.66],
   Letter: [612, 792],
   Legal: [612, 1008],
+  Tabloid: [792, 1224],
 };
 
 export async function mergePdfBuffers(pdfLib, buffers, onProgress) {
@@ -36,6 +41,23 @@ export async function splitPdfBuffer(pdfLib, buffer, mode, spec) {
       const idxs = [];
       for (let k = i; k < end; k++) idxs.push(k);
       groups.push({ label: `pages_${i + 1}-${end}`, indices: idxs });
+    }
+  } else if (mode === 'evenOdd') {
+    const odd = [];
+    const even = [];
+    for (let i = 0; i < total; i++) {
+      if (i % 2 === 0) odd.push(i);
+      else even.push(i);
+    }
+    if (odd.length) groups.push({ label: 'odd_pages', indices: odd });
+    if (even.length) groups.push({ label: 'even_pages', indices: even });
+  } else if (mode === 'halve') {
+    if (total < 2) {
+      groups.push({ label: 'part_1_p1-1', indices: [0] });
+    } else {
+      const mid = Math.ceil(total / 2);
+      groups.push({ label: `half_1_p1-${mid}`, indices: Array.from({ length: mid }, (_, i) => i) });
+      groups.push({ label: `half_2_p${mid + 1}-${total}`, indices: Array.from({ length: total - mid }, (_, i) => mid + i) });
     }
   } else if (mode === 'ranges') {
     const parsed = parsePageRanges(spec, total, { grouped: true });
@@ -104,21 +126,36 @@ export async function reversePdfPages(pdfLib, buffer) {
   return { bytes: await out.save({ useObjectStreams: true }), pageCount: out.getPageCount() };
 }
 
-// Normalize / resize all pages to A4, Letter, or Legal cleanly with aspect ratio preserved
-export async function resizePdfPages(pdfLib, buffer, targetSize = 'A4', { autoOrientation = true, margin = 12 } = {}) {
+// Normalize / resize all pages to standard presets (A3-A6, B5, Letter, Legal, Tabloid) or custom pt dimensions
+export async function resizePdfPages(
+  pdfLib,
+  buffer,
+  targetSize = 'A4',
+  { autoOrientation = true, orientation = 'auto', margin = 12, customWidthPt = null, customHeightPt = null } = {}
+) {
   const src = await pdfLib.PDFDocument.load(buffer);
   const out = await pdfLib.PDFDocument.create();
-  const [baseW, baseH] = PAGE_SIZE_PRESETS[targetSize] || PAGE_SIZE_PRESETS.A4;
-  const pad = Math.max(0, Math.min(72, Number(margin) || 0));
+  let [baseW, baseH] = PAGE_SIZE_PRESETS[targetSize] || PAGE_SIZE_PRESETS.A4;
+  if (targetSize === 'custom' && Number(customWidthPt) >= 72 && Number(customHeightPt) >= 72) {
+    baseW = Math.min(5000, Number(customWidthPt));
+    baseH = Math.min(5000, Number(customHeightPt));
+  }
+  const pad = Math.max(0, Math.min(144, Number(margin) || 0));
 
   for (const srcPage of src.getPages()) {
     const { width: sw, height: sh } = srcPage.getSize();
-    const isLand = autoOrientation && sw > sh;
-    const tw = isLand ? baseH : baseW;
-    const th = isLand ? baseW : baseH;
+    let isLand = false;
+    if (orientation === 'landscape') isLand = true;
+    else if (orientation === 'portrait') isLand = false;
+    else isLand = autoOrientation && sw > sh;
+
+    const tw = targetSize === 'custom' ? baseW : (isLand ? baseH : baseW);
+    const th = targetSize === 'custom' ? baseH : (isLand ? baseW : baseH);
     const newPage = out.addPage([tw, th]);
     const embedded = await out.embedPage(srcPage);
-    const scale = Math.min((tw - pad * 2) / sw, (th - pad * 2) / sh);
+    const availW = Math.max(24, tw - pad * 2);
+    const availH = Math.max(24, th - pad * 2);
+    const scale = Math.min(availW / sw, availH / sh);
     const dw = sw * scale;
     const dh = sh * scale;
     newPage.drawPage(embedded, {
@@ -129,6 +166,150 @@ export async function resizePdfPages(pdfLib, buffer, targetSize = 'A4', { autoOr
     });
   }
   return { bytes: await out.save({ useObjectStreams: true }), pageCount: out.getPageCount() };
+}
+
+// Alternate & Mix (Interleave) two PDFs — ideal for simplex front/back duplex scanning
+export async function interleavePdfBuffers(pdfLib, primaryBuffer, secondaryBuffer, { reverseSecond = false } = {}) {
+  const docA = await pdfLib.PDFDocument.load(primaryBuffer);
+  const docB = await pdfLib.PDFDocument.load(secondaryBuffer);
+  const countA = docA.getPageCount();
+  const countB = docB.getPageCount();
+  if (countA === 0 && countB === 0) throw new Error('Both PDFs are empty.');
+
+  const out = await pdfLib.PDFDocument.create();
+  const maxLen = Math.max(countA, countB);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < countA) {
+      const [pA] = await out.copyPages(docA, [i]);
+      out.addPage(pA);
+    }
+    if (i < countB) {
+      const bIdx = reverseSecond ? (countB - 1 - i) : i;
+      const [pB] = await out.copyPages(docB, [bIdx]);
+      out.addPage(pB);
+    }
+  }
+  return {
+    bytes: await out.save({ useObjectStreams: true }),
+    pageCount: out.getPageCount(),
+    primaryPages: countA,
+    secondaryPages: countB,
+  };
+}
+
+// True Vector Overlay / Letterhead PDF Engine:
+// Stamps an overlay/letterhead PDF cleanly underneath ('underlay') or on top ('overlay') of every base page.
+export async function overlayPdfBuffers(
+  pdfLib,
+  baseBuffer,
+  overlayBuffer,
+  { position = 'underlay', repeatMode = 'repeat', opacity = 1.0 } = {}
+) {
+  const baseDoc = await pdfLib.PDFDocument.load(baseBuffer);
+  const ovDoc = await pdfLib.PDFDocument.load(overlayBuffer);
+  const basePages = baseDoc.getPages();
+  const ovPages = ovDoc.getPages();
+  if (!basePages.length) throw new Error('Base PDF has no pages.');
+  if (!ovPages.length) throw new Error('Overlay/Letterhead PDF has no pages.');
+
+  const clampedOpacity = Math.max(0.05, Math.min(1, Number(opacity) || 1));
+  const out = await pdfLib.PDFDocument.create();
+  const embeddedOvCache = new Map();
+
+  const getEmbeddedOv = async (idx) => {
+    if (!embeddedOvCache.has(idx)) {
+      embeddedOvCache.set(idx, await out.embedPage(ovPages[idx]));
+    }
+    return embeddedOvCache.get(idx);
+  };
+
+  for (let i = 0; i < basePages.length; i++) {
+    const srcPage = basePages[i];
+    const { width: bw, height: bh } = srcPage.getSize();
+    const outPage = out.addPage([bw, bh]);
+    const embBase = await out.embedPage(srcPage);
+
+    let ovIdx = -1;
+    if (repeatMode === 'match') {
+      if (i < ovPages.length) ovIdx = i;
+    } else if (repeatMode === 'cycle') {
+      ovIdx = i % ovPages.length;
+    } else {
+      // 'repeat' — repeat page 1 of letterhead on every page
+      ovIdx = 0;
+    }
+
+    const drawOverlayLayer = async () => {
+      if (ovIdx < 0) return;
+      const embOv = await getEmbeddedOv(ovIdx);
+      const scale = Math.min(bw / embOv.width, bh / embOv.height);
+      const dw = embOv.width * scale;
+      const dh = embOv.height * scale;
+      outPage.drawPage(embOv, {
+        x: (bw - dw) / 2,
+        y: (bh - dh) / 2,
+        width: dw,
+        height: dh,
+        opacity: clampedOpacity,
+      });
+    };
+
+    if (position === 'underlay') {
+      await drawOverlayLayer();
+      outPage.drawPage(embBase, { x: 0, y: 0, width: bw, height: bh });
+    } else {
+      outPage.drawPage(embBase, { x: 0, y: 0, width: bw, height: bh });
+      await drawOverlayLayer();
+    }
+  }
+
+  return {
+    bytes: await out.save({ useObjectStreams: true }),
+    pageCount: out.getPageCount(),
+    position,
+    repeatMode,
+  };
+}
+
+// Cut 2-Up / Double-Page Book Scans in Half (Pure Vector Crop/Clip — Zero Rasterization)
+export async function cutPdfPagesInHalf(pdfLib, buffer, { direction = 'vertical', order = 'ltr' } = {}) {
+  const src = await pdfLib.PDFDocument.load(buffer);
+  const srcPages = src.getPages();
+  if (!srcPages.length) throw new Error('PDF contains no pages.');
+
+  const out = await pdfLib.PDFDocument.create();
+  for (const page of srcPages) {
+    const { width: w, height: h } = page.getSize();
+    if (direction === 'horizontal') {
+      const halfH = h / 2;
+      const topEmb = await out.embedPage(page, { left: 0, bottom: halfH, right: w, top: h });
+      const botEmb = await out.embedPage(page, { left: 0, bottom: 0, right: w, top: halfH });
+      const first = order === 'rtl' ? botEmb : topEmb;
+      const second = order === 'rtl' ? topEmb : botEmb;
+      const p1 = out.addPage([w, halfH]);
+      p1.drawPage(first, { x: 0, y: 0, width: w, height: halfH });
+      const p2 = out.addPage([w, halfH]);
+      p2.drawPage(second, { x: 0, y: 0, width: w, height: halfH });
+    } else {
+      const halfW = w / 2;
+      const leftEmb = await out.embedPage(page, { left: 0, bottom: 0, right: halfW, top: h });
+      const rightEmb = await out.embedPage(page, { left: halfW, bottom: 0, right: w, top: h });
+      const first = order === 'rtl' ? rightEmb : leftEmb;
+      const second = order === 'rtl' ? leftEmb : rightEmb;
+      const p1 = out.addPage([halfW, h]);
+      p1.drawPage(first, { x: 0, y: 0, width: halfW, height: h });
+      const p2 = out.addPage([halfW, h]);
+      p2.drawPage(second, { x: 0, y: 0, width: halfW, height: h });
+    }
+  }
+
+  return {
+    bytes: await out.save({ useObjectStreams: true }),
+    sourcePages: srcPages.length,
+    pageCount: out.getPageCount(),
+    direction,
+    order,
+  };
 }
 
 // Saddle-stitch Booklet Imposition (2-up landscape duplex spreads: [N, 1], [2, N-1], [N-2, 3], [4, N-3] ...)

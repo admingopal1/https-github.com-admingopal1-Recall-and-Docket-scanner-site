@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ops Workspace — Warehouse Scanning &amp; Operations Console</title>
-  <meta name="description" content="Ops Workspace authenticated warehouse operations console for real-time barcode docket scanning, courier batch management, and dispatch reporting.">
+  <title>Ops Workspace — Box Handover &amp; Operations Console</title>
+  <meta name="description" content="Ops Workspace authenticated Box Handover console for real-time barcode docket scanning, courier batch management, and dispatch reporting.">
   <meta name="robots" content="noindex, nofollow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ops Workspace — Warehouse Scanning & Operations Console">
+  <meta property="og:title" content="Ops Workspace — Box Handover & Operations Console">
   <meta property="og:description" content="Scan courier dockets in real time, verify box counts, manage operations modules, and monitor dispatch progress.">
   <meta property="og:site_name" content="Ops Workspace">
   <meta name="twitter:card" content="summary">
@@ -119,11 +119,11 @@
           <div class="nav-section-label">Operations</div>
           <button type="button" onclick="showPage('dashboardPage')" id="nav-dashboardPage" class="nav-item active">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-            <span>Dashboard</span>
+            <span>Box Handover</span>
           </button>
           <a href="#segregation" id="nav-segregation" onclick="showIntegratedSection('segregation'); return false;" class="nav-item">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>
-            <span>Recall Segregation</span>
+            <span>Box Segregation</span>
           </a>
           <a href="#reports" id="nav-reports" onclick="showIntegratedSection('reports'); return false;" class="nav-item">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -188,7 +188,7 @@
           <div class="breadcrumb">
             <span class="breadcrumb-root">Workspace</span>
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <h1 id="pageHeading" class="breadcrumb-current">Dashboard</h1>
+            <h1 id="pageHeading" class="breadcrumb-current">Box Handover</h1>
           </div>
           <span id="topbarSyncStatus" class="sync-pill hide-xs" title="Network &amp; Firebase real-time sync status">
             <span id="topbarSyncDot" class="live-dot-real pending"></span>
@@ -413,9 +413,9 @@
                   <span class="panel-sub">Immutable box scan records. Synced events: <strong id="syncLogsCount" class="mono">0</strong></span>
                 </div>
                 <div class="sync-item">
-                  <span class="meta-inline">Isolated Recall Module</span>
+                  <span class="meta-inline">Isolated Box Segregation Module</span>
                   <strong class="mono" style="font-size:15px;">recall_segregation_batches_v1</strong>
-                  <span class="panel-sub">Dedicated recall batch storage isolated from main docket operations.</span>
+                  <span class="panel-sub">Dedicated box segregation batch storage isolated from main Box Handover operations.</span>
                 </div>
                 <div class="sync-item">
                   <span class="meta-inline">Last Snapshot Update</span>
@@ -561,7 +561,7 @@
       <!-- INTEGRATED REPORTS, RECALL SEGREGATION & PRODUCTIVITY TOOLS VIEWPORT -->
       <div id="integratedPageHost" class="iframe-host">
         <section id="integratedReportsPanel" class="iframe-panel" aria-label="RO and Recall Dispatch Report"></section>
-        <section id="integratedSegregationPanel" class="iframe-panel" aria-label="Recall Segregation Dashboard"></section>
+        <section id="integratedSegregationPanel" class="iframe-panel" aria-label="Box Segregation"></section>
         <section id="integratedQrToolsPanel" class="iframe-panel" aria-label="QR Code and Barcode Generator"></section>
         <section id="integratedPdfToolsPanel" class="iframe-panel" aria-label="All PDF Tools"></section>
         <section id="integratedFileConverterPanel" class="iframe-panel" aria-label="File Format Converter"></section>
@@ -648,12 +648,12 @@
         : doc(dbArg, colName, id, ...rest);
 
     const PAGE_TITLES = {
-      dashboardPage: "Dashboard",
+      dashboardPage: "Box Handover",
       logsPage: "Activity Logs",
       syncPage: "Live Sync",
       settingsPage: "Settings",
       reports: "RO & Recall Report",
-      segregation: "Recall Segregation",
+      segregation: "Box Segregation",
       "qr-tools": "QR & Barcode Studio",
       "pdf-tools": "All PDF Tools",
       "file-converter": "File Format Converter",
@@ -1632,7 +1632,7 @@
     // Navigation & Integrated Sections
     const INTEGRATED_CONFIG = {
       reports: { panel: "integratedReportsPanel", src: "reports.html", title: "RO and Recall Dispatch Report" },
-      segregation: { panel: "integratedSegregationPanel", src: "recall.html", title: "Recall Segregation Dashboard", allow: "camera; microphone" },
+      segregation: { panel: "integratedSegregationPanel", src: "recall.html", title: "Box Segregation", allow: "camera; microphone" },
       "qr-tools": { panel: "integratedQrToolsPanel", src: "qr-tools.html", title: "QR Code and Barcode Generator" },
       "pdf-tools": { panel: "integratedPdfToolsPanel", src: "pdf-tools.html", title: "All PDF Tools" },
       "file-converter": { panel: "integratedFileConverterPanel", src: "file-converter.html", title: "File Format Converter" },
@@ -1691,7 +1691,7 @@
       const target = $(pageId);
       if (target) target.classList.remove("hidden");
       setActiveNav("nav-" + pageId);
-      $("pageHeading").textContent = PAGE_TITLES[pageId] || "Dashboard";
+      $("pageHeading").textContent = PAGE_TITLES[pageId] || "Box Handover";
       if (pageId === "logsPage" && logsDirty) {
         renderScanLogs(true);
       }

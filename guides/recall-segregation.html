@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Recall Segregation Workflow Guide — Courier Buckets &amp; Batch Control | Ops Workspace</title>
-  <meta name="description" content="Practical guide to warehouse recall segregation: organizing return batches, normalizing courier buckets, enforcing box limits, and exporting safe audit logs." />
+  <title>Box Segregation Workflow Guide — Courier Buckets &amp; Batch Control | Ops Workspace</title>
+  <meta name="description" content="Practical guide to warehouse box segregation: organizing return batches, normalizing courier buckets, enforcing box limits, and exporting safe audit logs." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://recall-segrigate-new.ai.studio/guides/recall-segregation.html" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Ops Workspace" />
-  <meta property="og:title" content="Recall Segregation Workflow Guide — Courier Buckets &amp; Batch Control" />
-  <meta property="og:description" content="Step-by-step recall and return segregation workflow for warehouse dispatch desks." />
+  <meta property="og:title" content="Box Segregation Workflow Guide — Courier Buckets &amp; Batch Control" />
+  <meta property="og:description" content="Step-by-step box segregation workflow for warehouse dispatch and return sorting desks." />
   <meta property="og:url" content="https://recall-segrigate-new.ai.studio/guides/recall-segregation.html" />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -25,8 +25,8 @@
     "@graph": [
       {
         "@type": "Article",
-        "headline": "Recall Segregation Workflow Guide: Courier Buckets & Batch Control",
-        "description": "How to manage recall CSV batches, courier bucket normalization, box-count ceilings, and formula-safe exports.",
+        "headline": "Box Segregation Workflow Guide: Courier Buckets & Batch Control",
+        "description": "How to manage box segregation CSV batches, courier bucket normalization, box-count ceilings, and formula-safe exports.",
         "mainEntityOfPage": "https://recall-segrigate-new.ai.studio/guides/recall-segregation.html",
         "author": { "@type": "Organization", "name": "Ops Workspace" },
         "publisher": { "@type": "Organization", "name": "Ops Workspace" },
@@ -38,7 +38,7 @@
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://recall-segrigate-new.ai.studio/" },
           { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://recall-segrigate-new.ai.studio/guides/docket-scanning.html" },
-          { "@type": "ListItem", "position": 3, "name": "Recall Segregation Guide" }
+          { "@type": "ListItem", "position": 3, "name": "Box Segregation Guide" }
         ]
       }
     ]
@@ -85,28 +85,28 @@
           <span aria-hidden="true">/</span>
           <a href="/guides/docket-scanning.html">Guides</a>
           <span aria-hidden="true">/</span>
-          <span>Recall Segregation Workflow</span>
+          <span>Box Segregation Workflow</span>
         </nav>
 
-        <h1>Recall Segregation Workflow Guide</h1>
+        <h1>Box Segregation Workflow Guide</h1>
         <div class="pub-article-meta">
-          <span>Returns &amp; Recalls</span>
+          <span>Sort &amp; Segregation</span>
           <span aria-hidden="true">·</span>
           <span>6 min read</span>
           <span aria-hidden="true">·</span>
-          <span>Applies to Recall Segregation Workspace</span>
+          <span>Applies to Box Segregation Workspace</span>
         </div>
 
         <p>
-          Warehouse recall and return cycles operate under very different constraints from daily outbound dispatch. Parcels arrive from multiple hubs in mixed pallets, carrier labels vary in capitalization or abbreviations, and certain consignments must be quarantined on Hold rather than handed back to a carrier. Keeping recall segregation isolated from the daily docket scanner protects both datasets from cross-contamination.
+          Warehouse box segregation cycles operate under very different constraints from daily outbound Box Handover. Parcels arrive from multiple hubs in mixed pallets, carrier labels vary in capitalization or abbreviations, and certain consignments must be quarantined on Hold rather than handed over to a carrier. Keeping Box Segregation isolated from the daily Box Handover console protects both datasets from cross-contamination.
         </p>
 
-        <h2 id="batch-structure">1. Structuring Recall Batches Cleanly</h2>
+        <h2 id="batch-structure">1. Structuring Segregation Batches Cleanly</h2>
         <p>
-          Every recall run should start as a named batch—for example <code>RECALL-2026-W50-NORTH</code>—rather than appending rows indefinitely into a single global table. Batching lets supervisors track completion percentages per pickup wave, archive closed batches, and run targeted exception reports without slowing down floor scanning.
+          Every segregation run should start as a named batch—for example <code>BATCH-2026-W50-NORTH</code>—rather than appending rows indefinitely into a single global table. Batching lets supervisors track completion percentages per pickup wave, archive closed batches, and run targeted exception reports without slowing down floor scanning.
         </p>
         <p>
-          Use the downloadable CSV template right beside the upload control inside the authenticated Recall Segregation module (available after signing in via <a href="/login.html">Workspace Sign In</a>) to verify required columns before importing. When a file contains duplicate rows or records that already exist inside the active batch, the importer surfaces a clear breakdown of accepted, duplicate, and rejected rows.
+          Use the downloadable CSV template right beside the upload control inside the authenticated Box Segregation module (available after signing in via <a href="/login.html">Workspace Sign In</a>) to verify required columns before importing. When a file contains duplicate rows or records that already exist inside the active batch, the importer surfaces a clear breakdown of accepted, duplicate, and rejected rows.
         </p>
 
         <h2 id="courier-buckets">2. Courier Bucket Normalization</h2>
@@ -121,7 +121,7 @@
 
         <h2 id="box-limits">3. Enforcing Expected Box Limits &amp; Audio Feedback</h2>
         <p>
-          During high-speed unloading, an operator can easily pass the same carton under the scanner twice or scan an extra unlabeled box belonging to another wave. Recall Segregation enforces the expected box ceiling per consignment:
+          During high-speed unloading, an operator can easily pass the same carton under the scanner twice or scan an extra unlabeled box belonging to another wave. Box Segregation enforces the expected box ceiling per consignment:
         </p>
         <ul>
           <li><strong>Within limit:</strong> Scanning increments the verified box count and plays a loud, crisp confirmation chime while highlighting the target courier staging lane.</li>
@@ -145,7 +145,7 @@
         <div class="pub-aside-box">
           <div class="pub-aside-title">In This Guide</div>
           <ul class="pub-aside-list">
-            <li><a href="#batch-structure">1. Structuring Recall Batches</a></li>
+            <li><a href="#batch-structure">1. Structuring Segregation Batches</a></li>
             <li><a href="#courier-buckets">2. Courier Bucket Normalization</a></li>
             <li><a href="#box-limits">3. Box Limits &amp; Audio Alerts</a></li>
             <li><a href="#audit-exports">4. Safe Audit Exports</a></li>
@@ -221,6 +221,7 @@
     })();
   </script>
   <script type="module" src="/theme.js"></script>
+  <script type="module" src="/tools/ow-ui.js"></script>
   <script type="module" src="/adsense-config.js"></script>
 </body>
 </html>

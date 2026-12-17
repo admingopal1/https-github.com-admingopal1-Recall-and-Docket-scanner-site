@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>No-Code App Builder, Formula Studio &amp; Sandboxed Website Builder — Ops Workspace</title>
+  <meta name="description" content="Build local interactive no-code business apps, test zero-eval formulas, compose responsive websites with sandboxed live preview and accessibility audits, and validate webhook payloads." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/public.css" />
+  <style>
+    .ab-hero { background: linear-gradient(135deg, #171B35 0%, #151827 100%); color: #fff; padding: 34px 20px 26px; }
+    .ab-hero-inner { max-width: 1260px; margin: 0 auto; }
+    .ab-hero h1 { margin: 6px 0 8px; font-size: clamp(1.55rem, 2.8vw, 2.15rem); font-weight: 800; letter-spacing: -0.02em; }
+    .ab-hero p { margin: 0 0 18px; color: rgba(255,255,255,0.82); max-width: 820px; font-size: 14.5px; line-height: 1.55; }
+    .ab-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ab-tab { padding: 9px 15px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .ab-tab.is-active { background: #6258E8; border-color: #6258E8; }
+    .ab-main { max-width: 1260px; margin: 22px auto 48px; padding: 0 20px; }
+    .ab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .ab-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .ab-card h2 { margin: 0 0 12px; font-size: 15.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ab-field { margin-bottom: 10px; }
+    .ab-field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .ab-input, .ab-select, .ab-textarea { box-sizing: border-box; width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit; }
+    .ab-textarea { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; min-height: 150px; resize: vertical; }
+    .ab-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ab-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .ab-btn:hover { border-color: #6258E8; }
+    .ab-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ab-btn-cyan { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
+    .ab-out-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    .ab-out-box { padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+    .ab-out-box span { display: block; font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px; }
+    .ab-out-box strong { font-size: 20px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .ab-preview-frame { width: 100%; height: 470px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .ab-check-item { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+    .ab-sec-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .ab-sec-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); font-size: 13px; font-weight: 600; cursor: grab; transition: border-color 140ms ease, background-color 140ms ease; }
+    .ab-sec-row:hover { border-color: #6258E8; }
+    .ab-sec-title { flex: 1; min-width: 0; }
+    .ab-btn:active, .ab-tab:active { transform: scale(0.975); }
+    .ab-mono { font-family: 'JetBrains Mono', monospace; }
+    [hidden] { display: none !important; }
+    @media (max-width: 960px) { .ab-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .ab-btn, .ab-tab { min-height: 44px; } }
+  </style>
+</head>
+<body class="pub-body">
+  <a href="#main-content" class="pub-skip">Skip to main content</a>
+  <header class="pub-header">
+    <div class="pub-header-inner">
+      <a href="/" class="pub-brand">Ops Workspace</a>
+      <nav class="pub-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/tools.html">All Tools</a>
+        <a href="/workstation.html">Workstation OS</a>
+        <a href="/operations-hub.html">Operations Hub</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login.html" class="pub-cta">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="ab-hero">
+    <div class="ab-hero-inner">
+      <div style="font-size:12.5px;color:#16B9D4;font-weight:600;">
+        <a href="/" style="color:#16B9D4;text-decoration:none;">Home</a> / <a href="/tools.html" style="color:#16B9D4;text-decoration:none;">All Tools</a> / App &amp; Website Creation Studio
+      </div>
+      <h1>No-Code App Builder, Formula Studio &amp; Sandboxed Website Builder</h1>
+      <p>Assemble live business calculators from reusable templates, evaluate safe zero-eval formulas, build responsive static websites inside an isolated sandbox with accessibility checks, and construct validated API/Webhook payloads.</p>
+      <div class="ab-tabs" role="tablist" aria-label="Builder studio modes">
+        <button type="button" class="ab-tab is-active" data-view="nocode" role="tab" aria-selected="true">No-Code App Builder</button>
+        <button type="button" class="ab-tab" data-view="formula" role="tab" aria-selected="false">Safe Formula Builder</button>
+        <button type="button" class="ab-tab" data-view="website" role="tab" aria-selected="false">Website Builder &amp; A11y Audit</button>
+        <button type="button" class="ab-tab" data-view="webhook" role="tab" aria-selected="false">API &amp; Webhook Payload Studio</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="ab-main">
+    <!-- VIEW 1: NO-CODE APP BUILDER -->
+    <section id="viewNocode" class="ab-grid">
+      <div class="ab-card">
+        <h2>
+          <span>App Template &amp; Live Inputs</span>
+          <select id="ncTemplateSel" class="ab-select" style="width:auto;"></select>
+        </h2>
+        <p id="ncDesc" style="margin:0 0 12px;font-size:13px;color:var(--text-muted);"></p>
+        <div id="ncFieldsHost"></div>
+        <div class="ab-btn-row">
+          <button type="button" class="ab-btn au-btn-primary ab-btn-primary" id="ncExportAppJsonBtn">Export App JSON</button>
+          <button type="button" class="ab-btn ab-btn-cyan" id="ncExportHtmlBtn">Export Standalone HTML App</button>
+        </div>
+      </div>
+
+      <div class="ab-card">
+        <h2><span>Live Calculated App Output</span></h2>
+        <div id="ncOutputsHost" class="ab-out-grid"></div>
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Active Safe Formulas (Zero eval)</div>
+          <div id="ncFormulaList" class="ab-mono" style="font-size:12px;line-height:1.7;color:var(--text-secondary);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SAFE FORMULA BUILDER -->
+    <section id="viewFormula" class="ab-grid" hidden>
+      <div class="ab-card">
+        <h2><span>Formula Expression (Zero eval / Function)</span></h2>
+        <div class="ab-field">
+          <label for="fmVars">Variables JSON</label>
+          <textarea id="fmVars" class="ab-textarea" style="min-height:110px;">{
+  "orders": 320,
+  "rate": 55,
+  "gst": 18,
+  "discount": 500
+}</textarea>
+        </div>
+        <div class="ab-field">
+          <label for="fmExpr">Formula</label>
+          <input id="fmExpr" class="ab-input ab-mono" value='IF(orders > 200, ROUND((orders * rate - discount) * (1 + gst / 100), 2), orders * rate)' />
+        </div>
+        <div class="ab-btn-row">
+          <button type="button" class="ab-btn ab-btn-primary" id="fmEvalBtn">Evaluate Formula</button>
+        </div>
+      </div>
+
+      <div class="ab-card">
+        <h2><span>Result &amp; Supported Functions</span></h2>
+        <div class="ab-out-box" style="margin-bottom:12px;">
+          <span>Evaluated Output</span>
+          <strong id="fmResult">—</strong>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0;">
+          Allowed pure functions: <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>ROUND</code>, <code>ABS</code>, <code>IF</code>, <code>CONCAT</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>.<br />
+          Operators: <code>+ - * / % == != &gt; &gt;= &lt; &lt;=</code>. Parsed safely via recursive descent without dynamic code execution.
+        </p>
+      </div>
+    </section>
+
+    <!-- VIEW 3: WEBSITE BUILDER & SANDBOXED PREVIEW -->
+    <section id="viewWebsite" class="ab-grid" hidden>
+      <div class="ab-card">
+        <h2><span>Website Section Designer</span></h2>
+        <div class="ab-field"><label for="wbBrand">Site / Brand Name</label><input id="wbBrand" class="ab-input" value="Apex Logistics Hub" /></div>
+        <div class="ab-field"><label for="wbHeroTitle">Hero Headline</label><input id="wbHeroTitle" class="ab-input" value="Fast, Accurate Warehouse Dispatch Tools" /></div>
+        <div class="ab-field"><label for="wbHeroSub">Hero Subtitle</label><input id="wbHeroSub" class="ab-input" value="Generate compliant 4x6 shipping labels, audit barcodes, and process daily dispatch batches locally." /></div>
+        <div class="ab-field"><label for="wbAccent">Primary Accent Color</label><input id="wbAccent" type="color" value="#6258E8" style="width:64px;height:36px;border:1px solid var(--border);border-radius:6px;" /></div>
+        <div class="ab-field"><label for="wbCta">Call-to-Action Button</label><input id="wbCta" class="ab-input" value="Request Operations Demo" /></div>
+        <div class="ab-field">
+          <label>Page Sections (Drag ⋮⋮ to Reorder)</label>
+          <ul id="wbSectionList" class="ab-sec-list" aria-label="Reorderable website sections"></ul>
+        </div>
+        <div class="ab-btn-row">
+          <button type="button" class="ab-btn ab-btn-primary" id="wbCompileBtn">Compile &amp; Preview</button>
+          <button type="button" class="ab-btn ab-btn-cyan" id="wbDownloadBtn">Download Standalone index.html</button>
+        </div>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <h2 style="font-size:14px;margin-bottom:8px;"><span>Accessibility &amp; Safety Audit (<span id="wbA11yScore">100%</span>)</span></h2>
+          <div id="wbA11yList"></div>
+        </div>
+      </div>
+
+      <div class="ab-card">
+        <h2>
+          <span>Sandboxed Live Preview</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-weight:500;">sandbox="allow-scripts" (isolated origin)</span>
+        </h2>
+        <iframe id="wbPreviewFrame" class="ab-preview-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Sandboxed website preview"></iframe>
+      </div>
+    </section>
+
+    <!-- VIEW 4: API & WEBHOOK PAYLOAD STUDIO -->
+    <section id="viewWebhook" class="ab-grid" hidden>
+      <div class="ab-card">
+        <h2><span>Webhook &amp; API Payload Builder</span></h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--text-muted);">Validate public endpoint URLs (blocks localhost, private RFC1918, and cloud metadata IPs), format JSON payloads, and generate ready-to-use cURL / fetch snippets locally.</p>
+        <div class="ab-field"><label for="whUrl">Webhook Endpoint URL</label><input id="whUrl" class="ab-input" value="https://hooks.example.org/v1/dispatch-events" /></div>
+        <div class="ab-field">
+          <label for="whMethod">HTTP Method</label>
+          <select id="whMethod" class="ab-select"><option value="POST">POST</option><option value="PUT">PUT</option><option value="GET">GET</option></select>
+        </div>
+        <div class="ab-field">
+          <label for="whPayload">JSON Payload</label>
+          <textarea id="whPayload" class="ab-textarea">{
+  "event": "dispatch.batch.verified",
+  "batchId": "BATCH-2026-051",
+  "labelCount": 42,
+  "verifiedLocally": true
+}</textarea>
+        </div>
+        <div class="ab-btn-row">
+          <button type="button" class="ab-btn ab-btn-primary" id="whValidateBtn">Validate URL &amp; Generate Snippets</button>
+        </div>
+      </div>
+
+      <div class="ab-card">
+        <h2><span>Validation Status &amp; Generated cURL</span></h2>
+        <div id="whStatus" style="font-size:13px;font-weight:700;margin-bottom:10px;color:#6258E8;">Click Validate to verify endpoint safety and JSON syntax.</div>
+        <pre id="whSnippet" style="background:#171B35;color:#E8ECF8;padding:12px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:12px;overflow:auto;min-height:180px;"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      NOCODE_APP_TEMPLATES,
+      evaluateSafeFormula,
+      buildStaticWebsiteHtml,
+      auditHtmlAccessibility,
+      validateSafeWebhookUrl,
+    } from '/tools/app-builder-engine.js';
+    import { triggerSafeDownload } from '/tools/platform-engine.js';
+    import { enableTouchSortable, reorderArray } from '/tools/touch-drag.js';
+
+    const $ = (id) => document.getElementById(id);
+    let currentTpl = NOCODE_APP_TEMPLATES[0];
+    let currentValues = {};
+    let lastSiteHtml = '';
+
+    // Tabs
+    document.querySelectorAll('.ab-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('.ab-tab').forEach((b) => {
+          const act = b.dataset.view === view;
+          b.classList.toggle('is-active', act);
+          b.setAttribute('aria-selected', String(act));
+        });
+        $('viewNocode').hidden = view !== 'nocode';
+        $('viewFormula').hidden = view !== 'formula';
+        $('viewWebsite').hidden = view !== 'website';
+        $('viewWebhook').hidden = view !== 'webhook';
+      });
+    });
+
+    // No-code App Builder
+    NOCODE_APP_TEMPLATES.forEach((tpl) => {
+      const opt = document.createElement('option');
+      opt.value = tpl.id;
+      opt.textContent = tpl.name;
+      $('ncTemplateSel').appendChild(opt);
+    });
+
+    function renderNocodeOutputs() {
+      const host = $('ncOutputsHost');
+      host.innerHTML = '';
+      const fList = $('ncFormulaList');
+      fList.innerHTML = '';
+      currentTpl.outputs.forEach((out) => {
+        const box = document.createElement('div');
+        box.className = 'ab-out-box';
+        const lbl = document.createElement('span'); lbl.textContent = out.label;
+        const val = document.createElement('strong');
+        try {
+          const res = evaluateSafeFormula(out.formula, currentValues);
+          val.textContent = out.unit ? `${res} ${out.unit}` : String(res);
+        } catch (err) {
+          val.textContent = `Err: ${err.message}`;
+        }
+        box.append(lbl, val);
+        host.appendChild(box);
+
+        const row = document.createElement('div');
+        row.textContent = `${out.label} = ${out.formula}`;
+        fList.appendChild(row);
+      });
+    }
+
+    function loadNocodeTemplate(id) {
+      currentTpl = NOCODE_APP_TEMPLATES.find((t) => t.id === id) || NOCODE_APP_TEMPLATES[0];
+      $('ncDesc').textContent = currentTpl.description;
+      currentValues = {};
+      const host = $('ncFieldsHost');
+      host.innerHTML = '';
+      currentTpl.fields.forEach((f) => {
+        currentValues[f.key] = f.value;
+        const wrap = document.createElement('div');
+        wrap.className = 'ab-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = f.label;
+        const inp = document.createElement('input');
+        inp.type = f.type || 'number';
+        inp.className = 'ab-input';
+        inp.value = String(f.value);
+        inp.addEventListener('input', () => {
+          currentValues[f.key] = f.type === 'number' ? Number(inp.value || 0) : inp.value;
+          renderNocodeOutputs();
+        });
+        wrap.append(lbl, inp);
+        host.appendChild(wrap);
+      });
+      renderNocodeOutputs();
+    }
+
+    $('ncTemplateSel').addEventListener('change', () => loadNocodeTemplate($('ncTemplateSel').value));
+    $('ncExportAppJsonBtn').addEventListener('click', () => {
+      triggerSafeDownload(JSON.stringify({ ...currentTpl, values: currentValues }, null, 2), `${currentTpl.id}.json`, 'application/json');
+    });
+    $('ncExportHtmlBtn').addEventListener('click', () => {
+      const items = currentTpl.outputs.map((o) => {
+        let val = '';
+        try { val = `${evaluateSafeFormula(o.formula, currentValues)} ${o.unit || ''}`.trim(); } catch { val = 'Error'; }
+        return { title: o.label, body: `${val} (Formula: ${o.formula})` };
+      });
+      const html = buildStaticWebsiteHtml({
+        brand: currentTpl.name,
+        accent: '#6258E8',
+        sections: [
+          { type: 'hero', title: currentTpl.name, subtitle: currentTpl.description },
+          { type: 'features', title: 'Computed Snapshot', items },
+        ],
+      });
+      triggerSafeDownload(html, `${currentTpl.id}.html`, 'text/html;charset=utf-8');
+    });
+
+    // Safe Formula Builder
+    function runFormula() {
+      try {
+        const vars = JSON.parse($('fmVars').value || '{}');
+        const val = evaluateSafeFormula($('fmExpr').value, vars);
+        $('fmResult').textContent = String(val);
+      } catch (err) {
+        $('fmResult').textContent = `Error: ${err.message}`;
+      }
+    }
+    $('fmEvalBtn').addEventListener('click', runFormula);
+
+    // Website Builder & Accessibility Audit
+    let wbSections = [
+      { key: 'hero', label: 'Hero Banner', enabled: true },
+      { key: 'features', label: 'Core Operations Capabilities', enabled: true },
+      { key: 'cta', label: 'Call-to-Action Band', enabled: true },
+    ];
+
+    function renderWebsiteSectionList() {
+      const list = $('wbSectionList');
+      if (!list) return;
+      list.innerHTML = '';
+      wbSections.forEach((sec, idx) => {
+        const li = document.createElement('li');
+        li.className = 'ab-sec-row';
+        li.dataset.secIdx = String(idx);
+        li.tabIndex = 0;
+
+        const handle = document.createElement('span');
+        handle.className = 'ow-drag-handle';
+        handle.setAttribute('aria-label', `Drag to reorder ${sec.label}`);
+        handle.title = 'Drag to reorder section';
+        handle.textContent = '⋮⋮';
+
+        const title = document.createElement('span');
+        title.className = 'ab-sec-title';
+        title.textContent = sec.label;
+
+        const toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.checked = sec.enabled;
+        toggle.setAttribute('aria-label', `Show ${sec.label} section`);
+        toggle.addEventListener('change', () => {
+          sec.enabled = toggle.checked;
+          compileWebsite();
+        });
+
+        li.append(handle, title, toggle);
+        list.appendChild(li);
+      });
+    }
+
+    enableTouchSortable($('wbSectionList'), {
+      itemSelector: '.ab-sec-row',
+      handleSelector: '.ow-drag-handle',
+      getIndex: (el) => Number(el.dataset.secIdx),
+      onReorder: (fromIdx, toIdx) => {
+        wbSections = reorderArray(wbSections, fromIdx, toIdx);
+        renderWebsiteSectionList();
+        compileWebsite();
+        window.__owToast?.('Updated website section order', 'success');
+      },
+    });
+
+    function buildSectionPayload(key) {
+      if (key === 'hero') {
+        return { type: 'hero', title: $('wbHeroTitle').value, subtitle: $('wbHeroSub').value, ctaText: $('wbCta').value };
+      }
+      if (key === 'features') {
+        return {
+          type: 'features',
+          title: 'Core Operations Capabilities',
+          items: [
+            { title: 'Zero-Upload Privacy', body: 'All documents, spreadsheets, and labels stay strictly on the user device.' },
+            { title: 'Precision Thermal Print', body: '300 DPI vector barcodes and 4x6 label crops ready for warehouse printers.' },
+            { title: 'Instant Offline Access', body: 'Progressive Web App support ensures uninterrupted floor operations.' },
+          ],
+        };
+      }
+      return { type: 'cta', title: 'Ready to streamline dispatch?', subtitle: 'Launch the full workstation directly in your browser.', ctaText: $('wbCta').value };
+    }
+
+    function compileWebsite() {
+      const activeSections = wbSections.filter((s) => s.enabled).map((s) => buildSectionPayload(s.key));
+      const html = buildStaticWebsiteHtml({
+        brand: $('wbBrand').value,
+        accent: $('wbAccent').value,
+        sections: activeSections.length ? activeSections : [buildSectionPayload('hero')],
+      });
+      lastSiteHtml = html;
+      $('wbPreviewFrame').srcdoc = html;
+      const audit = auditHtmlAccessibility(html);
+      $('wbA11yScore').textContent = `${audit.scorePct}%`;
+      const host = $('wbA11yList');
+      host.innerHTML = '';
+      audit.checks.forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'ab-check-item';
+        const l = document.createElement('span'); l.textContent = c.label;
+        const r = document.createElement('strong'); r.className = 'ab-mono'; r.textContent = c.pass ? 'PASS' : 'CHECK';
+        r.style.color = c.pass ? '#16A34A' : '#DC2626';
+        row.append(l, r);
+        host.appendChild(row);
+      });
+    }
+    $('wbCompileBtn').addEventListener('click', compileWebsite);
+    $('wbDownloadBtn').addEventListener('click', () => {
+      if (!lastSiteHtml) compileWebsite();
+      triggerSafeDownload(lastSiteHtml, 'index.html', 'text/html;charset=utf-8');
+    });
+
+    // Webhook Validator & Snippet Generator
+    function runWebhookCheck() {
+      const urlCheck = validateSafeWebhookUrl($('whUrl').value);
+      if (!urlCheck.ok) {
+        $('whStatus').style.color = '#DC2626';
+        $('whStatus').textContent = `Blocked: ${urlCheck.error}`;
+        $('whSnippet').textContent = '';
+        return;
+      }
+      let formattedJson = '';
+      try {
+        formattedJson = JSON.stringify(JSON.parse($('whPayload').value || '{}'), null, 2);
+      } catch (err) {
+        $('whStatus').style.color = '#DC2626';
+        $('whStatus').textContent = `Invalid JSON payload: ${err.message}`;
+        return;
+      }
+      $('whStatus').style.color = '#16A34A';
+      $('whStatus').textContent = `Endpoint verified (${urlCheck.host}) · Valid JSON payload (${formattedJson.length} chars).`;
+      const method = $('whMethod').value;
+      $('whSnippet').textContent = `curl -X ${method} '${urlCheck.normalizedUrl}' \\\n  -H 'Content-Type: application/json' \\\n  -d '${formattedJson.replace(/'/g, "'\\''")}'`;
+    }
+    $('whValidateBtn').addEventListener('click', runWebhookCheck);
+
+    // Init
+    loadNocodeTemplate(NOCODE_APP_TEMPLATES[0].id);
+    runFormula();
+    renderWebsiteSectionList();
+    compileWebsite();
+    runWebhookCheck();
+
+    const view = new URLSearchParams(window.location.search).get('tool') || new URLSearchParams(window.location.search).get('view');
+    if (['nocode', 'formula', 'website', 'webhook'].includes(view)) {
+      document.querySelector(`.ab-tab[data-view="${view}"]`)?.click();
+    }
+  </script>
+  <script type="module" src="/tools/ow-ui.js"></script>
+  <script type="module" src="/theme.js"></script>
+</body>
+</html>
