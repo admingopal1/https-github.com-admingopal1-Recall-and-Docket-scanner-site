@@ -24,6 +24,7 @@ import {
   resolveBackNavigation,
   FeatureHistoryStack,
 } from './navigation-history.js';
+import { evaluateCommandQuickAnswer } from './command-quick-answer.js';
 
 let paletteEl = null;
 let inputEl = null;
@@ -131,15 +132,16 @@ function buildPaletteDom() {
         `<span class="ow-cmdk-ico" aria-hidden="true">` +
           `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>` +
         `</span>` +
-        `<input type="search" class="ow-cmdk-input" id="owCmdkInput" placeholder="Search by task or format (e.g. Reduce PDF size, Remove Excel duplicates)..." autocomplete="off" spellcheck="false" aria-label="Search all tools" />` +
+        `<input type="search" class="ow-cmdk-input" id="owCmdkInput" placeholder="Search tools, or type = 1499 * 1.18, 50 kg to lb, #6258e8..." autocomplete="off" spellcheck="false" aria-label="Search all tools" />` +
         `<button type="button" class="ow-cmdk-esc" id="owCmdkClose" aria-label="Close command palette">ESC</button>` +
       `</div>` +
       `<div class="mus-cmdk-hints" id="owCmdkHints" aria-label="Example searches">` +
         `<span class="mus-cmdk-hint-lbl">Try</span>` +
         `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="Reduce PDF size">Reduce PDF size</button>` +
         `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="Remove Excel duplicates">Remove Excel duplicates</button>` +
-        `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="Create barcode labels">Create barcode labels</button>` +
-        `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="Convert image to PDF">Convert image to PDF</button>` +
+        `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="= 1499 * 1.18">= 1499 * 1.18</button>` +
+        `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="50 kg to lb">50 kg to lb</button>` +
+        `<button type="button" class="mus-cmdk-hint" data-cmdk-hint="#6258e8">#6258e8</button>` +
       `</div>` +
       `<div class="ow-cmdk-body">` +
         `<div class="ow-cmdk-status" id="owCmdkStatus"></div>` +
@@ -292,6 +294,12 @@ function executeItem(item) {
     return;
   }
 
+  if (item.id === '__quick_answer' && item.copyValue) {
+    copyTextWithFeedback(item.copyValue, null, `Copied ${item.copyValue}`);
+    closeCommandPalette();
+    return;
+  }
+
   if (item.href) {
     if (!item.isAction && item.id) {
       recordRecentTool(item.id);
@@ -346,8 +354,25 @@ function renderPaletteItems(query) {
       : `Quick launch · Type to search all ${TOOL_REGISTRY.length} tools`;
   } else {
     const qL = query.toLowerCase();
+    const quickAnswer = evaluateCommandQuickAnswer(query);
     const matches = searchTools(query, { limit: 10 });
     items = matches.map((tItem) => ({ ...tItem, group: 'Matching Tools' }));
+    if (quickAnswer) {
+      items.unshift({
+        id: '__quick_answer',
+        isQuickAnswer: true,
+        isAction: quickAnswer.kind === 'copy',
+        href: quickAnswer.href || '',
+        name: quickAnswer.title,
+        shortDesc: quickAnswer.subtitle,
+        copyValue: quickAnswer.copyValue || '',
+        swatchHex: quickAnswer.swatchHex || '',
+        categoryLabel: quickAnswer.badge,
+        icon: quickAnswer.icon || 'calculator',
+        accent: quickAnswer.accent || 'prod',
+        group: 'Instant Answer',
+      });
+    }
     if ('dark light theme mode'.includes(qL) || qL.includes('theme')) {
       items.push({ ...THEME_ACTION, group: 'Quick Actions' });
     }
@@ -360,9 +385,15 @@ function renderPaletteItems(query) {
     if ('keyboard shortcuts hotkeys help keys'.includes(qL) || qL.includes('shortcut') || qL.includes('hotkey')) {
       items.push({ ...SHORTCUTS_ACTION, group: 'Quick Actions' });
     }
-    statusEl.textContent = matches.length
-      ? `${matches.length} matching ${matches.length === 1 ? 'tool' : 'tools'} for "${query}"`
-      : `No tools matched "${query}"`;
+    if (quickAnswer && !matches.length) {
+      statusEl.textContent = `Instant answer for "${query}"`;
+    } else if (quickAnswer) {
+      statusEl.textContent = `Instant answer + ${matches.length} matching ${matches.length === 1 ? 'tool' : 'tools'}`;
+    } else {
+      statusEl.textContent = matches.length
+        ? `${matches.length} matching ${matches.length === 1 ? 'tool' : 'tools'} for "${query}"`
+        : `No tools matched "${query}"`;
+    }
   }
 
   currentItems = items;
@@ -370,7 +401,7 @@ function renderPaletteItems(query) {
 
   if (!items.length) {
     listEl.innerHTML =
-      `<li class="ow-cmdk-empty">No tools found for <strong>&ldquo;${escapeHtml(query)}&rdquo;</strong>. Try &ldquo;gst invoice&rdquo;, &ldquo;passport photo&rdquo;, &ldquo;compress image&rdquo;, or &ldquo;merge pdf&rdquo;.</li>`;
+      `<li class="ow-cmdk-empty">No tools found for <strong>&ldquo;${escapeHtml(query)}&rdquo;</strong>. Try &ldquo;gst invoice&rdquo;, &ldquo;= 1499 * 1.18&rdquo;, &ldquo;50 kg to lb&rdquo;, or &ldquo;#6258e8&rdquo;.</li>`;
     return;
   }
 
@@ -385,15 +416,20 @@ function renderPaletteItems(query) {
     const accent = item.accent || (cat ? cat.accent : 'pdf');
     const catLabel = item.categoryLabel || (cat ? cat.shortName : item.studioLabel || '');
     const hrefAttr = item.href ? `href="${escapeHtml(item.href)}"` : 'href="#action"';
+    const qaClass = item.isQuickAnswer ? ' is-quick-answer' : '';
+    const swatchHtml = item.swatchHex
+      ? `<span class="ow-cmdk-swatch" style="background:${escapeHtml(item.swatchHex)}" aria-hidden="true"></span>`
+      : '';
+    const goLabel = item.copyValue ? 'Copy &rarr;' : (item.isAction ? 'Run &rarr;' : 'Open &rarr;');
     html.push(
       `<li role="option" aria-selected="${i === activeIdx ? 'true' : 'false'}">` +
-        `<a class="ow-cmdk-item${i === activeIdx ? ' is-active' : ''}" ${hrefAttr} data-cmdk-idx="${i}">` +
+        `<a class="ow-cmdk-item${qaClass}${i === activeIdx ? ' is-active' : ''}" ${hrefAttr} data-cmdk-idx="${i}">` +
           `<span class="tw-ico tw-ico-sm" data-accent="${escapeHtml(accent)}">${getToolIconSvg(item.icon)}</span>` +
           `<span class="ow-cmdk-item-body">` +
-            `<span class="ow-cmdk-item-title">${escapeHtml(item.name)} <span class="ow-cmdk-item-cat">&middot; ${escapeHtml(catLabel)}</span></span>` +
+            `<span class="ow-cmdk-item-title">${swatchHtml}${escapeHtml(item.name)} <span class="ow-cmdk-item-cat">&middot; ${escapeHtml(catLabel)}</span></span>` +
             `<span class="ow-cmdk-item-desc">${escapeHtml(item.shortDesc)}</span>` +
           `</span>` +
-          `<span class="ow-cmdk-item-go">${item.isAction ? 'Run' : 'Open'} &rarr;</span>` +
+          `<span class="ow-cmdk-item-go">${goLabel}</span>` +
         `</a>` +
       `</li>`
     );
@@ -1472,6 +1508,46 @@ function initGlobalViewportDropOverlay() {
   });
 }
 
+function initBackToTopButton() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  try {
+    if (window.self !== window.top) return;
+  } catch {
+    return;
+  }
+  if (document.getElementById('owBackToTop')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'owBackToTop';
+  btn.className = 'ow-back-to-top';
+  btn.setAttribute('aria-label', 'Back to top');
+  btn.setAttribute('title', 'Back to top');
+  btn.hidden = true;
+  btn.innerHTML =
+    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`;
+  document.body.appendChild(btn);
+
+  let ticking = false;
+  const sync = () => {
+    ticking = false;
+    btn.hidden = window.scrollY <= 520;
+  };
+  sync();
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(sync);
+    }
+  }, { passive: true });
+
+  btn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  });
+}
+
 export function initOpsWorkspaceUi() {
   if (initialized || typeof document === 'undefined') return;
   initialized = true;
@@ -1555,6 +1631,7 @@ export function initOpsWorkspaceUi() {
   initWorkspaceDrawerButton();
   initMobileThumbDock();
   initPwaAndOfflineSupport();
+  initBackToTopButton();
   initSpotlightHover();
   initStickyHeaderElevation();
   initScrollReveals();

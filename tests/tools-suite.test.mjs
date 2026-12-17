@@ -2862,3 +2862,282 @@ test('Directory Page Views (Grid/List/Grouped) & Cross-Studio View Transitions',
   assert.ok(homeHtml.includes('__owStartViewTransition'), 'home.html missing __owStartViewTransition');
 });
 
+test('Cmd+K Quick Answers, Back-to-Top UX, Cron Explainer, YAML/.ENV/TS Converter, and Markdown Preview work cleanly', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+
+  const {
+    evaluateSafeArithmetic,
+    evaluateCommandQuickAnswer,
+  } = await import('../tools/command-quick-answer.js');
+
+  const {
+    describeCronExpression,
+    getNextCronRuns,
+    yamlToJson,
+    jsonToYaml,
+    parseEnvToObject,
+    jsonToTypeScript,
+    renderSafeMarkdownHtml,
+    csvToMarkdownTable,
+  } = await import('../tools/utility-logic.js');
+
+  const { TOOL_REGISTRY, getToolById } = await import('../tools/tool-registry.js');
+  const { detectRecommendedToolsForFile } = await import('../tools/smart-drop.js');
+
+  // 1. Safe recursive-descent math & unit/color/timestamp quick answers (zero eval)
+  assert.equal(evaluateSafeArithmetic('1499 * 1.18'), 1768.82);
+  assert.equal(evaluateSafeArithmetic('(250 + 50) * 3 / 2'), 450);
+  assert.equal(evaluateSafeArithmetic('2 ^ 10'), 1024);
+  assert.equal(evaluateSafeArithmetic('alert(1)'), null);
+  assert.equal(evaluateSafeArithmetic('process.exit()'), null);
+
+  const qaMath = evaluateCommandQuickAnswer('= 1499 * 1.18');
+  assert.equal(qaMath?.kind, 'copy');
+  assert.equal(qaMath?.copyValue, '1768.82');
+
+  const qaPct = evaluateCommandQuickAnswer('18% of 2500');
+  assert.equal(qaPct?.copyValue, '450');
+
+  const qaPctAdd = evaluateCommandQuickAnswer('1000 + 18%');
+  assert.equal(qaPctAdd?.copyValue, '1180');
+
+  const qaUnit = evaluateCommandQuickAnswer('50 kg to lb');
+  assert.ok(qaUnit?.title.includes('110.23'));
+
+  const qaTemp = evaluateCommandQuickAnswer('100 c to f');
+  assert.ok(qaTemp?.title.includes('212 °F'));
+
+  const qaHex = evaluateCommandQuickAnswer('#6258e8');
+  assert.equal(qaHex?.swatchHex, '#6258E8');
+  assert.ok(qaHex?.title.includes('rgb(98, 88, 232)'));
+  assert.equal(qaHex?.copyValue, 'rgb(98, 88, 232)');
+
+  const qaEpoch = evaluateCommandQuickAnswer('1765500000');
+  assert.ok(qaEpoch?.title.includes('2025-'));
+
+  const qaCron = evaluateCommandQuickAnswer('*/15 9-18 * * 1-5');
+  assert.equal(qaCron?.href, '/utility-tools.html?tool=cron');
+
+  const qaJson = evaluateCommandQuickAnswer('{"ok":true}');
+  assert.equal(qaJson?.href, '/utility-tools.html?tool=json');
+
+  // 2. Cron Explainer & Next Runs
+  const cronDesc = describeCronExpression('*/15 9-18 * * 1-5');
+  assert.equal(cronDesc.ok, true);
+  assert.equal(cronDesc.fields.length, 5);
+  assert.match(cronDesc.summary, /every 15 minutes/i);
+
+  const cronDaily = describeCronExpression('@daily');
+  assert.equal(cronDaily.ok, true);
+  assert.equal(cronDaily.normalized, '0 0 * * *');
+
+  const cronRuns = getNextCronRuns('30 10 * * *', 3, new Date('2026-01-15T08:00:00Z'));
+  assert.equal(cronRuns.ok, true);
+  assert.equal(cronRuns.runs.length, 3);
+  assert.equal(describeCronExpression('99 * * * *').ok, false);
+
+  // 3. YAML <-> JSON <-> .ENV & TypeScript Generator
+  const sampleYaml = `workspace: Ops Workspace\nversion: 5\nlocal: true\nservices:\n  - name: pdf\n    ports: [3000, 3001]`;
+  const y2j = yamlToJson(sampleYaml);
+  assert.equal(y2j.ok, true);
+  assert.equal(y2j.data.workspace, 'Ops Workspace');
+  assert.equal(y2j.data.services[0].name, 'pdf');
+  assert.deepEqual(y2j.data.services[0].ports, [3000, 3001]);
+
+  const j2y = jsonToYaml(y2j.output);
+  assert.equal(j2y.ok, true);
+  assert.match(j2y.output, /workspace: Ops Workspace/);
+
+  const envParsed = parseEnvToObject('PORT=3000\nAPI_SECRET_KEY=sk_live_123456789\nPUBLIC_NAME="Ops"', { maskSecrets: true });
+  assert.equal(envParsed.ok, true);
+  assert.equal(envParsed.entries.PORT, '3000');
+  assert.equal(envParsed.entries.PUBLIC_NAME, 'Ops');
+  assert.match(envParsed.entries.API_SECRET_KEY, /^sk•+89$/);
+
+  const tsRes = jsonToTypeScript('{"id":1,"tags":["a","b"],"meta":{"active":true}}', 'OrderItem');
+  assert.equal(tsRes.ok, true);
+  assert.match(tsRes.output, /export interface OrderItem/);
+  assert.match(tsRes.output, /tags: string\[\]/);
+
+  // 4. XSS-Safe Markdown Live Preview & CSV Table Generator
+  const mdRes = renderSafeMarkdownHtml('# Hello\n<script>alert(1)</script>\n[bad](javascript:alert(1))\n[good](https://example.com)');
+  assert.ok(!mdRes.html.includes('<script>'));
+  assert.ok(mdRes.html.includes('&lt;script&gt;'));
+  assert.ok(!mdRes.html.includes('javascript:'));
+  assert.ok(mdRes.html.includes('href="https://example.com"'));
+  assert.equal(mdRes.headings.length, 1);
+
+  const tblRes = csvToMarkdownTable('SKU,Qty\nA-1,10\nB-2,25');
+  assert.equal(tblRes.ok, true);
+  assert.equal(tblRes.rows, 3);
+  assert.match(tblRes.output, /\| SKU\s+\| Qty\s+\|/);
+
+  // 5. Registry, Smart-Drop, Back-to-Top, and Utility Studio Wiring
+  assert.ok(TOOL_REGISTRY.length >= 103);
+  assert.ok(getToolById('dev-cron'));
+  assert.ok(getToolById('dev-yaml-env'));
+  assert.ok(getToolById('dev-markdown-preview'));
+
+  const dropYaml = detectRecommendedToolsForFile({ name: 'docker-compose.yml', size: 512 });
+  assert.equal(dropYaml.tools[0]?.id, 'dev-yaml-env');
+  const dropMd = detectRecommendedToolsForFile({ name: 'README.md', size: 256 });
+  assert.ok(dropMd.tools.some((t) => t.id === 'dev-markdown-preview'));
+
+  const utilityHtml = fs.readFileSync(path.join(root, 'utility-tools.html'), 'utf8');
+  for (const marker of ['data-tool="cron"', 'data-tool="yaml"', 'data-tool="markdown"', 'data-pane="cron"', 'data-pane="yaml"', 'data-pane="markdown"']) {
+    assert.ok(utilityHtml.includes(marker), `utility-tools.html missing ${marker}`);
+  }
+
+  const owUiJs = fs.readFileSync(path.join(root, 'tools/ow-ui.js'), 'utf8');
+  assert.ok(owUiJs.includes('evaluateCommandQuickAnswer'), 'ow-ui.js missing Command Quick Answer import');
+  assert.ok(owUiJs.includes('owBackToTop'), 'ow-ui.js missing floating back-to-top button');
+
+  for (const cssRel of ['assets/public.css', 'assets/tools.css']) {
+    const css = fs.readFileSync(path.join(root, cssRel), 'utf8');
+    assert.ok(css.includes('.ow-cmdk-item.is-quick-answer'), `${cssRel} missing quick-answer styling`);
+    assert.ok(css.includes('.ow-back-to-top'), `${cssRel} missing .ow-back-to-top styling`);
+  }
+
+  const homeHtml = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
+  assert.ok(!homeHtml.includes('>90<'), 'home.html still contains stale 90 metric');
+  assert.ok(homeHtml.includes('103'));
+});
+
+test('OPS Workspace Smart UX & Responsive Upgrade contracts and preserved courier rules hold', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+
+  // 1. Unified Theme Sync (theme.js)
+  const themeJs = fs.readFileSync(path.join(root, 'theme.js'), 'utf8');
+  assert.ok(themeJs.includes('const THEME_KEY = "phoenix_theme"'));
+  assert.ok(themeJs.includes('const LEGACY_THEME_KEY = "theme"'));
+  assert.ok(themeJs.includes('classList.toggle("dark", next === "dark")'));
+
+  const { applyTheme } = await import('../theme.js');
+  const storageMap = new Map();
+  const classSet = new Set();
+  const attrs = {};
+  const origDoc = globalThis.document;
+  const origStorage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => storageMap.set(k, String(v)),
+    };
+    globalThis.document = {
+      documentElement: {
+        setAttribute: (k, v) => { attrs[k] = v; },
+        getAttribute: (k) => attrs[k] ?? null,
+        classList: {
+          toggle: (cls, force) => {
+            if (force) classSet.add(cls);
+            else classSet.delete(cls);
+          },
+        },
+        style: {},
+      },
+      querySelectorAll: () => [],
+    };
+    applyTheme('dark', { persist: true });
+    assert.equal(attrs['data-theme'], 'dark');
+    assert.equal(classSet.has('dark'), true);
+    assert.equal(storageMap.get('phoenix_theme'), 'dark');
+    assert.equal(storageMap.get('theme'), 'dark');
+
+    applyTheme('light', { persist: true });
+    assert.equal(attrs['data-theme'], 'light');
+    assert.equal(classSet.has('dark'), false);
+    assert.equal(storageMap.get('phoenix_theme'), 'light');
+    assert.equal(storageMap.get('theme'), 'light');
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.localStorage = origStorage;
+  }
+
+  // 2. Design System CSS & Safe-Area Tokens
+  const stylesCss = fs.readFileSync(path.join(root, 'assets/styles.css'), 'utf8');
+  for (const token of [
+    '--accent: #6258e8',
+    '.app-shell.sidebar-collapsed',
+    'body.density-compact',
+    'body.scanner-focus',
+    '.console-cmdk-backdrop',
+    '.scan-primary-panel',
+    'env(safe-area-inset-bottom)',
+  ]) {
+    assert.ok(stylesCss.includes(token), `assets/styles.css missing ${token}`);
+  }
+
+  const toolsCss = fs.readFileSync(path.join(root, 'assets/tools.css'), 'utf8');
+  assert.ok(toolsCss.includes('env(safe-area-inset-bottom)'), 'assets/tools.css missing safe-area padding');
+  const publicCss = fs.readFileSync(path.join(root, 'assets/public.css'), 'utf8');
+  assert.ok(publicCss.includes('env(safe-area-inset-bottom)'), 'assets/public.css missing safe-area padding');
+
+  // 3. Main Operations Dashboard (index.html)
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const marker of [
+    'id="sidebarCollapseBtn"',
+    'class="topbar-global-utils"',
+    'id="consoleCmdkBtn"',
+    'id="densityToggleBtn"',
+    'id="scannerFocusBtn"',
+    'id="metricPendingDockets"',
+    'id="docketPagerBar"',
+    'id="consoleCmdkBackdrop"',
+    'id="manualScanForm"',
+    'id="manualInput"',
+    'barcode-matcher.js',
+  ]) {
+    assert.ok(indexHtml.includes(marker), `index.html missing ${marker}`);
+  }
+
+  // 4. Workstation OS (workstation.html)
+  const workstationHtml = fs.readFileSync(path.join(root, 'workstation.html'), 'utf8');
+  for (const marker of [
+    'id="osMobileAppsBtn"',
+    'id="osSidebarBackdrop"',
+    'function isMobileSinglePanel()',
+    'function toggleMaximizeWindow(id)',
+    'function clampDesktopWindows()',
+    'TOOL_REGISTRY.length',
+    '.os-btn .ico',
+    '@media (max-width: 768px)',
+  ]) {
+    assert.ok(workstationHtml.includes(marker), `workstation.html missing ${marker}`);
+  }
+
+  // 5. Preserved Reports & Recall Integrations + Responsive Hooks
+  const reportsHtml = fs.readFileSync(path.join(root, 'reports.html'), 'utf8');
+  assert.ok(reportsHtml.includes('GOOGLE_SHEET_API_URL'), 'reports.html missing GOOGLE_SHEET_API_URL');
+  assert.ok(reportsHtml.includes('env(safe-area-inset-bottom)'), 'reports.html missing mobile safe-area rule');
+
+  const recallHtml = fs.readFileSync(path.join(root, 'recall.html'), 'utf8');
+  assert.ok(recallHtml.includes('Box Segregation'), 'recall.html missing Box Segregation');
+  assert.ok(recallHtml.includes('env(safe-area-inset-bottom)'), 'recall.html missing mobile safe-area rule');
+
+  // 6. Preserved Safexpress & BlueDart strict box-sticker enforcement
+  const { matchDocketBarcode, BARCODE_CLASSIFICATIONS } = await import('../barcode-matcher.js');
+  const master = [
+    { docketId: 'SFX9001', courier: 'Safexpress', allowedBoxes: 3, customer: 'ACME' },
+    { docketId: 'BD77002', courier: 'BlueDart', allowedBoxes: 2, customer: 'GLOBEX' },
+  ];
+  for (const baseId of ['SFX9001', 'BD77002']) {
+    const res = matchDocketBarcode(baseId, master);
+    assert.equal(res.ok, false);
+    assert.equal(res.countIncrement, 0);
+    assert.equal(res.classification, BARCODE_CLASSIFICATIONS.DOCKET_ONLY);
+  }
+  const sfxBox1 = matchDocketBarcode('SFX90010001', master);
+  assert.equal(sfxBox1.ok, true);
+  assert.equal(sfxBox1.countIncrement, 1);
+  assert.equal(sfxBox1.classification, BARCODE_CLASSIFICATIONS.BOX);
+
+  const bdBox2 = matchDocketBarcode('BD770020002', master);
+  assert.equal(bdBox2.ok, true);
+  assert.equal(bdBox2.countIncrement, 1);
+  assert.equal(bdBox2.classification, BARCODE_CLASSIFICATIONS.BOX);
+});
+

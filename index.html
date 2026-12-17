@@ -91,73 +91,89 @@
     .scan-field-label { font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.035em; }
     .scan-field-value { font-size: 13.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
     .log-subcode { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 1px; }
+    .courier-summary-nums { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .courier-mini-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width 220ms var(--ease); }
+    .courier-summary-card.is-done .courier-mini-bar > i { background: var(--success); }
+    .courier-summary-pct { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); }
     @media (max-width: 900px) {
       .sync-grid, .settings-grid { grid-template-columns: 1fr; }
       .search-compact { width: 100%; flex: 1 1 100%; }
       .scan-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
       .add-user-grid { grid-template-columns: 1fr; }
+      .topbar-actions .btn span { display: none; }
+      .topbar-actions .btn { padding: 0 10px; min-width: 38px; }
+      .scan-kbd-strip { gap: 8px; font-size: 11px; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+    <div id="appShell" class="app-shell">
     <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
 
     <!-- SIDEBAR NAVIGATION -->
     <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
       <div class="sidebar-top">
-        <a href="index.html" class="brand-mark" onclick="showPage('dashboardPage'); return false;">
-          <span class="brand-logo" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-          </span>
-          <span class="brand-name">Ops Workspace</span>
-        </a>
+        <div class="brand-mark-row">
+          <a href="index.html" class="brand-mark" onclick="showPage('dashboardPage'); return false;">
+            <span class="brand-logo" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </span>
+            <span class="brand-name">Ops Workspace</span>
+          </a>
+          <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
 
         <nav class="nav-group" aria-label="Workspace sections">
           <div class="nav-section-label">Operations</div>
-          <button type="button" onclick="showPage('dashboardPage')" id="nav-dashboardPage" class="nav-item active">
+          <button type="button" onclick="showPage('dashboardPage')" id="nav-dashboardPage" class="nav-item active" title="Box Handover">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
             <span>Box Handover</span>
           </button>
-          <a href="#segregation" id="nav-segregation" onclick="showIntegratedSection('segregation'); return false;" class="nav-item">
+          <a href="#segregation" id="nav-segregation" onclick="showIntegratedSection('segregation'); return false;" class="nav-item" title="Box Segregation">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>
             <span>Box Segregation</span>
           </a>
-          <a href="#reports" id="nav-reports" onclick="showIntegratedSection('reports'); return false;" class="nav-item">
+          <a href="#reports" id="nav-reports" onclick="showIntegratedSection('reports'); return false;" class="nav-item" title="RO &amp; Recall Report">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
             <span>RO &amp; Recall Report</span>
           </a>
 
           <div class="nav-section-label">Productivity Tools</div>
-          <a href="#qr-tools" id="nav-qr-tools" onclick="showIntegratedSection('qr-tools'); return false;" class="nav-item">
+          <a href="#qr-tools" id="nav-qr-tools" onclick="showIntegratedSection('qr-tools'); return false;" class="nav-item" title="QR &amp; Barcode Studio">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M16 12h1"/><path d="M12 21v-1"/></svg>
             <span>QR &amp; Barcode Studio</span>
           </a>
-          <a href="#pdf-tools" id="nav-pdf-tools" onclick="showIntegratedSection('pdf-tools'); return false;" class="nav-item">
+          <a href="#pdf-tools" id="nav-pdf-tools" onclick="showIntegratedSection('pdf-tools'); return false;" class="nav-item" title="All PDF Tools">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
             <span>All PDF Tools</span>
           </a>
-          <a href="#file-converter" id="nav-file-converter" onclick="showIntegratedSection('file-converter'); return false;" class="nav-item">
+          <a href="#file-converter" id="nav-file-converter" onclick="showIntegratedSection('file-converter'); return false;" class="nav-item" title="File Converter">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
             <span>File Converter</span>
           </a>
+          <a href="/workstation.html" class="nav-item" title="Workstation OS">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="12" x="3" y="4" rx="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+            <span>Workstation OS</span>
+          </a>
 
           <div class="nav-section-label">Records &amp; System</div>
-          <button type="button" onclick="showPage('logsPage')" id="nav-logsPage" class="nav-item">
+          <button type="button" onclick="showPage('logsPage')" id="nav-logsPage" class="nav-item" title="Activity Logs">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
             <span>Activity Logs</span>
           </button>
-          <button type="button" onclick="showPage('syncPage')" id="nav-syncPage" class="nav-item">
+          <button type="button" onclick="showPage('syncPage')" id="nav-syncPage" class="nav-item" title="Live Sync">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
             <span>Live Sync</span>
           </button>
-          <button type="button" onclick="showPage('settingsPage')" id="nav-settingsPage" class="nav-item">
+          <button type="button" onclick="showPage('settingsPage')" id="nav-settingsPage" class="nav-item" title="Settings">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Settings</span>
           </button>
-          <a href="/guides/docket-scanning.html" target="_blank" rel="noopener noreferrer" class="nav-item">
+          <a href="/guides/docket-scanning.html" target="_blank" rel="noopener noreferrer" class="nav-item" title="Help &amp; Guides">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
             <span>Help &amp; Guides</span>
           </a>
@@ -196,26 +212,38 @@
           </span>
         </div>
 
-        <div id="scannerHeaderActions" class="topbar-actions">
-          <label class="sr-only" for="courierSelect">Default courier for CSV upload</label>
-          <select id="courierSelect" class="select hide-xs" title="Default courier when CSV has no vendor column">
-            <option value="Safexpress" selected>Safexpress</option>
-            <option value="Delhivery">Delhivery</option>
-            <option value="Shadowfax">Shadowfax</option>
-            <option value="BlueDart">BlueDart</option>
-            <option value="Others">Others</option>
-          </select>
+        <div class="topbar-right-cluster">
+          <div id="scannerHeaderActions" class="topbar-actions">
+            <label class="sr-only" for="courierSelect">Default courier for CSV upload</label>
+            <select id="courierSelect" class="select hide-xs" title="Default courier when CSV has no vendor column">
+              <option value="Safexpress" selected>Safexpress</option>
+              <option value="Delhivery">Delhivery</option>
+              <option value="Shadowfax">Shadowfax</option>
+              <option value="BlueDart">BlueDart</option>
+              <option value="Others">Others</option>
+            </select>
 
-          <button type="button" id="downloadCsvTemplateBtn" class="btn" title="Download CSV upload format template">
-            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>CSV Template</span>
-          </button>
+            <button type="button" id="downloadCsvTemplateBtn" class="btn btn-sm" title="Download CSV upload format template">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>CSV Template</span>
+            </button>
 
-          <label class="btn btn-primary upload-pill-btn" for="csvFileInput">
-            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-            <span>Upload CSV</span>
-            <input type="file" id="csvFileInput" accept=".csv,text/csv">
-          </label>
+            <label class="btn btn-sm btn-primary upload-pill-btn" for="csvFileInput" title="Upload master CSV">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>Upload CSV</span>
+              <input type="file" id="csvFileInput" accept=".csv,text/csv">
+            </label>
+          </div>
+
+          <div class="topbar-global-utils">
+            <button type="button" id="consoleCmdkBtn" class="btn btn-sm" title="Quick Launcher (Ctrl+K)" aria-label="Open Quick Launcher">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span class="hide-xs">Jump</span>
+              <kbd class="kbd-chip hide-xs">Ctrl+K</kbd>
+            </button>
+            <button type="button" id="densityToggleBtn" class="btn btn-sm hide-xs" title="Toggle Compact / Comfortable Density" aria-pressed="false">Compact</button>
+            <button type="button" class="btn btn-sm btn-icon theme-toggle-btn" data-theme-toggle="1" title="Toggle Light/Dark theme (Alt+Shift+D)" aria-label="Toggle Light/Dark theme"></button>
+          </div>
         </div>
       </header>
 
@@ -231,8 +259,41 @@
 
           <!-- DASHBOARD PAGE -->
           <div id="dashboardPage" class="page-content stack">
+            <!-- Primary Handheld / Manual Docket Scan Bar -->
+            <section id="scanPanelSection" class="panel panel-tight scan-primary-panel" aria-label="Docket scan entry">
+              <form id="manualScanForm" autocomplete="off">
+                <div class="filter-bar" style="margin-bottom:10px;">
+                  <div>
+                    <h2 class="panel-title">Scan Docket</h2>
+                    <p class="panel-sub">Scan a docket ID or Safexpress / BlueDart multi-box sticker barcode (e.g. 1230001) and press Enter</p>
+                  </div>
+                  <div class="toolbar-inline">
+                    <button type="button" id="scannerFocusBtn" class="btn btn-sm" aria-pressed="false" title="Toggle Scanner Focus Mode (Alt+Z)">
+                      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                      <span>Focus Mode</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="scan-primary-form">
+                  <div class="input-icon-wrap" style="flex:1 1 240px;">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+                    <input type="text" id="manualInput" placeholder="Scan or type Docket ID / Multi-box sticker and press Enter..." class="input mono scan-primary-input" aria-label="Docket ID or Box Sticker Barcode">
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-lg">Submit Scan</button>
+                </div>
+                <div class="scan-kbd-strip hide-xs" aria-hidden="true">
+                  <span class="scan-kbd-item"><kbd class="kbd-chip">Enter</kbd> Record scan</span>
+                  <span class="scan-kbd-item"><kbd class="kbd-chip">Alt+S</kbd> Focus scanner</span>
+                  <span class="scan-kbd-item"><kbd class="kbd-chip">/</kbd> Search dockets</span>
+                  <span class="scan-kbd-item"><kbd class="kbd-chip">Alt+Z</kbd> Focus mode</span>
+                  <span class="scan-kbd-item"><kbd class="kbd-chip">Ctrl+K</kbd> Quick launcher</span>
+                </div>
+              </form>
+              <div id="lastScanCard" class="scan-result-card hidden" role="status" aria-live="polite"></div>
+            </section>
+
             <!-- Vendor & Master File Filters -->
-            <section class="panel panel-tight" aria-label="Vendor and file filters">
+            <section id="vendorToolbarPanel" class="panel panel-tight" aria-label="Vendor and file filters">
               <div class="filter-bar">
                 <div class="segmented" role="group" aria-label="Filter by vendor">
                   <button type="button" onclick="selectVendor('ALL')" id="vendorBtn-ALL" class="seg-btn vendor-btn active">All Vendors</button>
@@ -259,7 +320,7 @@
             </section>
 
             <!-- KPI Metrics Row -->
-            <section class="kpi-grid" aria-label="Summary metrics">
+            <section id="kpiRow" class="kpi-grid" aria-label="Summary metrics">
               <div class="kpi-card">
                 <span class="kpi-label">Total Dockets</span>
                 <strong id="metricTotalDockets" class="kpi-value">0</strong>
@@ -273,7 +334,7 @@
               <div class="kpi-card">
                 <span class="kpi-label">Scanned Boxes</span>
                 <strong id="metricScannedBoxes" class="kpi-value accent">0</strong>
-                <span class="kpi-meta">Synced to cloud</span>
+                <span class="kpi-meta" id="metricPendingDockets">0 pending dockets</span>
               </div>
               <div class="kpi-card">
                 <span class="kpi-label">Completion Rate</span>
@@ -292,26 +353,6 @@
                 <span id="courierSummaryTotalMeta" class="meta-inline mono"></span>
               </div>
               <div id="courierSummaryGrid" class="courier-summary-grid"></div>
-            </section>
-
-            <!-- Handheld / Manual Docket Scan Bar -->
-            <section class="panel panel-tight" aria-label="Docket scan entry">
-              <form id="manualScanForm" autocomplete="off">
-                <div class="filter-bar" style="margin-bottom:10px;">
-                  <div>
-                    <h2 class="panel-title">Scan Docket</h2>
-                    <p class="panel-sub">Scan a docket ID or Safexpress / BlueDart multi-box sticker barcode (e.g. 1230001) and press Enter</p>
-                  </div>
-                </div>
-                <div class="form-row">
-                  <div class="input-icon-wrap">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
-                    <input type="text" id="manualInput" placeholder="Scan or type Docket ID / Multi-box sticker and press Enter..." class="input mono scan-input-dash" aria-label="Docket ID or Box Sticker Barcode">
-                  </div>
-                  <button type="submit" class="btn btn-primary btn-lg">Submit Scan</button>
-                </div>
-              </form>
-              <div id="lastScanCard" class="scan-result-card hidden" role="status" aria-live="polite"></div>
             </section>
 
             <!-- Live Docket Progress + Recent Logs Workspace Split -->
@@ -354,12 +395,23 @@
                     <div class="docket-row"><div class="skeleton" style="width:52%"></div><div class="skeleton" style="height:6px;width:100%"></div></div>
                     <div class="docket-row"><div class="skeleton" style="width:74%"></div><div class="skeleton" style="height:6px;width:100%"></div></div>
                   </div>
-                  <div id="docketShowMoreWrap" class="hidden" style="padding-top:12px;text-align:center;">
-                    <button type="button" onclick="showMoreDockets()" class="btn btn-sm">Load more dockets</button>
+                  <div id="docketPagerBar" class="pager-bar hidden">
+                    <span id="docketPagerSummary" class="mono"></span>
+                    <div class="pager-controls">
+                      <label class="sr-only" for="docketPageSizeSelect">Rows per page</label>
+                      <select id="docketPageSizeSelect" class="select select-sm" aria-label="Dockets per page">
+                        <option value="25">25 / page</option>
+                        <option value="50" selected>50 / page</option>
+                        <option value="100">100 / page</option>
+                      </select>
+                      <button type="button" id="docketPrevPageBtn" class="btn btn-sm">Prev</button>
+                      <span id="docketPageIndicator" class="mono" style="padding:0 4px;"></span>
+                      <button type="button" id="docketNextPageBtn" class="btn btn-sm">Next</button>
+                    </div>
                   </div>
                 </section>
 
-                <section class="panel dash-panel-fill" aria-label="Recent scan activity">
+                <section id="recentScansPanel" class="panel dash-panel-fill" aria-label="Recent scan activity">
                   <div class="panel-header">
                     <div>
                       <h2 class="panel-title">Recent Scan Activity</h2>
@@ -569,6 +621,18 @@
     </div>
   </div>
 
+  <!-- CONSOLE CTRL+K QUICK LAUNCHER -->
+  <div id="consoleCmdkBackdrop" class="console-cmdk-backdrop hidden" role="dialog" aria-modal="true" aria-label="Quick module launcher">
+    <div class="console-cmdk-modal">
+      <div class="console-cmdk-head">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="consoleCmdkInput" class="console-cmdk-input" placeholder="Jump to module, studio, or workspace action..." autocomplete="off">
+        <button type="button" id="consoleCmdkCloseBtn" class="btn btn-ghost btn-sm">Esc</button>
+      </div>
+      <div id="consoleCmdkList" class="console-cmdk-list"></div>
+    </div>
+  </div>
+
   <!-- IN-APP CONFIRMATION MODAL (replaces blocking window.confirm) -->
   <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-card">
@@ -627,7 +691,8 @@
     let selectedVendorFilter = "ALL";
     let selectedFileFilter = "ALL";
     let selectedStatusFilter = "all";
-    let docketLimit = 80;
+    let docketPage = 1;
+    let docketPageSize = 50;
     let logsLimit = 100;
     let CURRENT_USER = "Operator";
     let CURRENT_UID = "";
@@ -745,9 +810,217 @@
     $("confirmModal").addEventListener("click", (e) => {
       if (e.target === $("confirmModal")) closeConfirm(false);
     });
+    // Desktop sidebar collapse, density, scanner focus & Ctrl+K Launcher
+    const appShell = $("appShell");
+    const sidebarCollapseBtn = $("sidebarCollapseBtn");
+    const densityToggleBtn = $("densityToggleBtn");
+    const scannerFocusBtn = $("scannerFocusBtn");
+    const consoleCmdkBackdrop = $("consoleCmdkBackdrop");
+    const consoleCmdkInput = $("consoleCmdkInput");
+    const consoleCmdkList = $("consoleCmdkList");
+    const FAV_KEY = "ow_console_favorites_v1";
+    const RECENT_KEY = "ow_console_recents_v1";
+
+    function readJsonList(key, fallback = []) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        return Array.isArray(parsed) ? parsed : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function writeJsonList(key, list) {
+      try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+    }
+
+    function applySidebarCollapsed(collapsed, persist = true) {
+      appShell?.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+      sidebarCollapseBtn?.setAttribute("aria-expanded", String(!collapsed));
+      sidebarCollapseBtn?.setAttribute("title", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      if (persist) {
+        try { localStorage.setItem("ow_sidebar_collapsed", collapsed ? "1" : "0"); } catch {}
+      }
+    }
+    sidebarCollapseBtn?.addEventListener("click", () => {
+      applySidebarCollapsed(!appShell.classList.contains("sidebar-collapsed"));
+    });
+    try {
+      if (localStorage.getItem("ow_sidebar_collapsed") === "1") applySidebarCollapsed(true, false);
+    } catch {}
+
+    function applyDensity(compact, persist = true) {
+      document.body.classList.toggle("density-compact", Boolean(compact));
+      if (densityToggleBtn) {
+        densityToggleBtn.textContent = compact ? "Comfort" : "Compact";
+        densityToggleBtn.classList.toggle("btn-toggle-active", Boolean(compact));
+        densityToggleBtn.setAttribute("aria-pressed", String(Boolean(compact)));
+      }
+      if (persist) {
+        try { localStorage.setItem("ow_ui_density", compact ? "compact" : "comfort"); } catch {}
+      }
+    }
+    densityToggleBtn?.addEventListener("click", () => {
+      applyDensity(!document.body.classList.contains("density-compact"));
+    });
+    try {
+      if (localStorage.getItem("ow_ui_density") === "compact") applyDensity(true, false);
+    } catch {}
+
+    function toggleScannerFocus(force) {
+      const next = typeof force === "boolean" ? force : !document.body.classList.contains("scanner-focus");
+      document.body.classList.toggle("scanner-focus", next);
+      if (scannerFocusBtn) {
+        scannerFocusBtn.classList.toggle("btn-toggle-active", next);
+        scannerFocusBtn.setAttribute("aria-pressed", String(next));
+        const lbl = scannerFocusBtn.querySelector("span");
+        if (lbl) lbl.textContent = next ? "Exit Focus" : "Focus Mode";
+      }
+      if (next) $("manualInput")?.focus();
+    }
+    scannerFocusBtn?.addEventListener("click", () => toggleScannerFocus());
+
+    const CONSOLE_COMMANDS = [
+      { id: "page:dashboardPage", title: "Box Handover (Scanner)", meta: "Operation", run: () => showPage("dashboardPage") },
+      { id: "sec:segregation", title: "Box Segregation", meta: "Operation", run: () => showIntegratedSection("segregation") },
+      { id: "sec:reports", title: "RO & Recall Report", meta: "Report", run: () => showIntegratedSection("reports") },
+      { id: "page:logsPage", title: "Activity Logs", meta: "Records", run: () => showPage("logsPage") },
+      { id: "page:syncPage", title: "Firebase Live Sync", meta: "System", run: () => showPage("syncPage") },
+      { id: "page:settingsPage", title: "Workspace Settings & Users", meta: "System", run: () => showPage("settingsPage") },
+      { id: "sec:qr-tools", title: "QR & Barcode Studio", meta: "Studio", run: () => showIntegratedSection("qr-tools") },
+      { id: "sec:pdf-tools", title: "All PDF Tools", meta: "Studio", run: () => showIntegratedSection("pdf-tools") },
+      { id: "sec:file-converter", title: "File Format Converter", meta: "Studio", run: () => showIntegratedSection("file-converter") },
+      { id: "ext:bulk-pdf", title: "Bulk PDF Fixer", meta: "Studio", run: () => { window.location.href = "/bulk-pdf-fixer.html"; } },
+      { id: "ext:data-studio", title: "Data & CSV Studio", meta: "Studio", run: () => { window.location.href = "/data-studio.html"; } },
+      { id: "ext:shipping-studio", title: "Shipping Label Cropper", meta: "Studio", run: () => { window.location.href = "/shipping-studio.html"; } },
+      { id: "ext:workstation", title: "Workstation OS (Multi-Window)", meta: "OS", run: () => { window.location.href = "/workstation.html"; } },
+      { id: "act:focus", title: "Toggle Scanner Focus Mode", meta: "Alt+Z", run: () => { showPage("dashboardPage"); toggleScannerFocus(); } },
+      { id: "act:density", title: "Toggle Compact / Comfortable Density", meta: "View", run: () => applyDensity(!document.body.classList.contains("density-compact")) },
+      { id: "act:sidebar", title: "Toggle Sidebar Collapse", meta: "Layout", run: () => applySidebarCollapsed(!appShell.classList.contains("sidebar-collapsed")) },
+      { id: "act:theme", title: "Toggle Light / Dark Theme", meta: "Alt+Shift+D", run: () => document.querySelector("[data-theme-toggle]")?.click() },
+    ];
+    let cmdkActiveIdx = 0;
+
+    function recordCommandRecent(id) {
+      const prev = readJsonList(RECENT_KEY, []).filter((x) => x !== id);
+      prev.unshift(id);
+      writeJsonList(RECENT_KEY, prev.slice(0, 6));
+    }
+
+    function toggleCommandFav(id) {
+      const prev = readJsonList(FAV_KEY, []);
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      writeJsonList(FAV_KEY, next);
+      renderConsoleCmdk(consoleCmdkInput?.value || "");
+    }
+
+    function renderConsoleCmdk(query = "") {
+      if (!consoleCmdkList) return;
+      const q = String(query || "").trim().toLowerCase();
+      const favs = new Set(readJsonList(FAV_KEY, []));
+      const recents = readJsonList(RECENT_KEY, []);
+      const items = q
+        ? CONSOLE_COMMANDS.filter((c) => c.title.toLowerCase().includes(q) || c.meta.toLowerCase().includes(q))
+        : [
+            ...CONSOLE_COMMANDS.filter((c) => favs.has(c.id)),
+            ...recents.map((id) => CONSOLE_COMMANDS.find((c) => c.id === id)).filter((c) => c && !favs.has(c.id)),
+            ...CONSOLE_COMMANDS.filter((c) => !favs.has(c.id) && !recents.includes(c.id)),
+          ];
+
+      consoleCmdkList.innerHTML = "";
+      if (!items.length) {
+        consoleCmdkList.innerHTML = `<div class="empty-state" style="padding:20px;"><div class="empty-state-title">No matching modules or commands</div></div>`;
+        return;
+      }
+      if (cmdkActiveIdx >= items.length) cmdkActiveIdx = 0;
+      items.forEach((item, idx) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `console-cmdk-item${idx === cmdkActiveIdx ? " is-selected" : ""}`;
+        const left = document.createElement("span");
+        left.className = "console-cmdk-item-title";
+        left.textContent = `${favs.has(item.id) ? "★ " : ""}${item.title}`;
+        const rightWrap = document.createElement("span");
+        rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:8px;";
+        const meta = document.createElement("span");
+        meta.className = "console-cmdk-item-meta";
+        meta.textContent = item.meta;
+        const pin = document.createElement("span");
+        pin.className = "console-cmdk-item-meta";
+        pin.title = favs.has(item.id) ? "Remove favorite" : "Pin favorite";
+        pin.textContent = favs.has(item.id) ? "Pinned" : "Pin";
+        pin.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          toggleCommandFav(item.id);
+        });
+        rightWrap.append(meta, pin);
+        row.append(left, rightWrap);
+        row.addEventListener("click", () => {
+          closeConsoleCmdk();
+          recordCommandRecent(item.id);
+          item.run();
+        });
+        consoleCmdkList.appendChild(row);
+      });
+    }
+
+    function openConsoleCmdk() {
+      if (!consoleCmdkBackdrop) return;
+      cmdkActiveIdx = 0;
+      consoleCmdkBackdrop.classList.remove("hidden");
+      if (consoleCmdkInput) {
+        consoleCmdkInput.value = "";
+        renderConsoleCmdk("");
+        setTimeout(() => consoleCmdkInput.focus(), 15);
+      }
+    }
+    function closeConsoleCmdk() {
+      consoleCmdkBackdrop?.classList.add("hidden");
+    }
+    $("consoleCmdkBtn")?.addEventListener("click", openConsoleCmdk);
+    $("consoleCmdkCloseBtn")?.addEventListener("click", closeConsoleCmdk);
+    consoleCmdkBackdrop?.addEventListener("click", (e) => {
+      if (e.target === consoleCmdkBackdrop) closeConsoleCmdk();
+    });
+    consoleCmdkInput?.addEventListener("input", () => {
+      cmdkActiveIdx = 0;
+      renderConsoleCmdk(consoleCmdkInput.value);
+    });
+    consoleCmdkInput?.addEventListener("keydown", (e) => {
+      const items = consoleCmdkList ? Array.from(consoleCmdkList.querySelectorAll(".console-cmdk-item")) : [];
+      if (!items.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        cmdkActiveIdx = (cmdkActiveIdx + 1) % items.length;
+        renderConsoleCmdk(consoleCmdkInput.value);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        cmdkActiveIdx = (cmdkActiveIdx - 1 + items.length) % items.length;
+        renderConsoleCmdk(consoleCmdkInput.value);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        items[cmdkActiveIdx]?.click();
+      }
+    });
+
     document.addEventListener("keydown", (e) => {
       const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (consoleCmdkBackdrop && !consoleCmdkBackdrop.classList.contains("hidden")) closeConsoleCmdk();
+        else openConsoleCmdk();
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        showPage("dashboardPage");
+        toggleScannerFocus();
+        return;
+      }
       if (e.key === "Escape") {
+        if (consoleCmdkBackdrop && !consoleCmdkBackdrop.classList.contains("hidden")) {
+          closeConsoleCmdk();
+          return;
+        }
         if (!$("confirmModal").classList.contains("hidden")) {
           closeConfirm(false);
           return;
@@ -1214,7 +1487,7 @@
     function selectVendor(vendorName) {
       selectedVendorFilter = vendorName;
       selectedFileFilter = "ALL";
-      docketLimit = 80;
+      docketPage = 1;
       try { sessionStorage.setItem("ds_vendor_filter", vendorName); } catch (_) {}
       document.querySelectorAll(".vendor-btn").forEach((b) => b.classList.remove("active"));
       const active = $("vendorBtn-" + vendorName);
@@ -1228,7 +1501,7 @@
 
     function selectFile(fileKey) {
       selectedFileFilter = fileKey;
-      docketLimit = 80;
+      docketPage = 1;
       $("activeFilterLabel").textContent =
         fileKey === "ALL" ? (selectedVendorFilter === "ALL" ? "All Batches" : selectedVendorFilter) : fileKey;
       renderDashboard();
@@ -1236,14 +1509,14 @@
 
     function setStatusFilter(status) {
       selectedStatusFilter = status;
-      docketLimit = 80;
+      docketPage = 1;
       try { sessionStorage.setItem("ds_status_filter", status); } catch (_) {}
       document.querySelectorAll(".status-filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.status === status));
       renderDashboard();
     }
 
     function showMoreDockets() {
-      docketLimit += 100;
+      docketPage += 1;
       renderDashboard();
     }
 
@@ -1252,14 +1525,31 @@
       renderScanLogs();
     }
 
+    $("docketPageSizeSelect")?.addEventListener("change", (e) => {
+      const val = parseInt(e.target.value, 10);
+      docketPageSize = Number.isFinite(val) && val > 0 ? val : 50;
+      docketPage = 1;
+      renderDashboard();
+    });
+    $("docketPrevPageBtn")?.addEventListener("click", () => {
+      if (docketPage > 1) {
+        docketPage -= 1;
+        renderDashboard();
+      }
+    });
+    $("docketNextPageBtn")?.addEventListener("click", () => {
+      docketPage += 1;
+      renderDashboard();
+    });
+
     let docketSearchTimer = null;
     $("docketSearchInput").addEventListener("input", () => {
-      docketLimit = 80;
+      docketPage = 1;
       clearTimeout(docketSearchTimer);
       docketSearchTimer = setTimeout(scheduleRender, 150);
     });
     $("docketSortSelect")?.addEventListener("change", () => {
-      docketLimit = 80;
+      docketPage = 1;
       scheduleRender();
     });
     let logsSearchTimer = null;
@@ -1452,10 +1742,12 @@
       }
 
       const completionPct = totalExpected > 0 ? Math.min(100, Math.round((totalScanned / totalExpected) * 100)) : 0;
+      const pendingDockets = Math.max(0, allScoped.length - completedCount);
       $("metricTotalDockets").textContent = fmt(allScoped.length);
       $("metricExpectedBoxes").textContent = fmt(totalExpected);
       $("metricScannedBoxes").textContent = fmt(totalScanned);
       $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} remaining`;
+      if ($("metricPendingDockets")) $("metricPendingDockets").textContent = `${fmt(pendingDockets)} dockets pending`;
       $("metricCompletionRate").textContent = `${completionPct}%`;
       $("metricCompletedDockets").textContent = `${fmt(completedCount)} of ${fmt(allScoped.length)} dockets completed`;
       $("syncMasterCount").textContent = fmt(Object.keys(MASTER_DATA).length);
@@ -1470,18 +1762,25 @@
         visible.sort((a, b) => a.docketId.localeCompare(b.docketId));
       }
 
-      $("docketListMeta").textContent = `Showing ${fmt(Math.min(visible.length, docketLimit))} of ${fmt(visible.length)} matching dockets`;
-
+      const pagerBar = $("docketPagerBar");
       if (!visible.length) {
+        $("docketListMeta").textContent = `Showing 0 matching dockets`;
         container.innerHTML = `<div class="empty-state">
           <div class="empty-state-title">${allScoped.length ? "No dockets match your filter" : "No master dockets yet"}</div>
           <div class="empty-state-desc">${allScoped.length ? "Try clearing the search query or switching status tabs." : "Upload a courier CSV file using the Upload CSV button above to begin scanning."}</div>
         </div>`;
-        $("docketShowMoreWrap").classList.add("hidden");
+        if (pagerBar) pagerBar.classList.add("hidden");
         return;
       }
 
-      const slice = visible.slice(0, docketLimit);
+      const totalPages = Math.max(1, Math.ceil(visible.length / docketPageSize));
+      if (docketPage > totalPages) docketPage = totalPages;
+      if (docketPage < 1) docketPage = 1;
+      const startIdx = (docketPage - 1) * docketPageSize;
+      const slice = visible.slice(startIdx, startIdx + docketPageSize);
+
+      $("docketListMeta").textContent = `Showing ${fmt(startIdx + 1)}–${fmt(startIdx + slice.length)} of ${fmt(visible.length)} matching dockets`;
+
       const html = [];
       for (const r of slice) {
         const stateCls = r.status === "done" ? "state-done" : r.status === "progress" ? "state-progress" : "state-pending";
@@ -1504,7 +1803,18 @@
         );
       }
       container.innerHTML = html.join("");
-      $("docketShowMoreWrap").classList.toggle("hidden", visible.length <= docketLimit);
+
+      if (pagerBar) {
+        pagerBar.classList.remove("hidden");
+        const sumEl = $("docketPagerSummary");
+        const indEl = $("docketPageIndicator");
+        const prevBtn = $("docketPrevPageBtn");
+        const nextBtn = $("docketNextPageBtn");
+        if (sumEl) sumEl.textContent = `${fmt(visible.length)} total`;
+        if (indEl) indEl.textContent = `Page ${docketPage} of ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = docketPage <= 1;
+        if (nextBtn) nextBtn.disabled = docketPage >= totalPages;
+      }
     }
 
     function renderScanLogs(forceFull = false) {

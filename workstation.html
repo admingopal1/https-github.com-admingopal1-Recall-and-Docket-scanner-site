@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Universal Workstation OS &amp; Mission Control — Ops Workspace</title>
-  <meta name="description" content="Desktop-class browser workstation with movable multi-window studios, snap layouts, multi-tab taskbar, Mission Control dashboard, shared job queue, and 90 browser-local tools." />
+  <meta name="description" content="Desktop-class browser workstation with movable multi-window studios, snap layouts, multi-tab taskbar, Mission Control dashboard, shared job queue, and 100+ browser-local tools." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,20 +38,21 @@
       background: var(--os-bg);
       color: var(--os-text);
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
     .os-topbar {
-      height: 54px;
+      min-height: 54px;
       background: var(--os-navy);
       color: #FFFFFF;
       border-bottom: 1px solid rgba(255,255,255,0.1);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 0 18px;
+      gap: 12px;
+      padding: 6px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
       flex-shrink: 0;
       z-index: 40;
     }
@@ -72,6 +73,19 @@
       border-radius: 6px;
       background: linear-gradient(135deg, #6258E8, #16B9D4);
       display: inline-block;
+    }
+    .os-mobile-apps-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
     .os-tabs-bar {
       display: flex;
@@ -114,11 +128,12 @@
     .os-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .os-btn {
-      padding: 7px 12px;
+      height: 34px;
+      padding: 0 11px;
       border-radius: 8px;
       border: 1px solid rgba(255,255,255,0.16);
       background: rgba(255,255,255,0.08);
@@ -131,10 +146,16 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       transition: background 150ms ease;
     }
     .os-btn:hover { background: rgba(255,255,255,0.16); }
+    .os-btn .ico { width: 15px; height: 15px; display: block; flex-shrink: 0; }
+    .os-btn.is-active {
+      background: rgba(98, 88, 232, 0.35);
+      border-color: #8875FF;
+    }
     .os-btn-primary {
       background: #6258E8;
       border-color: #6258E8;
@@ -147,6 +168,14 @@
       position: relative;
       overflow: hidden;
     }
+    .os-sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 33, 0.56);
+      z-index: 55;
+    }
+    .os-sidebar-backdrop.is-open { display: block; }
     .os-sidebar {
       width: 248px;
       background: var(--os-surface);
@@ -157,7 +186,7 @@
       overflow-y: auto;
       padding: 14px 12px;
       gap: 14px;
-      transition: width 180ms ease;
+      transition: width 180ms ease, transform 200ms ease;
     }
     body.is-focus .os-sidebar { display: none; }
     .os-side-group-title {
@@ -195,6 +224,7 @@
     }
     .os-desktop {
       flex: 1;
+      min-width: 0;
       position: relative;
       overflow: auto;
       padding: 20px;
@@ -233,6 +263,7 @@
       border: 1px solid var(--os-border);
       border-radius: 12px;
       padding: 18px;
+      min-width: 0;
     }
     .os-card h2 {
       margin: 0 0 10px;
@@ -241,6 +272,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
     }
     .os-kpi-strip {
@@ -254,6 +286,7 @@
       border: 1px solid var(--os-border);
       border-radius: 10px;
       padding: 14px 16px;
+      min-width: 0;
     }
     .os-kpi-label { font-size: 12px; color: var(--os-muted); display: block; margin-bottom: 4px; }
     .os-kpi-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
@@ -315,8 +348,8 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      min-width: 360px;
-      min-height: 260px;
+      min-width: 320px;
+      min-height: 240px;
     }
     .os-win.is-focused {
       border-color: #6258E8;
@@ -381,10 +414,10 @@
       background: linear-gradient(135deg, transparent 50%, rgba(98, 88, 232, 0.6) 50%);
     }
     .os-dock {
-      height: 46px;
+      min-height: 46px;
       background: var(--os-surface);
       border-top: 1px solid var(--os-border);
-      padding: 0 16px;
+      padding: 6px max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -397,7 +430,10 @@
       align-items: center;
       gap: 8px;
       overflow-x: auto;
+      min-width: 0;
+      scrollbar-width: none;
     }
+    .os-dock-group::-webkit-scrollbar { display: none; }
     .os-dock-btn {
       padding: 6px 10px;
       border-radius: 7px;
@@ -412,7 +448,7 @@
     }
     .os-dock-btn:hover { border-color: #6258E8; }
     .os-inline-btn {
-      padding: 6px 11px;
+      padding: 7px 11px;
       border-radius: 8px;
       border: 1px solid var(--os-border);
       background: var(--os-panel);
@@ -435,12 +471,12 @@
       display: none;
       align-items: flex-start;
       justify-content: center;
-      padding-top: 10vh;
+      padding: max(48px, 10vh) 16px 16px;
       z-index: 90;
     }
     .os-modal-backdrop.is-open { display: flex; }
     .os-modal {
-      width: min(620px, 92vw);
+      width: min(620px, 100%);
       background: var(--os-surface);
       border: 1px solid var(--os-border);
       border-radius: 14px;
@@ -463,16 +499,76 @@
       overflow-y: auto;
       padding: 8px;
     }
+    .os-launcher-sec {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--os-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 10px 4px;
+    }
+    .os-fav-pin {
+      border: 0;
+      background: transparent;
+      color: var(--os-muted);
+      cursor: pointer;
+      padding: 2px 5px;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+    .os-fav-pin.is-fav { color: #F59E0B; }
+
     @media (max-width: 980px) {
-      .os-sidebar { display: none; }
+      .os-mobile-apps-btn { display: inline-flex; }
+      .os-sidebar {
+        position: fixed;
+        top: 54px;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: min(280px, 84vw);
+        transform: translateX(-100%);
+        box-shadow: 0 18px 48px rgba(11, 15, 33, 0.35);
+      }
+      .os-sidebar.is-open { transform: translateX(0); display: flex !important; }
       .os-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .os-span-7, .os-span-5, .os-span-6 { grid-column: span 12 !important; }
+      #osSplitBtn { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .os-desktop { padding: 14px; }
+      .os-brand span:last-child { display: none; }
+      .os-actions .os-btn-hide-mobile { display: none; }
+      .os-tabs-bar { gap: 4px; }
+      .os-tab-btn { padding: 6px 10px; font-size: 12px; }
+      /* Single-panel touch workspace on mobile/small tablet */
+      .os-win {
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      .os-win-head { cursor: default; height: 44px; padding: 0 10px; }
+      .os-win-resize, [data-win-max], [data-snap="split"], [data-snap="quad"], [data-snap="cascade"], .os-dock-snap-label {
+        display: none !important;
+      }
+      .os-mc-header h1 { font-size: 19px; }
+      .os-launcher-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body class="os-body">
   <header class="os-topbar">
     <div class="ow-brand-group">
+      <button type="button" class="os-mobile-apps-btn" id="osMobileAppsBtn" aria-label="Open Studio Apps Drawer" aria-expanded="false" title="Apps">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
       <button type="button" class="ow-back-btn" id="osBackBtn" data-ow-back="1" aria-label="Back" title="Back (Alt+Left)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         <span data-ow-back-label>Back</span>
@@ -488,16 +584,18 @@
     </div>
 
     <div class="os-actions">
-      <button type="button" class="os-btn" id="osLauncherBtn" title="Open Application Launcher (Alt+Space)">Launcher</button>
-      <button type="button" class="os-btn" id="osSplitBtn" title="Snap open windows side-by-side (Alt+2)">Split View</button>
-      <button type="button" class="os-btn" id="osFocusBtn" title="Toggle Focus Mode (Alt+F)">Focus</button>
-      <button type="button" class="os-btn" id="osThemeBtn" title="Toggle Light/Dark theme">Theme</button>
-      <a href="/tools.html" class="os-btn os-btn-primary">All 90 Tools</a>
+      <button type="button" class="os-btn" id="osLauncherBtn" title="Open Application Launcher (Ctrl+K)">Search</button>
+      <button type="button" class="os-btn os-btn-hide-mobile" id="osSplitBtn" title="Snap open windows side-by-side (Alt+2)">Split View</button>
+      <button type="button" class="os-btn" id="osFocusBtn" aria-pressed="false" title="Toggle Focus Mode (Alt+F)">Focus</button>
+      <button type="button" class="os-btn os-btn-hide-mobile" id="osFullscreenBtn" aria-pressed="false" title="Toggle Fullscreen">Fullscreen</button>
+      <button type="button" class="os-btn" id="osThemeBtn" data-theme-toggle="1" title="Toggle Light/Dark theme (Alt+Shift+D)" aria-label="Toggle Light/Dark theme"></button>
+      <a href="/tools.html" class="os-btn os-btn-primary os-btn-hide-mobile" id="osAllToolsLink">All Tools</a>
     </div>
   </header>
 
   <div class="os-workspace">
-    <aside class="os-sidebar" aria-label="Workstation applications">
+    <div class="os-sidebar-backdrop" id="osSidebarBackdrop" aria-hidden="true"></div>
+    <aside class="os-sidebar" id="osSidebar" aria-label="Workstation applications">
       <div>
         <div class="os-side-group-title">Mission Control</div>
         <button type="button" class="os-app-item" data-action="mission">
@@ -629,22 +727,22 @@
 
   <footer class="os-dock" aria-label="Window snap layouts and dock">
     <div class="os-dock-group">
-      <span style="font-size:12px;font-weight:700;color:var(--os-muted);">Snap Layouts:</span>
+      <span class="os-dock-snap-label" style="font-size:12px;font-weight:700;color:var(--os-muted);">Snap Layouts:</span>
       <button type="button" class="os-dock-btn" data-snap="single">Maximize Active</button>
       <button type="button" class="os-dock-btn" data-snap="split">Side-by-Side (2)</button>
       <button type="button" class="os-dock-btn" data-snap="quad">Quad Grid (4)</button>
       <button type="button" class="os-dock-btn" data-snap="cascade">Cascade</button>
-      <button type="button" class="os-dock-btn" data-snap="minimize-all">Show Mission Control</button>
+      <button type="button" class="os-dock-btn" data-snap="minimize-all">Mission Control</button>
     </div>
     <div class="os-dock-group">
       <span class="os-mono" style="font-size:11.5px;color:var(--os-muted);" id="osClock"></span>
-      <a href="/" class="os-dock-btn" style="text-decoration:none;">Exit to Public Home</a>
+      <a href="/" class="os-dock-btn" style="text-decoration:none;">Exit Home</a>
     </div>
   </footer>
 
   <div class="os-modal-backdrop" id="osLauncherModal" role="dialog" aria-modal="true" aria-label="Application Launcher">
     <div class="os-modal">
-      <input type="search" class="os-modal-search" id="osLauncherInput" placeholder="Search 90 tools &amp; studios to launch in a window..." />
+      <input type="search" class="os-modal-search" id="osLauncherInput" placeholder="Search tools &amp; studios to launch in a window..." />
       <div class="os-modal-list" id="osLauncherList"></div>
     </div>
   </div>
@@ -838,14 +936,74 @@
       $('kpiOpenWindows').textContent = String(windows.size);
     }
 
+    const OS_RECENTS_KEY = 'ow_os_recent_tools_v1';
+    const OS_FAVS_KEY = 'ow_os_favorite_tools_v1';
+
+    function isMobileSinglePanel() {
+      return typeof window !== 'undefined' && window.innerWidth <= 768;
+    }
+
+    function readStoredArray(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeStoredArray(key, arr) {
+      try { localStorage.setItem(key, JSON.stringify(arr)); } catch {}
+    }
+
+    function trackRecentTool(href) {
+      const prev = readStoredArray(OS_RECENTS_KEY).filter((x) => x !== href);
+      prev.unshift(href);
+      writeStoredArray(OS_RECENTS_KEY, prev.slice(0, 6));
+    }
+
+    function toggleFavoriteTool(href) {
+      const prev = readStoredArray(OS_FAVS_KEY);
+      const next = prev.includes(href) ? prev.filter((x) => x !== href) : [...prev, href];
+      writeStoredArray(OS_FAVS_KEY, next);
+      renderLauncherResults($('osLauncherInput')?.value || '');
+    }
+
+    function setMobileAppsDrawer(open) {
+      const sb = $('osSidebar');
+      const bd = $('osSidebarBackdrop');
+      const btn = $('osMobileAppsBtn');
+      if (sb) sb.classList.toggle('is-open', open);
+      if (bd) bd.classList.toggle('is-open', open);
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+    }
+    $('osMobileAppsBtn')?.addEventListener('click', () => {
+      setMobileAppsDrawer(!$('osSidebar')?.classList.contains('is-open'));
+    });
+    $('osSidebarBackdrop')?.addEventListener('click', () => setMobileAppsDrawer(false));
+
+    function syncFocusButtonUi(active) {
+      const btn = $('osFocusBtn');
+      if (!btn) return;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.textContent = active ? 'Exit Focus' : 'Focus';
+    }
+
     function focusWindow(id) {
       const win = windows.get(id);
       if (!win) return;
+      if (isMobileSinglePanel()) {
+        windows.forEach((w, otherId) => {
+          if (otherId !== id) w.el.classList.add('is-minimized');
+        });
+      }
       win.el.classList.remove('is-minimized');
       windows.forEach((w) => w.el.classList.remove('is-focused'));
       win.el.classList.add('is-focused');
       win.el.style.zIndex = String(++zCounter);
       activeWinId = id;
+      setMobileAppsDrawer(false);
       syncTabs();
     }
 
@@ -859,14 +1017,90 @@
       else syncTabs();
     }
 
+    function toggleMaximizeWindow(id) {
+      const win = windows.get(id);
+      if (!win || isMobileSinglePanel()) return;
+      const desk = $('osDesktop');
+      const el = win.el;
+      const maxBtn = el.querySelector('[data-win-max]');
+      if (win.isMaximized && win.savedRect) {
+        el.style.left = win.savedRect.left;
+        el.style.top = win.savedRect.top;
+        el.style.width = win.savedRect.width;
+        el.style.height = win.savedRect.height;
+        win.isMaximized = false;
+        if (maxBtn) {
+          maxBtn.textContent = 'Max';
+          maxBtn.setAttribute('aria-pressed', 'false');
+        }
+      } else {
+        win.savedRect = {
+          left: el.style.left || `${el.offsetLeft}px`,
+          top: el.style.top || `${el.offsetTop}px`,
+          width: el.style.width || `${el.offsetWidth}px`,
+          height: el.style.height || `${el.offsetHeight}px`,
+        };
+        el.style.left = '6px';
+        el.style.top = '6px';
+        el.style.width = `${Math.max(320, desk.clientWidth - 12)}px`;
+        el.style.height = `${Math.max(240, desk.clientHeight - 12)}px`;
+        win.isMaximized = true;
+        if (maxBtn) {
+          maxBtn.textContent = 'Restore';
+          maxBtn.setAttribute('aria-pressed', 'true');
+        }
+      }
+      focusWindow(id);
+    }
+
+    function clampDesktopWindows() {
+      const desk = $('osDesktop');
+      if (!desk || isMobileSinglePanel()) return;
+      const maxW = Math.max(320, desk.clientWidth - 12);
+      const maxH = Math.max(240, desk.clientHeight - 12);
+      windows.forEach((w) => {
+        if (w.isMaximized) {
+          w.el.style.left = '6px';
+          w.el.style.top = '6px';
+          w.el.style.width = `${maxW}px`;
+          w.el.style.height = `${maxH}px`;
+          return;
+        }
+        const curW = Math.min(w.el.offsetWidth || 640, maxW);
+        const curH = Math.min(w.el.offsetHeight || 440, maxH);
+        const curL = Math.max(6, Math.min(w.el.offsetLeft || 12, Math.max(6, desk.clientWidth - curW - 6)));
+        const curT = Math.max(6, Math.min(w.el.offsetTop || 12, Math.max(6, desk.clientHeight - curH - 6)));
+        w.el.style.width = `${curW}px`;
+        w.el.style.height = `${curH}px`;
+        w.el.style.left = `${curL}px`;
+        w.el.style.top = `${curT}px`;
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (isMobileSinglePanel() && activeWinId) {
+        windows.forEach((w, otherId) => {
+          if (otherId !== activeWinId) w.el.classList.add('is-minimized');
+        });
+      } else {
+        clampDesktopWindows();
+      }
+    });
+
     function makeDraggableAndResizable(winEl, headEl, resizeEl, id) {
       headEl.style.touchAction = 'none';
       resizeEl.style.touchAction = 'none';
+      headEl.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button') || isMobileSinglePanel()) return;
+        toggleMaximizeWindow(id);
+      });
       headEl.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button')) return;
+        if (e.target.closest('button') || isMobileSinglePanel()) return;
+        const win = windows.get(id);
+        if (win?.isMaximized) return;
         e.preventDefault();
         focusWindow(id);
         try { headEl.setPointerCapture?.(e.pointerId); } catch {}
+        const desk = $('osDesktop');
         const startX = e.clientX;
         const startY = e.clientY;
         const origLeft = winEl.offsetLeft;
@@ -874,8 +1108,10 @@
         const iframe = winEl.querySelector('iframe');
         if (iframe) iframe.style.pointerEvents = 'none';
         const onMove = (ev) => {
-          winEl.style.left = `${Math.max(0, origLeft + (ev.clientX - startX))}px`;
-          winEl.style.top = `${Math.max(0, origTop + (ev.clientY - startY))}px`;
+          const maxLeft = Math.max(0, desk.clientWidth - winEl.offsetWidth);
+          const maxTop = Math.max(0, desk.clientHeight - 40);
+          winEl.style.left = `${Math.max(0, Math.min(maxLeft, origLeft + (ev.clientX - startX)))}px`;
+          winEl.style.top = `${Math.max(0, Math.min(maxTop, origTop + (ev.clientY - startY)))}px`;
         };
         const onUp = () => {
           if (iframe) iframe.style.pointerEvents = 'auto';
@@ -889,10 +1125,12 @@
       });
 
       resizeEl.addEventListener('pointerdown', (e) => {
+        if (isMobileSinglePanel()) return;
         e.stopPropagation();
         e.preventDefault();
         focusWindow(id);
         try { resizeEl.setPointerCapture?.(e.pointerId); } catch {}
+        const desk = $('osDesktop');
         const startX = e.clientX;
         const startY = e.clientY;
         const origW = winEl.offsetWidth;
@@ -900,8 +1138,10 @@
         const iframe = winEl.querySelector('iframe');
         if (iframe) iframe.style.pointerEvents = 'none';
         const onMove = (ev) => {
-          winEl.style.width = `${Math.max(320, origW + (ev.clientX - startX))}px`;
-          winEl.style.height = `${Math.max(260, origH + (ev.clientY - startY))}px`;
+          const maxW = Math.max(320, desk.clientWidth - winEl.offsetLeft - 6);
+          const maxH = Math.max(240, desk.clientHeight - winEl.offsetTop - 6);
+          winEl.style.width = `${Math.max(320, Math.min(maxW, origW + (ev.clientX - startX)))}px`;
+          winEl.style.height = `${Math.max(240, Math.min(maxH, origH + (ev.clientY - startY)))}px`;
         };
         const onUp = () => {
           if (iframe) iframe.style.pointerEvents = 'auto';
@@ -917,6 +1157,7 @@
 
     function openStudioWindow(url, title) {
       if (!isSafeInternalUrl(url)) return;
+      trackRecentTool(url);
       for (const [existingId, w] of windows.entries()) {
         if (w.url === url) {
           focusWindow(existingId);
@@ -924,17 +1165,21 @@
         }
       }
       const desk = $('osDesktop');
-      const offset = (windows.size % 5) * 28;
-      const wWidth = Math.min(Math.max(760, desk.clientWidth - 96), desk.clientWidth - 28);
-      const wHeight = Math.min(Math.max(520, desk.clientHeight - 72), desk.clientHeight - 24);
+      const offset = (windows.size % 5) * 24;
+      const availW = Math.max(320, desk.clientWidth - 20);
+      const availH = Math.max(240, desk.clientHeight - 20);
+      const wWidth = Math.min(availW, Math.max(620, availW - 60));
+      const wHeight = Math.min(availH, Math.max(420, availH - 40));
       const id = `win_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
 
       const el = document.createElement('section');
       el.className = 'os-win is-focused';
-      el.style.left = `${14 + offset}px`;
-      el.style.top = `${12 + offset}px`;
-      el.style.width = `${wWidth}px`;
-      el.style.height = `${wHeight}px`;
+      if (!isMobileSinglePanel()) {
+        el.style.left = `${Math.min(12 + offset, Math.max(6, desk.clientWidth - wWidth - 6))}px`;
+        el.style.top = `${Math.min(10 + offset, Math.max(6, desk.clientHeight - wHeight - 6))}px`;
+        el.style.width = `${wWidth}px`;
+        el.style.height = `${wHeight}px`;
+      }
       el.style.zIndex = String(++zCounter);
 
       const head = document.createElement('div');
@@ -950,11 +1195,9 @@
       popBtn.addEventListener('click', () => { window.location.href = url; });
       const maxBtn = document.createElement('button');
       maxBtn.type = 'button'; maxBtn.className = 'os-win-btn'; maxBtn.textContent = 'Max';
-      maxBtn.addEventListener('click', () => {
-        el.style.left = '6px'; el.style.top = '6px';
-        el.style.width = `${desk.clientWidth - 12}px`;
-        el.style.height = `${desk.clientHeight - 12}px`;
-      });
+      maxBtn.setAttribute('data-win-max', '1');
+      maxBtn.setAttribute('aria-pressed', 'false');
+      maxBtn.addEventListener('click', () => toggleMaximizeWindow(id));
       const minBtn = document.createElement('button');
       minBtn.type = 'button'; minBtn.className = 'os-win-btn'; minBtn.textContent = 'Min';
       minBtn.addEventListener('click', () => {
@@ -983,7 +1226,7 @@
 
       $('osWindowLayer').appendChild(el);
       makeDraggableAndResizable(el, head, resize, id);
-      windows.set(id, { id, url, title, el });
+      windows.set(id, { id, url, title, el, isMaximized: false, savedRect: null });
       focusWindow(id);
       recordHistoryEvent({ studio: 'Workstation OS', action: `Opened ${title}`, detail: url });
       renderHistory();
@@ -992,8 +1235,8 @@
 
     function applySnapLayout(mode) {
       const desk = $('osDesktop');
-      const W = Math.max(600, desk.clientWidth - 16);
-      const H = Math.max(400, desk.clientHeight - 16);
+      const W = Math.max(320, desk.clientWidth - 16);
+      const H = Math.max(240, desk.clientHeight - 16);
       const list = Array.from(windows.values());
       if (mode === 'minimize-all') {
         list.forEach((w) => w.el.classList.add('is-minimized'));
@@ -1002,11 +1245,24 @@
         return;
       }
       if (!list.length) return;
-      list.forEach((w) => w.el.classList.remove('is-minimized'));
+      if (isMobileSinglePanel()) {
+        const target = windows.get(activeWinId) || list[list.length - 1];
+        focusWindow(target.id);
+        return;
+      }
+      list.forEach((w) => {
+        w.el.classList.remove('is-minimized');
+        w.isMaximized = false;
+        const maxBtn = w.el.querySelector('[data-win-max]');
+        if (maxBtn) { maxBtn.textContent = 'Max'; maxBtn.setAttribute('aria-pressed', 'false'); }
+      });
       if (mode === 'single') {
         const target = windows.get(activeWinId) || list[list.length - 1];
         target.el.style.left = '8px'; target.el.style.top = '8px';
         target.el.style.width = `${W}px`; target.el.style.height = `${H}px`;
+        target.isMaximized = true;
+        const maxBtn = target.el.querySelector('[data-win-max]');
+        if (maxBtn) { maxBtn.textContent = 'Restore'; maxBtn.setAttribute('aria-pressed', 'true'); }
         focusWindow(target.id);
       } else if (mode === 'split') {
         const pair = list.slice(-2);
@@ -1031,15 +1287,16 @@
         });
       } else if (mode === 'cascade') {
         list.forEach((w, idx) => {
-          w.el.style.left = `${16 + idx * 32}px`;
-          w.el.style.top = `${16 + idx * 28}px`;
-          w.el.style.width = `${Math.max(520, W - 140)}px`;
-          w.el.style.height = `${Math.max(380, H - 100)}px`;
+          w.el.style.left = `${16 + idx * 28}px`;
+          w.el.style.top = `${16 + idx * 24}px`;
+          w.el.style.width = `${Math.max(420, W - 120)}px`;
+          w.el.style.height = `${Math.max(320, H - 90)}px`;
         });
       }
     }
 
     function openLauncher() {
+      setMobileAppsDrawer(false);
       $('osLauncherModal').classList.add('is-open');
       $('osLauncherInput').value = '';
       renderLauncherResults('');
@@ -1050,27 +1307,80 @@
       $('osLauncherModal').classList.remove('is-open');
     }
 
+    function appendLauncherItem(host, tool, favSet) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'os-app-item';
+      const left = document.createElement('span');
+      left.textContent = tool.name;
+      const right = document.createElement('span');
+      right.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+      const meta = document.createElement('span');
+      meta.className = 'os-app-meta';
+      meta.textContent = tool.studioLabel || tool.category;
+      const pin = document.createElement('span');
+      pin.className = `os-fav-pin${favSet.has(tool.href) ? ' is-fav' : ''}`;
+      pin.textContent = favSet.has(tool.href) ? '★' : '☆';
+      pin.title = favSet.has(tool.href) ? 'Remove favorite' : 'Pin favorite';
+      pin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavoriteTool(tool.href);
+      });
+      right.append(meta, pin);
+      btn.append(left, right);
+      btn.addEventListener('click', () => {
+        closeLauncher();
+        if (isSafeInternalUrl(tool.href)) openStudioWindow(tool.href, tool.name);
+        else {
+          trackRecentTool(tool.href);
+          window.location.href = tool.href;
+        }
+      });
+      host.appendChild(btn);
+    }
+
     function renderLauncherResults(query) {
-      const results = query.trim() ? searchTools(query).slice(0, 18) : TOOL_REGISTRY.slice(0, 18);
       const host = $('osLauncherList');
       host.innerHTML = '';
-      results.forEach((tool) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'os-app-item';
-        const left = document.createElement('span');
-        left.textContent = tool.name;
-        const right = document.createElement('span');
-        right.className = 'os-app-meta';
-        right.textContent = tool.studioLabel || tool.category;
-        btn.append(left, right);
-        btn.addEventListener('click', () => {
-          closeLauncher();
-          if (isSafeInternalUrl(tool.href)) openStudioWindow(tool.href, tool.name);
-          else window.location.href = tool.href;
-        });
-        host.appendChild(btn);
-      });
+      const favSet = new Set(readStoredArray(OS_FAVS_KEY));
+      const recents = readStoredArray(OS_RECENTS_KEY);
+      const q = query.trim();
+
+      if (q) {
+        const results = searchTools(q).slice(0, 20);
+        if (!results.length) {
+          host.innerHTML = '<div style="padding:20px;text-align:center;color:var(--os-muted);font-size:13px;">No matching tools found.</div>';
+          return;
+        }
+        results.forEach((tool) => appendLauncherItem(host, tool, favSet));
+        return;
+      }
+
+      const favTools = TOOL_REGISTRY.filter((t) => favSet.has(t.href));
+      if (favTools.length) {
+        const sec = document.createElement('div');
+        sec.className = 'os-launcher-sec';
+        sec.textContent = 'Favorites';
+        host.appendChild(sec);
+        favTools.slice(0, 8).forEach((t) => appendLauncherItem(host, t, favSet));
+      }
+
+      const recentTools = recents
+        .map((href) => TOOL_REGISTRY.find((t) => t.href === href))
+        .filter((t) => t && !favSet.has(t.href));
+      if (recentTools.length) {
+        const sec = document.createElement('div');
+        sec.className = 'os-launcher-sec';
+        sec.textContent = 'Recently Opened';
+        host.appendChild(sec);
+        recentTools.slice(0, 6).forEach((t) => appendLauncherItem(host, t, favSet));
+      }
+
+      const secAll = document.createElement('div');
+      secAll.className = 'os-launcher-sec';
+      secAll.textContent = 'All Tools & Studios';
+      host.appendChild(secAll);
+      TOOL_REGISTRY.slice(0, 18).forEach((tool) => appendLauncherItem(host, tool, favSet));
     }
 
     // Bind UI events
@@ -1078,7 +1388,10 @@
       btn.addEventListener('click', () => openStudioWindow(btn.dataset.launch, btn.dataset.title));
     });
     document.querySelectorAll('[data-action="mission"]').forEach((btn) => {
-      btn.addEventListener('click', () => applySnapLayout('minimize-all'));
+      btn.addEventListener('click', () => {
+        setMobileAppsDrawer(false);
+        applySnapLayout('minimize-all');
+      });
     });
     document.querySelectorAll('[data-action="launcher"]').forEach((btn) => {
       btn.addEventListener('click', openLauncher);
@@ -1105,15 +1418,23 @@
     $('osFocusBtn').addEventListener('click', () => {
       const next = !document.body.classList.contains('is-focus');
       document.body.classList.toggle('is-focus', next);
+      syncFocusButtonUi(next);
       saveWorkspaceSettings({ focusMode: next });
     });
-    $('osThemeBtn').addEventListener('click', () => {
-      const html = document.documentElement;
-      const isDark = html.getAttribute('data-theme') === 'dark' || html.classList.contains('dark');
-      const next = isDark ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      html.classList.toggle('dark', next === 'dark');
-      try { localStorage.setItem('theme', next); } catch { /* ignore */ }
+    $('osFullscreenBtn')?.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+        else await document.exitFullscreen?.();
+      } catch {}
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const fsBtn = $('osFullscreenBtn');
+      const active = Boolean(document.fullscreenElement);
+      if (fsBtn) {
+        fsBtn.classList.toggle('is-active', active);
+        fsBtn.setAttribute('aria-pressed', String(active));
+        fsBtn.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+      }
     });
     $('mcExportDataBtn').addEventListener('click', () => {
       const payload = exportUserWorkspaceData();
@@ -1152,6 +1473,7 @@
         openLauncher();
       } else if (e.key === 'Escape') {
         closeLauncher();
+        setMobileAppsDrawer(false);
       } else if (e.altKey && e.key === 'ArrowLeft') {
         e.preventDefault();
         $('osBackBtn')?.click();
@@ -1168,8 +1490,13 @@
     });
 
     const settings = getWorkspaceSettings();
-    if (settings.focusMode) document.body.classList.add('is-focus');
+    if (settings.focusMode) {
+      document.body.classList.add('is-focus');
+      syncFocusButtonUi(true);
+    }
     $('kpiTotalTools').textContent = String(TOOL_REGISTRY.length);
+    if ($('osAllToolsLink')) $('osAllToolsLink').textContent = `All ${TOOL_REGISTRY.length} Tools`;
+    if ($('osLauncherInput')) $('osLauncherInput').placeholder = `Search ${TOOL_REGISTRY.length} tools & studios to launch in a window...`;
     renderQuickTiles();
     renderCapabilities();
     renderHistory();

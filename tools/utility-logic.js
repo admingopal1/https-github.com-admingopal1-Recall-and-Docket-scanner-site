@@ -1302,4 +1302,831 @@ export function inspectJavaScriptStructure(rawCode = '') {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 11. Cron Expression Explainer & Next-Run Simulator
+// ---------------------------------------------------------------------------
+const CRON_MACROS = {
+  '@yearly': '0 0 1 1 *',
+  '@annually': '0 0 1 1 *',
+  '@monthly': '0 0 1 * *',
+  '@weekly': '0 0 * * 0',
+  '@daily': '0 0 * * *',
+  '@midnight': '0 0 * * *',
+  '@hourly': '0 * * * *',
+};
+
+const CRON_MONTH_NAMES = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+const CRON_WEEKDAY_NAMES = {
+  sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
+};
+
+const MONTH_LABEL = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function parseCronToken(token, min, max, { nameMap = null, wrapSeven = false } = {}) {
+  const mapVal = (s) => {
+    const low = String(s).trim().toLowerCase();
+    if (nameMap && low in nameMap) return nameMap[low];
+    if (!/^\d+$/.test(low)) return NaN;
+    let n = Number(low);
+    if (wrapSeven && n === 7) n = 0;
+    return n;
+  };
+
+  const parts = token.split(',');
+  const set = new Set();
+
+  for (const part of parts) {
+    if (!part) return null;
+    const stepSplit = part.split('/');
+    if (stepSplit.length > 2) return null;
+    const base = stepSplit[0];
+    const step = stepSplit.length === 2 ? Number(stepSplit[1]) : 1;
+    if (!Number.isInteger(step) || step <= 0) return null;
+
+    if (base === '*') {
+      for (let v = min; v <= max; v += step) {
+        set.add(wrapSeven && v === 7 ? 0 : v);
+      }
+      continue;
+    }
+
+    if (base.includes('-')) {
+      const bounds = base.split('-');
+      if (bounds.length !== 2) return null;
+      const a = mapVal(bounds[0]);
+      const b = mapVal(bounds[1]);
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a < min || a > max || b < min || b > max) return null;
+      if (a <= b) {
+        for (let v = a; v <= b; v += step) set.add(v);
+      } else if (wrapSeven) {
+        for (let v = a; v <= 6; v += step) set.add(v);
+        for (let v = 0; v <= b; v += step) set.add(v);
+      } else {
+        return null;
+      }
+      continue;
+    }
+
+    const single = mapVal(base);
+    if (!Number.isInteger(single) || single < min || single > max) return null;
+    if (stepSplit.length === 2) {
+      for (let v = single; v <= max; v += step) set.add(wrapSeven && v === 7 ? 0 : v);
+    } else {
+      set.add(single);
+    }
+  }
+  return set.size ? set : null;
+}
+
+function describeCronField(token, kind) {
+  if (token === '*') {
+    if (kind === 'minute') return 'Every minute';
+    if (kind === 'hour') return 'Every hour';
+    if (kind === 'day') return 'Every day of the month';
+    if (kind === 'month') return 'Every month';
+    return 'Every day of the week';
+  }
+  if (/^\*\/(\d+)$/.test(token)) {
+    const n = Number(token.slice(2));
+    return `Every ${n} ${kind}${n === 1 ? '' : 's'}`;
+  }
+  if (kind === 'month') {
+    return token.split(',').map((t) => MONTH_LABEL[Number(t)] || t).join(', ');
+  }
+  if (kind === 'weekday') {
+    return token
+      .replace(/^(\d)-(\d)$/, (_m, a, b) => `${WEEKDAY_LABEL[Number(a) % 7] || a}–${WEEKDAY_LABEL[Number(b) % 7] || b}`)
+      .split(',')
+      .map((t) => (/^\d+$/.test(t) ? (WEEKDAY_LABEL[Number(t) % 7] || t) : t))
+      .join(', ');
+  }
+  return token;
+}
+
+function compileCronExpression(rawExpr) {
+  const trimmed = String(rawExpr || '').trim();
+  if (!trimmed) return { ok: false, error: 'Enter a 5-field cron expression or macro (e.g. */15 9-18 * * 1-5).' };
+
+  const expanded = CRON_MACROS[trimmed.toLowerCase()] || trimmed;
+  const parts = expanded.split(/\s+/);
+  if (parts.length !== 5) {
+    return {
+      ok: false,
+      error: `Expected 5 cron fields (minute hour day month weekday), received ${parts.length}.`,
+    };
+  }
+
+  const [mTok, hTok, domTok, monTok, dowTok] = parts;
+  const minutes = parseCronToken(mTok, 0, 59);
+  if (!minutes) return { ok: false, error: `Invalid minute field "${mTok}" (expected 0–59).` };
+  const hours = parseCronToken(hTok, 0, 23);
+  if (!hours) return { ok: false, error: `Invalid hour field "${hTok}" (expected 0–23).` };
+  const daysOfMonth = parseCronToken(domTok, 1, 31);
+  if (!daysOfMonth) return { ok: false, error: `Invalid day-of-month field "${domTok}" (expected 1–31).` };
+  const months = parseCronToken(monTok, 1, 12, { nameMap: CRON_MONTH_NAMES });
+  if (!months) return { ok: false, error: `Invalid month field "${monTok}" (expected 1–12 or JAN–DEC).` };
+  const daysOfWeek = parseCronToken(dowTok, 0, 7, { nameMap: CRON_WEEKDAY_NAMES, wrapSeven: true });
+  if (!daysOfWeek) return { ok: false, error: `Invalid weekday field "${dowTok}" (expected 0–7 or SUN–SAT).` };
+
+  return {
+    ok: true,
+    normalized: expanded,
+    parts,
+    domIsWild: domTok === '*',
+    dowIsWild: dowTok === '*',
+    minutes,
+    hours,
+    daysOfMonth,
+    months,
+    daysOfWeek,
+  };
+}
+
+export function describeCronExpression(rawExpr) {
+  const compiled = compileCronExpression(rawExpr);
+  if (!compiled.ok) {
+    return { ok: false, normalized: '', summary: '', fields: [], error: compiled.error };
+  }
+  const [mTok, hTok, domTok, monTok, dowTok] = compiled.parts;
+  const fields = [
+    { name: 'Minute', expr: mTok, description: describeCronField(mTok, 'minute') },
+    { name: 'Hour', expr: hTok, description: describeCronField(hTok, 'hour') },
+    { name: 'Day of Month', expr: domTok, description: describeCronField(domTok, 'day') },
+    { name: 'Month', expr: monTok, description: describeCronField(monTok, 'month') },
+    { name: 'Weekday', expr: dowTok, description: describeCronField(dowTok, 'weekday') },
+  ];
+
+  // Build crisp English summary
+  const minTxt = mTok === '*' ? 'every minute'
+    : /^\*\/(\d+)$/.test(mTok) ? `every ${mTok.slice(2)} minutes`
+      : /^\d+$/.test(mTok) && /^\d+$/.test(hTok) ? `at ${hTok.padStart(2, '0')}:${mTok.padStart(2, '0')}`
+        : `at minute ${mTok}`;
+  const hourTxt = /^\d+$/.test(mTok) && /^\d+$/.test(hTok) ? ''
+    : hTok === '*' ? ''
+      : /^\*\/(\d+)$/.test(hTok) ? `, every ${hTok.slice(2)} hours`
+        : `, during hour ${hTok}`;
+  const domTxt = domTok === '*' ? '' : `, on day ${domTok} of the month`;
+  const monTxt = monTok === '*' ? '' : `, in ${describeCronField(monTok, 'month')}`;
+  const dowTxt = dowTok === '*' ? '' : `, on ${describeCronField(dowTok, 'weekday')}`;
+
+  const rawSummary = `Runs ${minTxt}${hourTxt}${domTxt}${monTxt}${dowTxt}`.replace(/\s+/g, ' ').trim();
+  const summary = rawSummary.charAt(0).toUpperCase() + rawSummary.slice(1) + '.';
+  return { ok: true, normalized: compiled.normalized, summary, fields, error: '' };
+}
+
+export function getNextCronRuns(rawExpr, count = 5, fromDate = new Date()) {
+  const compiled = compileCronExpression(rawExpr);
+  if (!compiled.ok) return { ok: false, runs: [], error: compiled.error };
+
+  const targetCount = Math.max(1, Math.min(20, Number(count) || 5));
+  const cursor = new Date(fromDate.getTime());
+  cursor.setSeconds(0, 0);
+  cursor.setMinutes(cursor.getMinutes() + 1);
+
+  const runs = [];
+  const maxIterations = 525600 * 4; // up to 4 years safely
+  let steps = 0;
+
+  while (runs.length < targetCount && steps < maxIterations) {
+    steps++;
+    const mon = cursor.getMonth() + 1;
+    if (!compiled.months.has(mon)) {
+      cursor.setMonth(cursor.getMonth() + 1, 1);
+      cursor.setHours(0, 0, 0, 0);
+      continue;
+    }
+
+    const dom = cursor.getDate();
+    const dow = cursor.getDay();
+    const dayMatches = (!compiled.domIsWild && !compiled.dowIsWild)
+      ? (compiled.daysOfMonth.has(dom) || compiled.daysOfWeek.has(dow))
+      : (compiled.daysOfMonth.has(dom) && compiled.daysOfWeek.has(dow));
+
+    if (!dayMatches) {
+      cursor.setDate(cursor.getDate() + 1);
+      cursor.setHours(0, 0, 0, 0);
+      continue;
+    }
+
+    const hr = cursor.getHours();
+    if (!compiled.hours.has(hr)) {
+      cursor.setHours(hr + 1, 0, 0, 0);
+      continue;
+    }
+
+    const min = cursor.getMinutes();
+    if (!compiled.minutes.has(min)) {
+      cursor.setMinutes(min + 1, 0, 0);
+      continue;
+    }
+
+    runs.push({
+      iso: cursor.toISOString(),
+      local: cursor.toLocaleString(),
+      weekday: WEEKDAY_LABEL[dow],
+    });
+    cursor.setMinutes(min + 1, 0, 0);
+  }
+
+  return { ok: true, runs, error: '' };
+}
+
+// ---------------------------------------------------------------------------
+// 12. YAML <-> JSON <-> .ENV Converter & JSON-to-TypeScript Generator
+// ---------------------------------------------------------------------------
+function stripYamlComment(line) {
+  let quote = '';
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i).trimEnd();
+    }
+  }
+  return line.trimEnd();
+}
+
+function splitTopLevelCsv(inner, sep = ',') {
+  const out = [];
+  let cur = '';
+  let quote = '';
+  let depth = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (quote) {
+      cur += ch;
+      if (ch === '\\' && quote === '"') {
+        if (i + 1 < inner.length) cur += inner[++i];
+      } else if (ch === quote) {
+        quote = '';
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '[' || ch === '{') { depth++; cur += ch; continue; }
+    if (ch === ']' || ch === '}') { depth = Math.max(0, depth - 1); cur += ch; continue; }
+    if (ch === sep && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim() || out.length) out.push(cur.trim());
+  return out;
+}
+
+function parseYamlScalar(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s || s === '~' || s === 'null') return null;
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  if ((s.startsWith('"') && s.endsWith('"') && s.length >= 2)) {
+    try { return JSON.parse(s); } catch { return s.slice(1, -1); }
+  }
+  if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) {
+    return s.slice(1, -1).replace(/''/g, "'");
+  }
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) {
+    const num = Number(s);
+    if (Number.isFinite(num)) return num;
+  }
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return [];
+    return splitTopLevelCsv(inner).map(parseYamlScalar);
+  }
+  if (s.startsWith('{') && s.endsWith('}')) {
+    const inner = s.slice(1, -1).trim();
+    const obj = {};
+    if (!inner) return obj;
+    for (const part of splitTopLevelCsv(inner)) {
+      const idx = part.indexOf(':');
+      if (idx > 0) {
+        const k = String(parseYamlScalar(part.slice(0, idx)));
+        obj[k] = parseYamlScalar(part.slice(idx + 1));
+      }
+    }
+    return obj;
+  }
+  return s;
+}
+
+function findYamlColonIndex(content) {
+  let quote = '';
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ':' && (i + 1 === content.length || /\s/.test(content[i + 1]))) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+export function yamlToJson(yamlStr = '', { indent = 2 } = {}) {
+  const raw = String(yamlStr ?? '');
+  if (!raw.trim()) return { ok: false, output: '', data: null, error: 'Paste YAML content to convert.' };
+
+  const rawLines = raw.split(/\r?\n/);
+  const lines = [];
+  for (let i = 0; i < rawLines.length; i++) {
+    if (rawLines[i].trim() === '---' || rawLines[i].trim() === '...') continue;
+    const noCmt = stripYamlComment(rawLines[i]);
+    if (!noCmt.trim()) continue;
+    if (/^\t+/.test(noCmt)) {
+      return { ok: false, output: '', data: null, error: `Line ${i + 1}: YAML indentation must use spaces, not tabs.` };
+    }
+    const indentLen = noCmt.length - noCmt.trimStart().length;
+    lines.push({ indent: indentLen, text: noCmt.trim(), lineNum: i + 1 });
+  }
+  if (!lines.length) return { ok: false, output: '', data: null, error: 'No YAML entries found.' };
+
+  let idx = 0;
+
+  function parseBlock(minIndent) {
+    if (idx >= lines.length) return null;
+    const isSeq = lines[idx].text === '-' || lines[idx].text.startsWith('- ');
+    return isSeq ? parseSequence(lines[idx].indent) : parseMapping(lines[idx].indent);
+  }
+
+  function parseSequence(seqIndent) {
+    const arr = [];
+    while (idx < lines.length && lines[idx].indent === seqIndent && (lines[idx].text === '-' || lines[idx].text.startsWith('- '))) {
+      const itemText = lines[idx].text === '-' ? '' : lines[idx].text.slice(2).trim();
+      idx++;
+      if (!itemText) {
+        if (idx < lines.length && lines[idx].indent > seqIndent) {
+          arr.push(parseBlock(lines[idx].indent));
+        } else {
+          arr.push(null);
+        }
+        continue;
+      }
+      const colonIdx = findYamlColonIndex(itemText);
+      if (colonIdx > 0) {
+        const key = String(parseYamlScalar(itemText.slice(0, colonIdx)));
+        const valRaw = itemText.slice(colonIdx + 1).trim();
+        const itemObj = {};
+        const childMinIndent = seqIndent + 1;
+        if (valRaw) {
+          itemObj[key] = parseYamlScalar(valRaw);
+        } else if (idx < lines.length && lines[idx].indent >= childMinIndent) {
+          itemObj[key] = parseBlock(lines[idx].indent);
+        } else {
+          itemObj[key] = null;
+        }
+        // Merge following sibling keys belonging to this sequence item object
+        if (idx < lines.length && lines[idx].indent > seqIndent && !lines[idx].text.startsWith('- ') && lines[idx].text !== '-') {
+          const rest = parseMapping(lines[idx].indent);
+          Object.assign(itemObj, rest);
+        }
+        arr.push(itemObj);
+      } else {
+        arr.push(parseYamlScalar(itemText));
+      }
+    }
+    return arr;
+  }
+
+  function parseMapping(mapIndent) {
+    const obj = {};
+    while (idx < lines.length && lines[idx].indent === mapIndent && lines[idx].text !== '-' && !lines[idx].text.startsWith('- ')) {
+      const line = lines[idx];
+      const colonIdx = findYamlColonIndex(line.text);
+      if (colonIdx < 0) {
+        throw new Error(`Line ${line.lineNum}: Expected "key: value" syntax near "${line.text}".`);
+      }
+      const key = String(parseYamlScalar(line.text.slice(0, colonIdx)));
+      const valRaw = line.text.slice(colonIdx + 1).trim();
+      idx++;
+      if (valRaw === '|' || valRaw === '>') {
+        const multi = [];
+        const baseIndent = idx < lines.length && lines[idx].indent > mapIndent ? lines[idx].indent : mapIndent + 2;
+        while (idx < lines.length && lines[idx].indent >= baseIndent) {
+          multi.push(lines[idx].text);
+          idx++;
+        }
+        obj[key] = valRaw === '|' ? multi.join('\n') : multi.join(' ');
+      } else if (valRaw) {
+        obj[key] = parseYamlScalar(valRaw);
+      } else if (idx < lines.length && (lines[idx].indent > mapIndent || (lines[idx].indent === mapIndent && (lines[idx].text === '-' || lines[idx].text.startsWith('- '))))) {
+        obj[key] = parseBlock(lines[idx].indent);
+      } else {
+        obj[key] = null;
+      }
+    }
+    return obj;
+  }
+
+  try {
+    const data = parseBlock(lines[0].indent);
+    const output = JSON.stringify(data, null, indent);
+    return { ok: true, output, data, error: '' };
+  } catch (err) {
+    return { ok: false, output: '', data: null, error: err?.message || 'Could not parse YAML.' };
+  }
+}
+
+function formatYamlString(s) {
+  if (s === '') return '""';
+  if (/^(true|false|null|~|-?(?:0|[1-9]\d*)(?:\.\d+)?)$/i.test(s) || /[:#{}[\],&*!|>'"%@`]/.test(s) || /^\s|\s$/.test(s)) {
+    return JSON.stringify(s);
+  }
+  return s;
+}
+
+function serializeToYaml(val, depth = 0) {
+  const pad = '  '.repeat(depth);
+  if (val === null || val === undefined) return 'null';
+  if (typeof val === 'boolean' || typeof val === 'number') return String(val);
+  if (typeof val === 'string') return formatYamlString(val);
+  if (Array.isArray(val)) {
+    if (!val.length) return '[]';
+    return val.map((item) => {
+      if (item && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length > 0) {
+        const inner = serializeToYaml(item, depth + 1).split('\n');
+        const firstLine = inner[0].trimStart();
+        const rest = inner.slice(1).join('\n');
+        return `${pad}- ${firstLine}${rest ? `\n${rest}` : ''}`;
+      }
+      if (Array.isArray(item) && item.length > 0) {
+        return `${pad}-\n${serializeToYaml(item, depth + 1)}`;
+      }
+      return `${pad}- ${serializeToYaml(item, depth + 1)}`;
+    }).join('\n');
+  }
+  const entries = Object.entries(val);
+  if (!entries.length) return '{}';
+  return entries.map(([k, v]) => {
+    const safeKey = /^[a-zA-Z0-9_.-]+$/.test(k) ? k : JSON.stringify(k);
+    if (v && typeof v === 'object') {
+      const isEmpty = Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0;
+      if (isEmpty) return `${pad}${safeKey}: ${Array.isArray(v) ? '[]' : '{}'}`;
+      return `${pad}${safeKey}:\n${serializeToYaml(v, depth + 1)}`;
+    }
+    return `${pad}${safeKey}: ${serializeToYaml(v, depth + 1)}`;
+  }).join('\n');
+}
+
+export function jsonToYaml(jsonStr = '') {
+  const raw = String(jsonStr ?? '').trim();
+  if (!raw) return { ok: false, output: '', error: 'Paste JSON to convert to YAML.' };
+  try {
+    const parsed = JSON.parse(raw);
+    return { ok: true, output: serializeToYaml(parsed, 0), error: '' };
+  } catch (err) {
+    return { ok: false, output: '', error: err?.message || 'Invalid JSON input.' };
+  }
+}
+
+export function parseEnvToObject(envStr = '', { maskSecrets = false } = {}) {
+  const lines = String(envStr ?? '').split(/\r?\n/);
+  const entries = {};
+  const maskedLines = [];
+  const secretKeyRe = /(secret|token|key|pass|password|pwd|auth|private|cert|uri|dsn|cookie|salt)/i;
+
+  const maskValue = (v) => {
+    if (!v) return '';
+    if (v.length <= 4) return '••••';
+    return `${v.slice(0, 2)}${'•'.repeat(Math.min(10, Math.max(4, v.length - 4)))}${v.slice(-2)}`;
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const cleanLine = trimmed.replace(/^export\s+/, '');
+    const eqIdx = cleanLine.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = cleanLine.slice(0, eqIdx).trim();
+    let val = cleanLine.slice(eqIdx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"') && val.length >= 2) || (val.startsWith("'") && val.endsWith("'") && val.length >= 2)) {
+      val = val.slice(1, -1);
+    } else {
+      val = val.replace(/\s+#.*$/, '').trim();
+    }
+    const finalVal = maskSecrets && secretKeyRe.test(key) ? maskValue(val) : val;
+    entries[key] = finalVal;
+    maskedLines.push(`${key}=${/[\s#]/.test(finalVal) ? JSON.stringify(finalVal) : finalVal}`);
+  }
+
+  return {
+    ok: Object.keys(entries).length > 0,
+    count: Object.keys(entries).length,
+    entries,
+    json: JSON.stringify(entries, null, 2),
+    maskedEnv: maskedLines.join('\n'),
+  };
+}
+
+function toPascalIdentifier(raw, fallback = 'Item') {
+  const cleaned = String(raw || '')
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join('');
+  if (!cleaned) return fallback;
+  return /^[0-9]/.test(cleaned) ? `Type${cleaned}` : cleaned;
+}
+
+export function jsonToTypeScript(jsonStr = '', rootName = 'Root') {
+  const raw = String(jsonStr ?? '').trim();
+  if (!raw) return { ok: false, output: '', error: 'Paste JSON to generate TypeScript interfaces.' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    return { ok: false, output: '', error: err?.message || 'Invalid JSON syntax.' };
+  }
+
+  const interfaces = new Map();
+  const safeRoot = toPascalIdentifier(rootName, 'Root');
+
+  function inferType(val, hintName) {
+    if (val === null) return 'null';
+    if (Array.isArray(val)) {
+      if (!val.length) return 'unknown[]';
+      const elemTypes = new Set();
+      const objItems = val.filter((x) => x && typeof x === 'object' && !Array.isArray(x));
+      if (objItems.length === val.length) {
+        const mergedName = toPascalIdentifier(hintName.replace(/s$/i, ''), 'Item');
+        registerMergedObjects(objItems, mergedName);
+        return `${mergedName}[]`;
+      }
+      for (const el of val) elemTypes.add(inferType(el, `${hintName}Item`));
+      const union = Array.from(elemTypes).join(' | ');
+      return elemTypes.size > 1 ? `(${union})[]` : `${union}[]`;
+    }
+    if (typeof val === 'object') {
+      const subName = toPascalIdentifier(hintName, 'NestedItem');
+      registerObject(val, subName);
+      return subName;
+    }
+    return typeof val;
+  }
+
+  function registerMergedObjects(objs, ifaceName) {
+    const keySet = new Set();
+    objs.forEach((o) => Object.keys(o).forEach((k) => keySet.add(k)));
+    const lines = [];
+    for (const k of keySet) {
+      const prop = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+      const presentCount = objs.filter((o) => k in o).length;
+      const opt = presentCount < objs.length ? '?' : '';
+      const valTypes = new Set();
+      objs.forEach((o) => {
+        if (k in o) valTypes.add(inferType(o[k], toPascalIdentifier(k, 'Nested')));
+      });
+      lines.push(`  ${prop}${opt}: ${Array.from(valTypes).join(' | ') || 'unknown'};`);
+    }
+    interfaces.set(ifaceName, `export interface ${ifaceName} {\n${lines.join('\n')}\n}`);
+  }
+
+  function registerObject(obj, ifaceName) {
+    registerMergedObjects([obj], ifaceName);
+  }
+
+  let output = '';
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    registerObject(parsed, safeRoot);
+    output = Array.from(interfaces.values()).join('\n\n');
+  } else {
+    const topType = inferType(parsed, safeRoot);
+    const extra = Array.from(interfaces.values()).join('\n\n');
+    output = `${extra ? `${extra}\n\n` : ''}export type ${safeRoot} = ${topType};`;
+  }
+
+  return { ok: true, output, error: '' };
+}
+
+// ---------------------------------------------------------------------------
+// 13. XSS-Safe Markdown Live Renderer & CSV-to-Markdown Table Converter
+// ---------------------------------------------------------------------------
+function safeLinkHref(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  if (/^(https?:\/\/|mailto:|\/|#)/i.test(clean)) return clean;
+  return '';
+}
+
+function renderInlineMarkdown(escapedLine) {
+  return escapedLine
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, url) => {
+      const safe = safeLinkHref(decodeHtmlEntities(url));
+      return safe ? `<img src="${encodeHtmlEntities(safe)}" alt="${alt}" loading="lazy" />` : alt;
+    })
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, text, url) => {
+      const safe = safeLinkHref(decodeHtmlEntities(url));
+      return safe ? `<a href="${encodeHtmlEntities(safe)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
+    })
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+}
+
+export function renderSafeMarkdownHtml(mdText = '') {
+  const src = String(mdText ?? '');
+  const lines = src.split(/\r?\n/);
+  const out = [];
+  const headings = [];
+  let inCode = false;
+  let codeLang = '';
+  let codeBuf = [];
+  let listType = '';
+
+  const closeList = () => {
+    if (listType) {
+      out.push(`</${listType}>`);
+      listType = '';
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+
+    // Fenced code block
+    const fence = /^```\s*([a-zA-Z0-9_-]*)/.exec(raw);
+    if (fence) {
+      closeList();
+      if (!inCode) {
+        inCode = true;
+        codeLang = fence[1] || '';
+        codeBuf = [];
+      } else {
+        const cls = codeLang ? ` class="language-${encodeHtmlEntities(codeLang)}"` : '';
+        out.push(`<pre><code${cls}>${encodeHtmlEntities(codeBuf.join('\n'))}</code></pre>`);
+        inCode = false;
+        codeLang = '';
+      }
+      continue;
+    }
+    if (inCode) {
+      codeBuf.push(raw);
+      continue;
+    }
+
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      closeList();
+      out.push('<hr />');
+      continue;
+    }
+
+    // Headings
+    const hMatch = /^(#{1,6})\s+(.+)$/.exec(trimmed);
+    if (hMatch) {
+      closeList();
+      const lvl = hMatch[1].length;
+      const text = hMatch[2].trim();
+      headings.push({ level: lvl, text });
+      out.push(`<h${lvl}>${renderInlineMarkdown(encodeHtmlEntities(text))}</h${lvl}>`);
+      continue;
+    }
+
+    // GFM Pipe Table
+    if (trimmed.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?(?:\s*\|\s*:?-{3,}:?)*\s*\|?\s*$/.test(lines[i + 1])) {
+      closeList();
+      const splitPipe = (rowStr) => rowStr.replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => renderInlineMarkdown(encodeHtmlEntities(c.trim())));
+      const headers = splitPipe(trimmed);
+      i++; // Skip separator row
+      const bodyRows = [];
+      while (i + 1 < lines.length && lines[i + 1].includes('|') && lines[i + 1].trim()) {
+        i++;
+        bodyRows.push(splitPipe(lines[i].trim()));
+      }
+      const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>`;
+      const tbody = `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      out.push(`<table>${thead}${tbody}</table>`);
+      continue;
+    }
+
+    // Blockquote
+    if (/^>\s?/.test(trimmed)) {
+      closeList();
+      out.push(`<blockquote><p>${renderInlineMarkdown(encodeHtmlEntities(trimmed.replace(/^>\s?/, '')))}</p></blockquote>`);
+      continue;
+    }
+
+    // Unordered list
+    const ulMatch = /^[-*+]\s+(.+)$/.exec(trimmed);
+    if (ulMatch) {
+      if (listType !== 'ul') {
+        closeList();
+        listType = 'ul';
+        out.push('<ul>');
+      }
+      out.push(`<li>${renderInlineMarkdown(encodeHtmlEntities(ulMatch[1]))}</li>`);
+      continue;
+    }
+
+    // Ordered list
+    const olMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
+    if (olMatch) {
+      if (listType !== 'ol') {
+        closeList();
+        listType = 'ol';
+        out.push('<ol>');
+      }
+      out.push(`<li>${renderInlineMarkdown(encodeHtmlEntities(olMatch[1]))}</li>`);
+      continue;
+    }
+
+    closeList();
+    out.push(`<p>${renderInlineMarkdown(encodeHtmlEntities(trimmed))}</p>`);
+  }
+
+  if (inCode) {
+    out.push(`<pre><code>${encodeHtmlEntities(codeBuf.join('\n'))}</code></pre>`);
+  }
+  closeList();
+
+  const words = src.trim() ? src.trim().split(/\s+/).filter(Boolean).length : 0;
+  return {
+    html: out.join('\n'),
+    headings,
+    wordCount: words,
+    lineCount: lines.length,
+  };
+}
+
+function parseCsvRows(text, delimiter = ',') {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some((c) => c !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some((c) => c !== '')) rows.push(row);
+  return rows;
+}
+
+export function csvToMarkdownTable(csvText = '', { delimiter = 'auto' } = {}) {
+  const raw = String(csvText ?? '').trim();
+  if (!raw) return { ok: false, output: '', rows: 0, cols: 0, error: 'Paste CSV or TSV rows to generate a Markdown table.' };
+  const firstLine = raw.split(/\r?\n/)[0] || '';
+  const sep = delimiter === 'auto'
+    ? (firstLine.includes('\t') && !firstLine.includes(',') ? '\t' : firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',')
+    : delimiter;
+  const rows = parseCsvRows(raw, sep);
+  if (!rows.length) return { ok: false, output: '', rows: 0, cols: 0, error: 'No table rows found.' };
+
+  const colCount = Math.max(...rows.map((r) => r.length));
+  const padded = rows.map((r) => {
+    const copy = r.slice();
+    while (copy.length < colCount) copy.push('');
+    return copy.map((c) => c.replace(/\|/g, '\\|'));
+  });
+  const widths = Array.from({ length: colCount }, (_, ci) => Math.max(3, ...padded.map((r) => r[ci].length)));
+  const fmtRow = (r) => `| ${r.map((c, ci) => c.padEnd(widths[ci], ' ')).join(' | ')} |`;
+  const sepRow = `| ${widths.map((w) => '-'.repeat(w)).join(' | ')} |`;
+  const out = [fmtRow(padded[0]), sepRow, ...padded.slice(1).map(fmtRow)].join('\n');
+  return { ok: true, output: out, rows: padded.length, cols: colCount, error: '' };
+}
+
+
 

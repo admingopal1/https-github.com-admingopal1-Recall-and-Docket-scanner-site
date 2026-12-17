@@ -275,6 +275,13 @@ html.ow-theme-transition *::after {
 html[data-theme="dark"] .pub-body {
   letter-spacing: 0.005em;
 }
+.pub-body > main,
+.pub-body > section,
+.pub-body > header,
+.pub-body > footer {
+  min-width: 0;
+  max-width: 100%;
+}
 .pub-body *,
 .pub-body *::before,
 .pub-body *::after {
@@ -745,7 +752,10 @@ html[data-theme="dark"] .pub-hero {
 
 /* Clean comparison table */
 .pub-table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -2389,6 +2399,23 @@ html[data-theme="dark"] .ow-cmdk-ico {
   background: var(--surface-lavender);
   text-decoration: none;
 }
+.ow-cmdk-item.is-quick-answer {
+  background: linear-gradient(135deg, rgba(98, 88, 232, 0.11), rgba(22, 185, 212, 0.10));
+  border: 1px solid rgba(98, 88, 232, 0.28);
+}
+.ow-cmdk-item.is-quick-answer.is-active,
+.ow-cmdk-item.is-quick-answer:hover {
+  background: linear-gradient(135deg, rgba(98, 88, 232, 0.18), rgba(22, 185, 212, 0.16));
+  border-color: var(--ow-violet);
+}
+.ow-cmdk-swatch {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.24);
+  flex-shrink: 0;
+}
 .ow-cmdk-item-body {
   min-width: 0;
   flex: 1;
@@ -3103,6 +3130,21 @@ html[data-theme="dark"] .tw-cat-card.is-wide {
     padding: 0;
   }
   .ow-studios-btn span { display: none; }
+}
+@media (max-width: 420px) {
+  .pub-header-inner { gap: 4px; padding: 0 10px; }
+  .pub-header-inner > div:last-child { gap: 4px !important; }
+  .pub-brand { font-size: 13.5px; gap: 6px; min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+  .pub-brand::before { width: 20px; height: 20px; border-radius: 6px; }
+  .pub-theme-btn,
+  .pub-menu-btn,
+  .ow-studios-btn,
+  .ow-lang-btn {
+    min-height: 36px;
+    height: 36px;
+    min-width: 34px;
+    width: 34px;
+  }
 }
 
 @media (max-width: 860px) {
@@ -4470,7 +4512,10 @@ html[data-theme="dark"] .ow-viewport-drop-ico {
     z-index: 65;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    height: 52px;
+    height: calc(52px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     background: var(--surface-glass);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -4515,10 +4560,10 @@ html[data-theme="dark"] .ow-viewport-drop-ico {
     color: #A79BFF;
   }
   .pub-footer {
-    padding-bottom: 72px;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .ow-pwa-install-btn {
-    bottom: 64px !important;
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important;
   }
 }
 
@@ -4728,6 +4773,63 @@ html[data-theme="dark"] .ow-back-btn:hover {
   }
   .ow-back-btn [data-ow-back-label] {
     display: none;
+  }
+}
+
+/* Floating Back-to-Top Button */
+.ow-back-to-top {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 810;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -8px rgba(21, 24, 39, 0.24);
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.ow-back-to-top[hidden] {
+  display: none !important;
+}
+.ow-back-to-top:hover {
+  transform: translateY(-2px);
+  border-color: var(--mus-indigo);
+  background: var(--surface-lavender);
+  color: var(--accent-text);
+}
+.ow-back-to-top:focus-visible {
+  outline: 2px solid var(--mus-indigo);
+  outline-offset: 2px;
+}
+#owPwaInstallBtn:not([hidden]) ~ .ow-back-to-top {
+  bottom: 68px;
+}
+html[data-theme="dark"] .ow-back-to-top {
+  background: #1B2038;
+  border-color: rgba(230, 232, 240, 0.20);
+  color: #F4F5FB;
+}
+html[data-theme="dark"] .ow-back-to-top:hover {
+  border-color: #8875FF;
+  background: rgba(136, 117, 255, 0.22);
+  color: #FFFFFF;
+}
+@media (max-width: 640px) {
+  .ow-back-to-top {
+    right: 14px;
+    bottom: 64px;
+    width: 38px;
+    height: 38px;
+  }
+  #owPwaInstallBtn:not([hidden]) ~ .ow-back-to-top {
+    bottom: 112px;
   }
 }
 

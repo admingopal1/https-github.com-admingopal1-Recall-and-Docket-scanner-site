@@ -7,10 +7,11 @@
  */
 
 const THEME_KEY = "phoenix_theme";
+const LEGACY_THEME_KEY = "theme";
 
 export function getSavedTheme() {
   try {
-    const v = localStorage.getItem(THEME_KEY);
+    const v = localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
     if (v === "dark" || v === "light") return v;
   } catch {}
   return "light";
@@ -20,11 +21,13 @@ export function applyTheme(theme, { persist = true } = {}) {
   const next = theme === "dark" ? "dark" : "light";
   if (typeof document !== "undefined") {
     document.documentElement.setAttribute("data-theme", next);
+    document.documentElement.classList.toggle("dark", next === "dark");
     document.documentElement.style.colorScheme = next;
   }
   if (persist) {
     try {
       localStorage.setItem(THEME_KEY, next);
+      localStorage.setItem(LEGACY_THEME_KEY, next);
     } catch {}
   }
   if (typeof document !== "undefined") {
@@ -34,6 +37,7 @@ export function applyTheme(theme, { persist = true } = {}) {
       try {
         if (fr.contentDocument && fr.contentDocument.documentElement) {
           fr.contentDocument.documentElement.setAttribute("data-theme", next);
+          fr.contentDocument.documentElement.classList.toggle("dark", next === "dark");
           fr.contentDocument.documentElement.style.colorScheme = next;
         }
       } catch {}

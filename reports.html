@@ -122,7 +122,9 @@
     .in-iframe .standalone-only { display: none !important; }
 
     @media (max-width: 760px) {
-      .report-wrap { padding: 14px; }
+      .report-wrap {
+        padding: 14px max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      }
       .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
       .filter-right { width: 100%; }
     }
@@ -186,7 +188,7 @@
       <div class="segmented" id="tabs" role="group" aria-label="Filter by category"></div>
       <div class="filter-right">
         <label class="check-label"><input type="checkbox" id="onlyPending"> Only rows with pending</label>
-        <div class="input-icon-wrap" style="width:240px;">
+        <div class="input-icon-wrap" style="width:min(260px,100%);flex:1 1 200px;min-width:0;">
           <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="search" type="search" placeholder="Search partner or reason..." class="input" aria-label="Search report rows">
         </div>

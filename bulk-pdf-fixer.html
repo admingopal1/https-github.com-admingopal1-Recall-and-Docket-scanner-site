@@ -866,7 +866,7 @@
               <input type="checkbox" id="bfPreserveNameChk" checked />
               <span>Preserve original filenames</span>
             </label>
-            <input type="text" id="bfPatternInput" class="bf-input" style="flex:1;min-width:160px;" value="fixed_{index}_{name}" aria-label="Custom output naming pattern" disabled />
+            <input type="text" id="bfPatternInput" class="bf-input" style="flex:1 1 160px;min-width:0;max-width:100%;" value="fixed_{index}_{name}" aria-label="Custom output naming pattern" disabled />
             <select id="bfPadSelect" class="bf-select" aria-label="Sequence number padding" disabled>
               <option value="2">01..99</option>
               <option value="3" selected>001..999</option>
@@ -922,7 +922,7 @@
         </div>
 
         <div class="bf-row">
-          <input type="search" id="bfSearchInput" class="bf-input" style="min-width:210px;" placeholder="Search filenames or errors..." aria-label="Search files by filename or error" />
+          <input type="search" id="bfSearchInput" class="bf-input" style="flex:1 1 200px;min-width:0;max-width:100%;" placeholder="Search filenames or errors..." aria-label="Search files by filename or error" />
           <select id="bfSortSelect" class="bf-select" aria-label="Sort files">
             <option value="order-asc">Sort: Added Order</option>
             <option value="name-asc">Filename (A → Z)</option>

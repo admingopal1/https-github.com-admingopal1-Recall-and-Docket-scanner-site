@@ -31,10 +31,16 @@ const EXTENSION_RULES = [
     toolIds: ['spreadsheet-editor', 'csv-data-cleaner', 'chart-maker-png', 'pivot-table-analyzer', 'data-converter', 'bulk-labels'],
   },
   {
+    match: /\.(ya?ml|env|ini|conf|toml)$/i,
+    mime: /(yaml|x-yaml)/i,
+    label: 'Config / YAML / .ENV',
+    toolIds: ['dev-yaml-env', 'dev-json', 'dev-text-diff', 'notepad-plus-editor'],
+  },
+  {
     match: /\.(docx|md|markdown|rtf|html?|txt)$/i,
     mime: /(wordprocessingml|markdown|rtf|text\/)/i,
     label: 'Document / Text File',
-    toolIds: ['doc-converter', 'dev-text-counter', 'dev-text-diff', 'pdf-to-office'],
+    toolIds: ['dev-markdown-preview', 'doc-converter', 'dev-text-counter', 'dev-text-diff', 'pdf-to-office'],
   },
   {
     match: /\.(mp3|wav|ogg|m4a|flac|aac)$/i,
