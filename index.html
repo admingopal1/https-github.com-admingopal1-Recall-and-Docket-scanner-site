@@ -68,7 +68,8 @@
     .live-dot-real { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }
     .live-dot-real.pending { background: #d97706; }
     .live-dot-real.err { background: #dc2626; }
-    .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-hover); font-size: 11.5px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .sync-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .topbar-actions .btn span { display: inline; }
     .diag-list { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-hover); padding: 8px 10px; font-family: var(--font-mono); font-size: 11.5px; display: flex; flex-direction: column; gap: 6px; }
     .diag-row { border-bottom: 1px solid var(--border); padding-bottom: 6px; color: var(--text-secondary); overflow-wrap: anywhere; }
     .diag-row:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -103,8 +104,8 @@
     @media (max-width: 600px) {
       .add-user-grid { grid-template-columns: 1fr; }
       .topbar-actions .btn span { display: none; }
-      .topbar-actions .btn { padding: 0 10px; min-width: 38px; }
-      .scan-kbd-strip { gap: 8px; font-size: 11px; }
+      .topbar-actions .btn { padding: 0 9px; min-width: 36px; min-height: 36px; }
+      .scan-kbd-strip { display: none !important; }
     }
   </style>
 </head>
@@ -206,7 +207,7 @@
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
             <h1 id="pageHeading" class="breadcrumb-current">Box Handover</h1>
           </div>
-          <span id="topbarSyncStatus" class="sync-pill hide-xs" title="Network &amp; Firebase real-time sync status">
+          <span id="topbarSyncStatus" class="sync-inline hide-xs" title="Network &amp; Firebase real-time sync status">
             <span id="topbarSyncDot" class="live-dot-real pending"></span>
             <span id="topbarSyncLabel">Connecting...</span>
           </span>
@@ -322,23 +323,44 @@
             <!-- KPI Metrics Row -->
             <section id="kpiRow" class="kpi-grid" aria-label="Summary metrics">
               <div class="kpi-card">
-                <span class="kpi-label">Total Dockets</span>
+                <div class="kpi-top">
+                  <span class="kpi-label">Total Dockets</span>
+                  <span class="kpi-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/></svg>
+                  </span>
+                </div>
                 <strong id="metricTotalDockets" class="kpi-value">0</strong>
                 <span class="kpi-meta" id="metricFilterNote">All active batches</span>
               </div>
               <div class="kpi-card">
-                <span class="kpi-label">Expected Boxes</span>
+                <div class="kpi-top">
+                  <span class="kpi-label">Expected Boxes</span>
+                  <span class="kpi-ico cyan" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                  </span>
+                </div>
                 <strong id="metricExpectedBoxes" class="kpi-value">0</strong>
                 <span class="kpi-meta" id="metricRemainingBoxes">0 remaining</span>
               </div>
               <div class="kpi-card">
-                <span class="kpi-label">Scanned Boxes</span>
+                <div class="kpi-top">
+                  <span class="kpi-label">Scanned Boxes</span>
+                  <span class="kpi-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+                  </span>
+                </div>
                 <strong id="metricScannedBoxes" class="kpi-value accent">0</strong>
                 <span class="kpi-meta" id="metricPendingDockets">0 pending dockets</span>
               </div>
               <div class="kpi-card">
-                <span class="kpi-label">Completion Rate</span>
+                <div class="kpi-top">
+                  <span class="kpi-label">Completion Rate</span>
+                  <span class="kpi-ico success" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  </span>
+                </div>
                 <strong id="metricCompletionRate" class="kpi-value success">0%</strong>
+                <div class="kpi-bar" aria-hidden="true"><i id="metricCompletionBar" style="width:0%"></i></div>
                 <span class="kpi-meta" id="metricCompletedDockets">0 dockets completed</span>
               </div>
             </section>
@@ -619,6 +641,30 @@
         <section id="integratedFileConverterPanel" class="iframe-panel" aria-label="File Format Converter"></section>
       </div>
     </div>
+
+    <!-- MOBILE BOTTOM THUMB DOCK -->
+    <nav id="consoleMobileDock" class="console-mobile-dock" aria-label="Quick mobile navigation">
+      <button type="button" class="dock-tab active" data-dock-page="dashboardPage" onclick="showPage('dashboardPage')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+        <span>Scan</span>
+      </button>
+      <button type="button" class="dock-tab" data-dock-sec="segregation" onclick="showIntegratedSection('segregation')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M12 22V12"/></svg>
+        <span>Segregate</span>
+      </button>
+      <button type="button" class="dock-tab" data-dock-sec="reports" onclick="showIntegratedSection('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Reports</span>
+      </button>
+      <button type="button" class="dock-tab" data-dock-sec="pdf-tools" onclick="showIntegratedSection('pdf-tools')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>PDF Studio</span>
+      </button>
+      <a href="/workstation.html" class="dock-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="12" x="3" y="4" rx="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+        <span>Desktop OS</span>
+      </a>
+    </nav>
   </div>
 
   <!-- CONSOLE CTRL+K QUICK LAUNCHER -->
@@ -1749,6 +1795,7 @@
       $("metricRemainingBoxes").textContent = `${fmt(Math.max(0, totalExpected - totalScanned))} remaining`;
       if ($("metricPendingDockets")) $("metricPendingDockets").textContent = `${fmt(pendingDockets)} dockets pending`;
       $("metricCompletionRate").textContent = `${completionPct}%`;
+      if ($("metricCompletionBar")) $("metricCompletionBar").style.width = `${completionPct}%`;
       $("metricCompletedDockets").textContent = `${fmt(completedCount)} of ${fmt(allScoped.length)} dockets completed`;
       $("syncMasterCount").textContent = fmt(Object.keys(MASTER_DATA).length);
 
@@ -1766,8 +1813,11 @@
       if (!visible.length) {
         $("docketListMeta").textContent = `Showing 0 matching dockets`;
         container.innerHTML = `<div class="empty-state">
-          <div class="empty-state-title">${allScoped.length ? "No dockets match your filter" : "No master dockets yet"}</div>
-          <div class="empty-state-desc">${allScoped.length ? "Try clearing the search query or switching status tabs." : "Upload a courier CSV file using the Upload CSV button above to begin scanning."}</div>
+          <div class="empty-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </div>
+          <div class="empty-state-title">${allScoped.length ? "No dockets match your filter" : "Ready for today’s master batch"}</div>
+          <div class="empty-state-desc">${allScoped.length ? "Try clearing the search query or switching status tabs." : "Upload a courier CSV manifest from the top bar or download the CSV template to start live scanning."}</div>
         </div>`;
         if (pagerBar) pagerBar.classList.add("hidden");
         return;
@@ -1830,7 +1880,13 @@
 
       if (tbody) {
         if (!ALL_LOGS.length) {
-          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No scans recorded yet.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" style="padding:26px 14px;"><div class="empty-state" style="padding:18px 12px;">
+            <div class="empty-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+            </div>
+            <div class="empty-state-title">Waiting for first scan</div>
+            <div class="empty-state-desc">Live scan events will appear here with operator timestamps.</div>
+          </div></td></tr>`;
         } else {
           const recent = [];
           const max = Math.min(20, ALL_LOGS.length);
@@ -1965,6 +2021,11 @@
       document.querySelectorAll(".sidebar .nav-item").forEach((el) => el.classList.remove("active"));
       const active = $(id);
       if (active) active.classList.add("active");
+      const dockKey = id.replace(/^nav-/, "");
+      document.querySelectorAll("#consoleMobileDock .dock-tab").forEach((el) => {
+        const isMatch = el.dataset.dockPage === dockKey || el.dataset.dockSec === dockKey;
+        el.classList.toggle("active", Boolean(isMatch));
+      });
     }
 
     function showIntegratedSection(section, silent = false) {

@@ -45,13 +45,14 @@
     }
     .os-topbar {
       min-height: 54px;
-      background: var(--os-navy);
+      background: linear-gradient(180deg, #161b34 0%, #12162b 100%);
       color: #FFFFFF;
       border-bottom: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 4px 16px rgba(10, 14, 30, 0.22);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       padding: 6px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
       flex-shrink: 0;
       z-index: 40;
@@ -59,27 +60,31 @@
     .os-brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 14.5px;
+      letter-spacing: -0.015em;
       color: #FFFFFF;
       text-decoration: none;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .os-brand-mark {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: linear-gradient(135deg, #6258E8, #16B9D4);
-      display: inline-block;
+      box-shadow: 0 3px 10px rgba(98, 88, 232, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
     .os-mobile-apps-btn {
       display: none;
       width: 36px;
       height: 36px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.18);
       background: rgba(255,255,255,0.08);
       color: #FFFFFF;
       align-items: center;
@@ -98,11 +103,11 @@
     }
     .os-tabs-bar::-webkit-scrollbar { display: none; }
     .os-tab-btn {
-      padding: 7px 12px;
+      padding: 6px 12px;
       border-radius: 8px;
       border: 1px solid rgba(255,255,255,0.14);
       background: rgba(255,255,255,0.06);
-      color: #E2E7FA;
+      color: #D8DDF4;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
@@ -111,12 +116,13 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: background 150ms ease, border-color 150ms ease;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
     }
-    .os-tab-btn:hover { background: rgba(255,255,255,0.12); }
+    .os-tab-btn:hover { background: rgba(255,255,255,0.13); color: #fff; }
     .os-tab-btn.is-active {
-      background: #6258E8;
-      border-color: #6258E8;
+      background: linear-gradient(180deg, #6b61f2, #584ee0);
+      border-color: rgba(160, 152, 255, 0.55);
+      box-shadow: 0 2px 8px rgba(98, 88, 232, 0.4);
       color: #FFFFFF;
     }
     .os-tab-close {
@@ -148,19 +154,20 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background 150ms ease;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
     }
-    .os-btn:hover { background: rgba(255,255,255,0.16); }
+    .os-btn:hover { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.28); }
     .os-btn .ico { width: 15px; height: 15px; display: block; flex-shrink: 0; }
     .os-btn.is-active {
       background: rgba(98, 88, 232, 0.35);
       border-color: #8875FF;
     }
     .os-btn-primary {
-      background: #6258E8;
-      border-color: #6258E8;
+      background: linear-gradient(180deg, #685ef0, #554ae0);
+      border-color: rgba(165, 158, 255, 0.45);
+      box-shadow: 0 2px 8px rgba(98, 88, 232, 0.38);
     }
-    .os-btn-primary:hover { background: #6744F5; }
+    .os-btn-primary:hover { background: linear-gradient(180deg, #746af5, #5e53ea); }
     .os-workspace {
       flex: 1;
       display: flex;
@@ -199,39 +206,70 @@
     .os-app-item {
       width: 100%;
       text-align: left;
-      padding: 8px 10px;
-      border-radius: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--os-text);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      transition: background 140ms ease, border-color 140ms ease;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
     }
     .os-app-item:hover {
       background: var(--os-panel);
       border-color: var(--os-border);
+      transform: translateX(2px);
     }
+    .os-app-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .os-app-left span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .os-app-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: rgba(98, 88, 232, 0.1);
+      color: #6258E8;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .os-app-ico {
+      background: rgba(136, 117, 255, 0.16);
+      color: #9c94ff;
+    }
+    .os-app-ico svg { width: 13.5px; height: 13.5px; }
     .os-app-meta {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--os-muted);
       font-family: 'JetBrains Mono', monospace;
+      flex-shrink: 0;
     }
     .os-desktop {
       flex: 1;
       min-width: 0;
       position: relative;
       overflow: auto;
-      padding: 20px;
-      background: var(--os-bg);
+      padding: 20px 22px;
+      background:
+        radial-gradient(640px 260px at 8% -4%, rgba(98, 88, 232, 0.08), transparent 65%),
+        radial-gradient(560px 220px at 94% 0%, rgba(22, 185, 212, 0.07), transparent 60%),
+        var(--os-bg);
     }
     .os-mc-grid {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -244,14 +282,14 @@
       align-items: flex-end;
       justify-content: space-between;
       gap: 14px;
-      padding-bottom: 10px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--os-border);
     }
     .os-mc-header h1 {
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
     }
     .os-mc-header p {
       margin: 0;
@@ -261,12 +299,13 @@
     .os-card {
       background: var(--os-surface);
       border: 1px solid var(--os-border);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 18px;
       min-width: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     .os-card h2 {
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       font-size: 15px;
       font-weight: 700;
       display: flex;
@@ -284,20 +323,25 @@
     .os-kpi {
       background: var(--os-surface);
       border: 1px solid var(--os-border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px 16px;
       min-width: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .os-kpi-label { font-size: 12px; color: var(--os-muted); display: block; margin-bottom: 4px; }
-    .os-kpi-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .os-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .os-kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--os-muted); }
+    .os-kpi-ico { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: rgba(98,88,232,0.1); color: #6258E8; flex-shrink: 0; }
+    .os-kpi-ico.cyan { background: rgba(22,185,212,0.12); color: #0e90a8; }
+    .os-kpi-ico svg { width: 13px; height: 13px; }
+    .os-kpi-val { font-size: 21px; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .os-launcher-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 10px;
     }
     .os-tile {
-      padding: 13px;
-      border-radius: 10px;
+      padding: 13px 14px;
+      border-radius: 11px;
       border: 1px solid var(--os-border);
       background: var(--os-panel);
       text-align: left;
@@ -305,15 +349,38 @@
       color: var(--os-text);
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      transition: transform 140ms ease, border-color 140ms ease;
+      gap: 6px;
+      transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
     }
     .os-tile:hover {
       transform: translateY(-2px);
       border-color: #6258E8;
+      background: var(--os-surface);
+      box-shadow: 0 10px 22px -12px rgba(98, 88, 232, 0.35);
     }
-    .os-tile strong { font-size: 13.5px; }
-    .os-tile span { font-size: 12px; color: var(--os-muted); }
+    .os-tile-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .os-tile-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: rgba(98, 88, 232, 0.12);
+      color: #6258E8;
+      flex-shrink: 0;
+    }
+    .os-tile-ico.cyan { background: rgba(22, 185, 212, 0.13); color: #0e90a8; }
+    .os-tile-ico.emerald { background: rgba(16, 185, 129, 0.13); color: #059669; }
+    html[data-theme="dark"] .os-tile-ico { color: #a49cff; }
+    html[data-theme="dark"] .os-tile-ico.cyan { color: #38d2eb; }
+    html[data-theme="dark"] .os-tile-ico.emerald { color: #34d399; }
+    .os-tile-ico svg { width: 15.5px; height: 15.5px; }
+    .os-tile strong { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+    .os-tile span.os-tile-desc { font-size: 12px; color: var(--os-muted); line-height: 1.4; }
     .os-table {
       width: 100%;
       border-collapse: collapse;
@@ -342,9 +409,9 @@
       position: absolute;
       pointer-events: auto;
       background: var(--os-surface);
-      border: 1px solid var(--os-border);
-      border-radius: 12px;
-      box-shadow: 0 18px 48px rgba(11, 15, 33, 0.28);
+      border: 1px solid rgba(21, 24, 39, 0.18);
+      border-radius: 13px;
+      box-shadow: 0 22px 54px rgba(11, 15, 33, 0.24), 0 0 0 1px rgba(255,255,255,0.06);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -353,12 +420,12 @@
     }
     .os-win.is-focused {
       border-color: #6258E8;
-      box-shadow: 0 22px 56px rgba(11, 15, 33, 0.36);
+      box-shadow: 0 28px 64px rgba(11, 15, 33, 0.34), 0 0 0 2px rgba(98, 88, 232, 0.22);
     }
     .os-win.is-minimized { display: none; }
     .os-win-head {
       height: 40px;
-      background: var(--os-indigo);
+      background: linear-gradient(180deg, #1b2242 0%, #151a34 100%);
       color: #FFFFFF;
       padding: 0 12px;
       display: flex;
@@ -368,6 +435,7 @@
       cursor: move;
       user-select: none;
       flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
     }
     .os-win-title {
       font-size: 13px;
@@ -375,11 +443,21 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .os-win-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #16B9D4;
+      flex-shrink: 0;
     }
     .os-win-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
     .os-win-btn {
@@ -388,11 +466,12 @@
       border: 1px solid rgba(255,255,255,0.16);
       background: rgba(255,255,255,0.08);
       color: #FFFFFF;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 120ms ease;
     }
-    .os-win-btn:hover { background: rgba(255,255,255,0.18); }
+    .os-win-btn:hover { background: rgba(255,255,255,0.2); }
     .os-win-body {
       flex: 1;
       position: relative;
@@ -411,32 +490,32 @@
       width: 16px;
       height: 16px;
       cursor: nwse-resize;
-      background: linear-gradient(135deg, transparent 50%, rgba(98, 88, 232, 0.6) 50%);
+      background: linear-gradient(135deg, transparent 50%, rgba(98, 88, 232, 0.55) 50%);
     }
     .os-dock {
-      min-height: 46px;
+      min-height: 48px;
       background: var(--os-surface);
       border-top: 1px solid var(--os-border);
       padding: 6px max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
       z-index: 35;
     }
     .os-dock-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       overflow-x: auto;
       min-width: 0;
       scrollbar-width: none;
     }
     .os-dock-group::-webkit-scrollbar { display: none; }
     .os-dock-btn {
-      padding: 6px 10px;
-      border-radius: 7px;
+      padding: 6px 11px;
+      border-radius: 8px;
       border: 1px solid var(--os-border);
       background: var(--os-panel);
       color: var(--os-text);
@@ -445,8 +524,9 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: border-color 140ms ease, background 140ms ease;
     }
-    .os-dock-btn:hover { border-color: #6258E8; }
+    .os-dock-btn:hover { border-color: #6258E8; background: var(--os-surface); }
     .os-inline-btn {
       padding: 7px 11px;
       border-radius: 8px;
@@ -537,11 +617,14 @@
     }
 
     @media (max-width: 768px) {
+      .os-topbar { gap: 8px; padding: 6px 10px; }
       .os-desktop { padding: 14px; }
       .os-brand span:last-child { display: none; }
       .os-actions .os-btn-hide-mobile { display: none; }
+      .os-actions .os-btn-lbl-mobile-hide { display: none; }
+      .os-actions .os-btn { padding: 0 9px; min-width: 34px; }
       .os-tabs-bar { gap: 4px; }
-      .os-tab-btn { padding: 6px 10px; font-size: 12px; }
+      .os-tab-btn { padding: 6px 10px; font-size: 12px; max-width: 170px; }
       /* Single-panel touch workspace on mobile/small tablet */
       .os-win {
         left: 0 !important;
@@ -558,7 +641,10 @@
       .os-win-resize, [data-win-max], [data-snap="split"], [data-snap="quad"], [data-snap="cascade"], .os-dock-snap-label {
         display: none !important;
       }
+      .os-dock { padding: 6px 10px max(6px, env(safe-area-inset-bottom)); }
+      .os-clock-hide-mobile { display: none; }
       .os-mc-header h1 { font-size: 19px; }
+      .os-kpi-val { font-size: 18px; }
       .os-launcher-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -574,7 +660,9 @@
         <span data-ow-back-label>Back</span>
       </button>
       <a href="/" class="os-brand">
-        <span class="os-brand-mark" aria-hidden="true"></span>
+        <span class="os-brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+        </span>
         <span>Ops Workstation OS</span>
       </a>
     </div>
@@ -584,9 +672,15 @@
     </div>
 
     <div class="os-actions">
-      <button type="button" class="os-btn" id="osLauncherBtn" title="Open Application Launcher (Ctrl+K)">Search</button>
+      <button type="button" class="os-btn" id="osLauncherBtn" title="Open Application Launcher (Ctrl+K)" aria-label="Search tools and studios">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="os-btn-lbl-mobile-hide">Search</span>
+      </button>
       <button type="button" class="os-btn os-btn-hide-mobile" id="osSplitBtn" title="Snap open windows side-by-side (Alt+2)">Split View</button>
-      <button type="button" class="os-btn" id="osFocusBtn" aria-pressed="false" title="Toggle Focus Mode (Alt+F)">Focus</button>
+      <button type="button" class="os-btn" id="osFocusBtn" aria-pressed="false" title="Toggle Focus Mode (Alt+F)" aria-label="Toggle Focus Mode">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        <span class="os-btn-lbl-mobile-hide" id="osFocusLbl">Focus</span>
+      </button>
       <button type="button" class="os-btn os-btn-hide-mobile" id="osFullscreenBtn" aria-pressed="false" title="Toggle Fullscreen">Fullscreen</button>
       <button type="button" class="os-btn" id="osThemeBtn" data-theme-toggle="1" title="Toggle Light/Dark theme (Alt+Shift+D)" aria-label="Toggle Light/Dark theme"></button>
       <a href="/tools.html" class="os-btn os-btn-primary os-btn-hide-mobile" id="osAllToolsLink">All Tools</a>
@@ -599,43 +693,43 @@
       <div>
         <div class="os-side-group-title">Mission Control</div>
         <button type="button" class="os-app-item" data-action="mission">
-          <span>Mission Control Dashboard</span>
+          <span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><span>Mission Control</span></span>
           <span class="os-app-meta">Home</span>
         </button>
         <button type="button" class="os-app-item" data-action="launcher">
-          <span>Command Search</span>
-          <span class="os-app-meta">Alt+Space</span>
+          <span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span>Command Search</span></span>
+          <span class="os-app-meta">⌘K</span>
         </button>
       </div>
 
       <div>
-        <div class="os-side-group-title">Infinity X Core Studios</div>
-        <button type="button" class="os-app-item" data-launch="/file-lab.html" data-title="Universal File Lab & DNA"><span>File Lab &amp; DNA</span><span class="os-app-meta">Lab</span></button>
-        <button type="button" class="os-app-item" data-launch="/compare-studio.html" data-title="Reality Compare Studio"><span>Reality Compare</span><span class="os-app-meta">Diff</span></button>
-        <button type="button" class="os-app-item" data-launch="/database-studio.html" data-title="SQL Database & Data Fusion"><span>Database &amp; SQL Studio</span><span class="os-app-meta">SQL</span></button>
-        <button type="button" class="os-app-item" data-launch="/automation-studio.html" data-title="Automation, Digital Twin & Process Mining"><span>Automation &amp; Twin</span><span class="os-app-meta">Flow</span></button>
-        <button type="button" class="os-app-item" data-launch="/app-builder.html" data-title="No-Code App & Website Builder"><span>App &amp; Web Builder</span><span class="os-app-meta">Build</span></button>
-        <button type="button" class="os-app-item" data-launch="/knowledge-vault.html" data-title="Knowledge Vault, Graph & Approvals"><span>Knowledge Vault</span><span class="os-app-meta">Vault</span></button>
+        <div class="os-side-group-title">Core Studios</div>
+        <button type="button" class="os-app-item" data-launch="/file-lab.html" data-title="Universal File Lab & DNA"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg></span><span>File Lab &amp; DNA</span></span><span class="os-app-meta">Lab</span></button>
+        <button type="button" class="os-app-item" data-launch="/compare-studio.html" data-title="Reality Compare Studio"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="18" x="3" y="3" rx="1"/><rect width="8" height="18" x="13" y="3" rx="1"/></svg></span><span>Reality Compare</span></span><span class="os-app-meta">Diff</span></button>
+        <button type="button" class="os-app-item" data-launch="/database-studio.html" data-title="SQL Database & Data Fusion"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span><span>Database &amp; SQL</span></span><span class="os-app-meta">SQL</span></button>
+        <button type="button" class="os-app-item" data-launch="/automation-studio.html" data-title="Automation, Digital Twin & Process Mining"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg></span><span>Automation &amp; Twin</span></span><span class="os-app-meta">Flow</span></button>
+        <button type="button" class="os-app-item" data-launch="/app-builder.html" data-title="No-Code App & Website Builder"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>App &amp; Web Builder</span></span><span class="os-app-meta">Build</span></button>
+        <button type="button" class="os-app-item" data-launch="/knowledge-vault.html" data-title="Knowledge Vault, Graph & Approvals"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span>Knowledge Vault</span></span><span class="os-app-meta">Vault</span></button>
       </div>
 
       <div>
         <div class="os-side-group-title">Production Studios</div>
-        <button type="button" class="os-app-item" data-launch="/pdf-tools.html" data-title="PDF Studio Pro"><span>PDF Studio Pro</span><span class="os-app-meta">PDF</span></button>
-        <button type="button" class="os-app-item" data-launch="/data-studio.html" data-title="Spreadsheet & Data Detective"><span>Data Detective &amp; Charts</span><span class="os-app-meta">CSV</span></button>
-        <button type="button" class="os-app-item" data-launch="/creative-studio.html" data-title="Creative & Smart Print Factory"><span>Creative &amp; Print Factory</span><span class="os-app-meta">Print</span></button>
-        <button type="button" class="os-app-item" data-launch="/shipping-studio.html" data-title="Shipping Label Cropper"><span>Shipping Label Cropper</span><span class="os-app-meta">4x6</span></button>
-        <button type="button" class="os-app-item" data-launch="/qr-tools.html" data-title="QR & Barcode Studio"><span>QR &amp; Barcode Studio</span><span class="os-app-meta">QR</span></button>
-        <button type="button" class="os-app-item" data-launch="/image-studio.html" data-title="Image Studio (Target KB)"><span>Image Studio</span><span class="os-app-meta">IMG</span></button>
-        <button type="button" class="os-app-item" data-launch="/media-studio.html" data-title="Media, Passport & Recorders"><span>Media &amp; Audio Studio</span><span class="os-app-meta">AV</span></button>
-        <button type="button" class="os-app-item" data-launch="/file-converter.html" data-title="Universal File Converter"><span>File Converter</span><span class="os-app-meta">Conv</span></button>
-        <button type="button" class="os-app-item" data-launch="/utility-tools.html" data-title="Developer & Security Utilities"><span>Dev &amp; Security Suite</span><span class="os-app-meta">Dev</span></button>
-        <button type="button" class="os-app-item" data-launch="/business-tools.html" data-title="Business & GST Studio"><span>Business &amp; GST Studio</span><span class="os-app-meta">GST</span></button>
+        <button type="button" class="os-app-item" data-launch="/pdf-tools.html" data-title="PDF Studio Pro"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span><span>PDF Studio Pro</span></span><span class="os-app-meta">PDF</span></button>
+        <button type="button" class="os-app-item" data-launch="/data-studio.html" data-title="Spreadsheet & Data Detective"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span><span>Data Detective</span></span><span class="os-app-meta">CSV</span></button>
+        <button type="button" class="os-app-item" data-launch="/creative-studio.html" data-title="Creative & Smart Print Factory"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></span><span>Creative Factory</span></span><span class="os-app-meta">Print</span></button>
+        <button type="button" class="os-app-item" data-launch="/shipping-studio.html" data-title="Shipping Label Cropper"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="5" y="5" rx="2"/><path d="M5 10h14"/></svg></span><span>Shipping Cropper</span></span><span class="os-app-meta">4×6</span></button>
+        <button type="button" class="os-app-item" data-launch="/qr-tools.html" data-title="QR & Barcode Studio"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg></span><span>QR &amp; Barcode</span></span><span class="os-app-meta">QR</span></button>
+        <button type="button" class="os-app-item" data-launch="/image-studio.html" data-title="Image Studio (Target KB)"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span>Image Studio</span></span><span class="os-app-meta">IMG</span></button>
+        <button type="button" class="os-app-item" data-launch="/media-studio.html" data-title="Media, Passport & Recorders"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 20 12 6 21 6 3"/></svg></span><span>Media &amp; Audio</span></span><span class="os-app-meta">AV</span></button>
+        <button type="button" class="os-app-item" data-launch="/file-converter.html" data-title="Universal File Converter"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span><span>File Converter</span></span><span class="os-app-meta">Conv</span></button>
+        <button type="button" class="os-app-item" data-launch="/utility-tools.html" data-title="Developer & Security Utilities"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>Dev &amp; Security</span></span><span class="os-app-meta">Dev</span></button>
+        <button type="button" class="os-app-item" data-launch="/business-tools.html" data-title="Business & GST Studio"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="16" y1="10" y2="10"/><line x1="8" x2="16" y1="14" y2="14"/></svg></span><span>Business &amp; GST</span></span><span class="os-app-meta">GST</span></button>
       </div>
 
       <div>
         <div class="os-side-group-title">Team Operations</div>
-        <a class="os-app-item" href="/operations-hub.html" style="text-decoration:none;"><span>Operations Hub</span><span class="os-app-meta">Link</span></a>
-        <a class="os-app-item" href="/login.html" style="text-decoration:none;"><span>Team Sign In</span><span class="os-app-meta">Auth</span></a>
+        <a class="os-app-item" href="/operations-hub.html" style="text-decoration:none;"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg></span><span>Operations Hub</span></span><span class="os-app-meta">Link</span></a>
+        <a class="os-app-item" href="/login.html" style="text-decoration:none;"><span class="os-app-left"><span class="os-app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></span><span>Team Sign In</span></span><span class="os-app-meta">Auth</span></a>
       </div>
     </aside>
 
@@ -643,32 +737,32 @@
       <div class="os-mc-grid" id="osMissionView">
         <div class="os-mc-header">
           <div>
-            <h1>Mission Control — Universal Digital Workstation</h1>
-            <p>Open multiple studios simultaneously in movable, resizable desktop windows. Every file, SQL query, and encryption key stays strictly on your device.</p>
+            <h1>Mission Control</h1>
+            <p>Launch multiple studios in movable, snap-ready desktop windows. Files, SQL queries, and encryption keys remain strictly local.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="os-inline-btn os-inline-btn-primary" id="mcOpenPairBtn">Launch Split Workspace (SQL + Automation)</button>
+            <button type="button" class="os-inline-btn os-inline-btn-primary" id="mcOpenPairBtn">Launch Split Workspace</button>
             <button type="button" class="os-inline-btn" id="mcExportDataBtn">Export Local Data JSON</button>
-            <button type="button" class="os-inline-btn" id="mcClearDataBtn">Reset Local Preferences</button>
+            <button type="button" class="os-inline-btn" id="mcClearDataBtn">Reset Preferences</button>
           </div>
         </div>
 
         <div class="os-kpi-strip">
           <div class="os-kpi">
-            <span class="os-kpi-label">Registered Active Tools</span>
+            <div class="os-kpi-head"><span class="os-kpi-label">Active Tools</span><span class="os-kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></svg></span></div>
             <span class="os-kpi-val" id="kpiTotalTools">90</span>
           </div>
           <div class="os-kpi">
-            <span class="os-kpi-label">Open Desktop Windows</span>
+            <div class="os-kpi-head"><span class="os-kpi-label">Open Windows</span><span class="os-kpi-ico cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="14" x="3" y="5" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg></span></div>
             <span class="os-kpi-val" id="kpiOpenWindows">0</span>
           </div>
           <div class="os-kpi">
-            <span class="os-kpi-label">Shared Queue Jobs</span>
+            <div class="os-kpi-head"><span class="os-kpi-label">Shared Queue</span><span class="os-kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93 7.76 7.76"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg></span></div>
             <span class="os-kpi-val" id="kpiJobsCount">0</span>
           </div>
           <div class="os-kpi">
-            <span class="os-kpi-label">Processing Mode</span>
-            <span class="os-kpi-val" id="kpiOnlineMode">Local</span>
+            <div class="os-kpi-head"><span class="os-kpi-label">Execution Mode</span><span class="os-kpi-ico cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span></div>
+            <span class="os-kpi-val" id="kpiOnlineMode">Local-First</span>
           </div>
         </div>
 
@@ -735,7 +829,7 @@
       <button type="button" class="os-dock-btn" data-snap="minimize-all">Mission Control</button>
     </div>
     <div class="os-dock-group">
-      <span class="os-mono" style="font-size:11.5px;color:var(--os-muted);" id="osClock"></span>
+      <span class="os-mono os-clock-hide-mobile" style="font-size:11.5px;color:var(--os-muted);white-space:nowrap;" id="osClock"></span>
       <a href="/" class="os-dock-btn" style="text-decoration:none;">Exit Home</a>
     </div>
   </footer>
@@ -782,14 +876,14 @@
     ];
 
     const QUICK_TILES = [
-      { title: 'SQL Database & Fusion', desc: 'Local SQL queries, JOINs, visual query builder & stats', url: '/database-studio.html' },
-      { title: 'Automation & Digital Twin', desc: 'IF/ELSE pipelines, What-If simulator & Process Mining', url: '/automation-studio.html' },
-      { title: 'App & Website Builder', desc: 'No-code apps, safe formulas & sandboxed HTML builder', url: '/app-builder.html' },
-      { title: 'Knowledge Vault & Graph', desc: 'Notes, [[WikiLink]] graph, Kanban approvals & AES lock', url: '/knowledge-vault.html' },
-      { title: 'Universal File Lab & DNA', desc: 'Magic bytes, SHA-256/512, sandbox inspector & snapshots', url: '/file-lab.html' },
-      { title: 'Reality Compare Studio', desc: 'Text, JSON, CSV/Excel, Image pixel & PDF side-by-side diff', url: '/compare-studio.html' },
-      { title: 'Creative & Print Factory', desc: 'Canvas designer + multi-up A4/thermal label PDFs', url: '/creative-studio.html' },
-      { title: 'PDF Studio Pro', desc: 'Edit text, merge, split, OCR, redact, sign & Office convert', url: '/pdf-tools.html' },
+      { title: 'SQL Database & Fusion', desc: 'Local SQL queries, JOINs, visual query builder & stats', url: '/database-studio.html', tone: '', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>' },
+      { title: 'Automation & Twin', desc: 'IF/ELSE pipelines, What-If simulator & Process Mining', url: '/automation-studio.html', tone: 'cyan', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>' },
+      { title: 'App & Web Builder', desc: 'No-code apps, safe formulas & sandboxed HTML builder', url: '/app-builder.html', tone: '', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' },
+      { title: 'Knowledge Vault', desc: 'Notes, [[WikiLink]] graph, Kanban approvals & AES lock', url: '/knowledge-vault.html', tone: 'emerald', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' },
+      { title: 'Universal File Lab', desc: 'Magic bytes, SHA-256/512, sandbox inspector & snapshots', url: '/file-lab.html', tone: 'cyan', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>' },
+      { title: 'Reality Compare', desc: 'Text, JSON, CSV/Excel, Image pixel & PDF side-by-side diff', url: '/compare-studio.html', tone: '', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="18" x="3" y="3" rx="1"/><rect width="8" height="18" x="13" y="3" rx="1"/></svg>' },
+      { title: 'Creative & Print', desc: 'Canvas designer + multi-up A4/thermal label PDFs', url: '/creative-studio.html', tone: 'emerald', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>' },
+      { title: 'PDF Studio Pro', desc: 'Edit text, merge, split, OCR, redact, sign & Office convert', url: '/pdf-tools.html', tone: '', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>' },
     ];
 
     const windows = new Map();
@@ -814,11 +908,19 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'os-tile';
+        const top = document.createElement('div');
+        top.className = 'os-tile-top';
+        const ico = document.createElement('span');
+        ico.className = `os-tile-ico${t.tone ? ' ' + t.tone : ''}`;
+        ico.setAttribute('aria-hidden', 'true');
+        ico.innerHTML = t.ico;
         const strong = document.createElement('strong');
         strong.textContent = t.title;
+        top.append(ico, strong);
         const span = document.createElement('span');
+        span.className = 'os-tile-desc';
         span.textContent = t.desc;
-        btn.append(strong, span);
+        btn.append(top, span);
         btn.addEventListener('click', () => openStudioWindow(t.url, t.title));
         host.appendChild(btn);
       });
@@ -834,7 +936,7 @@
         ['Hardware Threads / RAM', `${caps.hardwareConcurrency || '?'} cores · ${caps.deviceMemoryGb ? caps.deviceMemoryGb + ' GB' : 'Browser managed'}`],
         ['Network Connectivity', caps.online ? 'Online (Tools work offline)' : 'Offline Ready'],
       ];
-      $('kpiOnlineMode').textContent = caps.online ? 'Local · Online' : 'Offline Mode';
+      $('kpiOnlineMode').textContent = caps.online ? 'Local-First' : 'Offline Mode';
       const tbody = $('mcCapBody');
       tbody.innerHTML = '';
       rows.forEach(([k, v]) => {
@@ -987,7 +1089,8 @@
       if (!btn) return;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
-      btn.textContent = active ? 'Exit Focus' : 'Focus';
+      const lbl = $('osFocusLbl');
+      if (lbl) lbl.textContent = active ? 'Exit Focus' : 'Focus';
     }
 
     function focusWindow(id) {
@@ -1186,7 +1289,12 @@
       head.className = 'os-win-head';
       const titleEl = document.createElement('span');
       titleEl.className = 'os-win-title';
-      titleEl.textContent = title;
+      const winDot = document.createElement('span');
+      winDot.className = 'os-win-dot';
+      winDot.setAttribute('aria-hidden', 'true');
+      const titleTxt = document.createElement('span');
+      titleTxt.textContent = title;
+      titleEl.append(winDot, titleTxt);
 
       const ctrls = document.createElement('div');
       ctrls.className = 'os-win-controls';

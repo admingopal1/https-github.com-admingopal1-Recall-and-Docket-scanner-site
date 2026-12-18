@@ -33,7 +33,7 @@
   }
   </script>
   <style>
-    .ds-hero { background: linear-gradient(135deg, #171B35 0%, #151827 58%, #252256 100%); color: #fff; padding: 26px 0 22px; border-bottom: 1px solid rgba(237,232,255,.12); }
+    .ds-hero { background: radial-gradient(640px 260px at 12% 0%, rgba(98, 88, 232, 0.24), transparent 62%), radial-gradient(560px 240px at 92% 100%, rgba(22, 185, 212, 0.16), transparent 62%), linear-gradient(135deg, #13172d 0%, #171B35 58%, #221f4d 100%); color: #fff; padding: 26px 0 22px; border-bottom: 1px solid rgba(237,232,255,.12); }
     .ds-hero-inner { max-width: 1260px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; min-width: 0; }
     .ds-hero-inner > div { min-width: 0; max-width: 100%; width: 100%; }
     .ds-hero h1 { font-size: clamp(23px, 2.8vw, 33px); font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.02em; }
@@ -45,11 +45,12 @@
       cursor: pointer; white-space: nowrap; transition: transform 140ms ease, background 140ms ease;
     }
     .ds-tab:hover { background: rgba(255,255,255,.14); }
-    .ds-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ds-tab.is-active { background: #6258E8; border-color: #6258E8; color: #fff; box-shadow: 0 4px 12px rgba(98, 88, 232, 0.35); }
     .ds-wrap { width: 100%; max-width: 1260px; min-width: 0; margin: 0 auto; padding: 22px 20px 56px; box-sizing: border-box; }
     .ds-topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
       padding: 14px 16px; border-radius: 14px; background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
       margin-bottom: 16px; min-width: 0; max-width: 100%;
     }
     html[data-theme="dark"] .ds-topbar { background: #151827; border-color: rgba(237,232,255,.12); }
@@ -62,7 +63,7 @@
     }
     html[data-theme="dark"] .ds-btn { background: #171B35; color: #F6F7FB; border-color: rgba(237,232,255,.16); }
     .ds-btn:hover { border-color: #6258E8; }
-    .ds-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; }
+    .ds-btn-primary { background: #6258E8; border-color: #6258E8; color: #fff; box-shadow: 0 2px 8px rgba(98, 88, 232, 0.25); }
     .ds-btn-aqua { background: #16B9D4; border-color: #16B9D4; color: #171B35; }
     .ds-btn-coral { background: #FF6B6B; border-color: #FF6B6B; color: #fff; }
     .ds-btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -70,14 +71,18 @@
       display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; min-width: 0; max-width: 100%;
     }
     .ds-kpi {
-      padding: 13px 15px; border-radius: 12px; background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); min-width: 0;
+      padding: 14px 16px; border-radius: 13px; background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); min-width: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      transition: transform 140ms ease, border-color 140ms ease;
     }
+    .ds-kpi:hover { transform: translateY(-1px); border-color: rgba(98, 88, 232, 0.3); }
     html[data-theme="dark"] .ds-kpi { background: #151827; border-color: rgba(237,232,255,.12); }
-    .ds-kpi-lbl { font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; }
+    .ds-kpi-lbl { font-size: 11.5px; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; display: block; }
     .ds-kpi-val { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; margin-top: 3px; display: block; }
     .ds-card {
       background: var(--bg, #fff); border: 1px solid var(--border, #E2E5F1); border-radius: 14px;
       padding: 18px; margin-bottom: 18px; min-width: 0; max-width: 100%;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     html[data-theme="dark"] .ds-card { background: #151827; border-color: rgba(237,232,255,.12); }
     .ds-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; min-width: 0; }

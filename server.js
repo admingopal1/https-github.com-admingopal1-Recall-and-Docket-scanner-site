@@ -12,15 +12,34 @@ const HOST = '0.0.0.0';
 const ROOT_DIR = path.resolve(__dirname);
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
-if (!fs.existsSync(path.join(DIST_DIR, 'index.html')) || !fs.existsSync(path.join(DIST_DIR, 'home.html')) || !fs.existsSync(path.join(DIST_DIR, 'vendor'))) {
-  try {
-    require('child_process').execFileSync(process.execPath, [path.join(ROOT_DIR, 'build.js')], {
+const needsInitialBuild =
+  !fs.existsSync(path.join(DIST_DIR, 'index.html')) ||
+  !fs.existsSync(path.join(DIST_DIR, 'home.html')) ||
+  !fs.existsSync(path.join(DIST_DIR, 'vendor'));
+
+let initialBuildPromise = null;
+function ensureDistAsync() {
+  if (!needsInitialBuild || initialBuildPromise) return initialBuildPromise;
+  initialBuildPromise = new Promise((resolve) => {
+    const { spawn } = require('child_process');
+    const child = spawn(process.execPath, [path.join(ROOT_DIR, 'build.js')], {
       cwd: ROOT_DIR,
       stdio: 'inherit',
     });
-  } catch (err) {
-    console.error('[server startup build warning]', err && err.message ? err.message : err);
-  }
+    child.on('exit', (code) => {
+      if (code !== 0) {
+        console.error(`[server startup build warning] build.js exited with code ${code}`);
+      } else {
+        responseCache.clear();
+      }
+      resolve();
+    });
+    child.on('error', (err) => {
+      console.error('[server startup build warning]', err && err.message ? err.message : err);
+      resolve();
+    });
+  });
+  return initialBuildPromise;
 }
 
 const BLOCKED_FILES = new Set([
@@ -141,7 +160,11 @@ app.use((req, res, next) => {
     return res.status(404).send('Not found');
   }
 
-  const activeServeDir = fs.existsSync(path.join(DIST_DIR, 'index.html')) ? DIST_DIR : ROOT_DIR;
+  const distReady =
+    fs.existsSync(path.join(DIST_DIR, 'index.html')) &&
+    fs.existsSync(path.join(DIST_DIR, 'home.html')) &&
+    fs.existsSync(path.join(DIST_DIR, 'vendor'));
+  const activeServeDir = distReady ? DIST_DIR : ROOT_DIR;
   let resolved = path.resolve(activeServeDir, relPath);
   if (resolved !== activeServeDir && !resolved.startsWith(activeServeDir + path.sep)) {
     return res.status(404).send('Not found');
@@ -224,4 +247,5 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`Docket Scanner server running at http://${HOST}:${PORT}`);
+  ensureDistAsync();
 });

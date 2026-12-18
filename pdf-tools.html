@@ -79,6 +79,7 @@
       </nav>
       <div class="suite-topbar-action">
         <label class="btn btn-primary btn-sm" style="position:relative;overflow:hidden;">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span>Open PDF</span>
           <input id="topOpenPdfInput" type="file" accept="application/pdf,.pdf" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;">
         </label>
@@ -159,15 +160,42 @@
 
       <!-- Popular Actions & Phoenix Studios Strip -->
       <div class="pdf-quick-strip" aria-label="Popular PDF workflows">
-        <button type="button" class="pdf-quick-card" data-launch-tool="edit_existing_text"><strong>Edit PDF Text</strong><span>Edit or delete existing PDF text</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="intelligence"><strong>Doc Intelligence</strong><span>Outline, tables, Q&amp;A &amp; index</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="composer"><strong>Page Composer</strong><span>Copy pages across open PDFs</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="batch"><strong>Batch Center</strong><span>Queue, pause, retry &amp; ZIP</span></button>
-        <a class="pdf-quick-card" href="/bulk-pdf-fixer.html" style="text-decoration:none;color:inherit;"><strong>Bulk PDF Fixer</strong><span>Recover missing .pdf &amp; verify ZIP</span></a>
-        <button type="button" class="pdf-quick-card" data-launch-tool="workflow"><strong>Workflow Builder</strong><span>Multi-step PDF pipelines</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="forms"><strong>Visual Forms</strong><span>Click-place AcroForms &amp; validate</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="enterprise"><strong>Compare 2 PDFs</strong><span>Sync scroll, heatmap &amp; report</span></button>
-        <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact"><strong>Smart Redact</strong><span>Pattern scan + 216-DPI burn</span></button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="edit_existing_text">
+          <span class="pdf-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Edit PDF Text</strong><span>Edit or delete existing PDF text</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="intelligence">
+          <span class="pdf-quick-ico cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Doc Intelligence</strong><span>Outline, tables, Q&amp;A &amp; index</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="composer">
+          <span class="pdf-quick-ico emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="10" x="3" y="4" rx="1"/><rect width="8" height="10" x="13" y="10" rx="1"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Page Composer</strong><span>Copy pages across open PDFs</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="batch">
+          <span class="pdf-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M12 22V12"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Batch Center</strong><span>Queue, pause, retry &amp; ZIP</span></span>
+        </button>
+        <a class="pdf-quick-card" href="/bulk-pdf-fixer.html" style="text-decoration:none;color:inherit;">
+          <span class="pdf-quick-ico amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Bulk PDF Fixer</strong><span>Recover missing .pdf &amp; verify ZIP</span></span>
+        </a>
+        <button type="button" class="pdf-quick-card" data-launch-tool="workflow">
+          <span class="pdf-quick-ico cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Workflow Builder</strong><span>Multi-step PDF pipelines</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="forms">
+          <span class="pdf-quick-ico emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 10h10"/><path d="M7 14h6"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Visual Forms</strong><span>Click-place AcroForms &amp; validate</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="enterprise">
+          <span class="pdf-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="18" x="3" y="3" rx="1"/><rect width="8" height="18" x="13" y="3" rx="1"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Compare 2 PDFs</strong><span>Sync scroll, heatmap &amp; report</span></span>
+        </button>
+        <button type="button" class="pdf-quick-card" data-launch-tool="sec_redact">
+          <span class="pdf-quick-ico amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span class="pdf-quick-copy"><strong>Smart Redact</strong><span>Pattern scan + 216-DPI burn</span></span>
+        </button>
       </div>
     </section>
 
